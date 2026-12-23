@@ -47,7 +47,7 @@ Try **My matters** → **18 Willow Avenue** → **Your actions** as the buyer’
 
 ## One property, five people
 
-Use only the synthetic documents provided with this sale. Settlement and registration are simulated.
+Run `fastgentic demo doctor house-buying` in a second terminal to find the installation directory. For the assisted sale, use `house-buying-assisted` instead. Open `files/samples` inside that directory for `Buyer-contribution.pmd`, `Seller-fixtures.pmd` and the reviewed documents. Use only the synthetic documents provided with this sale. Settlement and registration are simulated.
 
 Start with [18 Willow Avenue](screens/buyer.png). Both customers see their own case. The two conveyancers and the estate agent choose an assigned sale in **My matters**. Try an earlier revision in **Case documents** and compare what each person can see.
 

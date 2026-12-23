@@ -1,7 +1,7 @@
 // Run against a fresh, isolated installation. Never log credentials or retry an action.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, unlinkSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,6 +18,58 @@ const people = readdirSync(directory)
   .sort();
 const code = (name) => readFileSync(join(directory, name), "utf8").trim();
 assert.equal(new Set(people.map(code)).size, people.length);
+// Native package qualification creates the same private handoff directory
+// as interactive demo run. Public --no-open smoke still checks manual login.
+const handoff = join(session, "website.ready.tabs");
+if (existsSync(handoff)) {
+  const file = join(handoff, "links.json");
+  const tickets = JSON.parse(readFileSync(file, "utf8"));
+  unlinkSync(file);
+  assert.deepEqual(Object.keys(tickets).sort(), people);
+  assert.equal(new Set(Object.values(tickets)).size, people.length);
+  const { chromium } = createRequire(
+    new URL("../../sdk/package.json", import.meta.url),
+  )("playwright");
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+  });
+  try {
+    const context = await browser.newContext();
+    context.setDefaultTimeout(180000);
+    await Promise.all(
+      people.map(async (person) => {
+        const page = await context.newPage();
+        page.on("response", (response) => {
+          if (!response.ok())
+            console.log(
+              "Automatic sign-in HTTP status",
+              person,
+              response.status(),
+              new URL(response.url()).pathname.split("/")[1],
+            );
+        });
+        const ticket = tickets[person];
+        assert.ok(/^[a-f0-9]{64}$/.test(ticket) && ticket !== code(person));
+        await page.goto(url + "/#fastgentic-launch=" + ticket).catch(() => {
+          throw Error("Private tab failed to open");
+        });
+        if (ports.receiver)
+          await page.getByText("Case overview", { exact: true }).waitFor();
+        else
+          await page
+            .getByRole("button", {
+              name: "Actions for Northbank Print",
+              exact: true,
+            })
+            .waitFor();
+        assert.ok(!new URL(page.url()).hash);
+      }),
+    );
+    console.log("Automatic participant tabs verified", people.length);
+  } finally {
+    await browser.close();
+  }
+}
 if (ports.receiver) {
   assert.deepEqual(people, [
     "buyer",

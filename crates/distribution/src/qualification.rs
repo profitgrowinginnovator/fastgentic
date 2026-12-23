@@ -422,6 +422,15 @@ pub(super) fn qualify(
                 "service":id,"ready_file":session.join(format!("{id}.ready.json")),"models":manifest["models"],
                 "ollama":ollama,"model_cache":root.join("target/pr-07/embedding-models")});
             private_json(&launch, &descriptor)?;
+            if service["frontend"] == true && entry["verify_handoff"] == true {
+                let mut dir = fs::DirBuilder::new();
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::DirBuilderExt;
+                    dir.mode(0o700);
+                }
+                dir.create(session.join(format!("{id}.ready.tabs")))?;
+            }
             if demo == "network" {
                 private_json(&session.join("launch.json"), &descriptor)?;
             }

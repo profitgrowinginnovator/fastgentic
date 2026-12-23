@@ -106,7 +106,8 @@
         ]
       },
       "browser": "webchat-browser.mjs",
-      "extra_browsers": []
+      "extra_browsers": [],
+      "verify_handoff": true
     },
     {
       "id": "house-buying",
@@ -121,7 +122,8 @@
         ]
       },
       "browser": "webchat-browser.mjs",
-      "extra_browsers": []
+      "extra_browsers": [],
+      "verify_handoff": true
     },
     {
       "id": "house-buying-assisted",
@@ -137,7 +139,8 @@
       },
       "browser": "webchat-browser.mjs",
       "extra_browsers": [],
-      "qualification_min_memory_bytes": 17179869184
+      "qualification_min_memory_bytes": 17179869184,
+      "verify_handoff": true
     }
   ]
 }

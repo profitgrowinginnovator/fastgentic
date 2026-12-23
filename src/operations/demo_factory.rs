@@ -68,7 +68,6 @@ struct KeyOutput {
 enum KeyFormat {
     Pkcs8Der,
     Pkcs8Pem,
-    RawSeed,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -249,7 +248,6 @@ pub(super) async fn materialize(
             let path = work.join(relative(&output.path)?);
             parent(&path)?;
             match output.format {
-                KeyFormat::RawSeed => fs::write(&path, signing.as_bytes())?,
                 KeyFormat::Pkcs8Der | KeyFormat::Pkcs8Pem => {
                     // Browser WebCrypto accepts RFC 8410's PKCS#8 v0 encoding;
                     // omit the optional public-key field (v1 OneAsymmetricKey).
@@ -259,7 +257,6 @@ pub(super) async fn materialize(
                         KeyFormat::Pkcs8Der => {
                             fs::write(&path, encoded.to_pkcs8_der()?.as_bytes())?
                         }
-                        KeyFormat::RawSeed => unreachable!(),
                         KeyFormat::Pkcs8Pem => {
                             fs::write(&path, encoded.to_pkcs8_pem(Default::default())?.as_bytes())?
                         }

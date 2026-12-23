@@ -77,6 +77,10 @@ enum Action {
     CheckSources,
     /// Build portable P3 registry extensions once for all native installers.
     InstallerCatalogue,
+    /// Collect dependency notices for the locked native model adapter.
+    RigNotices {
+        output: PathBuf,
+    },
     /// Emit the reviewed run ID for downloading pinned engine artifacts.
     EngineRun,
     /// Print proposed pins for independent review. Never modifies the checkout.
@@ -404,6 +408,7 @@ fn main() -> Result<()> {
             Ok(())
         }
         Action::CheckSources => build::check_sources(),
+        Action::RigNotices { output } => build::rig_notices(&output),
         Action::InstallerCatalogue => source_build::installer_catalogue(),
         Action::BuildIdentity {
             entropy_archive,

@@ -6,7 +6,7 @@ The review desk and property sale need credentials, short-lived signing assignme
 
 The existing native session factory creates credentials, signing keys and release envelopes in private staging. A recipe can now insert bounded rows into an ordinary SQLite table in a fresh authenticated database. It accepts data and a session expiry marker. It rejects supplied SQL, arbitrary substitutions and unknown columns. Each batch is transactional. Failure discards staging. Resume keeps the original database and expiry.
 
-The protocol receiver uses a fresh raw Ed25519 seed in its own private mount. The public recipe contains no seed. Keep the transport identity out of browser invitations. The gateway verifies the mapping between principals and invitations before opening participant tabs. A new run creates independent state.
+The protocol receiver uses a fresh PKCS#8 Ed25519 signing key in its own private mount. The public recipe contains no seed. Keep the transport identity out of browser invitations. The gateway verifies the mapping between principals and invitations before opening participant tabs. A new run creates independent state.
 
 For local model assistance the supervisor starts one packaged adapter per declared binding. It checks the loopback addresses, model and private paths before starting the fixed executable. Tokens and continuation directories belong to one session. Only the signed application can authorise a task or apply a decision. The adapter supplies a finding and cannot confirm it on behalf of a person. An uncertain inference is never retried automatically.
 

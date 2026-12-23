@@ -192,6 +192,7 @@ if (config.fixture === "portfolio") {
   node("sdk/tests/house-session-fixture.cjs", "--public-templates", ...args);
   cpSync(join(privateRoot, "assets"), out, { recursive: true });
   recipe = json(join(out, "recipe.json"));
+  copy("scripts/demos/licenses/pmd-MIT.txt", join(out, "notices/pmd-MIT.txt"));
   for (const file of ["factory.json", "browser.json", "recipe.json"])
     unlinkSync(join(out, file));
   cpSync(join(privateRoot, "samples"), join(out, "samples"), {
@@ -208,7 +209,7 @@ if (config.fixture === "portfolio") {
   recipe.keys.push(
     {
       id: "recipient",
-      outputs: [{ path: "receiver/identity/seed", format: "raw-seed" }],
+      outputs: [{ path: "receiver/identity/seed", format: "pkcs8-der" }],
     },
     { id: "coordinator", outputs: [] },
   );
@@ -243,6 +244,9 @@ if (config.fixture === "portfolio") {
   const ports = new Map([["127.0.0.1:51002", "127.0.0.1:{{port:receiver}}"]]);
   if (apps.workers) {
     copy(provider("rig-adapter"), join(out, "bin/rig-adapter"));
+    cpSync(provider("rig-notices"), join(out, "notices/rig"), {
+      recursive: true,
+    });
     copy(compiler, join(out, "libexec/fastgentic/fastgentic-compiler"));
     for (const file of [
       "wac/bin/wac",

@@ -4,13 +4,16 @@ Use Apple Silicon macOS and a Chromium browser for signing. Try the [illustrated
 
 ## Install Fastgentic
 
-With [Cargo Binstall](https://github.com/cargo-bins/cargo-binstall#installation) installed, run
+With [Cargo Binstall](https://github.com/cargo-bins/cargo-binstall#installation) installed, use the tagged manifest for the **0.5.2 preview**. Binstall checks the signature before installing the native binary.
 
 ```sh
-cargo binstall fastgentic
+preview=$(mktemp -d)
+curl -fsSL https://raw.githubusercontent.com/profitgrowinginnovator/fastgentic/v0.5.2/scripts/binstall/preview.toml -o "$preview/Cargo.toml" &&
+  cargo binstall --only-signed --strategies crate-meta-data --bin fastgentic --manifest-path "$preview/Cargo.toml" fastgentic &&
+  fastgentic --version
 ```
 
-Run the same command again to get the latest version.
+Check that the output says `fastgentic 0.5.2`. For the stable crates.io channel use `cargo binstall fastgentic`. That version can lag behind the preview.
 
 The CLI supports macOS, Windows and GNU/Linux on x86-64 and ARM64. The prepared webchat demos target Apple Silicon macOS.
 
@@ -60,6 +63,6 @@ fastgentic demo sessions house-buying
 fastgentic demo run house-buying --resume SESSION_ID
 ```
 
-Replace `house-buying` with any demo name. A fresh run creates a separate case. A resumed case keeps its original runtime and application.
+Replace `house-buying` with any demo name. A fresh run creates a separate case. A resumed case keeps its original runtime and application. Practice credentials expire after 58 minutes and 20 seconds for a sale and four hours for the desk. Start a fresh session after expiry.
 
 If preparation reports an unavailable snapshot, check that the release and its signed demo packages are published. If the CLI is older than 0.5.2, check the version available through Cargo Binstall before retrying.
