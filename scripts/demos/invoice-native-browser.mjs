@@ -5,7 +5,7 @@ import {createRequire} from "node:module";
 const sdk=createRequire(new URL("../../sdk/package.json",import.meta.url));
 const session=resolve(process.argv[2]),launch=JSON.parse(readFileSync(join(session,"website-launch.json")));
 const origin=`http://127.0.0.1:${launch.ports.website}`,token=readFileSync(join(session,"credentials/website/gateway-operator"),"utf8");
-const browser=await sdk("playwright").chromium.launch({headless:true,executablePath:process.env.GITHUB_ACTIONS ? undefined : process.env.CHROMIUM_PATH});
+const browser=await sdk("playwright").chromium.launch({headless:true});
 try{
  const page=await browser.newPage();page.setDefaultTimeout(120000);await page.goto(origin);
  await page.getByLabel("Local access token").fill(token);

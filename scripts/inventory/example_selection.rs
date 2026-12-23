@@ -49,6 +49,24 @@ pub(super) fn affected(diff: &str) -> Result<Set, &'static str> {
         if path.ends_with(".md")
             || path.starts_with("examples/embedded-react-native/")
             || path.starts_with("examples/house-buying/legacy/")
+            || [
+                "examples/invoice/",
+                "examples/network/",
+                "examples/travel/",
+                "examples/explorer/",
+                "examples/onboarding/",
+                "scripts/demos/invoice",
+                "scripts/demos/network",
+                "scripts/demos/explorer",
+            ]
+            .iter()
+            .any(|prefix| {
+                path.starts_with(prefix)
+                    && path != "examples/travel/runtime.mjs"
+                    && !inputs
+                        .iter()
+                        .any(|(_, declared)| path.starts_with(declared))
+            })
             || path.starts_with("scripts/demos/travel")
             || path.starts_with("scripts/demos/conveyancing")
             || path.starts_with("scripts/demos/showcase-")
@@ -109,29 +127,31 @@ mod tests {
         );
         assert!(list("README.md\0sdk/packages/react-native/src/view.tsx\0").is_empty());
         assert!(list("examples/embedded-react-native/App.tsx\0").is_empty());
-        assert_eq!(list("examples/travel/webchat.json\0"), ["travel"]);
-        assert_eq!(list("examples/network/profile.json\0"), ["network"]);
+        assert!(list("examples/network/profile.json\0examples/invoice/extensions/worker.json\0examples/explorer/demo.json\0examples/travel/approval/statements/save_booking.sql\0").is_empty());
+        assert_eq!(list("examples/travel/demo.json\0"), ["travel"]);
+        assert_eq!(list("examples/network/decisions.json\0"), ["network"]);
         assert_eq!(
-            list("examples/invoice/extensions/worker.json\0"),
-            ["invoice"]
+            list("examples/network/workspace.json\0examples/travel/bindings.json\0"),
+            ["network", "travel"]
         );
+        assert!(list("examples/network/read_node.sql\0examples/travel/centre/app.js\0scripts/demos/travel.mjs\0").is_empty());
         assert!(list("examples/house-buying/legacy/demo.json\0scripts/demos/conveyancing-full-check.mjs\0").is_empty());
         assert!(!list("Cargo.toml\0").contains(&"house-buying-legacy".to_owned()));
-        assert_eq!(list("scripts/demos/catalog.json\0").len(), 6);
+        assert_eq!(list("scripts/demos/catalog.json\0").len(), 5);
         assert_eq!(
-            list("Cargo.toml\0examples/invoice/demo.json\0"),
-            ["invoice"]
+            list("Cargo.toml\0examples/review-desk/demo.json\0"),
+            ["review-desk"]
         );
         assert!(
             list(".github/release-retry\0docs/cli.md\0scripts/inventory/example_selection.rs\0")
                 .is_empty()
         );
         assert_eq!(
-            list(".github/release-retry\0examples/invoice/demo.json\0"),
-            ["invoice"]
+            list(".github/release-retry\0examples/review-desk/demo.json\0"),
+            ["review-desk"]
         );
         assert!(list(".github/release-retry\0Cargo.toml\0").is_empty());
-        assert_eq!(list("examples/travel/runtime.mjs\0").len(), 6);
+        assert_eq!(list("examples/travel/runtime.mjs\0").len(), 5);
         assert_eq!(
             list("sdk/tests/house-session-fixture.cjs\0"),
             ["house-buying", "house-buying-assisted"]

@@ -9,7 +9,8 @@ const demos = JSON.parse(readFileSync("scripts/demos/catalog.json")).demos;
 
 test("each delivery downloads exactly its declared pinned models", () => {
   const selected = id => declaredModels([demos.find(row => row.id === id).manifest]);
-  assert.equal(demos.some(({id}) => id === "explorer"), false);
+  assert.deepEqual(demos.map(({id}) => id).sort(), ["house-buying", "house-buying-assisted", "network", "review-desk", "travel"]);
+  assert.ok(demos.every(row => row.builder.script === "scripts/demos/webchat.mjs"));
   assert.deepEqual(selected("house-buying-assisted"), ["gemma3/latest"]);
   assert.deepEqual(selected("house-buying"), []);
   assert.deepEqual(selected("review-desk"), []);

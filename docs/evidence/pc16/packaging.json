@@ -10,11 +10,5 @@
     "base": "2a81a8bf461630c90248a9efe883992a1dd13624851c392928fb1936c0e41ef4",
     "hash": "31192e25688461db33fc005791244a6babe1b050bc9f99899dcb40bc71b08e43",
     "reason": "The installer manifest also accepts the matching Linux x86-64 engine pins. Both historical schema variants remain intact."
-  },
-  {
-    "path": "scripts/demos/network.mjs",
-    "base": "408e63c6d5f61737cc49fce68208a540d529281cde53f9a64eb7768f61df185d",
-    "hash": "47848edd2c643fea52a95d34cdabf167360d681b5e7a8307b2af1c349605b88a",
-    "reason": "The earlier builder selects P3 tools and stops copying the CLI and host. The active network package now uses the shared webchat builder."
   }
 ]
