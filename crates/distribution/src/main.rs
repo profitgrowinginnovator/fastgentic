@@ -218,6 +218,8 @@ enum Action {
         #[arg(long)]
         offline: bool,
     },
+    /// Report optional packaging and model tools for the admitted catalogue scope.
+    DemoTools,
     /// Print explicit source/build/qualification input identities.
     InputFingerprints {
         #[arg(default_value = ".")]
@@ -527,6 +529,13 @@ fn main() -> Result<()> {
         Action::PublishDemos { packages } => demo_publication::publish(&packages),
         Action::InstallP3 { directory } => source_build::install(&directory),
         Action::BootstrapSource { output, offline } => source_build::bootstrap(&output, offline),
+        Action::DemoTools => {
+            println!(
+                "{}",
+                serde_json::to_string(&build_provenance::demo_tools(Path::new("."))?)?
+            );
+            Ok(())
+        }
         Action::InputFingerprints { repository } => fingerprints::report(&repository),
         Action::OciReleaseId { layout } => installation_check::oci_release_id(&layout),
         Action::CheckInstallState { directory } => installation_check::state(&directory),

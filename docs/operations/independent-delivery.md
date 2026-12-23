@@ -67,8 +67,11 @@ gh workflow run example.yml --ref main -f demo=review-desk -f source="$REVIEWED_
 gh workflow run hosted-mobile.yml --ref "$BRANCH" -f scope=android
 ```
 
-The example command signs and publishes on success. Each property example
-needs its own authorized [isolated runner](release-runners.md). The shared
+The example command signs and publishes on success. Only the assisted and legacy property
+examples require a 16 GiB [isolated runner](release-runners.md) for individual
+qualification. The catalogue gate groups all three on that runner. A model-free
+example skips Ollama. Model downloads follow the names and digests in the
+selected manifests. Only recipes using Bun download its pinned archive. The shared
 publication job queues writes to the same signed history. A failed journey
 leaves unrelated examples free to publish. Real device tests live in
 `hosted-mobile.yml`. Shared SDK unit tests and CLI consumer checks remain

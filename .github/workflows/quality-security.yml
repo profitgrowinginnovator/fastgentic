@@ -129,9 +129,9 @@ jobs:
           package-manager-cache: false
       - name: Verify isolated dependency boundaries
         run: cargo test --locked --manifest-path scripts/inventory/Cargo.toml --test isolated
-      - name: Exercise documentation selection and check local links
+      - name: Check example inputs, documentation routing and local links
         run: |
-          node --test scripts/orchestration/documentation.test.mjs
+          node --test scripts/orchestration/documentation.test.mjs scripts/orchestration/demo-inputs.test.mjs
           node scripts/orchestration/check-constitution.mjs --documentation
           node scripts/orchestration/readme.mjs
       - name: Check recorded worker constraints and browser syntax

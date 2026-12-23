@@ -341,11 +341,17 @@ pub(super) fn qualify(
                 .join("bin/fastgentic"),
         )
         .canonicalize()?;
-    let ollama = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
-        .map(|path| path.join(format!("ollama{}", std::env::consts::EXE_SUFFIX)))
-        .find(|path| path.is_file())
-        .ok_or("install pinned Ollama before publisher qualification")?
-        .canonicalize()?;
+    let ollama = if build_provenance::demo_tools(&root)?.models {
+        Some(
+            std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
+                .map(|path| path.join(format!("ollama{}", std::env::consts::EXE_SUFFIX)))
+                .find(|path| path.is_file())
+                .ok_or("install pinned Ollama before publisher qualification")?
+                .canonicalize()?,
+        )
+    } else {
+        None
+    };
     let catalog = build_provenance::catalog(&root)?;
     let mut entries: Vec<_> = list(&catalog, "demos")?
         .iter()

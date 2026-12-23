@@ -46,7 +46,7 @@ pub(super) fn affected(diff: &str) -> Result<Set, &'static str> {
         {
             return Err("invalid path");
         }
-        if path.ends_with(".md") {
+        if path.ends_with(".md") || path.starts_with("examples/embedded-react-native/") {
             continue;
         }
         // Tagged quickstarts refer to this release commit. Deploy independently.
@@ -109,6 +109,15 @@ mod tests {
             ]
         );
         assert!(list("README.md\0sdk/packages/react-native/src/view.tsx\0").is_empty());
+        assert!(list("examples/embedded-react-native/App.tsx\0").is_empty());
+        assert_eq!(
+            list("examples/network/profile.json\0"),
+            ["explorer", "network"]
+        );
+        assert_eq!(
+            list("examples/invoice/extensions/worker.json\0"),
+            ["explorer", "house-buying-legacy", "invoice", "network"]
+        );
         assert_eq!(list("scripts/demos/catalog.json\0").len(), 8);
         assert_eq!(list("Cargo.toml\0examples/invoice/demo.json\0").len(), 8);
         assert_eq!(list("examples/travel/runtime.mjs\0").len(), 8);

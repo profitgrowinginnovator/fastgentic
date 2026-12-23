@@ -28,7 +28,7 @@ For authorized production qualification omit `--check-only`. Use either
 cold startup could exceed the five-minute readiness window.
 
 Start provisioning when the corresponding run starts. The Mac reports only
-the role required by that run. A standalone property run checks readiness
+the role required by that run. An isolated property run checks readiness
 before its build. The full catalogue checks again before assigning the house
 journeys. The status is specific to the run, attempt, commit and role. The
 launcher independently verifies the queued job and its label, then serves

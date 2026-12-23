@@ -81,15 +81,7 @@ jobs:
           ./target/debug/fastgentic-distribution input-fingerprints > "$RUNNER_TEMP/current-inputs.json"
           cmp target/demo-inputs.json "$RUNNER_TEMP/current-inputs.json"
       - name: Install checksum-pinned model server
-        run: |
-          set -eu
-          mkdir -p "$RUNNER_TEMP/demo-tools"
-          curl -fL --retry 3 https://github.com/ollama/ollama/releases/download/v0.40.21/ollama-darwin.tgz -o "$RUNNER_TEMP/ollama.tgz"
-          echo "f6eb3742fafa6ed9bfe337ddcb8047a4fc369bb75f4eb4097761624e19c012ac  $RUNNER_TEMP/ollama.tgz" | shasum -a 256 -c -
-          tar -xzf "$RUNNER_TEMP/ollama.tgz" -C "$RUNNER_TEMP/demo-tools"
-          ollama=$(find "$RUNNER_TEMP/demo-tools" -type f -name ollama | head -1)
-          test -n "$ollama"
-          echo "$(dirname "$ollama")" >> "$GITHUB_PATH"
+        run: bash scripts/demos/install-tools.sh journey
       - name: Prepare actual browser dependencies
         run: |
           npm ci --prefix sdk
@@ -110,7 +102,7 @@ jobs:
         if: steps.prior.outputs.qualified != 'true'
         run: |
           manifest=$(jq -er --arg id "${{ matrix.demo }}" '.demos[]|select(.id==$id)|.manifest' scripts/demos/catalog.json)
-          if jq -e '(.models | length) > 0' "$manifest" >/dev/null; then node examples/models.mjs both; fi
+          node examples/models.mjs manifest "$manifest"
       - name: Run the real journey and owned native process cleanup
         if: steps.prior.outputs.qualified != 'true'
         run: ./target/debug/fastgentic-distribution qualify-demos target/demo-packages --demo ${{ matrix.demo }} --receipt-directory target/demo-qualification-records
@@ -123,7 +115,9 @@ jobs:
             qualified=$(jq -r 'select(has("qualified")) | .qualified' "$RUNNER_TEMP/$demo.jsonl")
             case "$qualified" in
               true) continue ;;
-              false) node examples/models.mjs both ;;
+              false)
+                manifest=$(jq -er --arg id "$demo" '.demos[]|select(.id==$id)|.manifest' scripts/demos/catalog.json)
+                node examples/models.mjs manifest "$manifest" ;;
               *) exit 1 ;;
             esac
             ./target/debug/fastgentic-distribution qualify-demos target/demo-packages --demo "$demo" --receipt-directory target/demo-qualification-records

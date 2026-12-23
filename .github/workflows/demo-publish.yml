@@ -46,13 +46,7 @@ jobs:
           set -eu
           npm ci --prefix sdk
           npm exec --prefix sdk -- playwright install chromium
-          mkdir -p "$RUNNER_TEMP/demo-tools"
-          curl -fL --retry 3 https://github.com/ollama/ollama/releases/download/v0.40.21/ollama-darwin.tgz -o "$RUNNER_TEMP/ollama.tgz"
-          echo "f6eb3742fafa6ed9bfe337ddcb8047a4fc369bb75f4eb4097761624e19c012ac  $RUNNER_TEMP/ollama.tgz" | shasum -a 256 -c -
-          tar -xzf "$RUNNER_TEMP/ollama.tgz" -C "$RUNNER_TEMP/demo-tools"
-          ollama=$(find "$RUNNER_TEMP/demo-tools" -type f -name ollama | head -1)
-          test -n "$ollama"
-          echo "$(dirname "$ollama")" >> "$GITHUB_PATH"
+          bash scripts/demos/install-tools.sh journey
       - name: Wait for the complete Rust CodeQL configuration
         env:
           GH_TOKEN: ${{ github.token }}

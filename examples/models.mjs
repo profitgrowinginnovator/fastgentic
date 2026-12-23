@@ -58,6 +58,22 @@ async function fetchFile(cache, rel, url, digest) {
     rmSync(tmp, { force: true });
   }
 }
+export function declaredModels(manifests) {
+  if (!manifests.length) throw new Error("Supply at least one demo manifest");
+  const names = new Set();
+  for (const file of manifests) {
+    const { models } = JSON.parse(readFileSync(file, "utf8"));
+    if (!Array.isArray(models)) throw new Error("Missing model declarations");
+    for (const model of models) {
+      const name = model.name.replace(":", "/");
+      if (!Object.hasOwn(pins, name) || model.sha256 !== pins[name])
+        throw new Error("Unknown model name or digest");
+      names.add(name);
+    }
+  }
+  return [...names];
+}
+
 export async function models(names, cache) {
   for (const name of names) {
     const [model, tag] = name.split("/");
@@ -91,12 +107,14 @@ if (
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
   const mode = process.argv[2] ?? "embedding";
-  if (!["embedding", "both"].includes(mode))
-    throw new Error("Usage: node examples/models.mjs embedding|both");
-  const cache = join(assets, "pr-07/embedding-models");
-  await models(
-    mode === "embedding" ? ["all-minilm/22m"] : Object.keys(pins),
-    cache,
-  );
-  console.log("Verified Ollama cache:", cache);
+  if (!["embedding", "both", "manifest"].includes(mode))
+    throw new Error("Usage: node examples/models.mjs embedding|both|manifest FILE...");
+  const names = mode === "manifest"
+    ? declaredModels(process.argv.slice(3))
+    : mode === "embedding" ? ["all-minilm/22m"] : Object.keys(pins);
+  if (names.length) {
+    const cache = join(assets, "pr-07/embedding-models");
+    await models(names, cache);
+    console.log("Verified Ollama cache:", cache, names);
+  }
 }

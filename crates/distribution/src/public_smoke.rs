@@ -582,9 +582,10 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
     fs::create_dir(&cwd)?;
     copy(candidate, binary.join("fastgentic"))?;
     let node = executable("node")?;
-    let ollama = executable("ollama")?;
     #[cfg(unix)]
-    std::os::unix::fs::symlink(ollama, binary.join("ollama"))?;
+    if build_provenance::demo_tools(&root)?.models {
+        std::os::unix::fs::symlink(executable("ollama")?, binary.join("ollama"))?;
+    }
     for package in ["playwright", "playwright-core"] {
         copy(
             root.join("sdk/node_modules").join(package),

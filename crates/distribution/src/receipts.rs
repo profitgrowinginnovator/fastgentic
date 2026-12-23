@@ -166,14 +166,13 @@ pub(super) fn tools(repository: &Path, cancel: &Cancellation) -> Result<String> 
             .and_then(|p| Ok(p.canonicalize()?))
     }
     let node = executable("node")?;
-    let ollama = executable("ollama")?;
     let output = tempfile::NamedTempFile::new()?;
     source_build::execute(Command::new(&node).args(["-e",r#"const{createRequire}=require('node:module');const req=createRequire(process.cwd()+'/sdk/package.json');console.log(req('playwright').chromium.executablePath());"#]).current_dir(repository).stdout(output.reopen()?),"identify-browser-tools",60,cancel)?;
     if output.as_file().metadata()?.len() > 4096 {
         return Err("oversized browser executable identity".into());
     }
-    let executable = PathBuf::from(fs::read_to_string(output.path())?.trim());
-    let browser = executable
+    let browser_executable = PathBuf::from(fs::read_to_string(output.path())?.trim());
+    let browser = browser_executable
         .ancestors()
         .find(|p| {
             p.file_name()
@@ -224,24 +223,27 @@ pub(super) fn tools(repository: &Path, cancel: &Cancellation) -> Result<String> 
     {
         return Err("current browser executable was not covered by its identity".into());
     }
-    // Ollama delegates inference to adjacent runners and dynamic libraries.
-    // Hash the complete isolated pinned installation, not only its front binary.
-    let model_root = ollama.parent().ok_or("missing isolated model tool root")?;
-    if !model_root.join("llama-server").is_file() {
-        return Err(
-            "qualification requires the complete isolated pinned Ollama installation".into(),
-        );
-    }
     let mut model_files = BTreeMap::new();
-    tree(
-        model_root,
-        model_root,
-        &mut model_files,
-        &mut count,
-        &mut bytes,
-        cancel,
-        model_root,
-    )?;
+    if build_provenance::demo_tools(repository)?.models {
+        let ollama = executable("ollama")?;
+        // Ollama delegates inference to adjacent runners and dynamic libraries.
+        // Hash the complete isolated pinned installation, not only its front binary.
+        let model_root = ollama.parent().ok_or("missing isolated model tool root")?;
+        if !model_root.join("llama-server").is_file() {
+            return Err(
+                "qualification requires the complete isolated pinned Ollama installation".into(),
+            );
+        }
+        tree(
+            model_root,
+            model_root,
+            &mut model_files,
+            &mut count,
+            &mut bytes,
+            cancel,
+            model_root,
+        )?;
+    }
     Ok(hex::encode(Sha256::digest(serde_json::to_vec(
         &json!({"node":hash(&node)?,"ollama_files":model_files,"browser_files":files}),
     )?)))

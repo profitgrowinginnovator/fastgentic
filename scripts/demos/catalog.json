@@ -57,7 +57,7 @@
     {
       "id": "network",
       "build_variants": ["network"],
-      "delivery_inputs": ["examples/network/", "examples/onboarding/", "examples/embedded-react/release/", "examples/federation/", "scripts/demos/network"],
+      "delivery_inputs": ["examples/network/", "examples/onboarding/", "examples/invoice/extensions/", "examples/embedded-react/release/", "examples/federation/", "scripts/demos/network"],
       "manifest": "examples/network/demo.json",
       "builder": {
         "script": "scripts/demos/network.mjs",
@@ -72,7 +72,7 @@
     {
       "id": "explorer",
       "build_variants": ["network", "explorer", "demo-runtime"],
-      "delivery_inputs": ["examples/explorer/", "examples/invoice/", "examples/federation/", "scripts/demos/explorer"],
+      "delivery_inputs": ["examples/explorer/", "examples/invoice/", "examples/network/", "examples/federation/", "scripts/demos/explorer"],
       "manifest": "examples/explorer/demo.json",
       "builder": {
         "script": "scripts/demos/explorer.mjs",
