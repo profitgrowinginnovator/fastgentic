@@ -25,6 +25,15 @@ struct Fixture {
 #[path = "installed_worker.rs"]
 mod installed_worker;
 async fn kernel(f: &Fixture) -> Kernel {
+    provider_kernel(f, &f.allowed, &f.allowed, true).await
+}
+
+async fn provider_kernel(
+    f: &Fixture,
+    model: &BTreeSet<String>,
+    config: &BTreeSet<String>,
+    tools: bool,
+) -> Kernel {
     let key = SigningKey::from_bytes(&[42; 32]);
     let mut roots = std::collections::BTreeMap::from([(
         "fixture".into(),
@@ -51,20 +60,22 @@ async fn kernel(f: &Fixture) -> Kernel {
         },
     )
     .unwrap();
-    register(
-        &kernel,
-        &key,
-        if f.allowed.contains("invoke:worker") {
-            "worker"
-        } else {
-            "tool-agent"
-        },
-        "local.tool-agent@1",
-        std::fs::read(f.guests.join("tool-agent-runtime.wasm")).unwrap(),
-        vec![],
-        f.allowed.clone(),
-    )
-    .await;
+    if tools {
+        register(
+            &kernel,
+            &key,
+            if f.allowed.contains("invoke:worker") {
+                "worker"
+            } else {
+                "tool-agent"
+            },
+            "local.tool-agent@1",
+            std::fs::read(f.guests.join("tool-agent-runtime.wasm")).unwrap(),
+            vec![],
+            f.allowed.clone(),
+        )
+        .await;
+    }
     register(
         &kernel,
         &key,
@@ -77,7 +88,7 @@ async fn kernel(f: &Fixture) -> Kernel {
             guest_path: "/binding".into(),
             read_only: true,
         }],
-        f.allowed.clone(),
+        model.clone(),
     )
     .await;
     register(
@@ -102,7 +113,7 @@ async fn kernel(f: &Fixture) -> Kernel {
                 read_only: true,
             },
         ],
-        f.allowed.clone(),
+        config.clone(),
     )
     .await;
     if f.allowed.contains("fs:counter") {

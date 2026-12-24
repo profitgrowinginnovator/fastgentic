@@ -288,7 +288,30 @@ async fn intake(
     let source = root().join(format!("target/import-{pid}/business.sqlite"));
     assert!(source.is_file() && !source.with_extension("sqlite-wal").exists());
     fs::copy(source, sql.join("business.sqlite")).unwrap();
-    let k = kernel(&f).await;
+    let model_grants: BTreeSet<String> = [
+        "fs:model".into(),
+        "model:profile:review".into(),
+        "model:structured".into(),
+        "model:schema:risk".into(),
+        format!("tcp:connect:{endpoint}"),
+    ]
+    .into();
+    let config_grants: BTreeSet<String> = [
+        "fs:config".into(),
+        "fs:config-values".into(),
+        "config:runtime:get".into(),
+        "config:key:decision.judgment".into(),
+    ]
+    .into();
+    let mut judgment_grants: BTreeSet<String> =
+        model_grants.union(&config_grants).cloned().collect();
+    judgment_grants.extend([
+        "invoke:config".into(),
+        "invoke:model".into(),
+        format!("decision:plan:{pin}"),
+    ]);
+    assert!(judgment_grants.is_subset(&f.allowed));
+    let k = provider_kernel(&f, &model_grants, &config_grants, false).await;
     let key = SigningKey::from_bytes(&[42; 32]);
     register(
         &k,
@@ -298,7 +321,7 @@ async fn intake(
         fs::read(f.guests.join("sqlite-provider.wasm")).unwrap(),
         vec![FileGrant {
             scope: "fs:sql".into(),
-            path: sql,
+            path: sql.clone(),
             guest_path: "/data".into(),
             read_only: false,
         }],
@@ -312,7 +335,7 @@ async fn intake(
         "local.decision@1",
         fs::read(f.guests.join("decision-runtime.wasm")).unwrap(),
         vec![],
-        f.allowed.clone(),
+        judgment_grants,
     )
     .await;
     for (name, out) in releases {
@@ -326,7 +349,30 @@ async fn intake(
         .unwrap();
     }
     let store = store();
+    // Only the signed flow driver holds the internal grants. A submission
+    // can start intake but cannot call the provider or record capability.
     let caller = Principal {
+        actor: "alice".into(),
+        tenant: "acme".into(),
+        scopes: ["invoke:intake".into()].into(),
+    };
+    for target in ["save", "sql", "judgment", "model", "config"] {
+        let denied = k
+            .invoke(
+                caller.clone(),
+                target.into(),
+                format!("local.{target}@1"),
+                format!("denied-{target}"),
+                b"{}".to_vec(),
+                Default::default(),
+            )
+            .await;
+        assert!(
+            matches!(denied,fastgentic_kernel::contracts::StepResult::Failed(f) if f.code==ErrorCode::Denied),
+            "{target}"
+        );
+    }
+    let driver = Principal {
         actor: "alice".into(),
         tenant: "acme".into(),
         scopes: f.allowed.clone(),
@@ -336,12 +382,29 @@ async fn intake(
         tenant: "acme".into(),
         scopes: ["deliver:review".into()].into(),
     };
-    for (case, choice) in [("invoice-risk", "reject"), ("invoice-routine", "approve")] {
+    let snapshot = || fs::read(sql.join("business.sqlite")).unwrap();
+    let initial = snapshot();
+    for (case, choice) in [
+        ("no-grant", "deny"),
+        ("invoice-risk", "reject"),
+        ("invoice-routine", "approve"),
+    ] {
+        let mut runner = driver.clone();
+        if choice == "deny" {
+            assert!(runner.scopes.remove(&format!("decision:plan:{pin}")));
+        }
         let example = eval["cases"]
             .as_array()
             .unwrap()
             .iter()
-            .find(|e| e["id"] == case)
+            .find(|e| {
+                e["id"]
+                    == if choice == "deny" {
+                        "invoice-risk"
+                    } else {
+                        case
+                    }
+            })
             .unwrap();
         assert_eq!(plan["question"]["instructions"], example["question"]);
         let input = json!({"id":"inv-2","supplier":"synthetic","lines":[12000,300,45],"request_id":case,"evidence":example["evidence"]});
@@ -363,7 +426,9 @@ async fn intake(
                 break;
             }
             if json!(row.status) == "waiting" {
+                assert_ne!(choice, "deny");
                 assert!(!delivered);
+                assert!(snapshot() == initial);
                 assert_eq!(row.subscription.as_deref(), Some("review"));
                 let bytes = hex::decode(row.checkpoint_hex.as_ref().unwrap()).unwrap();
                 let checkpoint: Value = serde_json::from_slice(&bytes).unwrap();
@@ -402,7 +467,7 @@ async fn intake(
             row = k
                 .drive_step(
                     &store,
-                    caller.clone(),
+                    runner.clone(),
                     case.into(),
                     "driver".into(),
                     Default::default(),
@@ -410,6 +475,12 @@ async fn intake(
                 .await
                 .unwrap();
             println!("{case} {:?} {:?}", row.status, row.failure);
+        }
+        if choice == "deny" {
+            assert!(!delivered);
+            assert_eq!(json!(row.status), "failed");
+            assert!(snapshot() == initial);
+            continue;
         }
         assert!(delivered);
         if choice == "approve" {
@@ -421,6 +492,7 @@ async fn intake(
             );
         } else {
             assert_eq!(json!(row.status), "failed");
+            assert!(snapshot() == initial);
         }
     }
 }
