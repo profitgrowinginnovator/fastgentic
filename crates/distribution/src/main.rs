@@ -28,6 +28,8 @@ mod qualification;
 mod receipt_signing;
 mod receipt_verification;
 mod receipts;
+#[path = "../../../src/record_seed.rs"]
+mod record_seed;
 #[path = "../../../src/operations/demo/rig.rs"]
 mod rig;
 mod sdk;

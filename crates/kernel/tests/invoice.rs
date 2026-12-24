@@ -15,7 +15,7 @@ async fn invoice_restart_and_transactions() {
     for route in ["execution-store", "sql", "statements"] {
         std::fs::create_dir(dir.join(route)).unwrap();
     }
-    let catalogue = root().join("tests/fixtures/invoice-v1");
+    let catalogue = root().join("examples/invoice/statements");
     for entry in std::fs::read_dir(catalogue).unwrap() {
         let entry = entry.unwrap();
         std::fs::copy(entry.path(), dir.join("statements").join(entry.file_name())).unwrap();

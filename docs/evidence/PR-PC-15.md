@@ -164,7 +164,7 @@ cargo test --release --offline --locked -p fastgentic-compiler --test records_ca
 mkdir -p target/pc15
 export LEGACY_INVOICE_TEST_DB="$PWD/target/pc15/history-fixture.db"
 test ! -e "$LEGACY_INVOICE_TEST_DB" || exit 1
-sqlite3 "$LEGACY_INVOICE_TEST_DB" "PRAGMA foreign_keys=ON;$(cat tests/fixtures/invoice-v1/create_supplier.sql);$(cat tests/fixtures/invoice-v1/create_invoice.sql);INSERT INTO supplier VALUES('synthetic'); INSERT INTO invoice VALUES('inv-1','synthetic',21);"
+sqlite3 "$LEGACY_INVOICE_TEST_DB" "PRAGMA foreign_keys=ON;$(cat examples/invoice/statements/create_supplier.sql);$(cat examples/invoice/statements/create_invoice.sql);INSERT INTO supplier VALUES('synthetic'); INSERT INTO invoice VALUES('inv-1','synthetic',21);"
 cargo test --release --offline --locked -p fastgentic-compiler --test records_catalog -- --ignored --exact sqlite imported_device_projection import_previous_invoice --nocapture --test-threads=1
 ```
 
@@ -538,7 +538,7 @@ sidecars. The run did not exercise malformed model output or hosted Jev.
 
 The CLI now derives both version 1 runtime statements from JSON.
 The three setup files and two runtime statements are pinned to the PC-07
-hashes in `tests/fixtures/invoice-v1` for kernel, PostgreSQL and site
+hashes in `examples/invoice/statements` for kernel, PostgreSQL and site
 compatibility tests. Existing site recipes retain their exact inputs.
 `cargo test --locked -j2 -p fastgentic --bin fastgentic -- --test-threads=1`
 passed 57 tests with one ignored after allowing local loopback for three
@@ -557,7 +557,7 @@ is strict and requires a non-null key. This creates synthetic samples
 only. It never upgrades an existing database in place.
 
 The frozen PR-12 protocol harness uses the original seed under
-`tests/fixtures/embedded-v1`, as do the historical import and rollback
+`examples/embedded-react/release/seed.sql`, as do the historical import and rollback
 tests. The harness uses a pinned host and has no dependency on the new
 CLI. The inventory check verifies the bytes of all six compatibility
 fixtures against PC-07 and the 59 additional caller dispositions.

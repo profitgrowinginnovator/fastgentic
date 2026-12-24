@@ -708,6 +708,9 @@ pub(super) fn starter_templates(lib: &Path, examples: &Path) -> Result<()> {
             continue;
         }
         let descriptor = read(source.join("example.json"))?;
+        if descriptor["statement_source"] == "bindings-v1" {
+            continue;
+        }
         let capability = descriptor["local_records"]["capability"]
             .as_str()
             .ok_or("missing local record capability")?;

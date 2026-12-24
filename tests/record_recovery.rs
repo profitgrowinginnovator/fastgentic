@@ -58,8 +58,10 @@ fn recover_signed_imports() {
         assert_eq!(rows(&source, sql), rows(&rollback, sql));
     }
     let seed = Connection::open_in_memory().unwrap();
-    seed.execute_batch(include_str!("../tests/fixtures/embedded-v1/seed.sql"))
-        .unwrap();
+    seed.execute_batch(include_str!(
+        "../tests/../examples/embedded-react/release/seed.sql"
+    ))
+    .unwrap();
     let old_devices = restore(&seed, tmp.path(), "device-seed");
     let devices = "SELECT json_array(node,link,engineer) FROM device ORDER BY node";
     assert_eq!(rows(&seed, devices), rows(&old_devices, devices));
@@ -138,7 +140,7 @@ fn sdk_seed_matches_pinned_reader_and_rejects_overwrite() {
     let result = run();
     assert!(result.status.success(), "{:?}", result);
     let old = Connection::open_in_memory().unwrap();
-    old.execute_batch(include_str!("fixtures/embedded-v1/seed.sql"))
+    old.execute_batch(include_str!("../examples/embedded-react/release/seed.sql"))
         .unwrap();
     let read = |db: &Connection| {
         let version: i64 = db
@@ -157,11 +159,21 @@ fn sdk_seed_matches_pinned_reader_and_rejects_overwrite() {
     let before = fs::read(&path).unwrap();
     assert!(!run().status.success());
     assert_eq!(before, fs::read(&path).unwrap());
-    let mut seed: fastgentic_record_seed::Seed =
-        serde_json::from_slice(&fs::read(source).unwrap()).unwrap();
-    let rows = seed.rows.get_mut("device").unwrap();
+    let mut seed: Value = serde_json::from_slice(&fs::read(source).unwrap()).unwrap();
+    let rows = seed["rows"]["device"].as_array_mut().unwrap();
     rows.push(rows[0].clone());
     let bad = dir.path().join("bad.sqlite");
-    assert!(fastgentic_record_seed::create(&seed, &bad).is_err());
+    let invalid = dir.path().join("duplicate.json");
+    fs::write(&invalid, serde_json::to_vec(&seed).unwrap()).unwrap();
+    assert!(
+        !std::process::Command::new(env!("CARGO_BIN_EXE_fastgentic"))
+            .args(["sdk", "seed"])
+            .arg(invalid)
+            .arg(&bad)
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
     assert!(!bad.exists());
 }

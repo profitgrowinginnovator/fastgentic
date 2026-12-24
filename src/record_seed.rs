@@ -40,8 +40,22 @@ fn quoted(name: &str) -> Result<String> {
     Ok(format!("\"{name}\""))
 }
 
+fn check_destination(output: &Path) -> Result<()> {
+    for suffix in ["", "-wal", "-shm", "-journal"] {
+        let mut path = output.as_os_str().to_owned();
+        path.push(suffix);
+        match std::fs::symlink_metadata(path) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e.into()),
+            Ok(_) => return Err("database or SQLite sidecar already exists".into()),
+        }
+    }
+    Ok(())
+}
+
 /// Publish only a completely initialized database. Never replace an existing path.
 pub fn create(seed: &Seed, output: &Path) -> Result<()> {
+    check_destination(output)?;
     let parent = output
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -127,6 +141,29 @@ pub fn create(seed: &Seed, output: &Path) -> Result<()> {
     tx.pragma_update(None, "user_version", version)?;
     tx.commit()?;
     db.close().map_err(|(_, e)| e)?;
+    check_destination(output)?;
     tmp.persist_noclobber(output)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn orphaned_sidecars_block_publication() -> Result<()> {
+        let seed: Seed = serde_json::from_str(
+            r#"{"schema_version":1,"entities":{"stock":{"key":"sku","fields":{"sku":"text"},"relations":[]}},"rows":{}}"#,
+        )?;
+        for suffix in ["-wal", "-shm", "-journal"] {
+            let dir = tempfile::tempdir()?;
+            let file = dir.path().join("sample.db");
+            let sidecar = dir.path().join(format!("sample.db{suffix}"));
+            std::fs::write(&sidecar, b"preserve")?;
+            assert!(create(&seed, &file).is_err());
+            assert!(!file.exists());
+            assert_eq!(std::fs::read(sidecar)?, b"preserve");
+        }
+        Ok(())
+    }
 }

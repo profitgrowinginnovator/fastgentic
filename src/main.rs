@@ -1,4 +1,5 @@
 mod operations;
+mod record_seed;
 use clap::{CommandFactory, Parser, Subcommand};
 use fastgentic_kernel::{
     Kernel, Limits, Principal,

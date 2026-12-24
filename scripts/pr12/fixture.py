@@ -48,7 +48,7 @@ class Site:
         shutil.copyfile(example / "read_node.sql", work / "statements/read_node.sql")
         with sqlite3.connect(work / "sql/business.sqlite") as db:
             # The frozen protocol host must exercise its historical reader and seed.
-            db.executescript((root / "tests/fixtures/embedded-v1/seed.sql").read_text())
+            db.executescript((root / "examples/embedded-react/release/seed.sql").read_text())
         write(
             work / "peer/connection.json",
             dict(address=peer_addr, bearer=self.peer_token),

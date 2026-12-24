@@ -845,7 +845,7 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
             action: crate::SdkAction::Seed { definition, output },
         } => {
             let seed = serde_json::from_slice(&fs::read(definition)?)?;
-            fastgentic_record_seed::create(&seed, output)?;
+            crate::record_seed::create(&seed, output)?;
             json!({"created":true})
         }
         Action::Sdk {

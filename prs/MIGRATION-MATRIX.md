@@ -176,5 +176,5 @@ using one resident gateway. The shared inbox fixture uses synthetic
 records. The [invoice starter](../docs/evidence/PR-PC-15.md#invoice-compatibility)
 derives its v1 statements from JSON. The SDK and network packages share a
 typed JSON seed. The original six SQL inputs are compatibility fixtures
-under `tests/fixtures`. Existing installed recipes stay pinned. PC-16 owns
+at their frozen source paths. Existing installed recipes stay pinned. PC-16 owns
 the network reader. PC-15 remains open pending qualification and review.

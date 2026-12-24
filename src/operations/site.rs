@@ -812,8 +812,8 @@ mod portable_tests {
         let app = read("examples/invoice/application.json")?;
         let seed = read("examples/invoice/example.json")?;
         let recipe = json!({"application_id":app["application_id"],"record":app["capabilities"]["save"],"declaration":seed["local_records"],"statements":{
-            "find_invoice":fs::read_to_string("tests/fixtures/invoice-v1/find_invoice.sql")?,
-            "save_invoice":fs::read_to_string("tests/fixtures/invoice-v1/save_invoice.sql")?
+            "find_invoice":fs::read_to_string("examples/invoice/statements/find_invoice.sql")?,
+            "save_invoice":fs::read_to_string("examples/invoice/statements/save_invoice.sql")?
         }});
         let bytes = json_file_bytes(&recipe)?;
         let name = format!("statements-{}", fastgentic_kernel::artifact::digest(&bytes));

@@ -11,7 +11,7 @@ struct Seed {
     rows: BTreeMap<String, Vec<BTreeMap<String, Value>>>,
 }
 
-use fastgentic_record_seed::Entity;
+use crate::record_seed::Entity;
 
 /// Lower only explicit insert and primary-key lookup bindings for v1 templates.
 /// Existing site recipes continue to carry the exact statement bytes they signed.
@@ -79,8 +79,8 @@ pub(super) fn initialize(
     let generate = if descriptor.is_file() {
         match read(&descriptor)?.get("statement_source") {
             None => false,
-            Some(v) if v == "bindings-v1" && !template.join("statements").try_exists()? => true,
-            _ => return Err("invalid or ambiguous statement source".into()),
+            Some(v) if v == "bindings-v1" => true,
+            _ => return Err("invalid statement source".into()),
         }
     } else {
         false
@@ -91,13 +91,13 @@ pub(super) fn initialize(
     if cap["kind"] != "fastgentic.sor@1" {
         return Err("invalid local record seed".into());
     }
-    let records = fastgentic_record_seed::Seed {
+    let records = crate::record_seed::Seed {
         schema_version: serde_json::from_value(cfg["schema_version"].clone())?,
         entities: serde_json::from_value(cfg["entities"].clone())?,
         rows: seed.rows,
     };
     let database = root.join(".fastgentic/seed.sqlite");
-    fastgentic_record_seed::create(&records, &database)?;
+    crate::record_seed::create(&records, &database)?;
     let db = Connection::open(database)?;
     let mut names = BTreeSet::new();
     let dest = root.join("statements");
@@ -396,7 +396,7 @@ mod tests {
         for name in ["find_invoice.sql", "save_invoice.sql"] {
             assert_eq!(
                 fs::read(temp.path().join("statements").join(name)).unwrap(),
-                fs::read(Path::new("tests/fixtures/invoice-v1").join(name)).unwrap()
+                fs::read(Path::new("examples/invoice/statements").join(name)).unwrap()
             );
         }
         data["rows"]["invoice"] = json!([{"id":"other","total":7,"supplier":"missing"}]);

@@ -40,7 +40,7 @@ scripts/pr10/review-profile.py	45dcca9482197245f4b6391a9ffa551eae5d276fe610cbbf4
 scripts/pr11/private_postgres.py	ef468d14859353968d8646e6f4d7dff450d217fba9f7dd7fd6fe13f0327e566b	PC-15	probe	Private PostgreSQL qualification inspects signed state
 scripts/pr11/qualify.py	092a5946681b9cc8a13edc0d80b2cd281f8c96db5023837b013cfd4652fd931e	PC-15	probe	Check readiness table in local SQLite schema
 scripts/pr12/executions.py	39e41ce5e5e2f0c7257b7681b9b40e980d8cb30456ea7ea135b445e2265bba4d	PC-15	probe	Inspect execution history for signed profile
-scripts/pr12/fixture.py	d6584c9c45f32f56c1bdf6f1b255756f8855970495392acb6730e62c07aa2a68	PC-15	probe	Frozen Wasmtime protocol test only. Runs the historical embedded-v1 seed fixture for the pinned PC-16 network reader.
+scripts/pr12/fixture.py	3b195746631d40970650b09ea8445f58fa1ce185c53f1b29e2d3fb46a06ff9e5	PC-15	probe	Frozen Wasmtime protocol test only. Runs the historical embedded-v1 seed fixture for the pinned PC-16 network reader.
 scripts/pr13/acceptance.py	ce077bc9b83f3c87af1dbbad8ba364b82bac436c6db61d72fe4f5ea58a30b0b5	PC-15	probe	Read CLI execution store after deployment
 scripts/pr13/image-test.py	a2c87e575752566b25cec8f8f2e9af41daba8082da9497a02e0cb8a501037b6e	PC-15	probe	Load dispatcher readiness SQL for the production image test
 scripts/pr13/record_template.py	7903c50a41a8147999a708d545ecab0af25514c0cb5e71f631f7b9744ac6f276	PC-15	packaging	Materialize operator statement templates and seed.sqlite from schema.sql
@@ -56,5 +56,5 @@ scripts/reference-examples/travel/mcp/check.py	601eb690391fad63ef064294fefaa7371
 scripts/verify-invoice-ai.py	0b91d6e278789803968ad0b1fc73f41348fca0a843b981b7b18e94cc6ddafed9	PC-15	probe	Verify invoice model effect receipts independently of model output
 src/bin/fastgentic-travel-demo.rs	f806084b87eb03d808c7cc49e417ec3333896012147e33c4a0019b71e16d068d	PC-16	migrate	Native travel demo creates and updates the booking database
 src/operations/local.rs	44521eeebe6ed7848f68ff3939aa0b7b21e3c4c20f436c1abff1498c9ffd3fd9	PC-15	platform	Local deployment selects the signed plan provider or the legacy statement database, never both.
-src/operations/seed.rs	a02689cee715dc3d2557861d0fcb0c4bf106655ea802a8a8fcf91b6dfc71b073	PC-15	platform	The template contract pins the plan and all grants. Legacy statement validation remains for existing projects.
-src/operations/site.rs	9ad9d731e3f55b0d07e5b925eaf371a8e491cb3adea188a6fdf6b9c642954726	PC-15	platform	Site activation manages database objects and validates historical statement digests
+src/operations/seed.rs	74d9ad77e97eeecddd36992d4098986bfbb4ebd1e0aa2d2b22ba51a79ff99e86	PC-15	platform	The template contract pins the plan and all grants. Legacy statement validation remains for existing projects.
+src/operations/site.rs	fb7bdd933faf13a9754deda4b3dc7f16604ee5fbbd4dbc5e2e7d29f10ea39821	PC-15	platform	Site activation manages database objects and validates historical statement digests

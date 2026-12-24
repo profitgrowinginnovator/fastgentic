@@ -81,5 +81,5 @@ Fresh CLI projects use `statement_source` set to `bindings-v1` in
 primary-key lookups from the signed application's record declarations.
 It validates the generated statements against the fresh database.
 Previously installed projects and site snapshots keep their own pinned
-statements. The five original SQL files under `tests/fixtures/invoice-v1`
+statements. The five original SQL files under `examples/invoice/statements`
 serve only as compatibility and migration inputs.

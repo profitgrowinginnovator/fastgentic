@@ -18,14 +18,8 @@ const known = new Map(inventory.changed.map((c) => [c.path, c]));
 const seen = new Set();
 let changes = 0;
 const current = JSON.parse(read("docs/evidence/pc15/migration.json"));
-const fixturePaths = new Map([
-  ["examples/embedded-react/release/seed.sql", "tests/fixtures/embedded-v1/seed.sql"],
-]);
-for (const name of ["create_supplier", "create_invoice", "add_supplier", "find_invoice", "save_invoice"]) {
-  const path = "examples/invoice/statements/" + name + ".sql";
-  const fixture = "tests/fixtures/invoice-v1/" + name + ".sql";
-  fixturePaths.set(path, fixture);
-}
+const fixtures = new Set(current.compatibilityFixtures);
+assert.equal(fixtures.size, 6);
 for (const { path, prior, hash } of current.compatibilityReaders) {
   assert.ok(!known.has(path) && prior !== hash, path);
   known.set(path, { path, prior, hash, kind: "embedded SQL or driver" });
@@ -41,14 +35,6 @@ const retired = new Map(current.retired.map((entry) => [entry.path, entry]));
 assert.equal(retired.size, current.retired.length);
 for (const row of ledger) {
   const [path, prior, , kind] = row.split("\t");
-  if (fixturePaths.has(path)) {
-    assert.ok(!tracked.has(path) && tracked.has(fixturePaths.get(path)), path);
-    const bytes = readFileSync(fixturePaths.get(path));
-    assert.equal(createHash("sha256").update(bytes).digest("hex"), prior, path);
-    assert.ok(!seen.has(path), path);
-    seen.add(path);
-    continue;
-  }
   const removal = retired.get(path);
   if (removal) {
     assert.equal(kind, "embedded SQL or driver");
@@ -90,7 +76,12 @@ assert.deepEqual(
   sql.filter((p) => !seen.has(p)),
   [],
 );
-assert.equal(sql.length + fixturePaths.size, inventory.trackedSql);
+assert.equal(sql.length, inventory.trackedSql);
+for (const path of fixtures) {
+  assert.ok(sql.includes(path) && !known.has(path) && group(path) === "PC-15", path);
+}
+console.log("Pinned SQL compatibility fixtures", fixtures.size);
+for (const path of fixtures) console.log(" ", path);
 const externalSql = [...tracked]
   .filter((path) => !path.startsWith("examples/") && /\.sql$/i.test(path))
   .map((path) => ({
@@ -122,7 +113,7 @@ function group(path) {
   if (/^examples\/(network|travel)\//.test(path)) return "PC-16";
   return "PC-15";
 }
-for (const path of sql) buckets.get(group(path)).push(path);
+for (const path of sql) if (!fixtures.has(path)) buckets.get(group(path)).push(path);
 const additional = new Set(inventory.additionalCandidates);
 assert.equal(additional.size, inventory.additionalCandidates.length);
 const callers = read("docs/evidence/pc15/callers.tsv").trimEnd().split("\n");
@@ -147,7 +138,7 @@ for (const row of callers) {
 }
 assert.deepEqual([...additional], [], "Missing caller evidence");
 for (const [pc, files] of buckets) {
-  console.log(pc, files.length, "SQL files");
+  console.log(pc, files.length, "active SQL files");
   if (pc === "PC-15") for (const file of files) console.log(" ", file);
 }
 console.log(

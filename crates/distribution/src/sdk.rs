@@ -32,7 +32,7 @@ pub(super) fn package(manifest: &Path, archive: &Path) -> Result<()> {
             fs::create_dir_all(dst.parent().ok_or("missing destination parent")?)?;
             if kind == "databases" {
                 let seed = serde_json::from_slice(&fs::read(src)?)?;
-                fastgentic_record_seed::create(&seed, &dst)?;
+                crate::record_seed::create(&seed, &dst)?;
             } else {
                 copy(src, dst)?;
             }
@@ -193,7 +193,7 @@ mod tests {
         }
         fs::write(
             base.join("seed.json"),
-            include_bytes!("../../../tests/fixtures/embedded-v1/seed.sql"),
+            include_bytes!("../../../examples/embedded-react/release/seed.sql"),
         )?;
         let before = hash(&archive)?;
         assert!(package(&manifest, &archive).is_err());
