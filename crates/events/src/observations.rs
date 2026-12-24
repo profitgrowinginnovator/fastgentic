@@ -13,7 +13,61 @@ pub struct DeliveryObservation {
     pub failures: u32,
 }
 
+#[derive(Debug, Serialize)]
+pub struct DeliverySummary {
+    pub observed_ms: i64,
+    pub pending: u32,
+    pub done: u32,
+    pub dead: u32,
+    pub retrying: u32,
+    pub oldest_pending_age_ms: Option<i64>,
+}
+
+fn check_window(from: i64, until: i64) -> Result<()> {
+    if from < 0 || until <= from || until - from > 14 * 86_400_000 {
+        return Err(Error::Invalid);
+    }
+    Ok(())
+}
+
 impl Journal {
+    /// Count a single admission window in one SQLite snapshot. Never report
+    /// partial totals when a window exceeds the inspection budget.
+    pub async fn delivery_summary(
+        &self,
+        host: &ResidentHost,
+        identity: &str,
+        from_ms: i64,
+        until_ms: i64,
+    ) -> Result<DeliverySummary> {
+        let data = serde_json::to_vec(&("delivery_summary", from_ms, until_ms))?;
+        let actor = self.authorize(host, identity, "inspect", &data).await?;
+        check_window(from_ms, until_ms)?;
+        let observed_ms = now()?;
+        let (pending, done, dead, retrying, oldest) = self.db.query_row(
+            "SELECT count(*) FILTER (WHERE active), count(*) FILTER (WHERE state='done'),
+                    count(*) FILTER (WHERE state='dead'), count(*) FILTER (WHERE active AND failures>0),
+                    min(created) FILTER (WHERE active)
+             FROM (SELECT state, failures, created, state NOT IN ('done','dead') AS active
+                   FROM deliveries WHERE name=?1 AND created>=?2 AND created<?3 LIMIT 4097)",
+            params![self.name,from_ms,until_ms],
+            |row| Ok((row.get::<_,u32>(0)?, row.get::<_,u32>(1)?, row.get::<_,u32>(2)?,
+                      row.get::<_,u32>(3)?, row.get::<_,Option<i64>>(4)?)),
+        )?;
+        if pending + done + dead > 4096 {
+            return Err(Error::WindowTooLarge);
+        }
+        audit(&self.db, &self.name, &hash(data), "inspect-summary", &actor)?;
+        Ok(DeliverySummary {
+            observed_ms,
+            pending,
+            done,
+            dead,
+            retrying,
+            oldest_pending_age_ms: oldest.map(|at| (observed_ms - at).max(0)),
+        })
+    }
+
     /// Return at most 32 deliveries ordered by admission time and receipt.
     /// Continue with the last receipt, keeping the same half-open window.
     pub async fn deliveries(
@@ -26,11 +80,8 @@ impl Journal {
     ) -> Result<Vec<DeliveryObservation>> {
         let data = serde_json::to_vec(&(from_ms, until_ms, after))?;
         let actor = self.authorize(host, identity, "inspect", &data).await?;
-        if from_ms < 0
-            || until_ms <= from_ms
-            || until_ms - from_ms > 14 * 86_400_000
-            || after.is_some_and(|s| !digest(s))
-        {
+        check_window(from_ms, until_ms)?;
+        if after.is_some_and(|s| !digest(s)) {
             return Err(Error::Invalid);
         }
         let (start, cursor) = if let Some(id) = after {

@@ -71,6 +71,19 @@ fn operator_restart() {
     assert_eq!(page[0]["state"], "ready");
     assert_eq!(page[0]["receipt"].as_str().unwrap().len(), 64);
     assert!(page[0].get("event").is_none());
+    write(
+        "batch",
+        json!([{"op":"delivery_summary","from_ms":now-60000,"until_ms":now+1}]),
+    );
+    let result = inspect();
+    assert!(result.status.success());
+    let summary: Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(summary["pending"], 1);
+    assert_eq!(summary["dead"], 0);
+    assert_eq!(
+        summary["oldest_pending_age_ms"],
+        summary["observed_ms"].as_i64().unwrap() - page[0]["created_ms"].as_i64().unwrap()
+    );
 }
 
 #[tokio::test]
@@ -121,6 +134,10 @@ async fn offline_delivery_windows_reauthorize_and_redact() {
     assert_eq!(first.len(), 32);
     let cursor = Some(first.last().unwrap().receipt.as_str());
     for identity in ["revoked", "outsider"] {
+        assert!(matches!(
+            bus.delivery_summary(&host, identity, start, end).await,
+            Err(Error::Denied)
+        ));
         assert!(matches!(
             bus.deliveries(&host, identity, start, end, cursor).await,
             Err(Error::Denied)
@@ -175,4 +192,69 @@ async fn offline_delivery_windows_reauthorize_and_redact() {
     let db = rusqlite::Connection::open(path).unwrap();
     let denied:i64=db.query_row("SELECT count(*) FROM audit WHERE operation IN ('replay-denied','schedule-denied') AND length(id)=64 AND length(actor)=64",[],|r|r.get(0)).unwrap();
     assert_eq!(denied, 2);
+    let empty = bus
+        .delivery_summary(&host, "operator", start - 1, start)
+        .await
+        .unwrap();
+    assert_eq!((empty.pending, empty.oldest_pending_age_ms), (0, None));
+    assert!(matches!(
+        bus.delivery_summary(&host, "operator", 0, end).await,
+        Err(Error::Invalid)
+    ));
+    let summary = bus
+        .delivery_summary(&host, "operator", start, end)
+        .await
+        .unwrap();
+    assert_eq!(summary.pending, 35);
+    assert_eq!(
+        summary.oldest_pending_age_ms,
+        Some(summary.observed_ms - first[0].created_ms)
+    );
+    // Simulate a mix of current worker states in this disposable journal.
+    for (row, state) in first.iter().zip(["done", "dead", "ready"]) {
+        db.execute(
+            "UPDATE deliveries SET state=?1,failures=1 WHERE id=?2",
+            rusqlite::params![state, row.receipt],
+        )
+        .unwrap();
+    }
+    let summary = bus
+        .delivery_summary(&host, "operator", start, end)
+        .await
+        .unwrap();
+    assert_eq!(
+        (
+            summary.pending,
+            summary.retrying,
+            summary.done,
+            summary.dead
+        ),
+        (33, 1, 1, 1)
+    );
+    assert_eq!(
+        summary.oldest_pending_age_ms,
+        Some(summary.observed_ms - first[2].created_ms)
+    );
+    db.execute(
+        "WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<4061)
+                INSERT INTO deliveries(id,name,pin,event,created,state,due)
+                SELECT printf('%064x',i),'journeys',?1,'{}',?2,'done',?2 FROM n",
+        rusqlite::params![first[0].subscription_pin, start],
+    )
+    .unwrap();
+    let full = bus
+        .delivery_summary(&host, "operator", start, end)
+        .await
+        .unwrap();
+    assert_eq!(full.done + full.dead + full.pending, 4096);
+    db.execute(
+        "INSERT INTO deliveries(id,name,pin,event,created,state,due)
+                VALUES(printf('%064x',4062),'journeys',?1,'{}',?2,'done',?2)",
+        rusqlite::params![first[0].subscription_pin, start],
+    )
+    .unwrap();
+    assert!(matches!(
+        bus.delivery_summary(&host, "operator", start, end).await,
+        Err(Error::WindowTooLarge)
+    ));
 }

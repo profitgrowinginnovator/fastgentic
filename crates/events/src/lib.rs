@@ -2,7 +2,7 @@
 //! Network transport carries opaque receipts only. No SQL transaction crosses an await.
 mod calendar;
 mod observations;
-pub use observations::DeliveryObservation;
+pub use observations::{DeliveryObservation, DeliverySummary};
 mod schedule;
 pub use schedule::{Control, Schedule, ScheduleStatus, Target};
 mod contract;
@@ -36,6 +36,8 @@ pub enum Error {
     Transport,
     #[error("backpressure")]
     Busy,
+    #[error("too many deliveries to summarize; narrow the time window or inspect pages")]
+    WindowTooLarge,
 }
 impl From<rusqlite::Error> for Error {
     fn from(_: rusqlite::Error) -> Self {

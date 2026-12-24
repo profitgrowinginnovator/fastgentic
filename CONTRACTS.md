@@ -83,7 +83,7 @@ The [operator contract](crates/events/README.md) accepts a closed CloudEvents 1.
 
 Version 1 signed subscriptions declare exact scalar fields (text, integer, boolean), equality filters, target-to-source mappings, optional ordering key, workflow and policy pins, retries, dead letter and optional successful output projection. Limit plans to 16,384 bytes, events and mapped inputs to 12,000 bytes, maps to 32 declared fields, text values to 2,048 bytes and attempts to 1–10. Reject unknown attributes, invalid grants or incompatible versions. Internal sources under urn:fastgentic: require a committed emission. See [delivery semantics](docs/adr/0053-business-events.md).
 
-The [local delivery inspector](crates/events/README.md#inspect-local-deliveries) checks the tenant and subscription grant for each page. A request covers up to fourteen days and returns at most 32 delivery receipts with subscription pins, timestamps, state and retry counts. The cursor is the last receipt. The operator can inspect a disconnected journal without exposing event payloads or granting replay.
+The [local delivery inspector](crates/events/README.md#inspect-local-deliveries) checks the tenant and subscription grant for each page. A request covers up to fourteen days and returns at most 32 delivery receipts with subscription pins, timestamps, state and retry counts. The cursor is the last receipt. A delivery summary uses the same grant and time window to count pending, completed, retried pending and dead deliveries and measure oldest pending age in one snapshot. Windows above 4,096 admissions fail instead of returning incomplete counts. The operator can inspect a disconnected journal without exposing event payloads or granting replay.
 
 ## Federated gateway authentication
 

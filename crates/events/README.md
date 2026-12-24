@@ -49,6 +49,14 @@ Choose a half-open window of at most 14 days in Unix milliseconds. Each page con
 
 Rows contain only receipt, subscription pin, creation and due times, state and failure count. A cursor outside the selected subscription or time window is invalid. Each read rechecks access. Successful inspections and authorization failures for schedule controls and replay leave hashed request references in the journal audit. No event body, ordering key or credential appears in these audit entries.
 
+For a consistent count across pages, use the same grant and time window with a single summary query.
+
+```json
+[{"op":"delivery_summary","from_ms":1767225600000,"until_ms":1767312000000}]
+```
+
+The result includes `observed_ms`, `pending`, `done`, `dead`, `retrying` and `oldest_pending_age_ms`. Pending includes all nonterminal states, even scheduled deliveries. Retrying counts the subset with a recorded failure. Age measures time since admission, clamped to zero for clock skew. Age is null when no pending work exists. The query reads a single snapshot and rejects more than 4,096 admissions. Narrow the interval or inspect individual pages if that happens. These counters cover one subscription and the specified admission interval. They cannot establish a human workflow SLA.
+
 Use dead or emissions with after set to zero initially, then the last returned sequence. Pages have up to 32 entries. Grant events:inspect:NAME for inspection, including emission by id. Grant events:replay:NAME separately for replay by id. Only exhausted availability failures are eligible. Check grant, release, policy, storage and effect state first. A terminal execution or bad projection needs explicit reconciliation. To forward an emission run forward with origin and id on the target journal handle. Its plan must use urn:fastgentic:ORIGIN, and its emitter needs events:forward:TARGET and events:inspect:ORIGIN. Persist the cursor only after durable acceptance or a deliberate filter decision. Redelivery returns the same key.
 
 ## Optional JetStream
