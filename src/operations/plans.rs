@@ -107,8 +107,19 @@ pub(super) async fn mount(
     leaf.push("-records");
     let data = state.with_file_name(leaf);
     let marker = state.join("records.initialized");
+    let initialized = match marker.symlink_metadata() {
+        Ok(meta) if meta.is_file() && read(&marker)? == expected => true,
+        Ok(_) => return Err("record marker does not match template".into()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            if state.join("executions.sqlite").try_exists()? {
+                return Err("restore missing record marker before restarting".into());
+            }
+            false
+        }
+        Err(e) => return Err(e.into()),
+    };
     if !data.try_exists()? {
-        if marker.try_exists()? || state.join("executions.sqlite").try_exists()? {
+        if initialized {
             return Err("restore missing record store before restarting".into());
         }
         let staging = tempfile::tempdir_in(state)?;
@@ -165,11 +176,12 @@ pub(super) async fn mount(
     }
     if !data.symlink_metadata()?.is_dir()
         || !data.join("business.sqlite").symlink_metadata()?.is_file()
+        || !data.join("contract.json").symlink_metadata()?.is_file()
         || read(data.join("contract.json"))? != expected
     {
         return Err("record store requires migration or recovery".into());
     }
-    if !marker.try_exists()? {
+    if !initialized {
         write(marker, &expected)?;
     }
     let release = folder.join("local-sql.release.json");
@@ -246,6 +258,18 @@ mod tests {
                 .unwrap_err();
             assert!(err.to_string().contains("restore missing record store"));
             assert!(!project.join("state-records").exists());
+            let marker = state.join("records.initialized");
+            fs::write(state.join("executions.sqlite"), [])?;
+            fs::remove_file(&marker)?;
+            let err = mount(lib, &config, &lib.join("unused.wasm"), &state, lib)
+                .await
+                .unwrap_err();
+            assert!(err.to_string().contains("restore missing record marker"));
+            write(&marker, &json!({"application":"unrelated"}))?;
+            let err = mount(lib, &config, &lib.join("unused.wasm"), &state, lib)
+                .await
+                .unwrap_err();
+            assert!(err.to_string().contains("marker does not match"));
             let mut app = read(project.join("application.json"))?;
             let record = &mut app["capabilities"][string(plan, "capability")?];
             record["permissions"].as_array_mut().unwrap().reverse();
