@@ -2,7 +2,7 @@
 //! Network transport carries opaque receipts only. No SQL transaction crosses an await.
 mod calendar;
 mod observations;
-pub use observations::{DeliveryObservation, DeliverySummary};
+pub use observations::{DeliveryObservation, DeliverySummary, HealthObservation};
 mod schedule;
 pub use schedule::{Control, Schedule, ScheduleStatus, Target};
 mod contract;
@@ -269,6 +269,9 @@ impl Journal {
             return Err(Error::Conflict);
         }
         p.input(&event)?;
+        if p.schema == observations::SCHEMA {
+            observations::sample(&event, at)?;
+        }
         let ordering = p.order_by.as_ref().map(|k| hash(event.data[k].to_string()));
         check_capacity(&tx, &self.name)?;
         tx.execute("INSERT INTO deliveries(id,name,pin,event,scheduled,ordering,created,state,due) VALUES(?,?,?,?,?,?,?,'outbox',?)",params![id,self.name,pin,body,due,ordering,at,due.unwrap_or(at)])?;

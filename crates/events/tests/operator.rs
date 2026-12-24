@@ -258,3 +258,103 @@ async fn offline_delivery_windows_reauthorize_and_redact() {
         Err(Error::WindowTooLarge)
     ));
 }
+
+#[tokio::test]
+async fn signed_operational_subscriptions_retain_health_and_reject_untyped_data() {
+    use fastgentic_events::{Admission, Journal};
+    use fastgentic_host::ResidentHost;
+    let root = tempfile::tempdir().unwrap();
+    let config = root.path().join("deployment");
+    let signals = [
+        "release.health",
+        "worker.health",
+        "evaluation.result",
+        "index.refresh",
+        "sla.result",
+    ];
+    let scopes: Vec<_> = signals
+        .iter()
+        .flat_map(|name| {
+            [
+                format!("events:emit:{name}"),
+                format!("events:inspect:{name}"),
+            ]
+        })
+        .collect();
+    fs::write(
+        &config,
+        json!({"trust_roots":{},"routes":{},"identities":{
+            "operator":{"tenant":"local","actor":"producer","scopes":scopes},
+            "foreign":{"tenant":"other","actor":"producer","scopes":scopes},
+            "reader":{"tenant":"local","actor":"reader","scopes":["events:inspect:release.health"]}
+        }})
+        .to_string(),
+    )
+    .unwrap();
+    let host = ResidentHost::load(&config).await.unwrap();
+    let key = SigningKey::from_bytes(&[21; 32]);
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as i64;
+    let path = root.path().join("journal");
+    let mut correlation = None;
+    for name in signals {
+        let open = || Journal::open(&path, "local", name, key.verifying_key()).unwrap();
+        let mut journal = open();
+        let mut plan = json!({"version":1,"tenant":"local","subscription":name,"revision":1,"source":"urn:operator:status","kind":name,"schema":"urn:fastgentic:observation:1","emitter":"producer","consumer":"sink","route":"record","capability":"record","contract":"status.record@1","policy":"local","fields":{"resource_sha256":"text","successful":"boolean","measured_ms":"integer"},"mapping":{"passed":"successful"},"filter":{},"attempts":2,"retry_ms":100,"dead_letter":"review","digest":"a".repeat(64)});
+        let mut install = |plan: &Value| {
+            let bytes = serde_json::to_vec(plan).unwrap();
+            journal
+                .install(
+                    &bytes,
+                    &key.sign(&[b"fastgentic.subscription.v1\0".as_slice(), &bytes].concat())
+                        .to_bytes(),
+                )
+                .unwrap()
+        };
+        let pin = install(&plan);
+        let mut event = json!({"specversion":"1.0","tenant":"local","type":name,"source":"urn:operator:status","dataschema":plan["schema"],"id":"e","subject":"confidential","correlation":"sensitive","time":"2026-12-20T09:00:00Z","data":{"resource_sha256":"private","successful":false,"measured_ms":now-86400000}});
+        assert!(
+            journal
+                .emit(&host, "operator", event.to_string().as_bytes(), None)
+                .await
+                .is_err()
+        );
+        event["data"]["resource_sha256"] = json!("b".repeat(64));
+        let Admission::Queued(receipt) = journal
+            .emit(&host, "operator", event.to_string().as_bytes(), None)
+            .await
+            .unwrap()
+        else {
+            panic!()
+        };
+        plan["revision"] = json!(2);
+        let bytes = serde_json::to_vec(&plan).unwrap();
+        journal
+            .install(
+                &bytes,
+                &key.sign(&[b"fastgentic.subscription.v1\0".as_slice(), &bytes].concat())
+                    .to_bytes(),
+            )
+            .unwrap();
+        drop(journal);
+        let journal = open();
+        let read = |who, after| journal.health(&host, who, now - 1000, now + 60000, after, 60000);
+        assert!(read("foreign", None).await.is_err());
+        assert_eq!(read("reader", None).await.is_ok(), name == "release.health");
+        let page = read("operator", None).await.unwrap();
+        let [sample] = page.as_slice() else { panic!() };
+        assert!(sample.stale && !sample.successful);
+        assert_eq!(sample.delivery.receipt, receipt);
+        assert_eq!(sample.delivery.subscription_pin, pin);
+        assert_eq!(sample.kind, name);
+        assert_eq!(
+            &sample.correlation_sha256,
+            correlation.get_or_insert(sample.correlation_sha256.clone())
+        );
+        let raw = serde_json::to_string(&sample).unwrap();
+        assert!(!raw.contains("confidential") && !raw.contains("sensitive"));
+        assert!(read("operator", Some(&receipt)).await.unwrap().is_empty());
+    }
+}

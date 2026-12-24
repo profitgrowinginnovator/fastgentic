@@ -100,3 +100,35 @@ Set `runner` to the operator-bound service identity for local automatic delivery
 
 
 The shared embedded workspace reads `"schedules": true` from its JSON bindings. Omit the flag to hide the board. The JavaScript bundle stays identical. Visibility grants no authority over the journal. The service profile still controls the allowed schedules and identities. With a local runner configured, a failed workspace load stops startup before the service advertises a URL.
+
+### Health, freshness and service levels
+
+Give each producer a dedicated signed subscription with the schema
+`urn:fastgentic:observation:1`. Use one of `release.health`, `worker.health`,
+`evaluation.result`, `index.refresh` and `sla.result` for its event type.
+Pin the producer, consumer, tenant and release through the standard plan.
+Admit events through authenticated emission or the signed webhook.
+Declare exactly these data fields.
+
+| Field | Type | Meaning |
+|---|---|---|
+| resource_sha256 | text | Lowercase digest of the measured release, worker, evaluation, index snapshot or service policy |
+| successful | boolean | Result supplied by the authorized producer |
+| measured_ms | integer | Positive measurement time in UTC milliseconds, no later than journal admission |
+
+Use `events:inspect:<subscription>` for each page, with a freshness budget
+between one millisecond and 14 days. Use the last delivery receipt as
+`after` with the same admission window. The query rechecks the pinned plan
+and returns up to 32 results with age, stale flag, subscription digest,
+delivery status, resource digest and a tenant-specific hash of the
+correlation ID. It omits the original subject, correlation and event body.
+
+```json
+[{"op":"health","from_ms":1767225600000,"until_ms":1767312000000,"max_age_ms":60000}]
+```
+
+A stale success or an empty page provides no evidence of current health.
+Compare the oldest pending age in `delivery_summary` to the queue's service
+level separately. These observations describe what the producer reported.
+Platform counters and process-wide access stay separate. Recovery uses
+the local journal during a telemetry outage.

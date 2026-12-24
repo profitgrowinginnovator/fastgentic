@@ -60,6 +60,12 @@ enum Command {
     #[cfg(feature = "jetstream")]
     Receive {},
     Step {},
+    Health {
+        from_ms: i64,
+        until_ms: i64,
+        after: Option<String>,
+        max_age_ms: i64,
+    },
     DeliverySummary {
         from_ms: i64,
         until_ms: i64,
@@ -199,6 +205,23 @@ async fn main() -> Result<()> {
             Command::Emit { body, due_ms } => json!(
                 journal
                     .emit(&host, identity, &read(&body, 12000)?, due_ms)
+                    .await?
+            ),
+            Command::Health {
+                from_ms,
+                until_ms,
+                after,
+                max_age_ms,
+            } => json!(
+                journal
+                    .health(
+                        &host,
+                        identity,
+                        from_ms,
+                        until_ms,
+                        after.as_deref(),
+                        max_age_ms
+                    )
                     .await?
             ),
             Command::DeliverySummary { from_ms, until_ms } => json!(

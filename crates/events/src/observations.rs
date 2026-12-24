@@ -120,3 +120,115 @@ impl Journal {
         Ok(page)
     }
 }
+
+/// Typed operational events use the same signed subscription, ingress and
+/// receipt as business events. Never expose arbitrary payload strings.
+#[derive(Debug, Serialize)]
+pub struct HealthObservation {
+    pub delivery: DeliveryObservation,
+    pub kind: String,
+    pub resource_sha256: String,
+    pub correlation_sha256: String,
+    pub successful: bool,
+    pub measured_ms: i64,
+    pub age_ms: i64,
+    pub stale: bool,
+}
+
+pub(super) const SCHEMA: &str = "urn:fastgentic:observation:1";
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Sample {
+    resource_sha256: String,
+    successful: bool,
+    measured_ms: i64,
+}
+
+pub(super) fn sample(event: &Event, admitted: i64) -> Result<Sample> {
+    let data: Sample = serde_json::from_value(serde_json::to_value(&event.data)?)?;
+    if event.dataschema != SCHEMA
+        || !matches!(
+            event.kind.as_str(),
+            "release.health"
+                | "worker.health"
+                | "evaluation.result"
+                | "index.refresh"
+                | "sla.result"
+        )
+        || !digest(&data.resource_sha256)
+        || !(1..=admitted).contains(&data.measured_ms)
+    {
+        return Err(Error::Invalid);
+    }
+    Ok(data)
+}
+
+impl Journal {
+    /// One dedicated observation subscription per producer and signal.
+    /// The caller supplies the freshness budget, never the reporting worker.
+    pub async fn health(
+        &self,
+        host: &ResidentHost,
+        identity: &str,
+        from_ms: i64,
+        until_ms: i64,
+        after: Option<&str>,
+        max_age_ms: i64,
+    ) -> Result<Vec<HealthObservation>> {
+        let request = serde_json::to_vec(&("health", from_ms, until_ms, after, max_age_ms))?;
+        let actor = self.authorize(host, identity, "inspect", &request).await?;
+        if !(1..=14 * 86_400_000).contains(&max_age_ms) {
+            return Err(Error::Invalid);
+        }
+        let page = self
+            .deliveries(host, identity, from_ms, until_ms, after)
+            .await?;
+        let observed = now()?;
+        let mut results = Vec::with_capacity(page.len());
+        let mut plans = std::collections::BTreeMap::new();
+        let mut q = self
+            .db
+            .prepare("SELECT event FROM deliveries WHERE name=? AND id=? AND pin=?")?;
+        for delivery in page {
+            let plan = match plans.entry(delivery.subscription_pin.clone()) {
+                std::collections::btree_map::Entry::Vacant(slot) => {
+                    slot.insert(self.plan(&delivery.subscription_pin)?)
+                }
+                std::collections::btree_map::Entry::Occupied(slot) => slot.into_mut(),
+            };
+            if plan.schema != SCHEMA {
+                return Err(Error::Invalid);
+            }
+            let body: String = q.query_row(
+                params![self.name, delivery.receipt, delivery.subscription_pin],
+                |r| r.get(0),
+            )?;
+            let event: Event = serde_json::from_str(&body)?;
+            plan.input(&event)?;
+            let data = sample(&event, delivery.created_ms)?;
+            let age = observed
+                .checked_sub(data.measured_ms)
+                .filter(|age| *age >= 0)
+                .ok_or(Error::Invalid)?;
+            results.push(HealthObservation {
+                delivery,
+                kind: event.kind,
+                resource_sha256: data.resource_sha256,
+                correlation_sha256: hash(serde_json::to_vec(&(&self.tenant, event.correlation))?),
+                successful: data.successful,
+                measured_ms: data.measured_ms,
+                age_ms: age,
+                stale: age > max_age_ms,
+            });
+        }
+        audit(
+            &self.db,
+            &self.name,
+            &hash(request),
+            "inspect-health",
+            &actor,
+        )?;
+        Ok(results)
+    }
+}
