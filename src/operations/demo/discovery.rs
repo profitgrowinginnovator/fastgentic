@@ -746,7 +746,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let base = tmp.path();
         let root = base.join("installs");
-        let spec = json!({"schema_version":1,"id":"onboarding","version":"1.0.0","description":"test","platforms":["portable"],"publication":"demo-publications","models":[],"services":[{"id":"website","kind":"installed","artifact":"fastgentic","config":"service.json","depends_on":[],"readiness_seconds":60,"frontend":true}]});
+        let spec = json!({"schema_version":1,"id":"onboarding","version":"1.0.0","description":"test","platforms":["portable"],"publication":"demo-publications","models":[],"requires":["record-migrations"],"services":[{"id":"factory","kind":"installed","artifact":"fastgentic","config":"factory.json","depends_on":[],"readiness_seconds":60,"frontend":false},{"id":"website","kind":"installed","artifact":"fastgentic","config":"service.json","depends_on":["factory"],"readiness_seconds":60,"frontend":true}]});
         let launch: Manifest = serde_json::from_value(spec.clone()).unwrap();
         let mut input: Value = serde_json::from_slice(include_bytes!(
             "../../../examples/onboarding/application.json"
@@ -772,6 +772,9 @@ mod tests {
         input["deployment"] = json!({"schema_version":2,"requirements":{"config":{"hosted":{"type":"boolean","required":true}}}});
         let child = compile_fixture(base, "provider", &input).await;
         input["deployment"] = json!({"schema_version":2,"launch":spec,"scope":{"tenant":"example","application":"onboarding","project":"test","environment":"local"},"dependencies":[{"source":"./child.wasm","sha256":hash(&child)}],"requirements":{"secrets":{"key":{"required_when":{"hosted":true}}}}});
+        let migrations = json!([{"namespace":"items","history":[{"version":1,"entities":{"item":{"fields":{"name":"text"}}}}],"operation":{"op":"migrate","dry_run":false}}]);
+        input["deployment"]["record_migrations"] = migrations.clone();
+        let template = serde_json::to_vec(&json!({"record_migrations":migrations})).unwrap();
         let wasm = compile_fixture(base, "build", &input).await;
         let descriptor=json!({"schema_version":2,"id":"onboarding","version":"1.0.0","launch_sha256":hash(&serde_json::to_vec(&launch).unwrap()),"application":{"source":"./application.wasm","sha256":hash(&wasm)}}).to_string();
         let path = base.join("demo.json");
@@ -779,7 +782,10 @@ mod tests {
         let artifacts = [
             ("application.wasm", wasm.as_slice()),
             ("child.wasm", child.as_slice()),
-            ("service.json", b"{}".as_slice()),
+            ("service.json", br#"{"kind":"workspace-http","profile":"workspace"}"#.as_slice()),
+            ("factory.json", br#"{"kind":"workspace-factory","recipe":"recipe.json"}"#.as_slice()),
+            ("recipe.json", br#"{"files":[{"path":"workspace/profile.json","format":"json","source":"template.json"}]}"#.as_slice()),
+            ("template.json", template.as_slice()),
         ]
         .into_iter()
         .map(|(path, data)| {
@@ -834,6 +840,7 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(report["components"]["root"], hash(&wasm));
+        assert_eq!(report["components"]["record_migrations"], migrations);
         assert_eq!(
             report["components"]["dependencies"][hash(&wasm)],
             json!([hash(&child)])
@@ -868,7 +875,7 @@ mod tests {
             .await
             .unwrap();
         assert!(!root.exists());
-        fs::write(base.join("service.json"), b"[]").unwrap();
+        fs::write(base.join("template.json"), b"[]").unwrap();
         let error = prepare_using(&root, file, true, LIMIT, &transport, &opts)
             .await
             .unwrap_err();
@@ -878,7 +885,7 @@ mod tests {
                 .contains("invalid authenticated workspace input")
         );
         assert!(!root.exists());
-        fs::write(base.join("service.json"), b"{}").unwrap();
+        fs::write(base.join("template.json"), &template).unwrap();
         opts.validate_only = false;
         private_dir(&root).unwrap();
         let installed = prepare_using(&root, file, true, LIMIT, &transport, &opts)
@@ -913,7 +920,7 @@ mod tests {
                 .lock()
                 .unwrap()
                 .iter()
-                .any(|url| url.ends_with(&hash(b"{}")))
+                .any(|url| url.ends_with(&hash(&template)))
         );
         requests.lock().unwrap().clear();
         opts.validate_only = false;

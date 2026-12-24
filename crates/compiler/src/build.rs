@@ -165,7 +165,10 @@ fn check_application_inputs(definition: &Value) -> Result<(), Error> {
             .with_draft(jsonschema::Draft::Draft202012)
             .build(&document)
             .map_err(|_| Error::Schema)?;
-        if !validator.is_valid(deployment) {
+        let needs_migration = deployment.pointer("/launch/requires/0").is_some();
+        if !validator.is_valid(deployment)
+            || needs_migration != deployment.get("record_migrations").is_some()
+        {
             return Err(Error::Invalid("invalid deployment declaration"));
         }
     }
@@ -1191,6 +1194,33 @@ mod deployment_tests {
         ] {
             assert!(check_application_inputs(&value!({"deployment":invalid})).is_err());
         }
+    }
+
+    #[test]
+    fn migration_declaration_survives_both_application_validators() {
+        let mut app: Value = serde_json::from_str(include_str!(
+            "../../../examples/onboarding/application.json"
+        ))
+        .unwrap();
+        let mut declaration: Value = serde_json::from_str::<Value>(include_str!(
+            "../../../examples/review-desk/webchat.json"
+        ))
+        .unwrap()["deployment"]
+            .clone();
+        declaration["launch"] =
+            serde_json::from_str(include_str!("../../../examples/review-desk/launch.json"))
+                .unwrap();
+        app["deployment"] = declaration;
+        app["deployment"]["record_migrations"] = value!([{"namespace":"items","history":[{"version":1,"entities":{"item":{"fields":{"name":"text"}}}}],"operation":{"op":"migrate","dry_run":false}}]);
+        assert!(check_application_inputs(&app).is_err());
+        app["deployment"]["launch"]["requires"] = value!(["record-migrations"]);
+        check_application_inputs(&app).unwrap();
+        validate_application(&app).unwrap();
+        app["deployment"]
+            .as_object_mut()
+            .unwrap()
+            .remove("record_migrations");
+        assert!(check_application_inputs(&app).is_err());
     }
 
     #[test]

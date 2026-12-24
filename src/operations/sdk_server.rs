@@ -2398,3 +2398,99 @@ mod assignment_tests {
         assert!(validate_assignments(&profile).is_err());
     }
 }
+
+#[cfg(test)]
+mod migration_startup {
+    use super::*;
+
+    #[tokio::test(flavor = "current_thread")]
+    #[ignore = "requires the audited P3 SQLite guest and loopback"]
+    async fn installed_gateway_withholds_invitations_until_migrations_commit() {
+        let tmp = tempfile::tempdir().unwrap();
+        let base = tmp.path().canonicalize().unwrap();
+        let tabs = base.join("tabs");
+        let credentials = base.join("credentials");
+        let data = base.join("data");
+        for dir in [&tabs, &credentials, &data] {
+            super::super::demo::private_dir(dir).unwrap();
+        }
+        let code = "b".repeat(64);
+        super::super::demo::atomic(&credentials.join("reader"), code.as_bytes()).unwrap();
+        let principal = base.join("users.json");
+        write(
+            &principal,
+            &json!({"reader":hex::encode(Sha256::digest(format!("Bearer {code}")))}),
+        )
+        .unwrap();
+        // Fixed canonical plan bytes also check compatibility with old grants.
+        let canonical = r#"{"namespace":"items","history":[{"version":1,"entities":{"item":{"fields":{"name":"text"},"unique":[],"indexes":[],"references":{},"invariant":null}}}],"operation":{"op":"migrate","dry_run":false}}"#;
+        let grant = format!("sql:plan:{}", hex::encode(Sha256::digest(canonical)));
+        let plan: Value = serde_json::from_str(canonical).unwrap();
+        let profile = json!({"actor":"operator","workspace_deployment":"deployment.json","record_migrations":[plan]});
+        let pin = migration_pin(&profile).unwrap();
+        write(base.join("profile.json"), &profile).unwrap();
+        let guest = Path::new("target/pc155-guests/wasm32-wasip3/release/sqlite-provider.wasm")
+            .canonicalize()
+            .unwrap();
+        let digest = hex::encode(Sha256::digest(fs::read(&guest).unwrap()));
+        assert_eq!(
+            digest,
+            "3d5ddf09627ced72aa53012d5b7355c32b19320c4701360623c2163c62f6d82a"
+        );
+        let key = SigningKey::from_bytes(&[63; 32]);
+        let expires = 4102444800000u64;
+        let release = base.join("sql.release");
+        let manifest=json!({"schema":1,"abi":"fastgentic:runtime/application@0.1.0","sha256":digest,"tenant":"acme","capability":"sql","contract":"local.sql@1","max_grants":["fs:sql",grant],"valid_until_unix_ms":expires}).to_string();
+        write(&release,&json!({"key_id":"test","signature":hex::encode(key.sign(manifest.as_bytes()).to_bytes()),"manifest":manifest})).unwrap();
+        let mut deployment = json!({
+           "trust_roots":{"test":{"public_key":hex::encode(key.verifying_key().as_bytes()),"valid_until_unix_ms":expires,"revoked":false}},
+           "identities":{"operator":{"tenant":"acme","actor":"operator","scopes":["invoke:sql","fs:sql"]},
+              "reader":{"tenant":"acme","actor":"reader","scopes":[]}},
+           "routes":{"sql":{"component":guest,"release":release,"infrastructure":true,"files":[{"scope":"fs:sql","guest_path":"/data","path":data,"read_only":false}]}}
+        });
+        let token = base.join("token");
+        let links = tabs.join("links.json");
+        let start = |expected| {
+            serve(
+                &base,
+                0,
+                &token,
+                None,
+                None,
+                Some(&principal),
+                Startup::InstalledDemo {
+                    credentials: credentials.clone(),
+                    tabs: tabs.clone(),
+                    migration_pin: Some(expected),
+                },
+            )
+        };
+        write(base.join("deployment.json"), &deployment).unwrap();
+        let mismatch = start("0".repeat(64)).await.unwrap_err();
+        assert!(
+            mismatch
+                .to_string()
+                .contains("differ from authenticated plans")
+        );
+        assert!(!links.exists() && !token.exists());
+        let denied = start(pin.clone()).await.unwrap_err();
+        assert!(denied.to_string().contains("migration denied"), "{denied}");
+        assert!(!links.exists() && !token.exists());
+        deployment["identities"]["operator"]["scopes"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!(grant));
+        write(base.join("deployment.json"), &deployment).unwrap();
+        tokio::select! {
+            result=start(pin) => panic!("gateway exited before handoff: {result:?}"),
+            _=async {while !links.exists() {tokio::time::sleep(Duration::from_millis(10)).await;}} => {
+                let invitations=read(&links).unwrap();
+                assert!(invitations["reader"].is_string());
+                assert!(invitations.get("operator").is_none());
+                let db=rusqlite::Connection::open_with_flags(data.join("business.sqlite"),rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+                assert_eq!(db.query_row("SELECT version FROM fg5items_schema", [],|row|row.get::<_,i64>(0)).unwrap(),1);
+            }
+            _=tokio::time::sleep(Duration::from_secs(730))=>panic!("gateway handoff timeout")
+        }
+    }
+}
