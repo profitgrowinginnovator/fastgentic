@@ -623,3 +623,54 @@ A false flag failed and a true flag completed at revision 2 on distinct
 durable executions. The SDK test replaces the old website check in fresh
 review-desk and full demo builds. The existing review-desk browser checks
 still run against the signed webchat.
+
+### Combined local review on 24 December
+
+Code revision `04ad2a1b1b0d8108146cee96cf3187b20a2c67f1ec97b4d3401381c191aaf37f`
+on `pc/15-small-examples` follows the hosted revision
+`f6a0f443e73f16a9b37c1da51d03bfedd0686cc9843ce31227d4b937322e2de4`.
+See the [entry table](pc15/entries.md). The standalone boolean browser
+was retired in `9e29505a`. There was no change to Cargo dependencies,
+the runtime ABI, release keys or native engine pins.
+
+On arm64 macOS 26.1 with Rust 1.97.0 and Node 24.18.0, the CLI tests
+passed 59 with the quiet-host benchmark ignored. Distribution passed 51
+with 11 ignored across three binaries. The paired restore and record
+recovery exercises above ran separately. The 12 impact tests, five SDK
+scenario tests, four security boundary tests and the following checks
+passed.
+
+```sh
+cargo fmt --all --check
+cargo clippy --locked -j2 -p fastgentic-distribution -p fastgentic --bins --tests -- -D warnings
+cargo test --locked -j2 -p fastgentic-distribution -- --test-threads=1
+target/debug/fastgentic-distribution check-sources
+node scripts/check-migration-inventory.mjs
+node scripts/orchestration/check-constitution.mjs --documentation
+node scripts/orchestration/readme.mjs
+python3 scripts/pr13/test_security_boundaries.py
+bash scripts/pr14/hosted/preflight.sh
+```
+
+A local timing comparison alternated 20 fresh `init --example invoice`
+runs per mode after one warm-up each, using the same debug CLI, template,
+private directories and installed tools. With the original statement
+files and no source selector, median / p95 elapsed times were 53.68 /
+79.44 ms. With JSON bindings and no source statements they were 52.28 /
+71.58 ms. Both modes produced identical runtime statement bytes every
+time. These are local process timings on a shared host. They do not
+measure live service capacity or include a model request.
+
+Independent review of `04ad2a1b` including `9e29505a` passed for the local
+scope. The reviewer repeated the gateway test in a fresh installation
+using only three invoice JSON files, the development CLI and installed
+0.5.1 tools. The sandbox blocked the first launch. With loopback enabled
+the signed validator returned 401 for the wrong credential, then failed
+and completed the two respective cases on separate executions at revision 2.
+Application SHA-256 was
+`13cecac48f39ce1b55ff88faf27800122923ae01be66ca70330bcbc6ff03d887`
+and infrastructure SHA-256 was
+`82137d6e97e774198fc1b61eed883cb38bbe0513a7ee7a794c95178847bfa314`.
+The reviewer inspected the paired rollback test. The author ran it.
+iOS picker verification is pending. No dependency is unlocked by this
+local review alone.
