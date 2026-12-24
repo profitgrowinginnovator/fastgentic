@@ -156,3 +156,15 @@ tests and five documentation tests passed. Only a qualified build of the new
 source can supply the missing release identities.
 
 Hosted application-only selection, six-platform qualification, stable installation, mobile checks and release approval are outstanding. Do not update engine pins from local fixtures.
+
+### Reviewed implementation head
+
+Independent review of `15feea36dab7a7d317c810f06ab059c21b494f5df5289a123c3164eb06eeaa1b`
+found no blocking regressions in the final schema tracking and evidence
+changes. Both opt-in Minisign checks passed in 1.46 s using throwaway
+keys. The tests rejected tampering and wrong identities and preserved
+the legacy signature contract. No remote writes were made.
+
+```sh
+cargo test --locked -p fastgentic-distribution -- --ignored real_signatures_reject actual_signed_snapshot
+```
