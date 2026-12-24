@@ -456,3 +456,15 @@ review and completed with opposite decisions. Missing inventory permission
 was denied. A lost effect stayed waiting with unknown-effect. This covers
 the shared worker and synthetic stock application. Invoice-specific
 retrieval and agent execution still need qualification.
+
+### Paging, starter packaging and model checks on 24 December
+
+- At `1068d285`, a disposable database copied from the completed synthetic browser fixture contained 1,003 eligible items plus a self-request and a case without clearance. The original 200 million fuel limit handled 131 eligible items and exhausted at 1,003. The test profile assigns 600 million only to workforce. The signed provider traversed all 126 pages and returned to page 124, checking exact titles, totals and navigation each time. The run took 149.61 seconds including preparation. This tests a static queue. Changes during paging and throughput under concurrent load were not measured.
+- At `8baaa62a`, both builders stopped packaging create_supplier, create_invoice and add_supplier. The frozen kernel and PostgreSQL compatibility tests still consume the source files. The two legacy reads/writes and embedded seed still require cutover. The distribution process-exit assertion failed once under load, passed alone, then passed in the serial suite with 49 passing and ten ignored across test binaries.
+- At `9237224e`, the [Rig evaluation](../../examples/demo-models/README.md#signed-rig-evaluation) uses scoped Fastgentic config and separate credential resolution. The signed CLI profile and secret fixture passed in 97.49 seconds, including denial and uncertain effects. The signed provider was `1dfea21d51c1d7ea3668b20dc2b34939711ac4872e1d225d72ff565ac8344c90`. Initial adapter authority and response format checks failed. Local schema-bound decisions then missed the first bank change. After clarifying the rules, all four unchanged evidence cases passed with Gemma 3 in 19.28 seconds. A fresh run after adding CI guards returned non-retryable UnknownEffect in 262.70 seconds under high host load. No automatic retry or remote call was made. Final qualification remains open. This checks model advice separately from the signed invoice workflow.
+
+```sh
+BROWSER_QUEUE_FIXTURE="$PWD/target/pc15-auto" cargo test --locked -j2 -p fastgentic --test signed_inbox signed_queue_pages -- --ignored --nocapture
+cargo test --locked -j2 -p fastgentic-distribution -- --test-threads=1
+cargo test --locked -j2 -p fastgentic-provider-contracts --test signed_model signed_worker_uses_cli_managed_profile_and_separate_secret_reference -- --ignored --nocapture
+```

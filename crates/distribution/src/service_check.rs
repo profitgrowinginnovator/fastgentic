@@ -616,3 +616,63 @@ mod lifecycle {
         wait(&mut replacement.0, Duration::from_secs(30), "shutdown")
     }
 }
+
+#[test]
+#[ignore = "requires a current CLI and a private installed tool layout"]
+fn clean_starter_builds() -> Result<()> {
+    let cli_path =
+        PathBuf::from(std::env::var_os("FASTGENTIC_TEST_CLI").ok_or("missing test CLI")?)
+            .canonicalize()?;
+    let installed =
+        PathBuf::from(std::env::var_os("FASTGENTIC_TEST_LIB").ok_or("missing installed tools")?)
+            .canonicalize()?;
+    let scratch = tempfile::tempdir()?;
+    let root = scratch.path().canonicalize()?;
+    fs::create_dir(root.join("empty-path"))?;
+    let bin = root.join("bin/fastgentic");
+    copy(cli_path, &bin)?;
+    let lib = root.join("libexec/fastgentic");
+    for entry in fs::read_dir(installed)? {
+        let file = entry?;
+        if file.file_name() != "examples" {
+            copy(file.path(), lib.join(file.file_name()))?;
+        }
+    }
+    let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    build::starter_templates(&lib, &examples)?;
+    build::record_templates(&lib, &examples)?;
+    for name in ["invoice", "onboarding", "devices", "invoicev2"] {
+        cli(
+            &bin,
+            &root,
+            &root,
+            &[
+                "init".as_ref(),
+                name.as_ref(),
+                "--example".as_ref(),
+                name.as_ref(),
+            ],
+        )?;
+        let project = root.join(name);
+        let result = cli(
+            &bin,
+            &root,
+            &project,
+            &[
+                "build".as_ref(),
+                "application.json".as_ref(),
+                "-o".as_ref(),
+                "application.wasm".as_ref(),
+            ],
+        )?;
+        assert_eq!(result["sha256"], hash(&project.join("application.wasm"))?);
+        println!("{name} {}", result["sha256"]);
+        if name == "invoice" {
+            assert_eq!(fs::read_dir(project.join("statements"))?.count(), 2);
+        } else if name == "devices" || name == "invoicev2" {
+            assert!(!project.join("statements").exists());
+            assert!(read(project.join("fastgentic.json"))?["local_record_contract"].is_object());
+        }
+    }
+    Ok(())
+}
