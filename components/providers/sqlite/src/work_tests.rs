@@ -603,3 +603,101 @@ fn navigation_rechecks_the_visible_page_after_another_connection_writes() {
         assert!(last.iter().all(|r| !first.contains(r)));
     }
 }
+
+#[test]
+fn authorized_inbox_rechecks_reassignment_and_revised_evidence_after_reconnect() {
+    for queue in ["sale", "discount"] {
+        let uri = format!("file:revision-{queue}?mode=memory&cache=shared");
+        let mut operator = Connection::open(&uri).unwrap();
+        let mut client = Connection::open(&uri).unwrap();
+        let p = policy(queue);
+        setup(&operator, &p);
+        let bob = ctx("bob", &p);
+        let chris = ctx("chris", &p);
+        let page = json!({"work":"screen","queues":["@authorized"],"history":false,"page":0});
+        let submit = |screen: &Value, label: &str| {
+            let mut command = screen["page"].clone();
+            command["work"] = json!("screen");
+            command["submit"] = json!({"reference":offered(screen,label)});
+            command
+        };
+        let empty = call(&mut client, &chris, page.clone(), 1).unwrap();
+        let item = start(&mut operator, &p);
+        let list = call(&mut client, &bob, page.clone(), 2).unwrap();
+        let held = call(&mut client, &bob, submit(&list, "Open & claim"), 3).unwrap();
+        let mut transfer = submit(&held, "Reassign");
+        transfer["submit"]["text"] = json!("chris");
+        call(&mut client, &bob, transfer, 4).unwrap();
+        assert!(matches!(
+            call(&mut client, &bob, submit(&held, "Approve"), 5),
+            Err(E::Conflict)
+        ));
+        drop(client);
+        let mut client = Connection::open(&uri).unwrap();
+        let list = call(&mut client, &chris, page.clone(), 6).unwrap();
+        let moved = call(&mut client, &chris, submit(&list, "Review request"), 7).unwrap();
+        assert!(moved["spec"].to_string().contains("Verified version"));
+        let stale = submit(&moved, "Approve");
+        operator
+            .execute("DELETE FROM clearance WHERE actor='chris'", [])
+            .unwrap();
+        let hidden = call(&mut client, &chris, page.clone(), 8).unwrap();
+        assert_eq!(hidden["spec"], empty["spec"]);
+        assert_eq!(hidden["actions"], empty["actions"]);
+        assert!(matches!(
+            call(&mut client, &chris, stale.clone(), 9),
+            Err(E::Denied)
+        ));
+        operator
+            .execute("INSERT INTO clearance VALUES('acme','chris','record')", [])
+            .unwrap();
+        operator
+            .execute("UPDATE work_evidence SET current=0", [])
+            .unwrap();
+        let digest = hex::encode(Sha256::digest("Revised text"));
+        operator
+            .execute(
+                "INSERT INTO work_evidence VALUES('acme','record',?,'Revision','Revised text',1)",
+                [&digest],
+            )
+            .unwrap();
+        let current = load(&operator, "acme", item["task"].as_str().unwrap())
+            .unwrap()
+            .unwrap()
+            .view()
+            .unwrap();
+        let mut proposal = item["proposal"].clone();
+        proposal["document"] = json!(digest);
+        let cancelled = call(
+            &mut operator,
+            &ctx("alice", &p),
+            act(&current, json!({"op":"replace","proposal":proposal})),
+            10,
+        )
+        .unwrap();
+        assert_eq!(cancelled["outcome"], "cancelled");
+        assert!(matches!(
+            call(&mut client, &chris, stale, 11),
+            Err(E::Conflict)
+        ));
+        assert_eq!(
+            call(&mut client, &chris, page.clone(), 12).unwrap()["spec"],
+            empty["spec"]
+        );
+        // A new execution, with its own evidence binding, is required after replacement.
+        let mut requester = ctx("alice", &p);
+        requester.execution = "replacement".into();
+        call(
+            &mut operator,
+            &requester,
+            json!({"work":"start","step":0,"policy":p,"proposal":proposal}),
+            13,
+        )
+        .unwrap();
+        let list = call(&mut client, &chris, page, 14).unwrap();
+        let fresh = call(&mut client, &chris, submit(&list, "Open & claim"), 15).unwrap();
+        let shown = fresh["spec"].to_string();
+        assert!(shown.contains("Revised text") && !shown.contains("Verified version"));
+        assert_ne!(offered(&fresh, "Approve"), offered(&moved, "Approve"));
+    }
+}

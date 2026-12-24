@@ -438,6 +438,62 @@ async fn waiting_invoice() {
 async fn installed_waiting_invoice() {
     invoice_upgrade(true).await;
 }
+#[path = "records/lookup.rs"]
+mod lookup;
+
+fn records_registry(
+    base: &std::path::Path,
+    build: &str,
+    pins: &str,
+    prefix: &str,
+    grant: &str,
+    target: &str,
+) -> PathBuf {
+    use fastgentic_compiler::Tools;
+    let registry = base.join("registry");
+    fs::create_dir_all(&registry).unwrap();
+    let seed = PathBuf::from(env::var_os("REGISTRY").unwrap());
+    for file in [
+        "router.json",
+        "capability-router.wasm",
+        "sor.extension.json",
+        "flow.extension.json",
+    ] {
+        let bytes = fs::read(seed.join(file)).unwrap();
+        assert!(
+            pins.lines()
+                .any(|l| l == format!("{}  {prefix}{file}", digest(&bytes)))
+        );
+        fs::write(registry.join(file), bytes).unwrap();
+    }
+    for kind in ["flow", "sor"] {
+        let path = registry.join(format!("{kind}.extension.json"));
+        let mut ext: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        let permissions = ext["permissions"].as_array_mut().unwrap();
+        permissions.push(json!(grant));
+        let invoke = json!(format!("invoke:{target}"));
+        if kind == "flow" && !permissions.contains(&invoke) {
+            permissions.push(invoke);
+        }
+        for key in ["runtime", "lowering"] {
+            let name = ext[key]["path"].as_str().unwrap();
+            let file = registry.join(name);
+            assert!(
+                std::process::Command::new(Tools::qualified().wasm_tools)
+                    .arg("strip")
+                    .arg(root().join(build).join("wasm32-wasip3/release").join(name))
+                    .arg("-o")
+                    .arg(&file)
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+            ext[key]["sha256"] = json!(digest(&fs::read(file).unwrap()));
+        }
+        fs::write(path, serde_json::to_vec(&ext).unwrap()).unwrap();
+    }
+    registry
+}
 async fn invoice_upgrade(installed: bool) {
     let build = if installed {
         "target/pc15-guests"
@@ -459,22 +515,6 @@ async fn invoice_upgrade(installed: bool) {
         "target/invoice-plan-{installed}-{}",
         std::process::id()
     ));
-    let registry = base.join("registry");
-    fs::create_dir_all(&registry).unwrap();
-    let seed = PathBuf::from(env::var_os("REGISTRY").unwrap());
-    for file in [
-        "router.json",
-        "capability-router.wasm",
-        "sor.extension.json",
-        "flow.extension.json",
-    ] {
-        let bytes = fs::read(seed.join(file)).unwrap();
-        assert!(
-            pins.lines()
-                .any(|l| l == format!("{}  {prefix}{file}", digest(&bytes)))
-        );
-        fs::write(registry.join(file), bytes).unwrap();
-    }
     let save: Value =
         serde_json::from_str(include_str!("../../../examples/invoice/records.json")).unwrap();
     let grant = grant(&save);
@@ -484,30 +524,7 @@ async fn invoice_upgrade(installed: bool) {
         json!({"kind":"fastgentic.sor@1","config":save,"permissions":permissions});
     permissions.push("invoke:save".into());
     app["capabilities"]["intake"]["permissions"] = json!(permissions);
-    for kind in ["flow", "sor"] {
-        let path = registry.join(format!("{kind}.extension.json"));
-        let mut ext: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
-        ext["permissions"]
-            .as_array_mut()
-            .unwrap()
-            .push(json!(grant));
-        for key in ["runtime", "lowering"] {
-            let name = ext[key]["path"].as_str().unwrap();
-            let file = registry.join(name);
-            assert!(
-                std::process::Command::new(Tools::qualified().wasm_tools)
-                    .arg("strip")
-                    .arg(root().join(build).join("wasm32-wasip3/release").join(name))
-                    .arg("-o")
-                    .arg(&file)
-                    .status()
-                    .unwrap()
-                    .success()
-            );
-            ext[key]["sha256"] = json!(digest(&fs::read(file).unwrap()));
-        }
-        fs::write(path, serde_json::to_vec(&ext).unwrap()).unwrap();
-    }
+    let registry = records_registry(&base, build, pins, prefix, &grant, "save");
     let src = base.join("application.json");
     fs::write(&src, serde_json::to_vec(&app).unwrap()).unwrap();
     let product = compile(&src, &registry, &base.join("out"), &Tools::qualified())
@@ -1054,7 +1071,7 @@ async fn reservation_and_history(pg: bool) {
         "hold":{"fields":{"seat":"text","day":"integer","active":"boolean","state":"text","pin":"text"},
             "unique_keys":{"occupied":{"columns":["seat","day"],"active":"active"}}},
         "booking":{"fields":{"hold":"text","pin":"text"},"references":{"hold":"hold"},"unique":["hold"]},
-        "part":{"fields":{"owner":"text","position":"integer","body":"text","pin":"text"},
+        "part":{"fields":{"owner":"text","position":"integer","body":"text","pin":"text","signature":"text"},
             "unique_keys":{"ordered":{"columns":["pin","position"]}}}
     }}],"operation":{"op":"migrate","dry_run":false}});
     let base = json!({"entity":"hold","id":"hold","values":{"seat":"seat","day":"day","active":"active","state":"state","pin":"pin"}});
@@ -1087,11 +1104,11 @@ async fn reservation_and_history(pg: bool) {
         json!({"op":"get","entity":"booking","projection":{"hold":"hold","locked":"finalized","pin":"pin"}}),
     );
     let append = tx(
-        json!([{"entity":"part","id":"part","finalize":true,"values":{"position":"position","body":"body","owner":"owner","pin":"pin"}}]),
+        json!([{"entity":"part","id":"part","finalize":true,"values":{"position":"position","body":"body","owner":"owner","pin":"pin","signature":"signature"}}]),
     );
     let export = op(
         &schema,
-        json!({"op":"list","entity":"part","projection":{"position":"position","body":"body","owner":"owner","locked":"finalized"},"filters":{"pin":"pin"},"sort":"position","descending":false,"size":2}),
+        json!({"op":"list","entity":"part","projection":{"position":"position","body":"body","owner":"owner","locked":"finalized","signature":"signature"},"filters":{"pin":"pin"},"sort":"position","descending":false,"size":2}),
     );
     let k = kernel7();
     let scopes = register_provider(
@@ -1115,9 +1132,15 @@ async fn reservation_and_history(pg: bool) {
     ];
     let original = chunks.concat();
     let pin = digest(original.as_bytes());
+    // An independent client's original signature stays opaque to the record provider.
+    let owner = ed25519_dalek::SigningKey::from_bytes(&[37; 32]);
+    let statement = |name: &str, body: &str| {
+        serde_json::to_vec(&("history-v1", "acme", "shared", name, body)).unwrap()
+    };
+    let signature = hex::encode(owner.sign(&statement("alice", &original)).to_bytes());
     for position in [2, 0, 3, 1] {
         let part = format!("part{position}");
-        let args = json!({"request_id":part,"part":part,"case_id":"shared","owner":"alice","position":position,"body":chunks[position],"pin":pin});
+        let args = json!({"request_id":part,"part":part,"case_id":"shared","owner":"alice","position":position,"body":chunks[position],"pin":pin,"signature":signature});
         db.ok(&append, args.clone()).await;
         db.ok(&append, args).await;
     }
@@ -1136,17 +1159,37 @@ async fn reservation_and_history(pg: bool) {
         serde_json::to_vec(&json!({"records":export,"arguments":{"case_id":"shared","pin":pin,"offset":offset}})).unwrap(),Default::default())
     };
     let mut restored = String::new();
+    let mut proof = None;
     for offset in [0, 2] {
         let result = value(page(reader.clone(), offset).await);
         assert_eq!(result["more"], offset == 0);
         for (n, row) in result["rows"].as_array().unwrap().iter().enumerate() {
             assert_eq!(row["owner"], "alice");
+            let encoded = row["signature"].as_str().unwrap();
+            assert_eq!(encoded, signature);
+            proof =
+                Some(ed25519_dalek::Signature::from_slice(&hex::decode(encoded).unwrap()).unwrap());
             assert_eq!(row["locked"], true);
             assert_eq!(row["position"], offset + n);
             restored.push_str(row["body"].as_str().unwrap());
         }
     }
     assert_eq!(restored, original);
+    let proof = proof.unwrap();
+    let verifier = owner.verifying_key();
+    verifier
+        .verify_strict(&statement("alice", &restored), &proof)
+        .unwrap();
+    assert!(
+        verifier
+            .verify_strict(&statement("other", &restored), &proof)
+            .is_err()
+    );
+    assert!(
+        verifier
+            .verify_strict(&statement("alice", restored.trim_end()), &proof)
+            .is_err()
+    );
     reader.scopes.remove(&membership);
     assert!(matches!(page(reader,2).await,StepResult::Failed(e) if e.code==ErrorCode::Denied));
     let held = |id: &str, day| json!({"hold":id,"request_id":id,"case_id":"shared","seat":"A","day":day,"active":true,"state":"held","pin":pin});
