@@ -58,10 +58,8 @@ fn recover_signed_imports() {
         assert_eq!(rows(&source, sql), rows(&rollback, sql));
     }
     let seed = Connection::open_in_memory().unwrap();
-    seed.execute_batch(include_str!(
-        "../tests/../examples/embedded-react/release/seed.sql"
-    ))
-    .unwrap();
+    seed.execute_batch(include_str!("../examples/embedded-react/release/seed.sql"))
+        .unwrap();
     let old_devices = restore(&seed, tmp.path(), "device-seed");
     let devices = "SELECT json_array(node,link,engineer) FROM device ORDER BY node";
     assert_eq!(rows(&seed, devices), rows(&old_devices, devices));

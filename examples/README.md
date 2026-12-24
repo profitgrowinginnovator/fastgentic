@@ -57,22 +57,30 @@ In a second terminal in `demo-invoice`, run `fastgentic invoke invoice.validate 
 
 ### Check invoice approval in the browser
 
-After the invoice example above, stop its server. From the checkout root, use Node 24 to build the React catalogue and prepare a private workspace for the same signed invoice application.
+Use the [review desk](review-desk/README.md) to practise decisions or
+the [shared inbox](shared-inbox/README.md) to claim a task. Both use the
+shared JSON-render webchat.
+
+For SDK compatibility testing, keep the CLI project above and stop its
+server. From the checkout root, run the following with Node 24 and a new
+private workspace directory. The test uses a local gateway and stops it
+after verifying both outcomes and rejection of an invalid credential.
 
 ```sh
 npm ci --prefix sdk
 npm run build --prefix sdk
-node examples/invoice/approval-workspace.mjs demo-invoice invoice-workspace
-fastgentic sdk serve invoice-workspace --web-assets invoice-workspace/web --token-file invoice-workspace/operator.token
+(cd demo-invoice && fastgentic build infrastructure.json -o infrastructure.wasm)
+node sdk/tests/signed-validator.mjs demo-invoice invoice-workspace
 ```
-
-Open the printed loopback address and enter the credential from the token file. Choose **Check missing approval**, then **Check with approval**. The signed invoice validator decides each outcome. The page displays a separate durable execution receipt for each check.
 
 ### Use your qualified extension registry
 
-From the checkout, the toy example uses its own registry. Start with the qualified PR-03 registry directory. The CLI copies no external runtime into the native host.
+From the checkout, the toy example uses its own registry. Build the registry with the qualified P3 toolchain. The separate roundtrip test deliberately replaces its text component to test digest drift. Use the extension registry below for the original greeting. The CLI copies no external runtime into the native host.
 
 ```sh
+python3 scripts/build-compiler-fixtures.py
+cargo build --locked -p fastgentic-host
+cargo test --locked -p fastgentic-compiler --test compiler new_extension_without_host_or_compiler_rebuild -- --exact
 fastgentic init demo-toy
 cp examples/toy/{application,base,capabilities,input}.json demo-toy/
 cp examples/toy/local-config.json demo-toy/fastgentic.json

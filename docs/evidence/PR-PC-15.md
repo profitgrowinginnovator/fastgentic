@@ -26,12 +26,12 @@ The freshly compiled audited workforce guest matched the recorded
 [team digest](../prototypes/pc15/team/artifacts.sha256).
 
 The [current inventory](pc15/migration.json) supplements the original
-snapshot. The check now verifies 27 changed files against the historical 300.
+snapshot. The check now verifies 28 changed files against the historical 300.
 The builder change since `4f022470` selects the platform for notices,
 pins installed tools and smoke-tests the default starter. It adds no
 invoice statements. The 12 SQL files outside examples include PostgreSQL
 state and audit, SQLite workforce queries, the record benchmark, the event
-schema, dispatcher readiness and three SDK test fixtures. The [caller table](pc15/callers.tsv) records 45 probes, seven migration paths, two metadata files, two packaging paths and three platform paths. The checker pins each file. Final fixture dispositions require review.
+schema, dispatcher readiness and three SDK test fixtures. The [caller table](pc15/callers.tsv) records 46 probes, five migration paths, two metadata files, three packaging paths and three platform paths. The checker pins each file. Final fixture dispositions require review.
 
 The [recovery test](../../tests/record_recovery.rs) passed on the synthetic
 output of the three historical catalog tests. It opened both imported
@@ -475,9 +475,16 @@ The owner accepted proceeding with PC-15 without a completed hosted iOS
 check after GitHub could not allocate an Apple Silicon runner. This waives
 the iOS result for milestone acceptance only. [Hosted run 51553782917](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51553782917)
 passed Android on the published branch. The first iOS job was cancelled
-for capacity and the owner's rerun was queued at 10:28 UTC. iOS remains
-unverified. Release, distribution and protected-merge requirements are
-unchanged.
+for capacity. [The rerun](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51553782917/job/159375980262)
+ran on `f6a0f443` and failed. The [Xcode summaries](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51553782917/artifacts/17763138979)
+show five passes on iPhone 17 Pro, iOS 26.5, Xcode 26.6. Authentication,
+backend restart, shared catalogue, signed catalogue and onboarding passed.
+The picker timed out waiting for Cancel after 30 seconds. The failed run
+captured no picker screenshot. Both attempts now wait up to 150 seconds
+for an actionable Cancel button after gateway authorization, fail on
+visible preview errors and capture failure evidence. Swift syntax passed
+locally. The cause is unconfirmed until the `ios-picker` rerun. Release,
+distribution and protected-merge gates remain in force.
 
 ### Independent starter checks
 
@@ -563,3 +570,56 @@ CLI. The inventory check verifies the bytes of all six compatibility
 fixtures against PC-07 and the 59 additional caller dispositions.
 `cargo test --locked --manifest-path scripts/inventory/Cargo.toml --bin ci-impact`
 passed all 12 tests.
+
+### Installation and paired restore
+
+At `818a2ef7`, independent source review verified that all six SQL files
+are retained at their original paths for frozen qualification. Moving them
+and introducing a new crate had failed the native input check. Sharing
+`src/record_seed.rs` between CLI and distribution preserves the qualified
+Cargo graph. The unchanged `check-sources` passed. The clean starter command
+above reproduced all four application digests in 40.00 s and independently
+in 29.61 s. Both runs used current CLI and existing installed tools.
+
+The synthetic invoice restart and transaction test passed in 489.94 s
+using the original fixture bytes. The CLI suite passed 59 tests with one
+ignored, distribution passed 51 with 11 ignored across all binaries.
+The separate seed and recovery checks passed, including duplicate rejection,
+orphaned SQLite sidecars, no overwrite, read-only reopen and the PC-16
+reader. The installed SDK test uses a minimal archive fixture.
+
+The updated `signed_intake` command above passed in 350.04 s using
+`83feaa10ea14b1e00a3811df168f2076ab8655a4fc4254ac7ca1bbe20efe8148`.
+The test stopped the kernel at review revision 6, backed up the execution
+and business stores, restored the pair to fresh files and reopened the
+kernel. The execution record, digest, supplier references, invoices and
+outbox matched. A different reviewer completed the original waiting
+execution. A duplicate caused no new record or outbox entry. The test
+uses a quiescent synthetic profile and never rewinds a live external effect.
+
+### Toy extension
+
+The [setup](../../examples/README.md#use-your-qualified-extension-registry)
+built the extension registry in 29.59 s. The local CLI compiled
+`a53e52915f3a66685479a9bcc6994d4eb7ef6796ab6da68ec6f107deedcddea6`
+and returned `{"text":"Hello Ada"}` at revision 2. Using the roundtrip
+test's modified registry instead returned `HELLO ADA` with a different
+digest. Both temporary services were stopped.
+
+### Retired browser and retained validator
+
+The review desk and shared inbox have final visual approval. The dedicated
+boolean page, its builder and browser driver have been removed. Historical
+signed snapshots keep their own assets. The old descriptor remains a
+test input for manifest integrity. The signed v1 CLI validator and Explorer
+inspection path remain available.
+
+[The independent SDK client](../../sdk/tests/signed-validator.mjs) used a
+fresh invoice project and signed infrastructure release built with the
+[documented commands](../../examples/README.md#check-invoice-approval-in-the-browser).
+A first attempt without the infrastructure build failed before the gateway
+started. With the matching release, an invalid bearer received 401.
+A false flag failed and a true flag completed at revision 2 on distinct
+durable executions. The SDK test replaces the old website check in fresh
+review-desk and full demo builds. The existing review-desk browser checks
+still run against the signed webchat.

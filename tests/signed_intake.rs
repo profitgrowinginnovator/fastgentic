@@ -20,6 +20,7 @@ use support::*;
 fn snapshot(path: &Path) -> Vec<Vec<Vec<rusqlite::types::Value>>> {
     let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
     [
+        "SELECT * FROM fg8invoices_e_supplier ORDER BY tenant, principal, c_id",
         "SELECT * FROM fg8invoices_e_invoice ORDER BY tenant, principal, c_id",
         "SELECT * FROM fg8invoices_outbox ORDER BY tenant, principal, request_id",
     ]
@@ -91,45 +92,49 @@ async fn signed_intake() {
     let component = signed::compile(base, "examples/invoice/intake-v2.json", &registry);
     let pin = digest(&component);
     println!("invoice intake {pin}");
-    let limits = Limits {
-        memory: 32 << 20,
-        fuel: 600_000_000,
-        timeout: Duration::from_secs(40),
-        ..Limits::default()
-    };
-    let mut policy = ResourcePolicy::local(limits.memory, limits.calls);
-    policy.infrastructure_routes.insert("sql".into());
-    let k = Kernel::with_policy(
-        [(
-            "fixture".into(),
-            TrustRoot {
-                key: key().verifying_key(),
-                valid_until_unix_ms: EXP,
-                revoked: false,
-            },
-        )]
-        .into(),
-        limits,
-        policy,
-    )
-    .unwrap();
-    let (binding, store) = signed::execution_store(&k, &state).await;
     let grants = |name: &str| {
         serde_json::from_value::<Vec<String>>(app["capabilities"][name]["permissions"].clone())
             .unwrap()
     };
-    register(&k, "sql", &store, &grants("save"), Some(&sql)).await;
-    for name in ["save", "intake"] {
-        register_contract(
-            &k,
-            name,
-            format!("invoice.{name}@1"),
-            &component,
-            &grants(name),
-            None,
+    let open = async || {
+        let limits = Limits {
+            memory: 32 << 20,
+            fuel: 600_000_000,
+            timeout: Duration::from_secs(40),
+            ..Limits::default()
+        };
+        let mut policy = ResourcePolicy::local(limits.memory, limits.calls);
+        policy.infrastructure_routes.insert("sql".into());
+        let k = Kernel::with_policy(
+            [(
+                "fixture".into(),
+                TrustRoot {
+                    key: key().verifying_key(),
+                    valid_until_unix_ms: EXP,
+                    revoked: false,
+                },
+            )]
+            .into(),
+            limits,
+            policy,
         )
-        .await;
-    }
+        .unwrap();
+        let (binding, store) = signed::execution_store(&k, &state).await;
+        register(&k, "sql", &store, &grants("save"), Some(&sql)).await;
+        for name in ["save", "intake"] {
+            register_contract(
+                &k,
+                name,
+                format!("invoice.{name}@1"),
+                &component,
+                &grants(name),
+                None,
+            )
+            .await;
+        }
+        (k, binding)
+    };
+    let (mut k, mut binding) = open().await;
     let caller = actor("intake", &grants("intake"));
     let requester = actor("intake", &["deliver:review".into()]);
     let mut reviewer = requester.clone();
@@ -171,6 +176,41 @@ async fn signed_intake() {
         }
         assert_eq!(json!(wait.status), "waiting", "{wait:?}");
         assert_eq!(wait.application_digest, pin);
+        if id == "accepted" {
+            // No driver is running. Restore the matching pair before any
+            // external decision or save, never replay a completed effect.
+            drop(k);
+            for file in [&path, &state.join("executions.sqlite")] {
+                let backup = file.with_extension("backup");
+                let db =
+                    Connection::open_with_flags(file, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+                db.execute("VACUUM INTO ?1", [backup.to_str().unwrap()])
+                    .unwrap();
+                drop(db);
+                for suffix in ["-journal", "-wal", "-shm"] {
+                    assert!(!Path::new(&format!("{}{suffix}", file.display())).exists());
+                }
+                fs::rename(file, file.with_extension("offline")).unwrap();
+                fs::copy(backup, file).unwrap();
+            }
+            (k, binding) = open().await;
+            let recovered = k.execution_status(&binding, &caller, id).await.unwrap();
+            assert_eq!(recovered, wait);
+            assert_eq!(snapshot(&path), before);
+            println!(
+                "Restored both stores at review revision {} with pin {pin}",
+                wait.revision
+            );
+        }
+        let drive = || {
+            k.drive_step(
+                &binding,
+                caller.clone(),
+                id.into(),
+                "worker".into(),
+                Default::default(),
+            )
+        };
         let deliver = |principal, revision| {
             k.deliver_event(
                 &binding,
