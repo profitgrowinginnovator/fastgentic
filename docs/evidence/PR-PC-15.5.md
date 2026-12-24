@@ -53,7 +53,7 @@ The [PC-15 inventory](pc15/entries.md) retains the original sources, commands an
 | Infrastructure | [Profiles](../../examples/infrastructure/README.md) supply provider fixtures. No independent website. The assisted package declares conditional local and remote model settings. Enterprise profiles require their own credentials. |
 | Models, workers and knowledge | [Advice](../../examples/demo-models/README.md), [workers](../../examples/workers/README.md) and [knowledge](../../examples/knowledge/README.md) are integration inputs. The signed retrieval tests use synthetic vectors. The local judgment and inventory workflows use real Ollama. |
 | Headless, React and React Native | The headless SDK and five browser identities shared one prepared gateway. Both React Native bundles built locally. Hosted device checks are separate. |
-| Federation and scenarios | Protocol and scenario clients remain separate test harnesses. Prepared-release parity and replay pending. |
+| Federation and scenarios | Independent protocol clients passed [signed parity and replay](#signed-protocol-parity). Scenario clients remain separate test harnesses. |
 | Travel, network and Explorer | Preserve earlier snapshots and readers. Their legacy native website manifests stay outside the new catalogue. PC-16 and PC-19 own domain replacement. |
 
 ## Additional signed checks
@@ -154,7 +154,7 @@ offline native boundary check, four security boundary tests, two cache
 tests and five documentation tests passed. Only a qualified build of the new
 source can supply the missing release identities.
 
-Hosted application-only selection, six-platform qualification, stable installation, mobile checks and release approval are outstanding. Do not update engine pins from local fixtures.
+At this checkpoint hosted application-only selection, six-platform qualification, stable installation, mobile checks and release approval were outstanding. The subsequent native build supplied the engine pins.
 
 ### Reviewed implementation head
 
@@ -558,6 +558,25 @@ independent. Independent review of `6e0b1125` and `39db5e23` confirmed
 both checkout references and the unchanged native inputs at
 `19fbda7ab40e27cfa0ec7b9d7accafbe498ac59b11adadc7d8dabd1c4eacf13f`.
 [Native qualification](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51647841177)
-uses the unprivileged six-platform workflow. No new publisher identity
-was added. Stable promotion, external publication and the subsequent
+passed on all six targets after retrying the cancelled Apple Silicon job.
+The first attempt did not receive a runner. At `455255b8`, independent
+review checked the executable format, architecture, archive contents and
+SHA-256 pins for all twelve binaries. `propose-engine-pins`, `check-sources`
+and `engine-run` verified the inventory and resolved run 51647841177.
+Distribution unit tests passed 53 with nine opt-in tests skipped in 17.37 s.
+No new publisher identity was added. Stable promotion, external publication and the subsequent
 per-demo clean installs require the protected release process.
+
+## Signed protocol parity
+
+The unmodified `node examples/federation/protocol-parity-check.mjs` harness
+passed against the qualified Apple Silicon host and compiler from run
+51647841177 with the signed application, local infrastructure and SQLite
+provider. The independent clients exercised REST, authenticated A2A replay,
+tenant and version denial, AG-UI, MCP UI and structured fallback. The
+application digest was `c6563d402d9a8dee95e26eea600f350d13a4dc3125ef8dd6003ff11d643ceed5`,
+host `c473f34a829a08588440d7ab7c2759bcb03ab315d5b7ac111d4afb76228a865e`
+and infrastructure `806bea213c489270d1fd3aa79846a1590be04cf3f528015b6769d1c9a442b1e8`.
+An earlier invocation misconfigured the WAC path. Concurrent debug hosts
+timed out on A2A and a staggered diagnostic run timed out on MCP. The
+optimized run retained the original concurrency and deadlines.
