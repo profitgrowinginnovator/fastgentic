@@ -131,16 +131,26 @@ impl Journal {
         generation: i64,
         control: Control,
     ) -> Result<()> {
-        let actor = self
-            .authorize(
-                host,
+        let request = serde_json::to_vec(&(revision, generation, control))?;
+        let denied = || {
+            audit(
+                &self.db,
+                &self.name,
+                &hash(&request),
+                "schedule-denied",
                 identity,
-                "schedule",
-                &serde_json::to_vec(&(revision, generation, control))?,
             )
-            .await?;
+        };
+        let actor = match self.authorize(host, identity, "schedule", &request).await {
+            Ok(actor) => actor,
+            Err(error) => {
+                denied()?;
+                return Err(error);
+            }
+        };
         let (pin, p) = self.active()?;
         if actor != p.emitter {
+            denied()?;
             return Err(Error::Denied);
         }
         if p.revision != revision {

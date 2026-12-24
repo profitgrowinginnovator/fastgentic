@@ -30,3 +30,4 @@ CREATE TABLE IF NOT EXISTS occurrences(
 CREATE TABLE IF NOT EXISTS schedule_authority(
  delivery TEXT PRIMARY KEY REFERENCES occurrences(delivery), identity TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS delivery_window ON deliveries(name,created,id);

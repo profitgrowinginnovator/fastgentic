@@ -1,6 +1,8 @@
 //! Operator-bound business event adapter. Each handle names one tenant and subscription.
 //! Network transport carries opaque receipts only. No SQL transaction crosses an await.
 mod calendar;
+mod observations;
+pub use observations::DeliveryObservation;
 mod schedule;
 pub use schedule::{Control, Schedule, ScheduleStatus, Target};
 mod contract;

@@ -218,9 +218,16 @@ impl Journal {
     }
     /// Retain the exact subscriber, execution key and all effect receipts.
     pub async fn replay(&mut self, host: &ResidentHost, identity: &str, id: &str) -> Result<()> {
-        let actor = self
+        let actor = match self
             .authorize(host, identity, "replay", id.as_bytes())
-            .await?;
+            .await
+        {
+            Ok(actor) => actor,
+            Err(error) => {
+                audit(&self.db, &self.name, &hash(id), "replay-denied", identity)?;
+                return Err(error);
+            }
+        };
         let tx = self
             .db
             .transaction_with_behavior(TransactionBehavior::Immediate)?;

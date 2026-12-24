@@ -41,7 +41,7 @@
     },
     {
       "path": "crates/events/src/schema.sql",
-      "hash": "9d33c62a480a1f78c4de9d15f04246df6d899ecd86ce4cbe8a1895a861f85251"
+      "hash": "ba6584818d8c98ebca88fe0995e8f22a3e8e75f7ee46e58568c62497e3500dcd"
     },
     {
       "path": "deployment/dispatcher/ready.sql",

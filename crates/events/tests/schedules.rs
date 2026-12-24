@@ -46,24 +46,80 @@ fn provider(
 #[tokio::test]
 #[ignore = "requires pinned P3 compiler, PC-09 work registry and SQLite guests"]
 async fn signed_timer() {
+    exercise_timer(false).await
+}
+
+#[tokio::test]
+#[ignore = "requires current P3 registry, compiler tools and audited SQLite guest"]
+async fn current_signed_timer() {
+    exercise_timer(true).await
+}
+
+// Build the test application from the existing sale declaration. Only the
+// registry permissions are adjusted for the fixture's signed policy.
+fn current_work(base: &Path) -> PathBuf {
+    let source = PathBuf::from(env::var_os("FASTGENTIC_TEST_REGISTRY").unwrap());
+    let work = base.join("current");
+    let registry = work.join("registry");
+    fs::create_dir_all(&registry).unwrap();
+    for line in include_str!("schedules/current.sha256").lines() {
+        let (expected, name) = line.split_once("  ").unwrap();
+        let bytes = fs::read(source.join(name)).unwrap();
+        assert_eq!(hash(&bytes), expected, "registry mismatch: {name}");
+        fs::write(registry.join(name), bytes).unwrap();
+    }
+    let mut app: Value =
+        serde_json::from_str(include_str!("../../compiler/tests/work/sale.json")).unwrap();
+    let cap = &mut app["capabilities"]["review"];
+    let policy: fastgentic_records::work::Policy =
+        serde_json::from_value(cap["config"]["steps"][0]["policy"].clone()).unwrap();
+    cap["permissions"] = json!([
+        "fs:workforce",
+        format!("workforce:start:{}", policy.digest()),
+        "invoke:workforce"
+    ]);
+    let path = registry.join("flow.extension.json");
+    let mut flow: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    flow["permissions"] = cap["permissions"].clone();
+    flow["conformance"] = json!(["review"]);
+    write(&path, &flow);
+    write(&work.join("app.json"), &app);
+    work
+}
+
+async fn exercise_timer(current: bool) {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
         .unwrap();
     let dir = tempfile::tempdir().unwrap();
     let base = dir.path();
-    let work = PathBuf::from(env::var_os("WORK_PROOF").unwrap());
+    let work = if current {
+        current_work(base)
+    } else {
+        PathBuf::from(env::var_os("WORK_PROOF").unwrap())
+    };
     let key = SigningKey::from_bytes(&[65; 32]);
-    let store = root.join("target/wasm32-wasip3/debug/sqlite-provider.wasm");
-    let people = root.join("target/work9review/wasm32-wasip3/release/sqlite-provider.wasm");
-    assert_eq!(
-        hash(&fs::read(&store).unwrap()),
-        "beef7c5110c2a1c653b1f7558a047b7388a7981aba2dcb98141db81af001b80e"
-    );
-    assert_eq!(
-        hash(&fs::read(&people).unwrap()),
-        "88bb2dc4ffd7c2c04366238d002694ba9110c6c3c5feecbbd642ba5d450a9b14"
-    );
+    let (store, people) = if current {
+        let guest = root.join("target/pc155-guests/wasm32-wasip3/release/sqlite-provider.wasm");
+        assert_eq!(
+            hash(&fs::read(&guest).unwrap()),
+            "3d5ddf09627ced72aa53012d5b7355c32b19320c4701360623c2163c62f6d82a"
+        );
+        (guest.clone(), guest)
+    } else {
+        let store = root.join("target/wasm32-wasip3/debug/sqlite-provider.wasm");
+        let people = root.join("target/work9review/wasm32-wasip3/release/sqlite-provider.wasm");
+        assert_eq!(
+            hash(&fs::read(&store).unwrap()),
+            "beef7c5110c2a1c653b1f7558a047b7388a7981aba2dcb98141db81af001b80e"
+        );
+        assert_eq!(
+            hash(&fs::read(&people).unwrap()),
+            "88bb2dc4ffd7c2c04366238d002694ba9110c6c3c5feecbbd642ba5d450a9b14"
+        );
+        (store, people)
+    };
     let store_contract = "fastgentic.execution-store@1";
     let store_scopes = json!([
         "fs:execution-store",
@@ -110,7 +166,7 @@ async fn signed_timer() {
     ] {
         let prod = compile(
             &app,
-            if route == "analyst" {
+            if route == "analyst" && !current {
                 &worker_registry
             } else {
                 &flow_registry
@@ -121,7 +177,7 @@ async fn signed_timer() {
         .await
         .unwrap();
         let pin = hash(&prod.component);
-        if route == "review" {
+        if route == "review" && !current {
             assert_eq!(
                 pin,
                 "412e7d75a54b6b8066178b4e871abf10c674dbfca64ca92427cf245c4dbc6535"

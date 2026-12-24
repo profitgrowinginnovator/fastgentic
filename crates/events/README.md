@@ -37,6 +37,18 @@ A structured event looks like this.
 
 Use named internal identities without bearer credentials. Grant events:consume:NAME and invoke:ROUTE to the plan consumer plus the existing signed application's required permissions. Grant events:emit:NAME or events:schedule:NAME to the configured emitter actor's identity. Supply due_ms as an absolute Unix millisecond for scheduling. For webhook use body and signature with the webhook operation, pin webhook_public_key in the signed plan and sign the unmodified body with the separate fastgentic.webhook.v1 domain followed by a zero byte. No verified HTTP webhook integration existed here. The adapter verifies detached Ed25519 signatures itself. A network endpoint must bound request bytes and call Journal::webhook directly. No public HTTP listener is installed.
 
+### Inspect local deliveries
+
+A trusted operator can inspect a single subscription using its existing `events:inspect:NAME` grant. Use a local profile without a broker when disconnected. The following batch reads admissions on 1 January 2026 UTC.
+
+```json
+[{"op":"deliveries","from_ms":1767225600000,"until_ms":1767312000000}]
+```
+
+Choose a half-open window of at most 14 days in Unix milliseconds. Each page contains up to 32 rows ordered by admission time and receipt. For the next page keep the window fixed and set `after` to the last receipt. For a reproducible walk use an upper bound in the past. State and failure counts are current at each read. The operator can correlate a receipt with dead letters or emissions, measure waiting time from creation, and distinguish pending, retrying and terminal work. Due time is a delivery deadline or lease time, not an application SLA. Do not treat page totals as fleet metrics.
+
+Rows contain only receipt, subscription pin, creation and due times, state and failure count. A cursor outside the selected subscription or time window is invalid. Each read rechecks access. Successful inspections and authorization failures for schedule controls and replay leave hashed request references in the journal audit. No event body, ordering key or credential appears in these audit entries.
+
 Use dead or emissions with after set to zero initially, then the last returned sequence. Pages have up to 32 entries. Grant events:inspect:NAME for inspection, including emission by id. Grant events:replay:NAME separately for replay by id. Only exhausted availability failures are eligible. Check grant, release, policy, storage and effect state first. A terminal execution or bad projection needs explicit reconciliation. To forward an emission run forward with origin and id on the target journal handle. Its plan must use urn:fastgentic:ORIGIN, and its emitter needs events:forward:TARGET and events:inspect:ORIGIN. Persist the cursor only after durable acceptance or a deliberate filter decision. Redelivery returns the same key.
 
 ## Optional JetStream
