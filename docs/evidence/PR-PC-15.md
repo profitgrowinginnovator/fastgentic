@@ -4,6 +4,62 @@ The owner included the review desk redesign on 22 December 2026 and requested im
 
 The [review guide](../prototypes/pc15/README.md) links the eight cases, actual browser results and remaining platform requirements. [Qualification](../prototypes/pc15/qualification.md) records signed components, CLI and frontend digests, the review rounds and reproduction steps. Product acceptance is open.
 
+## Shared inbox and recovery review, 24 December 2026
+
+The owner approved the [shared inbox prototype](../prototypes/pc15/team.md)
+for live invoice and onboarding work alongside the practice desk. This
+covers the desktop, mobile and claimed-item layouts. Final visual review
+and milestone acceptance remain open.
+
+The shared inbox renders the signed workforce presentation with
+`FastgenticWorkInbox`, `FastgenticSignedPresentation` and the JSON-render
+registry. The browser fixture supplies synthetic identities and evidence.
+The signed invoice and onboarding flows issue work. Claim, revision and
+decision checks run in the workforce provider. The standalone exercise
+requires a separate resume step for the waiting parent executions.
+The packaged practice desk still presents per-person offers.
+
+On base `b06e510c`, the historical SQLite guest
+`88bb2dc4ffd7c2c04366238d002694ba9110c6c3c5feecbbd642ba5d450a9b14`
+passed all three selected catalog tests in 293.13 seconds with Rust
+1.97.0 in debug mode. The invoice test imported twice and preserved the
+source digest. The device projection matched the original seed.
+The freshly compiled audited workforce guest matched the recorded
+[team digest](../prototypes/pc15/team/artifacts.sha256).
+
+The [current inventory](pc15/migration.json) supplements the original
+snapshot. The check now verifies 27 changed files against the historical 300.
+The builder change since `4f022470` selects the platform for notices,
+pins installed tools and smoke-tests the default starter. It adds no
+invoice statements. The 12 SQL files outside examples include PostgreSQL
+state and audit, SQLite workforce queries, the record benchmark, the event
+schema, dispatcher readiness and three SDK test fixtures. Digest coverage
+does not dispose of the 59 possible callers.
+
+The [recovery test](../../tests/record_recovery.rs) passed on the synthetic
+output of the three historical catalog tests. It opened both imported
+databases read-only, restored SQLite snapshots into a private temporary
+directory, verified foreign keys and compared records, owner, revision,
+finalisation and outbox entries. It separately restored the old invoice
+database and embedded device seed. The synthetic invoice source remained
+byte-identical. This checks snapshot recovery, not a production cutover.
+
+After running the three tests together as below, set `CATALOG_TEST_PID`
+to the digits after `namespace=stock` in that run. Keep the same
+`LEGACY_INVOICE_TEST_DB` value. Never point the tests at live data.
+
+```sh
+cargo test --locked -p fastgentic --test record_recovery -- --ignored --exact recover_signed_imports
+node --test sdk/tests/workspace-bindings.test.mjs
+```
+
+The binding test compiled the team, inventory and property workspaces
+to byte-identical JavaScript and rejected invalid queue names, duplicate
+queues, missing entry, schedules and static offers in inbox-only mode.
+The local team session used the recorded CLI digest `1227006f` and rebuilt
+webchat `4fb47cde3da3f51e91caecb6429205a4a0bbcd16e034fe18a1204a67b2b05406`.
+All five distinct identities completed the signed entry.
+
 ## Local sign-in and case progression
 
 After approval of the original design, the owner requested code-only local access, automatic terminal display and continued work after a decision. The signed applications now use additional conditional human waits. In the shared webchat, each returned choice is checked against current issued actions, and a reopened inline panel reconciles the current execution with its presentation revision. This is a practice session with static starting offers. The [durable practice profile](../prototypes/pc15/durable.md) restores saved stages and receipts on a new login. The new screens still require owner review.

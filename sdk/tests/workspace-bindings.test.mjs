@@ -118,3 +118,46 @@ test("deployment OIDC settings are public, HTTPS only and separate from the app"
     rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test("Shared inbox uses the same webchat bundle across queues and excludes static offers", () => {
+  const tmp = mkdtempSync(join(tmpdir(), "shared-inbox-"));
+  try {
+    const workspace = JSON.parse(readFileSync(
+      new URL("../../examples/shared-inbox/workspace.json", import.meta.url), "utf8",
+    ));
+    const compile = (config) => {
+      const input = join(tmp, "workspace.json");
+      writeFileSync(input, JSON.stringify(config));
+      execFileSync(process.execPath, [build, input, tmp], { stdio: "pipe" });
+      return readFileSync(join(tmp, "app.js"));
+    };
+    const shared = compile(workspace);
+    const desk = JSON.parse(readFileSync(
+      new URL("../../examples/review-desk/webchat.json", import.meta.url), "utf8",
+    ));
+    const practice = JSON.parse(readFileSync(
+      new URL("../../" + desk.workspace, import.meta.url), "utf8",
+    ));
+    assert.equal(practice.detail.tasks.length, 8);
+    assert.equal(practice.workQueues, undefined);
+    assert.ok(shared.equals(compile(practice)));
+    assert.deepEqual(workspace.workQueues, ["invoice", "onboarding"]);
+    assert.equal(workspace.inboxOnly, true);
+    assert.ok(shared.equals(compile({
+      ...workspace, name: "Stock reviews", workQueues: ["stock"],
+      entry: { ...workspace.entry, application: "inventory" },
+    })));
+    execFileSync(process.execPath, [build, house, tmp], { stdio: "pipe" });
+    assert.ok(shared.equals(readFileSync(join(tmp, "app.js"))));
+    for (const invalid of [
+      { entry: undefined }, { workQueues: undefined }, { workQueues: [] },
+      { workQueues: ["stock", "stock"] }, { workQueues: ["../other"] },
+      { schedules: true },
+      { detail: { ...workspace.detail, tasks: [{
+        application: "inventory", capability: "review", inputOutput: "item", label: "Review",
+      }] } },
+    ]) assert.throws(() => compile({ ...workspace, ...invalid }), /Invalid work queues|Inbox-only workspaces/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});

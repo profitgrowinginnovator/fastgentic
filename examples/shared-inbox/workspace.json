@@ -1,0 +1,26 @@
+{
+  "name": "Shared inbox",
+  "entry": {
+    "application": "review",
+    "capability": "entry",
+    "layout": "layout",
+    "title": "title"
+  },
+  "list": {
+    "application": "review",
+    "capability": "list",
+    "key": "case_id",
+    "label": "label",
+    "status": "status"
+  },
+  "detail": {
+    "application": "review",
+    "capability": "detail",
+    "input": "case_id"
+  },
+  "workQueues": [
+    "invoice",
+    "onboarding"
+  ],
+  "inboxOnly": true
+}

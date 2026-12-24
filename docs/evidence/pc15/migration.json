@@ -1,0 +1,60 @@
+{
+  "extraSql": [
+    {
+      "path": "components/providers/postgres/audit-v1.sql",
+      "hash": "7b9428201d015451612960fd70eb4416458584bfe10151972a144c9388296712"
+    },
+    {
+      "path": "components/providers/postgres/state-v1.sql",
+      "hash": "54e075bd03b297a172d325dcc72349cc29f6617ad1870eea91408fd9abfe0971"
+    },
+    {
+      "path": "components/providers/sqlite/workforce/claim.sql",
+      "hash": "46912b99c4b7c72a422962d63bcd5ba344e4525cd0f23ef7658b1b1405914693"
+    },
+    {
+      "path": "components/providers/sqlite/workforce/eligible.sql",
+      "hash": "c3a8be70a15123660db627a5caa6da59130dfd6eb4593c2077807fb8bdf28151"
+    },
+    {
+      "path": "components/providers/sqlite/workforce/schema.sql",
+      "hash": "0499c708be5f4cfb8b14ced5ff9f4bc319c673b49c0c3b4de5b4f9aec777478e"
+    },
+    {
+      "path": "components/providers/sqlite/workforce/sla-schema.sql",
+      "hash": "b3c530a7252437117a3d99f2429c09fe3ef2b12a494dac1ef27dc19186676e66"
+    },
+    {
+      "path": "crates/compiler/tests/records/benchmark.sql",
+      "hash": "71beae05bccd3971f87001ecce35a875eb78c177475485434fa9261e3d4e4dcb"
+    },
+    {
+      "path": "crates/events/src/schema.sql",
+      "hash": "9d33c62a480a1f78c4de9d15f04246df6d899ecd86ce4cbe8a1895a861f85251"
+    },
+    {
+      "path": "deployment/dispatcher/ready.sql",
+      "hash": "7ddcb3b16792b98abb0b9685889426f916128f8a785a22c198e751b95f46d93f"
+    },
+    {
+      "path": "sdk/tests/fixtures/house-review/plan.sql",
+      "hash": "903b591f1cda3ee1a319b202109e53bd99717e56faa1c40672f99fddb9a218be"
+    },
+    {
+      "path": "sdk/tests/fixtures/inventory/schema.sql",
+      "hash": "743197231d24f77ae152bcd00907da8e94e73de0fd57c90834cadcb19cda775e"
+    },
+    {
+      "path": "sdk/tests/fixtures/inventory/statements/stock.sql",
+      "hash": "3a6a7f75c0f58e2a1d45d44d3c17ad00cbb828bbf37e2c97fe9bb286ed15e225"
+    }
+  ],
+  "packaging": [
+    {
+      "path": "crates/distribution/src/build.rs",
+      "base": "e3819c16f236be79350f8f7aef9f1b1378f3e1cb93ea5c9dd634bdd502ce3dad",
+      "hash": "48772f533dfd375226a81834704462c21e51f9e318c2bc328fd75f311a767281",
+      "reason": "The installer packages platform-specific tools and smoke-tests the default starter."
+    }
+  ]
+}

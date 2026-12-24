@@ -4,6 +4,11 @@
 
 Install the public CLI following the [installation instructions](../README.md#install-fastgentic). Check `fastgentic doctor` in each terminal.
 
+## Invoice and onboarding in webchat
+
+- [Review desk](review-desk/README.md) gives each person eight practice cases and saves their progress.
+- [Shared inbox](shared-inbox/README.md) lets five people claim and decide the same two tasks. Run this example locally from source.
+
 ## Travel disruption assistant
 
 Run the bundled travel template to compare a train and a flight against the employer’s policy. [Install, run and test the signed flow](travel/README.md)

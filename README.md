@@ -22,17 +22,32 @@ The price of 18 Willow Avenue drops by £10,000. The buyer reviews the new offer
 
 [Run the human sale](#house-buying) · [Try AI-assisted review](#house-buying-with-ai-assisted-review)
 
-## A look inside the review desk
+## Review invoices and onboard customers
 
-Open a flagged invoice, compare the purchase order with the delivery record and decide whether to release it. In customer onboarding, see which evidence is missing and what the customer needs to do next.
+| Example | What each reviewer sees |
+| --- | --- |
+| [Review desk](examples/review-desk/README.md) | Eight practice cases per person, with independent decisions and saved progress |
+| [Shared inbox](examples/shared-inbox/README.md) | Two tasks shared by five people, with exclusive claims and a common history |
+
+The review desk puts invoices and customer applications side by side. Open a row to inspect the evidence, or take the next action directly from the list. Each participant can return to their own saved decisions.
 
 [![Fastgentic invoice and onboarding review desk with amounts, priorities and row actions](docs/prototypes/pc15/screens/desk-1440-light.png)](docs/prototypes/pc15/README.md)
 
-| Investigate a price difference | Check company ownership |
+| Northbank Print · Invoice review | Noor Hamid · Customer onboarding |
 | --- | --- |
-| [![Invoice evidence and available actions](docs/prototypes/pc15/screens/variance-detail-1440-light.png)](docs/prototypes/pc15/screens/variance-detail-1440-light.png) | [![Customer ownership evidence in webchat](docs/prototypes/pc15/screens/ownership-detail-1440-light.png)](docs/prototypes/pc15/screens/ownership-detail-1440-light.png) |
+| [![Compare the Northbank Print invoice with the purchase order and delivery record](docs/prototypes/pc15/screens/match-detail.png)](docs/prototypes/pc15/screens/match-detail.png) | [![Review Noor Hamid’s consent evidence and available actions](docs/prototypes/pc15/screens/consent-detail-1440-light.png)](docs/prototypes/pc15/screens/consent-detail-1440-light.png) |
+| Choose **Release to payment queue** to move on to scheduling. The practice case moves no money. | Choose **Record consent** to continue to identity and address checks. |
 
-[Try the review desk](#invoice-and-onboarding) · [See mobile onboarding](docs/prototypes/pc15/screens/consent-detail-390-dark.png)
+[Try the review desk](#invoice-and-onboarding) · [See a price discrepancy](docs/prototypes/pc15/screens/variance-detail-1440-light.png) · [Check company ownership](docs/prototypes/pc15/screens/ownership-detail-1440-light.png)
+
+<details>
+<summary>See the mobile experience and saved decisions</summary>
+
+| Invoice evidence | Customer consent | After signing back in |
+| --- | --- | --- |
+| ![Invoice price discrepancy on a phone](docs/prototypes/pc15/screens/variance-detail-390-light.png) | ![Consent review in dark mode](docs/prototypes/pc15/screens/consent-detail-390-dark.png) | ![Restored case stages on a phone](docs/prototypes/pc15/history/history-restored-390-light.png) |
+
+</details>
 
 ## What will you build?
 
@@ -83,12 +98,24 @@ Pick a demo and run its two commands in a private terminal. `prepare` downloads 
 
 ### Invoice and onboarding
 
-Start here for a quick tour without a model download. Open Northbank Print and choose **Release to payment queue**. Then record Noor Hamid’s consent and follow the next identity check.
+Start here for a quick tour without a model download. Try the two cases [pictured above](#review-invoices-and-onboard-customers).
 
 ```sh
 fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/review-desk/demo.json
 fastgentic demo run review-desk
 ```
+
+Stop the server, run `fastgentic demo run review-desk` again and sign in as the same participant to [see your saved decisions](docs/prototypes/pc15/history/history-restored-1440-dark.png).
+
+### Shared inbox
+
+[Run Shared inbox from source](examples/shared-inbox/README.md#run-from-source) to start five reviewers with two synthetic tasks in Fastgentic webchat. Choose **Open & claim** on Northbank Print in one tab. Switch to another tab to see who owns the invoice, then review Noor Hamid’s address evidence. Only one reviewer can claim each task.
+
+| Shared inbox | Claimed invoice |
+| --- | --- |
+| [![Invoice and onboarding tasks available to the team](docs/prototypes/pc15/team/team-desktop.png)](docs/prototypes/pc15/team/team-desktop.png) | [![Claimed Northbank Print invoice with evidence and decision options](docs/prototypes/pc15/team/team-detail.png)](docs/prototypes/pc15/team/team-detail.png) |
+
+[See the shared inbox on mobile](docs/prototypes/pc15/team/team-mobile.png)
 
 ### House buying
 
