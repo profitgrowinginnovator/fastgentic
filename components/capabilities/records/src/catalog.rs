@@ -6,6 +6,8 @@ use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 type Mapping = BTreeMap<String, String>;
 pub type Rows = Vec<Vec<Value>>;
+/// One lookahead row must fit within both providers' query budgets.
+pub const MAX_STABLE_ROWS: usize = 100;
 pub trait Database {
     fn query(&mut self, sql: &str, args: &[Value]) -> Result<Rows>;
     fn postgres(&self) -> bool;
@@ -85,12 +87,16 @@ pub enum Operation {
         sort: String,
         descending: bool,
         size: u8,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        stable: bool,
     },
     Report {
         entity: String,
         amount: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         group: Option<ReportGroup>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        stable: bool,
         #[serde(default)]
         filters: Mapping,
     },
@@ -129,6 +135,7 @@ pub struct Contract {
     pub inputs: Fields,
     pub outputs: Fields,
     pub page: Option<u8>,
+    pub stable: bool,
 }
 fn name(s: &str) -> bool {
     (1..=20).contains(&s.len())
@@ -417,6 +424,7 @@ impl Plan {
                 amount,
                 group,
                 filters,
+                ..
             } => {
                 if let Some(g) = group {
                     let e = entities.get(entity).ok_or(Invalid)?;
@@ -441,13 +449,31 @@ impl Plan {
                 outputs.insert("total".into(), Ty::Integer);
             }
         }
+        let mut stable = false;
         if let Operation::List {
-            entity, filters, ..
+            entity,
+            filters,
+            stable: requested,
+            ..
         }
         | Operation::Report {
-            entity, filters, ..
+            entity,
+            filters,
+            stable: requested,
+            ..
         } = &self.operation
         {
+            stable = *requested;
+            if stable {
+                if page.is_none()
+                    || filters
+                        .values()
+                        .any(|v| matches!(v.as_str(), "offset" | "snapshot"))
+                {
+                    return Err(Invalid);
+                }
+                field(&mut inputs, "snapshot", Ty::Text)?;
+            }
             for (col, arg) in filters {
                 field(&mut inputs, arg, entities[entity].ty(col)?)?
             }
@@ -465,6 +491,7 @@ impl Plan {
             inputs,
             outputs,
             page,
+            stable,
         })
     }
     fn prefix(&self) -> String {
@@ -625,6 +652,66 @@ impl Plan {
         Ok(
             json!({"version":self.latest()?.version,"pending":if dry{self.history.len()-applied.len()}else{0}}),
         )
+    }
+}
+// A continuation checks the exact ordered, visible result in one read.
+// No cross-request transaction or database-wide change counter is needed.
+struct Page {
+    size: usize,
+    offset: usize,
+    stable: bool,
+}
+impl Page {
+    fn new(args: &Vars, size: u8, stable: bool) -> Result<Self> {
+        let offset = args["offset"]
+            .as_u64()
+            .filter(|n| *n <= 1_000_000)
+            .ok_or(Invalid)? as usize;
+        if stable {
+            let token = args["snapshot"].as_str().ok_or(Invalid)?;
+            if !(offset == 0 && token.is_empty())
+                && (token.len() != 64
+                    || !token
+                        .bytes()
+                        .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)))
+            {
+                return Err(Invalid);
+            }
+        }
+        Ok(Self {
+            size: size.into(),
+            offset,
+            stable,
+        })
+    }
+    fn limit(&self, params: &mut Vec<Value>) -> String {
+        if self.stable {
+            format!("LIMIT {}", MAX_STABLE_ROWS + 1)
+        } else {
+            params.push(json!(self.offset));
+            format!("LIMIT {} OFFSET ${}", self.size + 1, params.len())
+        }
+    }
+    fn select(&self, req: &Request, tenant: &str, actor: &str, rows: &mut Rows) -> Result<Value> {
+        let total = rows.len();
+        let mut response = json!({"more":total > self.size});
+        if self.stable {
+            if total > MAX_STABLE_ROWS {
+                return Err(Limit);
+            }
+            let mut inputs = req.arguments.clone();
+            let previous = inputs.remove("snapshot").ok_or(Invalid)?;
+            inputs.remove("offset");
+            let token = hash(&(tenant, actor, &req.records, inputs, &*rows))?;
+            if previous != "" && previous != token {
+                return Err(Conflict);
+            }
+            response = json!({"snapshot":token,"total":total,"limit":self.size,
+                "offset":self.offset,"more":total > self.offset + self.size});
+            rows.drain(..self.offset.min(total));
+        }
+        rows.truncate(self.size);
+        Ok(response)
     }
 }
 impl Request {
@@ -839,33 +926,31 @@ impl Request {
             entity,
             amount,
             group: Some(g),
+            stable,
             ..
         } = &p.operation
         {
-            if a["offset"].as_u64().is_none_or(|n| n > 1_000_000) {
-                return Err(Invalid);
-            }
-            args.push(a["offset"].clone());
+            let window = Page::new(a, g.size, *stable)?;
+            let limit = window.limit(&mut args);
             // Unit and dimension are approved text columns. Count the groups in
             // the same snapshot as the page and never add unlike denominations.
             let keys = format!("{},{}", column(&g.unit), column(&g.by));
             let sql = format!(
-                "SELECT {keys},COUNT(*),CAST(SUM({}) AS BIGINT),COUNT(*) OVER () FROM {} WHERE {condition} GROUP BY {keys} ORDER BY {keys} LIMIT {} OFFSET ${}",
+                "SELECT {keys},COUNT(*),CAST(SUM({}) AS BIGINT),COUNT(*) OVER () FROM {} WHERE {condition} GROUP BY {keys} ORDER BY {keys} {limit}",
                 column(amount),
-                p.table(entity),
-                g.size + 1,
-                args.len()
+                p.table(entity)
             );
-            let rows = db.query(&sql, &args)?;
-            let more = rows.len() > usize::from(g.size);
+            let mut rows = db.query(&sql, &args)?;
+            let mut response = window.select(self, tenant, actor, &mut rows)?;
             let mut page = Vec::new();
-            for row in rows.iter().take(g.size.into()) {
+            for row in &rows {
                 let [unit, group, count, total, groups] = row.as_slice() else {
                     return Err(Incompatible);
                 };
                 page.push(json!({"unit":decode(unit,Ty::Text)?,"group":decode(group,Ty::Text)?,"count":decode(count,Ty::Integer)?,"total":decode(total,Ty::Integer)?,"groups":decode(groups,Ty::Integer)?}));
             }
-            return Ok(json!({"rows":page,"more":more}));
+            response["rows"] = json!(page);
+            return Ok(response);
         }
         if let Operation::Report { entity, amount, .. } = &p.operation {
             let rows = db.query(
@@ -881,10 +966,10 @@ impl Request {
                 _ => Err(Incompatible),
             };
         }
-        let (entity, projection, suffix) = match &p.operation {
+        let (entity, projection, suffix, window) = match &p.operation {
             Operation::Get { entity, projection } => {
                 args.push(a["id"].clone());
-                (entity, projection, " AND c_id=$3".into())
+                (entity, projection, " AND c_id=$3".into(), None)
             }
             Operation::List {
                 entity,
@@ -893,6 +978,7 @@ impl Request {
                 descending,
                 size,
                 search,
+                stable,
                 ..
             } => {
                 if let Some(key) = search {
@@ -900,21 +986,15 @@ impl Request {
                     let func = if db.postgres() { "strpos" } else { "instr" };
                     condition.push_str(&format!(" AND {func}({},${})>0", column(key), args.len()));
                 }
-                if a["offset"].as_u64().is_none_or(|v| v > 1_000_000) {
-                    return Err(Invalid);
-                }
-                args.push(a["offset"].clone());
+                let window = Page::new(a, *size, *stable)?;
+                let limit = window.limit(&mut args);
                 let tie = if sort == "id" { "" } else { ",c_id" };
                 let dir = if *descending { "DESC" } else { "ASC" };
                 (
                     entity,
                     projection,
-                    format!(
-                        " ORDER BY {} {dir}{tie} LIMIT {} OFFSET ${}",
-                        column(sort),
-                        size + 1,
-                        args.len()
-                    ),
+                    format!(" ORDER BY {} {dir}{tie} {limit}", column(sort)),
+                    Some(window),
                 )
             }
             _ => return Err(Invalid),
@@ -924,13 +1004,16 @@ impl Request {
             .map(|s| column(s))
             .collect::<Vec<_>>()
             .join(",");
-        let rows = db.query(
+        let mut rows = db.query(
             &format!(
                 "SELECT {columns} FROM {} WHERE {condition}{suffix}",
                 p.table(entity)
             ),
             &args,
         )?;
+        let response = window
+            .map(|w| w.select(self, tenant, actor, &mut rows))
+            .transpose()?;
         let mut output = Vec::new();
         for row in rows {
             if row.len() != projection.len() {
@@ -942,10 +1025,9 @@ impl Request {
             }
             output.push(item);
         }
-        if let Operation::List { size, .. } = p.operation {
-            let more = output.len() > size as usize;
-            output.truncate(size as usize);
-            Ok(json!({"rows":output,"more":more}))
+        if let Some(mut response) = response {
+            response["rows"] = json!(output);
+            Ok(response)
         } else {
             output.pop().map(|v| json!(v)).ok_or(Conflict)
         }
@@ -955,6 +1037,61 @@ impl Request {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stable_pages_are_opt_in_and_reserve_their_controls() {
+        let mut plan = json!({"namespace":"tasks","history":[{"version":1,"entities":{
+            "work":{"fields":{"label":"text","weight":"integer"}}}}],
+            "operation":{"op":"list","entity":"work","projection":{"name":"label"},
+                "sort":"label","descending":false,"size":2}});
+        let parse = |v: &Value| serde_json::from_value::<Plan>(v.clone()).unwrap();
+        let old = parse(&plan);
+        assert!(!old.contract().unwrap().inputs.contains_key("snapshot"));
+        plan["operation"]["stable"] = json!(false);
+        assert_eq!(old.grant(), parse(&plan).grant());
+        assert!(
+            serde_json::to_value(&old).unwrap()["operation"]
+                .get("stable")
+                .is_none()
+        );
+        plan["operation"]["stable"] = json!(true);
+        assert_ne!(old.grant(), parse(&plan).grant());
+        assert_eq!(
+            parse(&plan).contract().unwrap().inputs["snapshot"],
+            Ty::Text
+        );
+        for filters in [json!({"label":"snapshot"}), json!({"weight":"offset"})] {
+            plan["operation"]["filters"] = filters;
+            assert_eq!(parse(&plan).contract().unwrap_err(), Invalid);
+        }
+        plan["operation"] = json!({"op":"report","entity":"work","amount":"weight","stable":true});
+        assert_eq!(parse(&plan).contract().unwrap_err(), Invalid);
+    }
+
+    #[test]
+    fn stable_pages_bound_results_and_bind_the_partition() {
+        let mut req: Request = serde_json::from_value(json!({"records":{"namespace":"tasks",
+            "history":[{"version":1,"shared_cases":true,"entities":{"work":{"fields":{"label":"text"}}}}],
+            "operation":{"op":"list","entity":"work","projection":{"name":"label"},
+                "sort":"label","descending":false,"stable":true,"size":2}},
+            "arguments":{"case_id":"one","offset":0,"snapshot":""}})).unwrap();
+        let page = Page::new(&req.arguments, 2, true).unwrap();
+        let select = |r: &Request, tenant: &str, count| {
+            page.select(r, tenant, "actor", &mut vec![vec![json!("x")]; count])
+        };
+        assert_eq!(select(&req, "t", MAX_STABLE_ROWS + 1), Err(Limit));
+        let result = select(&req, "t", MAX_STABLE_ROWS).unwrap();
+        assert_eq!(result["total"], MAX_STABLE_ROWS);
+        req.arguments
+            .insert("snapshot".into(), result["snapshot"].clone());
+        assert_eq!(select(&req, "t", MAX_STABLE_ROWS), Ok(result));
+        assert_eq!(select(&req, "other", MAX_STABLE_ROWS), Err(Conflict));
+        req.arguments.insert("case_id".into(), json!("two"));
+        assert_eq!(select(&req, "t", MAX_STABLE_ROWS), Err(Conflict));
+        req.arguments
+            .insert("snapshot".into(), json!("A".repeat(64)));
+        assert!(matches!(Page::new(&req.arguments, 2, true), Err(Invalid)));
+    }
 
     #[test]
     fn grouped_reports_bind_unit_dimension_and_page_size() {

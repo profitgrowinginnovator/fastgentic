@@ -171,7 +171,7 @@ entity names to new-field → prior-field mappings of the same type.
 | migrate | No input. Return version and pending count. Set dry_run to true for rollback. |
 | transaction | Bind request_id and the arguments named by 1–16 changes. Omitted revision creates, a revision binding requires a matching current version. Write all declared fields. Set finalize for immutable data or delete with a revision and no values. Deleted IDs cannot be reused. Success returns committed=true. |
 | get | Supply id. Return exactly one row with the declared alias-to-column projection. |
-| list | Supply offset (0–1000000), equality filter arguments and optional literal search text. Sort by a declared field and break ties by ID. Return up to 25 projected rows and a more flag. Freeze writes during paged export to avoid offset drift. |
+| list | Supply offset (0–1000000), equality filter arguments and optional literal search text. Sort by a declared field and break ties by ID. Return up to 25 projected rows and a more flag. Freeze writes during export or opt into stable pages. |
 | report | Filter as for list and select one integer amount field. Return count and total with checked database range. |
 
 For mixed denominations use a grouped report. For example,
@@ -179,8 +179,19 @@ For mixed denominations use a grouped report. For example,
 text fields and a page size of 1–8. Supply an offset as for list. Each row
 contains unit, group, count, total in that unit and the total number of groups
 in the filtered snapshot. The response includes rows and more. Results sort
-by unit and then group. Use a stable dataset across requests. A report
+by unit and then group. Freeze writes across pages or opt into stable pages. A report
 without group must only aggregate one denomination.
+
+For a list or grouped report, set `"stable":true` on the signed operation to
+detect changes across pages. Start with `{"offset":0,"snapshot":""}` plus
+the declared filters, search and case. Keep the returned `snapshot` and
+repeat the same query with the next offset while `more` is true. Each
+response includes `rows`, `more`, `offset`, `limit`, `snapshot` and `total`.
+The outer total counts matching rows or groups, even past the last page.
+A group's inner total remains its amount. On conflict discard all pages
+and restart. An invalid token format or a missing continuation is invalid
+input. Narrow the query if more than 100 rows or groups match or the provider
+byte budget is exceeded. See [stable pages](docs/adr/0072-stable-pages.md).
 
 A transaction change may include a boolean CEL `when` expression in its
 signed plan. It can read `record_id`, `before_<field>` on update or delete,

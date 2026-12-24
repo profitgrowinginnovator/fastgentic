@@ -122,6 +122,20 @@ fn validate(input: &[u8]) -> Option<Vec<u8>> {
                 } else {
                     row
                 };
+                if contract.stable {
+                    v["input_schema"]["properties"]["snapshot"] = serde_json::json!({
+                        "type":"string","maxLength":64,"pattern":"^([0-9a-f]{64})?$",
+                        "description":"Start at offset zero with an empty string. Reuse the returned snapshot for all later pages. Restart on conflict."
+                    });
+                    let output = &mut v["output_schema"];
+                    output["properties"]["snapshot"] = serde_json::json!({"type":"string","pattern":"^[0-9a-f]{64}$","maxLength":64});
+                    output["properties"]["total"] = serde_json::json!({"type":"integer","minimum":0,"maximum":fastgentic_records::catalog::MAX_STABLE_ROWS});
+                    output["properties"]["offset"] =
+                        serde_json::json!({"type":"integer","minimum":0,"maximum":1000000});
+                    output["properties"]["limit"] = serde_json::json!({"type":"integer","minimum":contract.page?,"maximum":contract.page?});
+                    output["required"] =
+                        serde_json::json!(["rows", "more", "snapshot", "total", "offset", "limit"]);
+                }
                 return serde_json::to_vec(&v).ok();
             }
             let s: Sor = serde_json::from_value(v["config"].clone()).ok()?;

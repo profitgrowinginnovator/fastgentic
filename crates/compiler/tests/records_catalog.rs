@@ -440,6 +440,8 @@ async fn installed_waiting_invoice() {
 }
 #[path = "records/lookup.rs"]
 mod lookup;
+#[path = "records/pagination.rs"]
+mod pagination;
 
 fn records_registry(
     base: &std::path::Path,
