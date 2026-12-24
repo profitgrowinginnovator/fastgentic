@@ -25,7 +25,7 @@
     },
     {
       "path": "components/providers/sqlite/workforce/eligible.sql",
-      "hash": "c3a8be70a15123660db627a5caa6da59130dfd6eb4593c2077807fb8bdf28151"
+      "hash": "86fff0c494ffd0e10e9ef9714a88b4f90a5e26bd5e75ea8b15109a6ef626c23c"
     },
     {
       "path": "components/providers/sqlite/workforce/schema.sql",
