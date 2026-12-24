@@ -1,0 +1,81 @@
+// Test-only participant clients. Use a fresh synthetic inbox with delegation
+// granted to bob for invoice alone. No changing production bindings or stores.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import assert from "node:assert/strict";
+import { FastgenticClient } from "../packages/client/dist/index.js";
+
+const root = process.argv[2];
+const { ports } = JSON.parse(readFileSync(join(root, "website-launch.json")));
+assert(
+  Number.isInteger(ports.website) &&
+    ports.website > 1024 &&
+    ports.website < 65536,
+);
+const endpoint = "http://127.0.0.1:" + ports.website;
+async function login(actor) {
+  const invite = readFileSync(
+    join(root, "credentials/website", actor),
+    "utf8",
+  ).trim();
+  const response = await fetch(endpoint + "/local-access-token", {
+    method: "POST",
+    redirect: "error",
+    body: "{}",
+    signal: AbortSignal.timeout(30000),
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + invite,
+    },
+  });
+  assert.equal(response.status, 200);
+  const { access_token } = await response.json();
+  assert.equal(typeof access_token, "string");
+  return new FastgenticClient({
+    endpoint,
+    allowLocalHttp: true,
+    getAccessToken: async () => access_token,
+  });
+}
+const start = { history: false, page: 0, task: null };
+const offers = (screen, label) =>
+  screen.actions.filter((action) => action.label === label);
+const submit = (client, queue, screen, label, text) => {
+  const actions = offers(screen, label);
+  assert.equal(actions.length, 1, label);
+  return client.workScreen([queue], screen.page, {
+    reference: actions[0].reference,
+    text,
+  });
+};
+const bob = await login("bob");
+if (process.argv.includes("--discover")) {
+  const catalog = await bob.workScreen(["@authorized"], start);
+  assert.equal(offers(catalog, "Open & claim").length, 2);
+}
+const initial = await bob.workScreen(["invoice"], start);
+const held = await submit(bob, "invoice", initial, "Open & claim");
+assert.equal(offers(held, "Approve").length, 1);
+await submit(bob, "invoice", held, "Reassign", "carol");
+await assert.rejects(submit(bob, "invoice", held, "Approve"), { status: 422 });
+const former = await login("bob");
+// Reassignment moves decision authority. Bob still has case clearance.
+const visible = await former.workScreen(["invoice"], start);
+assert.equal(offers(visible, "Open & claim").length, 0);
+const readOnly = await submit(former, "invoice", visible, "Review request");
+assert.equal(readOnly.page.task, held.page.task);
+for (const label of ["Approve", "Reject", "Reassign"])
+  assert.equal(offers(readOnly, label).length, 0, label);
+const carol = await login("carol");
+const moved = await carol.workScreen(["invoice"], start);
+const detail = await submit(carol, "invoice", moved, "Review request");
+assert.equal(detail.page.task, held.page.task);
+assert.equal(offers(detail, "Approve").length, 1);
+assert.equal(offers(detail, "Reassign").length, 0);
+const next = await former.workScreen(["onboarding"], start);
+const other = await submit(former, "onboarding", next, "Open & claim");
+assert.equal(offers(other, "Reassign").length, 0);
+assert.equal(offers(other, "Approve").length, 1);
+console.log(
+  "Delegated invoice retained. Former approval rejected and onboarding isolated.",
+);
