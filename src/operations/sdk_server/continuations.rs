@@ -7,6 +7,8 @@ use std::collections::BTreeSet;
 #[serde(deny_unknown_fields)]
 pub(super) struct Continuations {
     runner: String,
+    // Explicit opt-in to waking every due timer in this dedicated tenant store.
+    dedicated_timer_store: String,
     executions: Vec<String>,
 }
 
@@ -27,6 +29,10 @@ impl Continuations {
         let service = &identities[string(store, "identity")?];
         if !profile["workspace_deployment"].is_string()
             || workspace.get("execution_stores").is_some()
+            || set.dedicated_timer_store != string(store, "route")?
+            || !service["scopes"]
+                .as_array()
+                .is_some_and(|s| s.contains(&json!("execution-store.manage")))
             || string(runner, "tenant")? != string(service, "tenant")?
             || string(runner, "actor")? == string(service, "actor")?
             || credentials
@@ -58,18 +64,28 @@ impl Continuations {
         match string(&state, "status")? {
             "completed" | "failed" | "cancelled" => Ok(true),
             "waiting" => Ok(false),
-            "runnable" => {
+            "runnable" | "running" => {
                 let revision = state["revision"]
                     .as_u64()
                     .ok_or("missing execution revision")?;
-                host.dispatch(
-                    &self.runner,
-                    HostOperation::Resume {
-                        execution: execution.into(),
-                        expected_revision: Some(revision),
-                    },
-                )
-                .await?;
+                let attempt = host
+                    .dispatch(
+                        &self.runner,
+                        HostOperation::Resume {
+                            execution: execution.into(),
+                            expected_revision: Some(revision),
+                        },
+                    )
+                    .await;
+                // The signed store alone knows the lease deadline. A live claim
+                // conflicts without modifying the execution. Re-read on the next
+                // tick. A reclaimed step checks pending effects in the kernel.
+                if state["status"] == "running"
+                    && matches!(&attempt, Err(error) if error == "step failed Conflict")
+                {
+                    return Ok(false);
+                }
+                attempt?;
                 Ok(false)
             }
             _ => Err("execution needs operator review".into()),
@@ -82,12 +98,6 @@ impl Continuations {
         timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         while !pending.is_empty() {
             timer.tick().await;
-            if host.wake_due_timers().await.is_err() {
-                eprintln!(
-                    "Continuation timer unavailable. Check the execution store before restarting."
-                );
-                return;
-            }
             for execution in pending.clone() {
                 match self.advance(host, execution).await {
                     Ok(false) => continue,
@@ -98,6 +108,12 @@ impl Continuations {
                 }
                 pending.remove(execution);
             }
+            if !pending.is_empty() && host.wake_due_timers().await.is_err() {
+                eprintln!(
+                    "Continuation timer unavailable. Check the execution store before restarting."
+                );
+                return;
+            }
         }
     }
 }
@@ -107,8 +123,8 @@ mod tests {
     use super::*;
     #[test]
     fn only_a_separate_same_tenant_runner_can_resume_named_work() {
-        let workspace = json!({"execution_store":{"identity":"store"},"identities":{
-            "store":{"actor":"service","tenant":"a"},"operator":{"actor":"operator","tenant":"a"},
+        let workspace = json!({"execution_store":{"identity":"store","route":"store-route"},"identities":{
+            "store":{"actor":"service","tenant":"a","scopes":["execution-store.manage"]},"operator":{"actor":"operator","tenant":"a"},
             "worker":{"actor":"parent","tenant":"a"},"other":{"actor":"parent","tenant":"b"},
             "alias":{"actor":"parent","tenant":"a"}}});
         let mut profile = json!({"actor":"operator","workspace_deployment":"deployment.json"});
@@ -119,12 +135,15 @@ mod tests {
                 .is_none()
         );
         for runner in ["operator", "store", "other", "unknown", "worker"] {
-            profile["continuations"] = json!({"runner":runner,"executions":["first","second"]});
+            profile["continuations"] = json!({"runner":runner,"dedicated_timer_store":"store-route","executions":["first","second"]});
             assert_eq!(
                 Continuations::prepare(&profile, &workspace, &credentials).is_ok(),
                 runner == "worker"
             );
         }
+        let mut other_store = workspace.clone();
+        other_store["execution_store"]["route"] = json!("unrelated");
+        assert!(Continuations::prepare(&profile, &other_store, &credentials).is_err());
         credentials.insert([0; 32], "alias".into());
         assert!(Continuations::prepare(&profile, &workspace, &credentials).is_err());
         credentials.clear();

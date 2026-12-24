@@ -72,6 +72,11 @@ const parents = {
   onboarding:
     "ebd017c98147a6b0b56404fc802af05ae3045baf26d9110e6bf5285366902281",
 };
+const policies = {
+  invoice: "65309e2f9c83ceaa0777b21cdae1d248aa695ca4e9d17edca03e00e288264180",
+  onboarding:
+    "f91523258274a359276f885b157e599bc8d8e9e883c0404f01701f93eaff69f6",
+};
 const parentScopes = new Set(["invoke:review"]);
 const releases = Object.entries(parents).map(([name, sha256]) => {
   const base = session + "/" + name;
@@ -80,7 +85,7 @@ const releases = Object.entries(parents).map(([name, sha256]) => {
   const permissions = json(base + "/app.json").capabilities.review.permissions;
   assert.deepEqual(permissions, [
     "fs:workforce",
-    assertPolicy(permissions[1]),
+    "workforce:start:" + policies[name],
     "invoke:workforce",
   ]);
   for (const grant of permissions) parentScopes.add(grant);
@@ -102,10 +107,7 @@ const releases = Object.entries(parents).map(([name, sha256]) => {
   });
   return { component, release };
 });
-function assertPolicy(grant) {
-  assert.match(grant, /^workforce:start:[a-f0-9]{64}$/);
-  return grant;
-}
+
 routes.review = { ...releases[0], retained: releases.slice(1) };
 deployment.identities.runner = {
   actor: "alice",
@@ -172,7 +174,11 @@ put(profile + "/profile.json", {
   actor: "operator",
   workspace_deployment: "deployment.json",
   public: { "review.entry": ["entry", "review.entry@1"] },
-  continuations: { runner: "runner", executions: Object.keys(parents) },
+  continuations: {
+    runner: "runner",
+    dedicated_timer_store: "execution-store",
+    executions: Object.keys(parents),
+  },
   workforce_review: ["workforce", "local.workforce@1", "fs:workforce"],
 });
 const config = session + "/config.json";

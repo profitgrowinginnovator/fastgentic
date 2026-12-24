@@ -24,6 +24,7 @@ export BROWSER_QUEUE_FIXTURE="$PWD/target/shared-inbox"
 test ! -e "$BROWSER_QUEUE_FIXTURE"
 cargo build --release --locked -p fastgentic --bin fastgentic
 cargo test --release --locked -p fastgentic-compiler --test flow_rules -- --ignored --exact work::browser_queue_fixture
+cargo test --release --locked -p fastgentic --test signed_inbox -- --ignored --exact prepare_shared_inbox --nocapture
 npm run build --prefix sdk
 node sdk/embed/build-workspace.mjs examples/shared-inbox/workspace.json target/web-inbox
 node sdk/tests/team-fixture.mjs "$BROWSER_QUEUE_FIXTURE" target/durable target/web-inbox 49541
