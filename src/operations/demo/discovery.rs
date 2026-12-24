@@ -493,6 +493,7 @@ mod tests {
 
     #[tokio::test]
     async fn mirror_profile_requires_exact_authenticated_recipe_and_migrations() {
+        tls();
         let source = tempfile::tempdir().unwrap();
         let staging = tempfile::tempdir().unwrap();
         let launch: Manifest = serde_json::from_value(json!({

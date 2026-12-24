@@ -581,3 +581,13 @@ and infrastructure `806bea213c489270d1fd3aa79846a1590be04cf3f528015b6769d1c9a442
 An earlier invocation misconfigured the WAC path. Concurrent debug hosts
 timed out on A2A and a staggered diagnostic run timed out on MCP. The
 optimized run retained the original concurrency and deadlines.
+
+## Hosted CLI regression
+
+The [first Linux suite](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51652355081/job/159661528177)
+exposed a test-order dependency. Running `cargo test --locked -p fastgentic --bin fastgentic operations::demo::discovery::tests::mirror_profile_requires_exact_authenticated_recipe_and_migrations -- --exact`
+in a fresh process reproduced the missing TLS provider on macOS.
+Initializing the existing provider before creating the loopback client
+fixed the isolated test (0.06 s). The CLI passed 78 tests with five
+opt-in skips (0.75 s), the travel binary passed both tests, and formatting
+and Clippy passed. The production client already calls the same initializer.
