@@ -1909,6 +1909,10 @@ mod tests {
         let mut spec: Value =
             serde_json::from_str(include_str!("../../docs/demos/manifest.template.json")).unwrap();
         spec["requires"] = json!(["record-migrations"]);
+        // Exercise host selection with a valid platform-specific service,
+        // even when the authoring template describes a portable demo.
+        spec["services"][0]["kind"] = json!("native-worker");
+        spec["services"][0]["artifact"] = json!("bin/fastgentic");
         spec["platforms"] = json!([if platform() == "macos-aarch64" {
             "linux-x86_64"
         } else {
@@ -2705,7 +2709,9 @@ mod recovery_tests {
     fn snapshot_binding_rejects_commit_and_manifest_mismatch() {
         let source = Source::parse("github:owner/repo@main:demo.json").unwrap();
         let before = include_bytes!("../../examples/network/demo.json");
-        let after = include_bytes!("../../examples/invoice/demo.json");
+        let mut updated: Value = serde_json::from_slice(before).unwrap();
+        updated["description"] = json!("Updated snapshot of the same demo");
+        let after = serde_json::to_vec(&updated).unwrap();
         let mut publication = Publication {
             schema_version: 1,
             repository: source.repository.clone(),
@@ -2727,10 +2733,16 @@ mod recovery_tests {
         };
         assert!(bind(&publication, &source, &"a".repeat(64), before).is_ok());
         assert!(bind(&publication, &source, &"b".repeat(64), before).is_err());
-        assert!(bind(&publication, &source, &"a".repeat(64), after).is_err());
+        assert!(bind(&publication, &source, &"a".repeat(64), &after).is_err());
         publication.commit = "b".repeat(64);
-        publication.manifest_sha256 = hash(after);
-        assert!(bind(&publication, &source, &"b".repeat(64), after).is_ok());
+        publication.manifest_sha256 = hash(&after);
+        assert!(bind(&publication, &source, &"b".repeat(64), &after).is_ok());
+        publication.platform = if publication.platform == "portable" {
+            platform()
+        } else {
+            "portable".into()
+        };
+        assert!(bind(&publication, &source, &"b".repeat(64), &after).is_err());
     }
     #[test]
     fn manifests_reject_unknown_execution_and_cyclic_services() {
