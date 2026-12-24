@@ -177,26 +177,38 @@ impl Components {
         Ok(())
     }
 
-    pub(super) fn check_profile(&self, files: &Path, install: &Installation) -> Result<()> {
-        self.match_migrations(&Self::profile_template(files, install)?)
+    pub(super) async fn check_profile(&self, files: &Path, install: &Installation) -> Result<()> {
+        self.match_migrations(&Self::profile_template(files, install).await?)
     }
 
-    pub(super) fn profile_template(files: &Path, install: &Installation) -> Result<Value> {
-        let read = |path: &str, limit| -> Result<Value> {
-            if !install
-                .publication
+    pub(super) async fn profile_template(files: &Path, install: &Installation) -> Result<Value> {
+        Self::read_profile(&install.manifest, &install.publication, async |artifact| {
+            local_bytes(files, &artifact.path, artifact.bytes)
+        })
+        .await
+    }
+
+    async fn read_profile(
+        manifest: &Manifest,
+        publication: &Publication,
+        mut load: impl AsyncFnMut(&Artifact) -> Result<Vec<u8>>,
+    ) -> Result<Value> {
+        let mut read = async |path: &str, limit: u64| -> Result<Value> {
+            let artifact = publication
                 .artifacts
                 .iter()
-                .any(|a| a.path == path && !a.executable)
-            {
-                return Err("missing authenticated workspace input".into());
+                .find(|a| a.path == path && !a.executable && a.bytes <= limit)
+                .ok_or("missing or oversized authenticated workspace input")?;
+            let data = load(artifact).await?;
+            if data.len() as u64 != artifact.bytes || hash(&data) != artifact.sha256 {
+                return Err("invalid authenticated workspace input".into());
             }
-            Ok(serde_json::from_slice(&local_bytes(files, path, limit)?)?)
+            Ok(serde_json::from_slice(&data)?)
         };
         let mut profile = None;
         let mut recipe = None;
-        for service in &install.manifest.services {
-            let config = read(&service.config, METADATA_LIMIT)?;
+        for service in &manifest.services {
+            let config = read(&service.config, METADATA_LIMIT).await?;
             match config["kind"].as_str() {
                 Some("workspace-http") => {
                     if profile.is_some() {
@@ -213,18 +225,21 @@ impl Components {
                     if recipe.is_some() {
                         return Err("ambiguous workspace recipe".into());
                     }
-                    recipe = Some(read(
-                        config["recipe"]
-                            .as_str()
-                            .ok_or("missing workspace recipe")?,
-                        4 * METADATA_LIMIT,
-                    )?);
+                    recipe = Some(
+                        read(
+                            config["recipe"]
+                                .as_str()
+                                .ok_or("missing workspace recipe")?,
+                            4 * METADATA_LIMIT,
+                        )
+                        .await?,
+                    );
                 }
                 _ => {}
             }
         }
         let Some(path) = profile else {
-            if install.manifest.requires.is_empty() {
+            if manifest.requires.is_empty() {
                 return Ok(json!({}));
             }
             return Err("missing authenticated migration profile".into());
@@ -244,7 +259,8 @@ impl Components {
         let profile = read(
             file["source"].as_str().ok_or("missing profile source")?,
             METADATA_LIMIT,
-        )?;
+        )
+        .await?;
         if profile
             .as_object()
             .ok_or("invalid workspace profile")?
@@ -275,6 +291,7 @@ pub(super) async fn inspect(
     local: Option<&Path>,
     t: &SnapshotTransport<'_>,
     budget: u64,
+    validate_only: bool,
     staging: &Path,
 ) -> Result<(Manifest, Requirements, Option<Scope>, Components)> {
     let mut tasks = vec![(
@@ -391,6 +408,24 @@ pub(super) async fn inspect(
         }
     } else {
         return Err("application requires a deployment scope".into());
+    }
+    if validate_only {
+        launch.validate_for_host()?;
+        let profile = Components::read_profile(&launch, p, async |a| {
+            if let Some(base) = local {
+                return local_bytes(base, &a.path, a.bytes);
+            }
+            let file = staging.join(&a.sha256);
+            if !file.try_exists()? {
+                transport_remaining = transport_remaining
+                    .checked_sub(a.transport.as_ref().map_or(a.bytes, |t| t.bytes))
+                    .ok_or("workspace metadata exceeds download budget")?;
+                fetch_artifact(&t.client, t.raw, &p.repository, staging, &file, a).await?;
+            }
+            local_bytes(staging, &a.sha256, a.bytes)
+        })
+        .await?;
+        graph.match_migrations(&profile)?;
     }
     Ok((launch, inputs, scope, graph))
 }
@@ -761,6 +796,17 @@ mod tests {
             .await
             .unwrap();
         assert!(!root.exists());
+        fs::write(base.join("service.json"), b"[]").unwrap();
+        let error = prepare_using(&root, file, true, LIMIT, &transport, &opts)
+            .await
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("invalid authenticated workspace input")
+        );
+        assert!(!root.exists());
+        fs::write(base.join("service.json"), b"{}").unwrap();
         opts.validate_only = false;
         private_dir(&root).unwrap();
         let installed = prepare_using(&root, file, true, LIMIT, &transport, &opts)
@@ -777,6 +823,28 @@ mod tests {
             key: &key,
         };
         let clean = base.join("remote");
+        opts.validate_only = true;
+        let verified = prepare_using(
+            &clean,
+            "github:test/example@published:demo.json",
+            true,
+            LIMIT,
+            &remote,
+            &opts,
+        )
+        .await
+        .unwrap();
+        assert_eq!(verified["valid"], true);
+        assert!(!clean.exists());
+        assert!(
+            requests
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|url| url.ends_with(&hash(b"{}")))
+        );
+        requests.lock().unwrap().clear();
+        opts.validate_only = false;
         private_dir(&clean).unwrap();
         let remote_install = prepare_using(
             &clean,

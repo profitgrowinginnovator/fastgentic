@@ -815,22 +815,42 @@ async fn exercise_cases(pg: bool) {
     let get = json!({"records":read,"arguments":{"case_id":"shared","id":winner["item"]}});
     let mut reader = actor("sql", &db.scopes);
     reader.actor = "independent".into();
-    let request = |principal| {
+    let read_case = serde_json::from_value::<Plan>(read.clone())
+        .unwrap()
+        .case_grant("shared")
+        .unwrap();
+    let read_plan = grant(&read);
+    reader
+        .scopes
+        .retain(|s| !s.starts_with("sql:") || s == &read_case || s == &read_plan);
+    let request = |principal, payload: &Value| {
         db.k.invoke(
             principal,
             "sql".into(),
             contract("sql"),
             "read".into(),
-            serde_json::to_vec(&get).unwrap(),
+            serde_json::to_vec(payload).unwrap(),
             Default::default(),
         )
     };
     assert_eq!(
-        value(request(reader.clone()).await),
+        value(request(reader.clone(), &get).await),
         json!({"subject":"example","rev":1})
     );
-    reader.scopes.retain(|s| !s.starts_with("sql:case:"));
-    rejected(request(reader).await, ErrorCode::Denied);
+    // A grant for the exact plan without its corresponding case permission
+    // cannot borrow the reader's membership, even when replaying a known write.
+    for (plan, args) in [
+        (&write, winner.clone()),
+        (&report, json!({"case_id":"shared","offset":0})),
+    ] {
+        let payload = json!({"records":plan,"arguments":args});
+        rejected(request(reader.clone(), &payload).await, ErrorCode::Denied);
+        let mut mixed = reader.clone();
+        mixed.scopes.insert(grant(plan));
+        rejected(request(mixed, &payload).await, ErrorCode::Denied);
+    }
+    reader.scopes.remove(&read_case);
+    rejected(request(reader, &get).await, ErrorCode::Denied);
     rejected(
         db.send(&read, json!({"case_id":"other","id":winner["item"]}))
             .await,
@@ -870,4 +890,138 @@ async fn exercise_cases(pg: bool) {
             json!({"subject":"example","rev":revision})
         );
     }
+}
+
+#[tokio::test]
+#[ignore = "requires fresh signed P3 SQLite component"]
+async fn sqlite_migration_recovery() {
+    migration_recovery(false).await;
+}
+
+#[tokio::test]
+#[ignore = "requires fresh PG7 TLS fixture and P3 provider"]
+async fn postgres_migration_recovery() {
+    migration_recovery(true).await;
+}
+
+async fn migration_recovery(pg: bool) {
+    let path = if pg {
+        PathBuf::from(env::var_os("PG7").unwrap())
+    } else {
+        root().join(format!("target/migration-recovery-{}", std::process::id()))
+    };
+    let guest = fs::read(root().join(if pg {
+        "target/pr-10/postgres/fastgentic-postgres-provider.wasm"
+    } else {
+        "target/pc155-guests/wasm32-wasip3/release/sqlite-provider.wasm"
+    }))
+    .unwrap();
+    let original = json!({"namespace":"slots","history":[{"version":1,"entities":{"slot":{"fields":{"resource":"text","active":"boolean"}}}}],"operation":{"op":"migrate","dry_run":false}});
+    let mut first = original.clone();
+    first["namespace"] = json!("independent");
+    let create = op(
+        &original,
+        json!({"op":"transaction","changes":[{"entity":"slot","id":"item","values":{"resource":"resource","active":"active"}}]}),
+    );
+    let mut close = create.clone();
+    close["operation"]["changes"][0]["revision"] = json!("expected");
+    let mut upgrade = original.clone();
+    let mut second = original["history"][0].clone();
+    second["version"] = json!(2);
+    second["entities"]["slot"]["fields"]["snapshot"] = json!("text");
+    second["backfill"] = json!({"slot":{"snapshot":"resource"}});
+    upgrade["history"]
+        .as_array_mut()
+        .unwrap()
+        .push(second.clone());
+    let projection = json!({"op":"get","entity":"slot","projection":{"snapshot":"snapshot","active":"active","revision":"revision"}});
+    let intermediate = op(&upgrade, projection.clone());
+    second["version"] = json!(3);
+    second.as_object_mut().unwrap().remove("backfill");
+    second["entities"]["slot"]["unique_keys"] =
+        json!({"reservation":{"columns":["resource"],"active":"active"}});
+    upgrade["history"].as_array_mut().unwrap().push(second);
+    let read = op(&upgrade, projection);
+    let dry = op(&upgrade, json!({"op":"migrate","dry_run":true}));
+    let mut drift = original.clone();
+    drift["history"][0]["entities"]["slot"]["fields"]["unexpected"] = json!("integer");
+    let open = || async {
+        let k = kernel7();
+        let scopes = register_provider(
+            &k,
+            pg,
+            path.clone(),
+            &[
+                &original,
+                &first,
+                &create,
+                &close,
+                &upgrade,
+                &intermediate,
+                &read,
+                &dry,
+                &drift,
+            ],
+            guest.clone(),
+        )
+        .await;
+        Db { k, scopes }
+    };
+    let failed = |r: StepResult, code| match r {
+        StepResult::Failed(f) => assert_eq!(f.code, code),
+        other => panic!("expected {code:?}, received {other:?}"),
+    };
+    let db = open().await;
+    db.ok(&original, json!({})).await;
+    for id in ["a", "b"] {
+        db.ok(
+            &create,
+            json!({"item":id,"active":true,"resource":"same","request_id":id}),
+        )
+        .await;
+    }
+    // The first namespace commits independently. The second must roll back
+    // the new column and backfill when creating its partial index fails.
+    db.ok(&first, json!({})).await;
+    failed(db.send(&upgrade, json!({})).await, ErrorCode::Conflict);
+    drop(db);
+    let mut db = open().await;
+    assert_eq!(
+        db.ok(&first, json!({})).await,
+        json!({"version":1,"pending":0})
+    );
+    failed(
+        db.send(&intermediate, json!({"id":"a"})).await,
+        ErrorCode::Incompatible,
+    );
+    failed(db.send(&drift, json!({})).await, ErrorCode::Incompatible);
+    let repair =
+        json!({"item":"b","active":false,"resource":"same","request_id":"close","expected":1});
+    db.ok(&close, repair.clone()).await;
+    db.ok(&close, repair).await;
+    let permission = grant(&upgrade);
+    db.scopes.retain(|s| s != &permission);
+    failed(db.send(&upgrade, json!({})).await, ErrorCode::Denied);
+    db.scopes.push(permission);
+    assert_eq!(
+        db.ok(&dry, json!({})).await,
+        json!({"version":3,"pending":2})
+    );
+    failed(
+        db.send(&intermediate, json!({"id":"a"})).await,
+        ErrorCode::Incompatible,
+    );
+    for _ in 0..2 {
+        assert_eq!(
+            db.ok(&upgrade, json!({})).await,
+            json!({"version":3,"pending":0})
+        );
+    }
+    for (id, active, revision) in [("a", true, 1), ("b", false, 2)] {
+        assert_eq!(
+            db.ok(&read, json!({"id":id})).await,
+            json!({"snapshot":"same","active":active,"revision":revision})
+        );
+    }
+    failed(db.send(&original, json!({})).await, ErrorCode::Incompatible);
 }

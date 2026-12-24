@@ -556,3 +556,50 @@ fn directory_seed_is_bound_atomic_and_never_restores_revoked_access() {
     context.tenant = "other".into();
     assert!(matches!(apply(&mut db, &context, &data), Err(E::Conflict)));
 }
+
+#[test]
+fn navigation_rechecks_the_visible_page_after_another_connection_writes() {
+    for queue in ["sale", "discount"] {
+        let uri = format!("file:inbox-{queue}?mode=memory&cache=shared");
+        let mut db = Connection::open(&uri).unwrap();
+        let p = policy(queue);
+        setup(&db, &p);
+        start(&mut db, &p);
+        let writer = Connection::open(&uri).unwrap();
+        let insert = |task: &str| {
+            writer.execute("INSERT INTO work_item SELECT tenant,?1,queue,requester,revision,assignee,due,expiry,terminal,json_set(state,'$.task',?1) FROM work_item WHERE task='parent.0'",[task]).unwrap();
+        };
+        for index in 1..=8 {
+            insert(&format!("task{index}"));
+        }
+        let reader = ctx("bob", &p);
+        let page = json!({"work":"screen","queues":["@authorized"],"history":false,"page":0});
+        let before = call(&mut db, &reader, page.clone(), 2).unwrap();
+        let mut next = page.clone();
+        next["submit"] = json!({"reference":offered(&before,"Next page")});
+        insert("ahead");
+        assert!(matches!(
+            call(&mut db, &reader, next.clone(), 3),
+            Err(E::Conflict)
+        ));
+        drop(db);
+        let mut db = Connection::open(&uri).unwrap();
+        let fresh = call(&mut db, &reader, page, 4).unwrap();
+        next["submit"] = json!({"reference":offered(&fresh,"Next page")});
+        let second = call(&mut db, &reader, next, 5).unwrap();
+        assert_eq!(second["page"]["page"], 1);
+        let offers = |v: &Value| {
+            v["actions"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|a| a["label"] == "Open & claim")
+                .map(|a| a["reference"].clone())
+                .collect::<Vec<_>>()
+        };
+        let first = offers(&fresh);
+        let last = offers(&second);
+        assert_eq!((first.len(), last.len()), (8, 2));
+        assert!(last.iter().all(|r| !first.contains(r)));
+    }
+}

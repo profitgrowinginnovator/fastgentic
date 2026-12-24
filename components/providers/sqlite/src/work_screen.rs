@@ -273,11 +273,20 @@ fn build(db: &Connection, c: &Context, page: &Page, now: i64) -> Result<(View, S
         } else {
             nodes.push(v.node("Grid", json!({"columns":2}), cards))
         }
+        // Rebuilding an offer after a concurrent insert must not silently
+        // apply the old offset to a different set of eligible tasks.
+        let navigate = |index: u32| {
+            let visible: Vec<_> = items
+                .iter()
+                .map(|item| (&item.task, item.revision))
+                .collect();
+            json!({"page":index,"from":page.page,"source_history":page.history,"queues":page.queues,"visible":visible,"total":counts[0]})
+        };
         if page.page > 0 {
-            nodes.push(v.button("Previous page", json!({"page":page.page-1}), true, None)?)
+            nodes.push(v.button("Previous page", navigate(page.page - 1), true, None)?)
         }
         if counts[0] > offset + 8 {
-            nodes.push(v.button("Next page", json!({"page":page.page+1}), true, None)?)
+            nodes.push(v.button("Next page", navigate(page.page + 1), true, None)?)
         }
         nodes.push(v.button(
             if page.history {

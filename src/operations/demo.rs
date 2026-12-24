@@ -919,6 +919,7 @@ async fn prepare_using(
             local.as_deref(),
             transport,
             max_download_bytes,
+            options.validate_only,
             staging.path(),
         )
         .await?
@@ -1027,7 +1028,9 @@ async fn prepare_using(
         check_identity(&demo, &version, &installed)?;
         validate_tree_with(&destination, &installed, transport.key)?;
         if !legacy {
-            components.check_profile(&destination.join("files"), &installed)?;
+            components
+                .check_profile(&destination.join("files"), &installed)
+                .await?;
         }
         if let Err(error) = model_collection(root, local_models) {
             if offline.is_some() {
@@ -1193,7 +1196,9 @@ async fn prepare_using(
     )?;
     validate_tree_with(temp.path(), &install, transport.key)?;
     if !legacy {
-        components.check_profile(&temp.path().join("files"), &install)?;
+        components
+            .check_profile(&temp.path().join("files"), &install)
+            .await?;
     }
     plan.finish(&install.manifest, &temp.path().join("files"))
         .await?;
@@ -1651,7 +1656,8 @@ async fn run(
     // Pin even an empty list. The session factory must never introduce
     // migrations through aliases, substitutions or edits on resume.
     let migration_pin = if inputs.generation.is_some() {
-        let profile = discovery::Components::profile_template(&tree.join("files"), &install)?;
+        let profile =
+            discovery::Components::profile_template(&tree.join("files"), &install).await?;
         Some(super::sdk_server::migration_pin(&profile)?)
     } else {
         None

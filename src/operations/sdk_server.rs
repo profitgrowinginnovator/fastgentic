@@ -403,9 +403,12 @@ pub(super) fn demo_migrations(profile: &Value) -> Result<Vec<(&Value, u64)>> {
         let version = plan["history"]
             .as_array()
             .filter(|h| (1..=8).contains(&h.len()))
-            .and_then(|h| h.last())
-            .and_then(|s| s["version"].as_u64())
-            .filter(|v| (1..=8).contains(v))
+            .filter(|h| {
+                h.iter()
+                    .enumerate()
+                    .all(|(i, s)| s["version"].as_u64() == Some(i as u64 + 1))
+            })
+            .map(|h| h.len() as u64)
             .ok_or("invalid demo record history")?;
         validated.push((plan, version));
     }
@@ -2202,6 +2205,15 @@ mod inspection_tests {
         );
         for invalid in [json!([]), json!([plan, plan]), json!(vec![plan.clone(); 9])] {
             assert!(demo_migrations(&json!({"record_migrations":invalid})).is_err());
+        }
+        for history in [
+            json!([{"version":2}]),
+            json!([{"version":1},{"version":1}]),
+            json!([{},{"version":2}]),
+        ] {
+            let mut bad = profile.clone();
+            bad["record_migrations"][0]["history"] = history;
+            assert!(demo_migrations(&bad).is_err());
         }
         for op in [
             json!({"op":"transaction","changes":[]}),
