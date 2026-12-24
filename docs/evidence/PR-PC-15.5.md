@@ -122,10 +122,10 @@ node scripts/orchestration/check-constitution.mjs --documentation
 | ID | Evidence and remaining work |
 |---|---|
 | A | Signed mirror and cached reuse passed at `c81a454d` in 129.23 s. The hosted assisted fixture passed in 48.11 s with a synthetic credential and no external inference. Switching to local weights requires consent. Verify full selected-provider dependency coverage, simultaneous preparation, third-party publishing and rollback. |
-| B | Guarded revisions and signed startup migration plans are present. Exercise interrupted multi-step upgrades and grant drift before invitations on both stores. |
-| C | Signed case grants bind the operation, projection and tenant partition. The independent reader loses access when the case grant is removed. Verify delegated lifecycle, exports and live subscription revocation. |
-| D | Conditional composite keys support one active record per scoped combination. Verify migration conflicts and rollback with audit and outbox counts. |
-| E | The shared inbox uses server-side eligibility and durable claims. Exercise concurrent paging, reassignment and mid-session evidence changes. |
+| B | Guarded revisions and signed startup migration plans are present. Both stores passed interrupted upgrades and grant drift at the provider boundary. Full gateway invitation ordering still needs an integration check. |
+| C | Signed case grants bind the operation, projection and tenant partition. A read-only principal cannot combine case and operation grants to write or report, and loses access when the case grant is removed. Verify delegated lifecycle, exports and live subscription revocation. |
+| D | Conditional composite keys support one active record per scoped combination. Both stores passed conflict, rollback, replay and outbox checks. Verify status audit and a second independent reservation model. |
+| E | The shared inbox uses server-side eligibility and durable claims. Two queues passed stale page rejection across connections and reconnect. Combine reassignment and revised evidence with live client delivery checks. |
 | F | Event suite passed 13 tests, three ignored. The retained signed replay kit and broker tests need separate qualification. Exercise connector failure and audited recovery across the full signed path. |
 | G | Exact line calculations and grouped two-store reports passed. Prove date selection, authorized bounded lookups and atomic expiry against confirmation. |
 | H | Real local inference and controlled tool and retrieval tests passed separately. Verify retrieval, tool denial and private escalation in a single signed flow. |
@@ -167,4 +167,23 @@ the legacy signature contract. No remote writes were made.
 
 ```sh
 cargo test --locked -p fastgentic-distribution -- --ignored real_signatures_reject actual_signed_snapshot
+```
+
+
+### Recovery and inbox navigation
+
+Independent review of `07a70be4e8300feed70cec0931c6cd50cffb8b3ccefccbd96030900eca785f47` found no blocking regression. The follow-up mirror fixture checks all four authenticated workspace inputs, rejects an undeclared migration and detects local profile replacement. The CLI suite passed 74 tests in 0.75 s with three opt-in tests excluded. Clippy passed for CLI, compiler and the audited SQLite provider.
+
+Signed P3 tests used SQLite `1c725c07fc26efb9ecd9e6b8da615ee2db81ce1ac4c73f47db9b316699af873c` and PostgreSQL `ab1c3f440307e980d753d1fa3fca3880cc201727b00dd4b3c003dad3d28702ec` with a throwaway PostgreSQL 16.16 TLS server. The paired recovery tests passed in 127.46 s. After a unique index conflict the first namespace remained committed, the second rolled back its backfill, and reopening the kernel permitted repair and retry. Schema drift, withheld grants and downgrade failed closed. Dry run left no intermediate version. Independent counts found three outbox entries in each store. Membership and active uniqueness passed in 134.94 s with four entries per store. Both runs preceded the navigation rebuild.
+
+The SQLite provider suite passed 14 tests in 0.11 s with the browser test run separately. Two connections exercised insertion ahead of an offered page, stale navigation rejection, reconnect and disjoint pages for both queues. The subsequent P3 SQLite build took 29.88 s and produced `3d5ddf09627ced72aa53012d5b7355c32b19320c4701360623c2163c62f6d82a`. The vendored VFS emitted 33 C warnings.
+
+The PC-09 browser regression gate remains **red**. Chrome differed on the empty view. Chromium headless shell 1255 matched the empty views and failed on the populated inbox. A separate diagnostic retained a failing exit code while collecting all comparisons. After one unstable 320 px capture, the repeat completed all interaction and accessibility assertions with 32 of 40 comparisons outside tolerance. Substituting only the reference stylesheet from `c15f425e` in the isolated diagnostic passed all 40 in 7.43 s. The shared stylesheet changed during PC-15. No baseline, product style or threshold was changed. Review the current visual differences before accepting any new reference images.
+
+```sh
+cargo test --offline --locked -p fastgentic-compiler --test records_catalog -- --ignored migration_recovery
+cargo test --offline --locked -p fastgentic-compiler --test records_catalog -- --ignored case_membership
+cargo test --offline --locked -p fastgentic --bin fastgentic
+cargo test --offline --locked -p fastgentic-sqlite-provider --features audited-workforce,execution-history
+cargo test --offline --locked -p fastgentic-sqlite-provider --features audited-workforce,execution-history -- --ignored browser_work --nocapture
 ```

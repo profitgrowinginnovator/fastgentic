@@ -433,6 +433,78 @@ pub(super) async fn inspect(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn mirror_profile_requires_exact_authenticated_recipe_and_migrations() {
+        let source = tempfile::tempdir().unwrap();
+        let staging = tempfile::tempdir().unwrap();
+        let launch: Manifest = serde_json::from_value(json!({
+            "schema_version":1,"id":"example","version":"1.0.0","description":"test",
+            "platforms":["portable"],"publication":"demo-publications","models":[],
+            "services":[
+                {"id":"factory","kind":"installed","artifact":"fastgentic","config":"factory.json","depends_on":[],"readiness_seconds":60,"frontend":false},
+                {"id":"website","kind":"installed","artifact":"fastgentic","config":"service.json","depends_on":["factory"],"readiness_seconds":60,"frontend":true}
+            ]
+        })).unwrap();
+        let plan = json!({"namespace":"items","history":[{"version":1,"entities":{"item":{"fields":{"name":"text"}}}}],"operation":{"op":"migrate","dry_run":false}});
+        let mut graph = Components::default();
+        graph.migrations(true, vec![plan.clone()]).unwrap();
+        let artifacts = [
+            ("factory.json",json!({"kind":"workspace-factory","recipe":"recipe.json"})),
+            ("service.json",json!({"kind":"workspace-http","profile":"workspace"})),
+            ("recipe.json",json!({"files":[{"path":"workspace/profile.json","format":"json","source":"template.json"}]})),
+            ("template.json",json!({"record_migrations":[plan]})),
+        ].into_iter().map(|(path, value)| {
+            let data = serde_json::to_vec(&value).unwrap();
+            fs::write(source.path().join(path),&data).unwrap();
+            Artifact {path:path.into(),bytes:data.len() as u64,sha256:hash(&data),executable:false,transport:None}
+        }).collect();
+        fs::write(source.path().join("demo.json"), b"{}").unwrap();
+        let publication = Publication {
+            schema_version: 1,
+            repository: "test/example".into(),
+            commit: "b".repeat(40),
+            manifest_path: "demo.json".into(),
+            manifest_sha256: hash(b"{}"),
+            platform: "portable".into(),
+            sequence: 1,
+            expires_unix: now().unwrap() + 3600,
+            artifacts,
+            provenance: None,
+            source_inputs_sha256: "c".repeat(64),
+        };
+        let (_, envelope) = test_signature(&publication);
+        let (url, requests, server) =
+            snapshot_protocol_tests::serve_mirror(source.path(), &publication, &envelope).await;
+        let transport = reqwest::Client::builder().no_proxy().build().unwrap();
+        let profile = Components::read_profile(&launch, &publication, async |a| {
+            let path = staging.path().join(&a.sha256);
+            fetch_artifact(
+                &transport,
+                &url,
+                &publication.repository,
+                staging.path(),
+                &path,
+                a,
+            )
+            .await?;
+            Ok(fs::read(path)?)
+        })
+        .await
+        .unwrap();
+        server.abort();
+        assert_eq!(requests.lock().unwrap().len(), 4);
+        graph.match_migrations(&profile).unwrap();
+        assert!(Components::default().match_migrations(&profile).is_err());
+        fs::write(source.path().join("template.json"), b"{}").unwrap();
+        assert!(
+            Components::read_profile(&launch, &publication, async |a| {
+                local_bytes(source.path(), &a.path, a.bytes)
+            })
+            .await
+            .is_err()
+        );
+    }
+
     #[test]
     fn startup_requires_the_ordered_authenticated_plans() {
         let plan = |namespace: &str| json!({"namespace":namespace,"history":[{"version":1,"entities":{"item":{"fields":{"name":"text"}}}}],"operation":{"op":"migrate","dry_run":false}});
