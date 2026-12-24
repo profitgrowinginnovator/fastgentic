@@ -33,8 +33,7 @@ The builder change since `4f022470` selects the platform for notices,
 pins installed tools and smoke-tests the default starter. It adds no
 invoice statements. The 12 SQL files outside examples include PostgreSQL
 state and audit, SQLite workforce queries, the record benchmark, the event
-schema, dispatcher readiness and three SDK test fixtures. Digest coverage
-does not dispose of the 59 possible callers.
+schema, dispatcher readiness and three SDK test fixtures. The [caller table](pc15/callers.tsv) records 45 probes, seven migration paths, two metadata files, two packaging paths and three platform paths. The checker pins each file. Final fixture dispositions require review.
 
 The [recovery test](../../tests/record_recovery.rs) passed on the synthetic
 output of the three historical catalog tests. It opened both imported
@@ -109,7 +108,7 @@ callers to PC-16. Each receiving brief keeps all data, recovery and
 retirement checks. The [inventory check](../prototypes/pc15/history/migration-inventory.txt)
 covers 300 historical paths, including the 167 standalone statements.
 It compares the 24 recorded changes by digest and checks the presence of
-59 additional candidates. These are possible callers, pending tracing.
+59 additional candidates. See the subsequent caller table above for individual traces.
 
 ### What was verified
 
@@ -190,3 +189,66 @@ then obtain final visual approval. No proof of live inference, external
 SSO business access, mobile device conformance or production migration is
 claimed. Neither the full PC-15 milestone nor PC-17 product implementation
 is cleared by this evidence.
+
+## Signed migration candidates, 24 December 2026
+
+On the branch based on `42d31ee2`, the [invoice intake](../../examples/invoice/intake-v2.json)
+uses the same save configuration as the scoped records plan. On a private
+copy of the imported synthetic database, the signed workflow waited after
+a self-approval event. Foreign, ungranted and stale deliveries failed.
+A separate reviewer declined one invoice and accepted another for exactly
+12,345 minor units. The duplicate save returned Conflict with unchanged
+invoice and outbox counts. Initial assertions incorrectly expected a
+terminal failure on conflict and transport rejection for a scoped sender.
+The test now checks the conflict and the workflow's independent decision.
+The passing run took 234.52 seconds, with application SHA-256
+`8ebc221adbef0d4c06dfc7380ffe8bb206f4d253a33fd52a258e2663c7c4fb8d`.
+
+The [warehouse application](../../examples/parallel/application.json)
+replaces the inline generator in `examples/parallel/check.mjs`. The old
+test created and discarded its own database. It had no persistent users
+or records. The Rust test drives the signed application with a temporary
+execution store, without the travel runtime or house-buying deployment.
+Missing quantity failed before scheduling children, pack finished before
+stock, input 3 returned both totals of 6 and cancellation stopped both
+children. The first run took 290.52 seconds, with SHA-256
+`1ecdc423ae7cf0af77c42804c19d501fa877ca0e948bfb2b020851bcf1e5e3f2`.
+
+Run the catalog tests above first. Set the two numeric suffixes from the
+fresh catalog outputs (2656 and 97478 here). Use the matching audited
+provider and installed tools. Both tests use fixture trust and private
+registry permissions. They do not grant an installed application access.
+
+```sh
+cargo build --locked -j 2 -p fastgentic-compiler
+export PC15_REGISTRY="$PWD/target/invoice-plan-true-2656/registry"
+export CATALOG_TEST_PID=97478
+cargo test --locked -j 2 -p fastgentic --test signed_intake -- --ignored --nocapture
+cargo test --locked -j 2 -p fastgentic --test signed_parallel -- --ignored --nocapture
+node scripts/check-migration-inventory.mjs
+```
+
+The 0.5.1 local CLI passed init, build, export and echo for hello
+(`f545f319457e841d226fd3dde5499be0a53e321a24d8e5b8ea3e22236a1bcdeb`).
+After `python3 scripts/build-compiler-fixtures.py`, the compiler test
+`real_composition_roundtrip_and_reproducible_build` passed in 21.57 seconds.
+The protocol parity fixture returned the same result via REST, A2A, AG-UI
+and MCP, rejected an unsupported A2A version and exercised MCP fallback.
+Application SHA-256 was
+`c6563d402d9a8dee95e26eea600f350d13a4dc3125ef8dd6003ff11d643ceed5`.
+Repeat with the generated catalogue and protocol adapters enabled.
+
+```sh
+node examples/federation/protocol-parity-check.mjs target/pc15/parity/application.wasm target/pc15-guests/wasm32-wasip3/release/local-infrastructure.wasm target/pc15-guests/wasm32-wasip3/release/sqlite-provider.wasm
+node sdk/tests/build-examples.mjs
+node sdk/tests/bundle-native.cjs
+```
+
+Web, headless, Android and iOS bundles built. In Chromium the start stage
+of `sdk/tests/durable-workspace.mjs` required a new login on reload, found
+empty browser storage and restored both stages without opening new work.
+Device operation, multi-instance federation, configurable inference,
+branch-limit qualification and independent installation remain open.
+Keep the installed invoice release pinned until seed, setup, agent and
+protocol callers can migrate and roll back together. The embedded seed
+also feeds the network reader. Neither data path was removed.

@@ -1,4 +1,12 @@
 {
+  "retired": [
+    {
+      "path": "examples/parallel/check.mjs",
+      "base": "956bec9ef1cff1bd377e08099cbaa210eb5fc8830195ed8f6bb6f377081b646b",
+      "replacement": ["examples/parallel/application.json", "tests/signed_parallel.rs"],
+      "reason": "Disposable test database only. Signed join, reverse completion, missing input and cancellation passed without the travel and conveyancing drivers."
+    }
+  ],
   "extraSql": [
     {
       "path": "components/providers/postgres/audit-v1.sql",

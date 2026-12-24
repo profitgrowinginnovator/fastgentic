@@ -25,8 +25,20 @@ for (const { path, base, hash, reason } of current.packaging) {
   assert.ok(reviewed.hash === base || reviewed.hash === hash, path);
   known.set(path, { ...reviewed, hash });
 }
+const retired = new Map(current.retired.map((entry) => [entry.path, entry]));
+assert.equal(retired.size, current.retired.length);
 for (const row of ledger) {
   const [path, prior, , kind] = row.split("\t");
+  const removal = retired.get(path);
+  if (removal) {
+    assert.equal(kind, "embedded SQL or driver");
+    assert.equal(removal.base, prior);
+    assert.ok(!seen.has(path) && !tracked.has(path) && removal.reason.trim(), path);
+    assert.ok(removal.replacement.length && removal.replacement.every(p => tracked.has(p)), path);
+    seen.add(path);
+    retired.delete(path);
+    continue;
+  }
   assert.ok(
     !seen.has(path) && tracked.has(path),
     "Missing or duplicate ledger path " + path,
@@ -41,6 +53,7 @@ for (const row of ledger) {
     "Review migration delta for " + path,
   );
 }
+assert.equal(retired.size, 0);
 assert.equal(seen.size, inventory.base);
 assert.equal(changes, inventory.changed.length);
 const sql = [...tracked].filter(
@@ -64,7 +77,7 @@ assert.deepEqual(
 );
 console.log("SQL files outside examples", externalSql.length);
 console.log(
-  "Tracked ledger rows",
+  "Historical ledger rows",
   seen.size,
   "standalone SQL",
   sql.length,
@@ -85,14 +98,26 @@ function group(path) {
 for (const path of sql) buckets.get(group(path)).push(path);
 const additional = new Set(inventory.additionalCandidates);
 assert.equal(additional.size, inventory.additionalCandidates.length);
-for (const file of additional) {
+const callers = read("docs/evidence/pc15/callers.tsv").trimEnd().split("\n");
+assert.equal(callers.shift(), "path\tsha256\towner\tkind\tevidence");
+const counts = new Map();
+for (const row of callers) {
+  const [file, hash, owner, kind, evidence, ...extra] = row.split("\t");
   assert.ok(
-    !seen.has(file) && tracked.has(file),
+    additional.delete(file) && !seen.has(file) && tracked.has(file),
     "Reconcile candidate " + file,
   );
+  assert.equal(extra.length, 0, file);
+  assert.match(owner, /^PC-(15|16|17|19)$/, file);
+  assert.match(kind, /^(metadata|probe|platform|packaging|migrate)$/, file);
+  assert.ok(evidence?.trim(), file);
+  assert.equal(createHash("sha256").update(readFileSync(file)).digest("hex"),
+    hash, "Recheck caller " + file);
+  counts.set(kind, (counts.get(kind) ?? 0) + 1);
 }
+assert.deepEqual([...additional], [], "Missing caller evidence");
 for (const [pc, files] of buckets) {
   console.log(pc, files.length, "SQL files");
   if (pc === "PC-15") for (const file of files) console.log(" ", file);
 }
-console.log(additional.size, "additional paths require caller review");
+console.log(callers.length, "additional paths classified", Object.fromEntries(counts));

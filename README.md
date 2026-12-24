@@ -105,6 +105,8 @@ fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examp
 fastgentic demo run review-desk
 ```
 
+Reloading a demo tab returns you to sign-in. Use the same participant’s invite code to continue where you left off. Each tab keeps its own sign-in in memory so you can try different roles side by side.
+
 To [see your saved decisions](docs/prototypes/pc15/history/history-restored-1440-dark.png), stop the server and use the resume command it prints. You can also find the session ID with `fastgentic demo sessions review-desk`, then run `fastgentic demo run review-desk --resume <session-id>` and sign in as the same participant. Running without `--resume` starts a new session.
 
 ### Shared inbox
