@@ -1,0 +1,73 @@
+{
+  "invoicev2": {
+    "application": "invoice/intake-v2.json",
+    "input": {
+      "id": "inv-2",
+      "supplier": "vendor",
+      "lines": [
+        12000,
+        300,
+        45
+      ],
+      "request_id": "intake-1"
+    },
+    "example": {
+      "public": [
+        "intake"
+      ],
+      "local_plan": {
+        "capability": "save",
+        "digest": "4b04efaf6b100acfd87d120f42eefb0ca6edb6eb836da49a7c1fd5cd513fe544",
+        "migration": "ec77f92680784a9c4d66902f6e259967cdc6a75319b5d78887a1add73839cac6",
+        "seed": "aff5f3f8848f99e65a8d8f976b9dbadaff045fd5b43726f917c8c16a7b464442",
+        "changes": [
+          {
+            "entity": "supplier",
+            "id": "id",
+            "values": {
+              "label": "label"
+            }
+          }
+        ],
+        "arguments": {
+          "request_id": "seed",
+          "id": "vendor",
+          "label": "example"
+        }
+      }
+    }
+  },
+  "devices": {
+    "application": "embedded-react/device.json",
+    "input": {
+      "id": "edge-a"
+    },
+    "example": {
+      "public": [
+        "lookup"
+      ],
+      "local_plan": {
+        "capability": "lookup",
+        "digest": "4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596",
+        "migration": "68d20b4ec44795a2c0c8588b6275055ab8aef7870a328febe323cf126e432709",
+        "seed": "ee27064807b8ff3f5046747e181a07c2331051901042248cac52fcec98d4c6df",
+        "changes": [
+          {
+            "entity": "device",
+            "id": "node",
+            "values": {
+              "engineer": "engineer",
+              "link": "link"
+            }
+          }
+        ],
+        "arguments": {
+          "request_id": "seed",
+          "node": "edge-a",
+          "engineer": "field-tech",
+          "link": "down"
+        }
+      }
+    }
+  }
+}

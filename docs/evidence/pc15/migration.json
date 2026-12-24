@@ -3,7 +3,10 @@
     {
       "path": "examples/parallel/check.mjs",
       "base": "956bec9ef1cff1bd377e08099cbaa210eb5fc8830195ed8f6bb6f377081b646b",
-      "replacement": ["examples/parallel/application.json", "tests/signed_parallel.rs"],
+      "replacement": [
+        "examples/parallel/application.json",
+        "tests/signed_parallel.rs"
+      ],
       "reason": "Disposable test database only. Signed join, reverse completion, missing input and cancellation passed without the travel and conveyancing drivers."
     }
   ],
@@ -61,8 +64,14 @@
     {
       "path": "crates/distribution/src/build.rs",
       "base": "e3819c16f236be79350f8f7aef9f1b1378f3e1cb93ea5c9dd634bdd502ce3dad",
-      "hash": "48772f533dfd375226a81834704462c21e51f9e318c2bc328fd75f311a767281",
-      "reason": "The installer packages platform-specific tools and smoke-tests the default starter."
+      "hash": "1c8f047da534ce3334636566a76e7f38a12727c09fa491efa811f4f9aad3904f",
+      "reason": "Packages JSON-only record templates independently of the installed catalogue and the legacy SQL examples."
+    },
+    {
+      "path": "crates/distribution/src/source_build.rs",
+      "base": "1e22fe4798bde2266f3512dc94d13fab7ad33a5a6469a29c4bfd1764c11aca51",
+      "hash": "5e62f49dec77a3352be1dac6196dc778c726dc80707e12f86e45e99ab595740f",
+      "reason": "Packages JSON-only record templates independently of the installed catalogue and the legacy SQL examples."
     }
   ]
 }

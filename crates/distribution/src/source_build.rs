@@ -694,6 +694,7 @@ fn assemble_source(out: &Path, native: &Path, tools: &Path, version: &str) -> Re
             }
         }
     }
+    build::record_templates(&lib, Path::new("examples"))?;
     for source in [
         Path::new("examples/travel"),
         Path::new("examples/house-buying/buyerfunding"),

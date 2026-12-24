@@ -116,7 +116,15 @@ async fn prepare_deployment(
         routes.insert(cap.clone(), json!({"component":artifact,"release":path}));
     }
     routes.insert("execution-store".into(),json!({"component":infra,"release":infra.with_extension("release.json"),"infrastructure":true,"files":[{"scope":"fs:state","path":state,"guest_path":"/data","read_only":false}]}));
-    if let Some(names) = cfg["local_sql_statements"]
+    if cfg.get("record_template").is_some() {
+        if routes.contains_key("sql") {
+            return Err("reserved sql route".into());
+        }
+        routes.insert(
+            "sql".into(),
+            plans::mount(lib, cfg, &infra, &state, folder).await?,
+        );
+    } else if let Some(names) = cfg["local_sql_statements"]
         .as_array()
         .filter(|n| !n.is_empty())
     {

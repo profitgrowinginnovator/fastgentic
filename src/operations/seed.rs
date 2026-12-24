@@ -156,6 +156,13 @@ pub(super) fn contract(app: &Value, capability: &str) -> Result<Value> {
         return Err("missing record capability".into());
     }
     let cfg = &cap["config"];
+    if cfg.get("history").is_some() {
+        let mut permissions: Vec<String> = serde_json::from_value(cap["permissions"].clone())?;
+        permissions.sort();
+        return Ok(
+            json!({"application":string(app,"application_id")?,"capability":capability,"plan":cfg,"permissions":permissions}),
+        );
+    }
     Ok(
         json!({"application":string(app,"application_id")?,"capability":capability,
         "version":cfg["schema_version"],"entities":cfg["entities"],"statements":cfg["statements"]}),

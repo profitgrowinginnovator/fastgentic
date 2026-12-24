@@ -331,6 +331,7 @@ fn assemble(
             }
         }
     }
+    build::record_templates(&lib, Path::new("examples"))?;
     for source in [
         Path::new("examples/travel"),
         Path::new("examples/house-buying/buyerfunding"),
@@ -654,4 +655,54 @@ mod catalogue_tests {
         assert!(catalogue_digest(root).is_err());
         Ok(())
     }
+}
+
+/// Record templates carry only reviewed JSON. Installed projects derive their
+/// private compiler registry from the pinned catalogue at initialization.
+pub(super) fn record_templates(lib: &Path, examples: &Path) -> Result<()> {
+    let templates = read(examples.join("record-templates.json"))?;
+    for (name, entry) in templates.as_object().ok_or("missing record templates")? {
+        let app = Path::new(entry["application"].as_str().ok_or("missing application")?);
+        if name.is_empty()
+            || !name.bytes().all(|c| c.is_ascii_alphanumeric())
+            || !app
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)))
+            || app.extension().is_none_or(|ext| ext != "json")
+            || !entry["example"]["local_plan"].is_object()
+            || !entry["input"].is_object()
+        {
+            return Err("invalid record template".into());
+        }
+        let dest = lib.join("examples").join(name);
+        fs::create_dir(&dest)?;
+        copy(examples.join(app), dest.join("application.json"))?;
+        for file in ["example", "input"] {
+            write(dest.join(format!("{file}.json")), &entry[file])?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn package_record_templates() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    fs::create_dir(dir.path().join("examples"))?;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    record_templates(dir.path(), &root)?;
+    for name in ["invoicev2", "devices"] {
+        let out = dir.path().join("examples").join(name);
+        assert_eq!(fs::read_dir(&out)?.count(), 3);
+        let spec = read(out.join("example.json"))?;
+        let data = &spec["local_plan"];
+        let app = read(out.join("application.json"))?;
+        let cap = &app["capabilities"][data["capability"].as_str().unwrap()];
+        assert_eq!(
+            cap["permissions"][2],
+            format!("sql:plan:{}", data["digest"].as_str().unwrap())
+        );
+        assert!(read(out.join("input.json"))?.is_object());
+    }
+    assert!(record_templates(dir.path(), &root).is_err());
+    Ok(())
 }

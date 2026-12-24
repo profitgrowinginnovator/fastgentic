@@ -230,6 +230,9 @@ pub(super) async fn package(
     out: &Path,
     adapter: Option<&Path>,
 ) -> Result<Value> {
+    if config.get("record_template").is_some() {
+        return Err("local record templates require site provisioning before packaging".into());
+    }
     let artifact = artifact.canonicalize()?;
     let output = std::path::absolute(out)?;
     let tmp = tempfile::tempdir()?;

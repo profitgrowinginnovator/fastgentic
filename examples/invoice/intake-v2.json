@@ -68,7 +68,7 @@
             "yes": []
           },
           {
-            "contract": "local.save@1",
+            "contract": "invoice.save@1",
             "input": {
               "id": "id",
               "request_id": "request_id",

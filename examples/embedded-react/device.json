@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "application_id": "devices",
+  "version": "1.0.0",
+  "exports": {
+    "lookup": {
+      "protocols": []
+    }
+  },
+  "capabilities": {
+    "lookup": {
+      "kind": "fastgentic.sor@1",
+      "config": {
+        "namespace": "devices",
+        "history": [
+          {
+            "version": 1,
+            "entities": {
+              "device": {
+                "fields": {
+                  "link": "text",
+                  "engineer": "text"
+                },
+                "indexes": [
+                  "engineer"
+                ]
+              }
+            }
+          }
+        ],
+        "operation": {
+          "op": "get",
+          "entity": "device",
+          "projection": {
+            "node": "id",
+            "link": "link",
+            "engineer": "engineer"
+          }
+        }
+      },
+      "permissions": [
+        "invoke:sql",
+        "fs:sql",
+        "sql:plan:4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596"
+      ]
+    }
+  }
+}

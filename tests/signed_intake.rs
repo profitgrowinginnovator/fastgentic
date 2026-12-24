@@ -120,7 +120,15 @@ async fn signed_intake() {
     };
     register(&k, "sql", &store, &grants("save"), Some(&sql)).await;
     for name in ["save", "intake"] {
-        register(&k, name, &component, &grants(name), None).await;
+        register_contract(
+            &k,
+            name,
+            format!("invoice.{name}@1"),
+            &component,
+            &grants(name),
+            None,
+        )
+        .await;
     }
     let caller = actor("intake", &grants("intake"));
     let requester = actor("intake", &["deliver:review".into()]);
@@ -139,7 +147,7 @@ async fn signed_intake() {
             &caller,
             id.into(),
             "intake".into(),
-            contract("intake"),
+            "invoice.intake@1".into(),
             input.to_string(),
             "fixture".into(),
         )
