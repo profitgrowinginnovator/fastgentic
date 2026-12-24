@@ -6,7 +6,7 @@ Practice invoice review and customer onboarding at your own pace. Alex and Mina 
 
 ## Try the practice cases
 
-Follow the [installation and launch instructions](../../README.md#invoice-and-onboarding). The published demo requires a signed snapshot and Fastgentic 0.5.2 or later.
+Follow the [installation and launch instructions](../../README.md#invoice-and-onboarding). The published demo requires a signed snapshot and Fastgentic 0.5.3 or later.
 
 1. Compare the **Northbank Print** order and delivery record. Choose **Release to payment queue** to review scheduling. The example moves no money.
 2. Open **Noor Hamid** and choose **Record consent**. Follow the identity and address checks.

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "review-desk",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Review invoices and customer onboarding with two independent identities and durable decisions.",
   "platforms": [
     "macos-aarch64"

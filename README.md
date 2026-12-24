@@ -92,7 +92,7 @@ Fastgentic supports macOS, Windows and GNU/Linux on x86-64 and ARM64.
 
 ## Try a demo
 
-The portable demos require Fastgentic 0.5.2 or later and the first successful publication of each example. Each example publishes independently. Preparation checks its signed snapshot and uses your installed Fastgentic runtime.
+The portable demos require Fastgentic 0.5.3 or later and the first successful publication of each example. Each example publishes independently. Preparation checks its signed snapshot and uses your installed Fastgentic runtime.
 
 Pick a demo and run its two commands in a private terminal. `prepare` downloads and verifies the package. `run` starts a private case and opens a signed-in browser tab for each participant. Keep the terminal open. Each tab has its own permissions, even in the same browser.
 
