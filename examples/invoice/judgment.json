@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "profile": "review",
+  "route": "model",
+  "schema_binding": "risk",
+  "max_output_tokens": 128,
+  "fields": [
+    "evidence"
+  ],
+  "question": {
+    "id": "risk",
+    "version": 1,
+    "kind": "statement",
+    "instructions": "Assess invoice fraud risk. Set answer to true if the bank account changed and the new account has not been independently verified. Set answer to false for an unchanged verified account."
+  }
+}

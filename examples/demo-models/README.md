@@ -16,7 +16,7 @@ payment, enroll a customer or replace the independent reviewer.
 Use the [PC-08 Rig setup](../../docs/evidence/PR-PC-08.md) for
 `FASTGENTIC_TEST_CLI`, `FASTGENTIC_MODEL_GUESTS` and
 `FASTGENTIC_RIG_ADAPTER`. For a local run with an existing Ollama service
-and Gemma 3, use
+and Qwen2.5 7B (`qwen2.5:7b`), use
 
 ```sh
 FASTGENTIC_LOCAL_OLLAMA=1 cargo test --locked -j2 -p fastgentic-provider-contracts \

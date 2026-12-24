@@ -44,3 +44,32 @@ a stopped project. The first holds execution history and the contract marker.
 The second holds business records. Restore both from the same snapshot.
 These local templates do not provision an operator site or replace the
 published browser demo.
+
+### Signed invoice advice
+
+[Advised intake](intake-advised.json) adds an evidence field to the
+record-plan intake. The signed flow totals the lines, sends only the evidence
+to the [decision plan](judgment.json), then waits for an independent
+reviewer. A risk flag cannot approve an invoice. The reviewer must approve
+before the signed save capability can run. Rejection stops the flow.
+
+The [qualification client](../../crates/provider-contracts/tests/support/advice.rs)
+binds the selected model and provider to the plan in Fastgentic config,
+pins its digest before signing, and uses a disposable copy of the imported
+record fixture. The webchat demos do not enable inference automatically.
+
+Use the [Rig test environment](../demo-models/README.md#signed-rig-evaluation)
+with the compiler, registry, signed store and synthetic import from the
+[qualification record](../../docs/evidence/PR-PC-15.md). For local Ollama run
+
+```sh
+FASTGENTIC_LOCAL_OLLAMA=1 cargo test --locked -j2 -p fastgentic-provider-contracts \
+  --test signed_model signed_tools::advice::signed_advised_intake -- --ignored --nocapture
+```
+
+For a configured Jev test endpoint omit the local flag, set
+`FASTGENTIC_RIG_PROVIDER=jev` and supply the approved endpoint, model and
+scoped Fastgentic secret project. The signed decision capability accepts
+Ollama and Jev. The separate structured-provider test also supports
+OpenAI-compatible services. Ollama has no calibrated Jev confidence score.
+A policy requiring a minimum confidence must abstain on local results.
