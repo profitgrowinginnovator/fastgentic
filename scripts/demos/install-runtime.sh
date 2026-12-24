@@ -14,7 +14,7 @@ if [[ ! "$version" =~ ^fastgentic\ ([0-9]+\.[0-9]+\.[0-9]+)$ ]] ||
   echo "Portable examples require stable fastgentic 0.5.3 or later." >&2
   exit 1
 fi
-"$base/fastgentic" demo describe --help >/dev/null || {
+XDG_CACHE_HOME="$base/cache" "$base/fastgentic" demo describe --help >/dev/null || {
   echo "The installed release lacks WASM deployment discovery." >&2
   exit 1
 }

@@ -909,6 +909,9 @@ async fn prepare_using(
     bind(&publication, &source, &commit, &manifest_bytes)?;
     let descriptor = discovery::descriptor(&manifest_bytes)?;
     let legacy = descriptor.is_none();
+    // Keep verified components private until consent and activation. Inspection
+    // and validation drop the staging tree without touching installed data.
+    let staging = tempfile::tempdir()?;
     let (manifest, requirements, scope) = if let Some(d) = descriptor {
         discovery::inspect(
             d,
@@ -916,6 +919,7 @@ async fn prepare_using(
             local.as_deref(),
             transport,
             max_download_bytes,
+            staging.path(),
         )
         .await?
     } else {
@@ -963,9 +967,6 @@ async fn prepare_using(
     } else {
         None
     };
-    if options.validate_only {
-        return Ok(json!({"valid":true,"demo":manifest.id,"version":manifest.version}));
-    }
     for model in &manifest.models {
         if let Some(path) = &model.manifest
             && !publication.artifacts.iter().any(|a| {
@@ -979,6 +980,9 @@ async fn prepare_using(
                 "pinned model metadata absent from authenticated artifact inventory".into(),
             );
         }
+    }
+    if options.validate_only {
+        return Ok(json!({"valid":true,"demo":manifest.id,"version":manifest.version}));
     }
     let demo = root.join(&manifest.id);
     private_dir(&demo)?;
@@ -1021,9 +1025,11 @@ async fn prepare_using(
             serde_json::from_slice(&fs::read(destination.join("installation.json"))?)?;
         check_identity(&demo, &version, &installed)?;
         validate_tree_with(&destination, &installed, transport.key)?;
-        if offline.is_some() {
-            model_collection(root, local_models)?;
-        } else {
+        if let Err(error) = model_collection(root, local_models) {
+            if offline.is_some() {
+                return Err(error);
+            }
+            confirm_download(local_models, options, yes).await?;
             prepare_models(root, local_models, Some(&destination.join("files"))).await?;
         }
         plan.finish(&manifest, &destination.join("files")).await?;
@@ -1069,45 +1075,7 @@ async fn prepare_using(
         "Prepare {} at {commit}: artifacts {total} installed bytes / {encoded} transport bytes; pinned external models {models} bytes",
         manifest.id
     );
-    for model in local_models {
-        eprintln!(
-            "Model {}: {} bytes, licence {}, prerequisite {}",
-            model.name, model.bytes, model.licence, model.prerequisite
-        );
-    }
-    if !yes {
-        if options.non_interactive || options.settings.as_deref() == Some(Path::new("-")) {
-            return Err("download consent requires --yes".into());
-        }
-        use std::io::{IsTerminal, stdin};
-        if !stdin().is_terminal() {
-            return Err("download/licence consent required: review the reported sizes and licences, then pass --yes".into());
-        }
-        eprint!("Accept the listed licences and download? [y/N] ");
-        let mut answer = String::new();
-        stdin().read_line(&mut answer)?;
-        if answer.trim() != "y" && answer.trim() != "yes" {
-            return Err("preparation cancelled; previous install retained".into());
-        }
-    }
-    for model in local_models {
-        if !tokio::time::timeout(
-            Duration::from_secs(10),
-            Command::new("ollama")
-                .arg("--version")
-                .kill_on_drop(true)
-                .output(),
-        )
-        .await
-        .is_ok_and(|result| result.is_ok_and(|o| o.status.success()))
-        {
-            return Err(format!(
-                "{} requires Ollama: install it from https://ollama.com before preparation",
-                model.name
-            )
-            .into());
-        }
-    }
+    confirm_download(local_models, options, yes).await?;
     let cache = root.join("objects");
     private_dir(&cache)?;
     let temp = tempfile::tempdir_in(&versions)?;
@@ -1122,7 +1090,18 @@ async fn prepare_using(
             || fs::metadata(&cached)?.len() != artifact.bytes
             || digest(&cached)? != artifact.sha256
         {
-            if let Some(base) = &local {
+            let staged = staging.path().join(&artifact.sha256);
+            if staged.try_exists()? {
+                if fs::metadata(&staged)?.len() != artifact.bytes
+                    || digest(&staged)? != artifact.sha256
+                {
+                    return Err("staged component digest mismatch".into());
+                }
+                let mut object = tempfile::NamedTempFile::new_in(&cache)?;
+                std::io::copy(&mut fs::File::open(staged)?, &mut object)?;
+                object.as_file().sync_all()?;
+                object.persist(&cached)?;
+            } else if let Some(base) = &local {
                 let bytes =
                     discovery::local_bytes(base, &artifact.path, artifact.bytes.min(128 << 20))?;
                 if bytes.len() as u64 != artifact.bytes || hash(&bytes) != artifact.sha256 {
@@ -1220,6 +1199,52 @@ async fn prepare_using(
     Ok(
         json!({"demo":install.manifest.id,"commit":commit,"version":version,"artifact_bytes":total,"transport_bytes":encoded,"next":format!("fastgentic demo run {}",install.manifest.id)}),
     )
+}
+async fn confirm_download(
+    local_models: &[Model],
+    options: &settings::Options,
+    yes: bool,
+) -> Result<()> {
+    for model in local_models {
+        eprintln!(
+            "Model {}: {} bytes, licence {}, prerequisite {}",
+            model.name, model.bytes, model.licence, model.prerequisite
+        );
+    }
+    if !yes {
+        if options.non_interactive || options.settings.as_deref() == Some(Path::new("-")) {
+            return Err("download consent requires --yes".into());
+        }
+        use std::io::{IsTerminal, stdin};
+        if !stdin().is_terminal() {
+            return Err("download/licence consent required: review the reported sizes and licences, then pass --yes".into());
+        }
+        eprint!("Accept the listed licences and download? [y/N] ");
+        let mut answer = String::new();
+        stdin().read_line(&mut answer)?;
+        if answer.trim() != "y" && answer.trim() != "yes" {
+            return Err("preparation cancelled; previous install retained".into());
+        }
+    }
+    for model in local_models {
+        if !tokio::time::timeout(
+            Duration::from_secs(10),
+            Command::new("ollama")
+                .arg("--version")
+                .kill_on_drop(true)
+                .output(),
+        )
+        .await
+        .is_ok_and(|result| result.is_ok_and(|o| o.status.success()))
+        {
+            return Err(format!(
+                "{} requires Ollama: install it from https://ollama.com before preparation",
+                model.name
+            )
+            .into());
+        }
+    }
+    Ok(())
 }
 fn advance_sequence(path: &Path, sequence: u64) -> Result<()> {
     let old = if path.try_exists()? {
@@ -3406,7 +3431,7 @@ mod snapshot_protocol_tests {
         base: &Path,
         p: &Publication,
         envelope: &Envelope,
-    ) -> (String, tokio::task::JoinHandle<()>) {
+    ) -> (String, Arc<Mutex<Vec<String>>>, tokio::task::JoinHandle<()>) {
         let mut files = BTreeMap::new();
         let repo = &p.repository;
         files.insert(
@@ -3423,12 +3448,12 @@ mod snapshot_protocol_tests {
                 fs::read(base.join(&a.path)).unwrap(),
             );
         }
-        let (_, _, url, server) = serve_snapshot(Publisher {
+        let (_, requests, url, server) = serve_snapshot(Publisher {
             key: SigningKey::from_bytes(&[12; 32]),
             files,
         })
         .await;
-        (url, server)
+        (url, requests, server)
     }
 
     #[tokio::test]

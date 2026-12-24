@@ -144,6 +144,7 @@ pub(super) async fn inspect(
     local: Option<&Path>,
     t: &SnapshotTransport<'_>,
     budget: u64,
+    staging: &Path,
 ) -> Result<(Manifest, Requirements, Option<Scope>)> {
     let mut tasks = vec![(
         Reference {
@@ -156,7 +157,8 @@ pub(super) async fn inspect(
     let mut resolved: Option<Manifest> = None;
     let mut scope = None;
     let mut inputs = Requirements::default();
-    let mut remaining = budget.min(128 << 20);
+    let mut remaining = 128_u64 << 20;
+    let mut transport_remaining = budget;
     while let Some((reference, mut chain)) = tasks.pop() {
         let path = reference.path(p)?;
         let artifact = p
@@ -179,9 +181,16 @@ pub(super) async fn inspect(
         let wasm = if let Some(base) = local {
             local_bytes(base, path, artifact.bytes)?
         } else {
-            let tmp = tempfile::tempdir()?;
-            let file = tmp.path().join("component");
-            fetch_artifact(&t.client, t.raw, &p.repository, tmp.path(), &file, artifact).await?;
+            transport_remaining = transport_remaining
+                .checked_sub(
+                    artifact
+                        .transport
+                        .as_ref()
+                        .map_or(artifact.bytes, |t| t.bytes),
+                )
+                .ok_or("component transport exceeds download budget")?;
+            let file = staging.join(&artifact.sha256);
+            fetch_artifact(&t.client, t.raw, &p.repository, staging, &file, artifact).await?;
             fs::read(file)?
         };
         if wasm.len() as u64 != artifact.bytes {
@@ -394,6 +403,36 @@ mod tests {
         validate_tree_with(&tree, &install, &key).unwrap();
         let inputs = bindings::resolve(&install, &demo, version, None).unwrap();
         assert_eq!(inputs.route.is_some(), install.manifest.setup.is_some());
+        if inputs.route.is_some() {
+            let mut local = tempfile::NamedTempFile::new().unwrap();
+            serde_json::to_writer(&mut local, &json!({"config":{"inference":"ollama"}})).unwrap();
+            let settings = settings::Options {
+                settings: Some(local.path().into()),
+                non_interactive: true,
+                ..Default::default()
+            };
+            let failure = prepare_using(
+                &root,
+                file.to_str().unwrap(),
+                false,
+                LIMIT,
+                &transport,
+                &settings,
+            )
+            .await
+            .unwrap_err();
+            assert!(
+                failure.to_string().contains("consent requires --yes")
+                    || std::env::var_os("GITHUB_ACTIONS").is_some()
+                        && failure.to_string().contains("local model cannot")
+            );
+            assert_eq!(
+                inputs.generation,
+                bindings::resolve(&install, &demo, version, None)
+                    .unwrap()
+                    .generation
+            );
+        }
         eprintln!(
             "{} verified {} files",
             install.manifest.id,
@@ -509,7 +548,7 @@ mod tests {
             .await
             .unwrap();
         assert!(!installed.to_string().contains("private-test-value"));
-        let (url, server) =
+        let (url, requests, server) =
             snapshot_protocol_tests::serve_mirror(base, &publication, &envelope).await;
         let remote = SnapshotTransport {
             interactive: false,
@@ -532,6 +571,17 @@ mod tests {
         .unwrap();
         assert_eq!(installed["version"], remote_install["version"]);
         assert_eq!(installed["commit"], remote_install["commit"]);
+        for a in &publication.artifacts {
+            assert_eq!(
+                requests
+                    .lock()
+                    .unwrap()
+                    .iter()
+                    .filter(|url| url.ends_with(&a.sha256))
+                    .count(),
+                1
+            );
+        }
         server.abort();
         let active = root.join("onboarding/active");
         let version = fs::read_to_string(&active).unwrap();
