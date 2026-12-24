@@ -1292,6 +1292,7 @@ dependencies = [
  "fastgentic-kernel",
  "fastgentic-local-values",
  "fastgentic-provider-contracts",
+ "fastgentic-record-seed",
  "flate2",
  "futures-util",
  "getrandom 0.4.4",
@@ -1376,6 +1377,7 @@ dependencies = [
  "base64 0.23.1",
  "clap",
  "ed25519-dalek",
+ "fastgentic-record-seed",
  "flate2",
  "hex",
  "memchr",
@@ -1681,6 +1683,16 @@ dependencies = [
  "tempfile",
  "tokio",
  "zeroize",
+]
+
+[[package]]
+name = "fastgentic-record-seed"
+version = "0.1.0"
+dependencies = [
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]

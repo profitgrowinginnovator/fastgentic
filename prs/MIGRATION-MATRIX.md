@@ -173,7 +173,8 @@ removed. [PC-14 local timings](../docs/evidence/PR-PC-14.md#local-decision) were
 The [local evidence](../docs/evidence/PR-PC-15.md#interrupted-worker-exercise)
 covers webchat, the headless work client and two signed workflow parents
 using one resident gateway. The shared inbox fixture uses synthetic
-records. The [installed migration boundary](../docs/evidence/PR-PC-15.md#installed-migration-boundary)
-keeps the five invoice statements and embedded seed active until the
-installer, approved registry and dependent readers can migrate and roll
-back together. PC-16 owns the network reader. PC-15 remains open.
+records. The [invoice starter](../docs/evidence/PR-PC-15.md#invoice-compatibility)
+derives its v1 statements from JSON. The SDK and network packages share a
+typed JSON seed. The original six SQL inputs are compatibility fixtures
+under `tests/fixtures`. Existing installed recipes stay pinned. PC-16 owns
+the network reader. PC-15 remains open pending qualification and review.

@@ -58,7 +58,7 @@ fn recover_signed_imports() {
         assert_eq!(rows(&source, sql), rows(&rollback, sql));
     }
     let seed = Connection::open_in_memory().unwrap();
-    seed.execute_batch(include_str!("../examples/embedded-react/release/seed.sql"))
+    seed.execute_batch(include_str!("../tests/fixtures/embedded-v1/seed.sql"))
         .unwrap();
     let old_devices = restore(&seed, tmp.path(), "device-seed");
     let devices = "SELECT json_array(node,link,engineer) FROM device ORDER BY node";
@@ -121,4 +121,47 @@ fn recover_signed_imports() {
         }
     }
     assert_eq!(fs::read(original).unwrap(), before);
+}
+
+#[test]
+fn sdk_seed_matches_pinned_reader_and_rejects_overwrite() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("business.sqlite");
+    let source = "examples/embedded-react/release/seed.json";
+    let run = || {
+        std::process::Command::new(env!("CARGO_BIN_EXE_fastgentic"))
+            .args(["sdk", "seed", source])
+            .arg(&path)
+            .output()
+            .unwrap()
+    };
+    let result = run();
+    assert!(result.status.success(), "{:?}", result);
+    let old = Connection::open_in_memory().unwrap();
+    old.execute_batch(include_str!("fixtures/embedded-v1/seed.sql"))
+        .unwrap();
+    let read = |db: &Connection| {
+        let version: i64 = db
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        let row: (String, String, String) = db
+            .query_row(
+                include_str!("../examples/network/read_node.sql"),
+                ["edge-a"],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        (version, row)
+    };
+    assert_eq!(read(&old), read(&readonly(&path)));
+    let before = fs::read(&path).unwrap();
+    assert!(!run().status.success());
+    assert_eq!(before, fs::read(&path).unwrap());
+    let mut seed: fastgentic_record_seed::Seed =
+        serde_json::from_slice(&fs::read(source).unwrap()).unwrap();
+    let rows = seed.rows.get_mut("device").unwrap();
+    rows.push(rows[0].clone());
+    let bad = dir.path().join("bad.sqlite");
+    assert!(fastgentic_record_seed::create(&seed, &bad).is_err());
+    assert!(!bad.exists());
 }

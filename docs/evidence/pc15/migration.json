@@ -60,6 +60,10 @@
       "hash": "3a6a7f75c0f58e2a1d45d44d3c17ad00cbb828bbf37e2c97fe9bb286ed15e225"
     },
     {
+      "path": "tests/fixtures/embedded-v1/seed.sql",
+      "hash": "410b7f7ed583ebe60621d4a890aee4e5b0247c16afd0f00fb42efc1ab0f68771"
+    },
+    {
       "path": "tests/fixtures/invoice-v1/add_supplier.sql",
       "hash": "0aa0a108fc2da3102842078d34428a4ff06d7be623fe6ae8a71223358547409f"
     },
@@ -104,6 +108,11 @@
       "path": "scripts/pr10/postgres-profile.py",
       "prior": "f6dce79a6b5974d975c8d8495a54ae4e7f2ac8ac9ad90777c13dc5873ddc4c6b",
       "hash": "5e9ef3890dfbf0276cf049c005b9890789fb10ab307684c482db156c2a3d03ce"
+    },
+    {
+      "path": "scripts/demos/network.mjs",
+      "prior": "408e63c6d5f61737cc49fce68208a540d529281cde53f9a64eb7768f61df185d",
+      "hash": "ff1792a14f4b020fd994e0c4b39629e94b3f0926878384eea6403e2db9606217"
     }
   ]
 }

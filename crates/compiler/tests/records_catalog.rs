@@ -607,7 +607,7 @@ async fn import_previous_invoice() {
 #[tokio::test]
 #[ignore = "requires P3 SQLite and sqlite3"]
 async fn imported_device_projection() {
-    let seed = include_str!("../../../examples/embedded-react/release/seed.sql");
+    let seed = include_str!("../../../tests/fixtures/embedded-v1/seed.sql");
     let read_node = include_str!("../../../examples/network/read_node.sql");
     let result = std::process::Command::new("sqlite3")
         .args([

@@ -5,7 +5,6 @@ import { join, resolve, dirname } from "node:path";
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { DatabaseSync } from "node:sqlite";
 import { assets, root, release } from "../../examples/travel/runtime.mjs";
 const [destination, cli] = process.argv.slice(2);
 if (!destination || !cli) throw Error("Usage: node scripts/demos/network.mjs NEW_OUTPUT NATIVE_CLI");
@@ -32,8 +31,7 @@ for (const config of Object.values(profile.profiles)) for(const route of Object.
 }
 writeFileSync(join(profileDir,"profile.json"),JSON.stringify(profile));
 mkdirSync(join(profileDir,"seed/sql"),{recursive:true});mkdirSync(join(profileDir,"seed/statements"));
-const db=new DatabaseSync(join(profileDir,"seed/sql/business.sqlite"));
-try{db.exec(readFileSync(join(root,"examples/embedded-react/release/seed.sql"),"utf8"));}finally{db.close();}
+execFileSync(resolve(cli),["sdk","seed",join(root,"examples/embedded-react/release/seed.json"),join(profileDir,"seed/sql/business.sqlite")],{timeout:30000,stdio:"inherit"});
 copyFileSync(join(root,"examples/network/read_node.sql"),join(profileDir,"seed/statements/read_node.sql"));
 const sdk=createRequire(new URL("../../sdk/package.json",import.meta.url));
 await sdk("esbuild").build({entryPoints:[join(root,"examples/embedded-react/app.jsx")],outfile:join(profileDir,"app.js"),bundle:true,minify:true,format:"esm",nodePaths:[dirname(dirname(sdk.resolve("react/package.json")))],define:{"process.env.NODE_ENV":'"production"'}});

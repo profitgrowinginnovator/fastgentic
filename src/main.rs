@@ -306,6 +306,11 @@ enum SdkAction {
         #[arg(long)]
         state_dir: Option<PathBuf>,
     },
+    /// Create a fresh sample database from a typed JSON record declaration.
+    Seed {
+        definition: PathBuf,
+        output: PathBuf,
+    },
     /// Copy a React or React Native starter and the local SDK release tarballs.
     Init {
         directory: PathBuf,

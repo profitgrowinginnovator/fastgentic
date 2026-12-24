@@ -18,11 +18,12 @@ const known = new Map(inventory.changed.map((c) => [c.path, c]));
 const seen = new Set();
 let changes = 0;
 const current = JSON.parse(read("docs/evidence/pc15/migration.json"));
-const fixturePaths = new Map();
+const fixturePaths = new Map([
+  ["examples/embedded-react/release/seed.sql", "tests/fixtures/embedded-v1/seed.sql"],
+]);
 for (const name of ["create_supplier", "create_invoice", "add_supplier", "find_invoice", "save_invoice"]) {
   const path = "examples/invoice/statements/" + name + ".sql";
   const fixture = "tests/fixtures/invoice-v1/" + name + ".sql";
-  assert.ok(!tracked.has(path) && tracked.has(fixture), path);
   fixturePaths.set(path, fixture);
 }
 for (const { path, prior, hash } of current.compatibilityReaders) {
@@ -41,6 +42,7 @@ assert.equal(retired.size, current.retired.length);
 for (const row of ledger) {
   const [path, prior, , kind] = row.split("\t");
   if (fixturePaths.has(path)) {
+    assert.ok(!tracked.has(path) && tracked.has(fixturePaths.get(path)), path);
     const bytes = readFileSync(fixturePaths.get(path));
     assert.equal(createHash("sha256").update(bytes).digest("hex"), prior, path);
     assert.ok(!seen.has(path), path);

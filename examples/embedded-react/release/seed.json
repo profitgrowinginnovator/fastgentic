@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "entities": {
+    "device": {
+      "key": "node",
+      "fields": {"node": "text", "link": "text", "engineer": "text"},
+      "relations": []
+    }
+  },
+  "rows": {"device": [{"node": "edge-a", "link": "down", "engineer": "field-tech"}]}
+}

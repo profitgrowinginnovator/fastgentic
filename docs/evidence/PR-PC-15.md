@@ -164,7 +164,7 @@ cargo test --release --offline --locked -p fastgentic-compiler --test records_ca
 mkdir -p target/pc15
 export LEGACY_INVOICE_TEST_DB="$PWD/target/pc15/history-fixture.db"
 test ! -e "$LEGACY_INVOICE_TEST_DB" || exit 1
-sqlite3 "$LEGACY_INVOICE_TEST_DB" "PRAGMA foreign_keys=ON;$(cat examples/invoice/statements/create_supplier.sql);$(cat examples/invoice/statements/create_invoice.sql);INSERT INTO supplier VALUES('synthetic'); INSERT INTO invoice VALUES('inv-1','synthetic',21);"
+sqlite3 "$LEGACY_INVOICE_TEST_DB" "PRAGMA foreign_keys=ON;$(cat tests/fixtures/invoice-v1/create_supplier.sql);$(cat tests/fixtures/invoice-v1/create_invoice.sql);INSERT INTO supplier VALUES('synthetic'); INSERT INTO invoice VALUES('inv-1','synthetic',21);"
 cargo test --release --offline --locked -p fastgentic-compiler --test records_catalog -- --ignored --exact sqlite imported_device_projection import_previous_invoice --nocapture --test-threads=1
 ```
 
@@ -545,3 +545,21 @@ passed 57 tests with one ignored after allowing local loopback for three
 tests. The suite checks byte parity, site recovery and an unrelated stock
 schema with bound data, duplicate projections and invalid predicates.
 This does not qualify a live PostgreSQL deployment.
+
+### Typed seed migration
+
+The SDK archive and network package use the same Rust seed builder as
+the v1 CLI installer. The SDK command accepts a version, entities and
+typed rows. It writes a fresh database through a private temporary file.
+The installed network reader remains pinned for PC-16. Its named
+projection is required because column order can differ. The new table
+is strict and requires a non-null key. This creates synthetic samples
+only. It never upgrades an existing database in place.
+
+The frozen PR-12 protocol harness uses the original seed under
+`tests/fixtures/embedded-v1`, as do the historical import and rollback
+tests. The harness uses a pinned host and has no dependency on the new
+CLI. The inventory check verifies the bytes of all six compatibility
+fixtures against PC-07 and the 59 additional caller dispositions.
+`cargo test --locked --manifest-path scripts/inventory/Cargo.toml --bin ci-impact`
+passed all 12 tests.
