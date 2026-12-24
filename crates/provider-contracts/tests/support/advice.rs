@@ -356,12 +356,18 @@ async fn intake(
         tenant: "acme".into(),
         scopes: ["invoke:intake".into()].into(),
     };
-    for target in ["save", "sql", "judgment", "model", "config"] {
+    for (target, contract) in [
+        ("save", "local.save@1"),
+        ("sql", "local.sql@1"),
+        ("judgment", "local.decision@1"),
+        ("model", "local.model@1"),
+        ("config", "local.config@1"),
+    ] {
         let denied = k
             .invoke(
                 caller.clone(),
                 target.into(),
-                format!("local.{target}@1"),
+                contract.into(),
                 format!("denied-{target}"),
                 b"{}".to_vec(),
                 Default::default(),
@@ -479,6 +485,7 @@ async fn intake(
         if choice == "deny" {
             assert!(!delivered);
             assert_eq!(json!(row.status), "failed");
+            assert_eq!(row.failure.as_deref(), Some("denied"));
             assert!(snapshot() == initial);
             continue;
         }

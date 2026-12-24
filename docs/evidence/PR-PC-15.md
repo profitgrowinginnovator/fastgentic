@@ -468,3 +468,47 @@ BROWSER_QUEUE_FIXTURE="$PWD/target/pc15-auto" cargo test --locked -j2 -p fastgen
 cargo test --locked -j2 -p fastgentic-distribution -- --test-threads=1
 cargo test --locked -j2 -p fastgentic-provider-contracts --test signed_model signed_worker_uses_cli_managed_profile_and_separate_secret_reference -- --ignored --nocapture
 ```
+
+### Owner decision on iOS, 24 December 2026
+
+The owner accepted proceeding with PC-15 without a completed hosted iOS
+check after GitHub could not allocate an Apple Silicon runner. This waives
+the iOS result for milestone acceptance only. [Hosted run 51553782917](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51553782917)
+passed Android on the published branch. The first iOS job was cancelled
+for capacity and the owner's rerun was queued at 10:28 UTC. iOS remains
+unverified. Release, distribution and protected-merge requirements are
+unchanged.
+
+### Independent starter checks
+
+At `8ee5c626` the author and independent reviewer ran the following
+test in 49.84 s and 49.44 s respectively. Set `FASTGENTIC_TEST_CLI` to
+the development executable and `FASTGENTIC_TEST_LIB` to an installed
+libexec/fastgentic directory. Both used the 0.5.2 debug CLI and the 0.5.1
+tool layout. The test stages a fresh template installation, clears the
+search path and runs native init and build. It does not install a published
+release or exercise production data.
+
+```sh
+cargo test --locked -j2 -p fastgentic-distribution clean_starter_builds -- --ignored --nocapture
+```
+
+| Starter | Independently matched WASM SHA-256 |
+| --- | --- |
+| invoice | `13cecac48f39ce1b55ff88faf27800122923ae01be66ca70330bcbc6ff03d887` |
+| onboarding | `18d3f15bd560daa0286ff231f4fa5cdbb69555ff23a45cd99f070cde89d21bfe` |
+| devices | `beb936f677a0a764338303811f9b7a2067472ba94b816593ebea55d07687b1ab` |
+| invoicev2 | `743589bdcc4fb1027ca7e89c66ab468a9d481050935e6f6073d52edec5c78fcd` |
+
+### Local decision model comparison
+
+The signed Rig check used Ollama on loopback. Qwen2.5 1.5B manifest
+`f2b0a490f661d58f20c4b98e5797ecf55e6e96293a88b71e96e7cc389f658f7e`
+missed the first unverified bank change. Qwen2.5 7B manifest
+`156bcbf71df68f7a6581fb4ab306ed921b8114d82b6eaeab5c0442785ea9b4c3`
+passed the same four [cases](../../examples/demo-models/advice.json)
+in 43.01 s. The confidence gate abstained for all four receipts under
+a 9,200 basis point threshold. No confidence was inferred from the local
+answers. The four examples are a smoke test only. No Jev endpoint was
+called. Separate negative checks rejected a PR context, a local model flag
+in CI, and a missing hosted model configuration before model startup.
