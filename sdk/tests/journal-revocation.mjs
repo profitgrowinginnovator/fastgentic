@@ -43,22 +43,26 @@ export async function verifyJournalRevocation(url, owner, peer, execution) {
     const { snapshot } = JSON.parse(text.split("\n")[0]);
     assert.equal(snapshot.execution, execution);
     assert.equal(snapshot.status, "waiting");
-    return reader;
+    return { reader, firstFrame: performance.now() };
   };
   const other = await login(peer);
   const denied = await subscribe(other);
   assert.equal(denied.status, 422);
   assert.deepEqual(await denied.json(), { error: "request rejected" });
   const revoked = await login(owner);
-  const reader = await observe(revoked);
+  const { reader, firstFrame } = await observe(revoked);
   assert.equal((await post("/logout", revoked)).status, 200);
-  const closed = await reader.read();
-  assert.equal(closed.done, true, "journal delivered data after logout");
+  // Drain bytes already in transit. A full waiting stream has twelve frames
+  // at least 400 ms apart. The queued-frame boundary is checked in Rust.
+  while (!(await reader.read()).done) {
+    assert(performance.now() - firstFrame < 3500, "journal did not close");
+  }
+  assert(performance.now() - firstFrame < 3500, "journal expired naturally");
   assert.equal((await subscribe(revoked)).status, 401);
   assert.equal((await post("/whoami", revoked)).status, 401);
   assert.equal((await post("/whoami", other)).status, 200);
   const fresh = await login(owner);
-  await (await observe(fresh)).cancel();
+  await (await observe(fresh)).reader.cancel();
   for (const token of [fresh, other])
     assert.equal((await post("/logout", token)).status, 200);
   console.log("Private journal isolated, revoked during delivery and reopened");

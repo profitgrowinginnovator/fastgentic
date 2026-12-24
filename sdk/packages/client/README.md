@@ -35,3 +35,9 @@ lists references assigned to the current reviewer.
 issued reference through the gateway. If a response is interrupted, read
 the current action list and execution revision before attempting a new
 action.
+
+When a session expires or signs out, the packaged gateway discards queued
+journal frames and closes the HTTP response. Data already sent can still
+be in transit. Clear private views and stop observers on sign-out. A closed
+stream alone does not mean the execution completed. Reconnect with a valid
+session and the last authorized cursor. A revoked token receives HTTP 401.

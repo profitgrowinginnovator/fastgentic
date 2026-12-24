@@ -1145,6 +1145,18 @@ impl Server {
                 }
             }
         });
+        Ok(Response::builder()
+            .status(200)
+            .header("content-type", "application/x-ndjson")
+            .header("cache-control", "no-store")
+            .body(Self::journal_body(receiver, output_session, deadline))?)
+    }
+
+    fn journal_body(
+        receiver: tokio::sync::mpsc::Receiver<io::Result<Frame<Bytes>>>,
+        output_session: Option<Arc<Session>>,
+        deadline: tokio::time::Instant,
+    ) -> Body {
         let frames = stream::unfold(Some(receiver), move |receiver| {
             let session = output_session.clone();
             async move {
@@ -1161,11 +1173,7 @@ impl Server {
                 Some((frame, Some(receiver)))
             }
         });
-        Ok(Response::builder()
-            .status(200)
-            .header("content-type", "application/x-ndjson")
-            .header("cache-control", "no-store")
-            .body(StreamBody::new(frames).boxed_unsync())?)
+        StreamBody::new(frames).boxed_unsync()
     }
 
     async fn handle(self: Rc<Self>, req: Request<Incoming>) -> Result<Response<Body>> {
@@ -2188,6 +2196,33 @@ pub(super) async fn serve(
 #[cfg(test)]
 mod inspection_tests {
     use super::*;
+
+    #[tokio::test]
+    async fn logout_discards_queued_journal_frame_and_closes_body() {
+        let session = Arc::new(Session {
+            renewal: None,
+            actor: "observer".into(),
+            expires: std::time::Instant::now() + Duration::from_secs(60),
+            revoked: AtomicBool::new(false),
+        });
+        let (sender, receiver) = tokio::sync::mpsc::channel(1);
+        let mut body = Server::journal_body(
+            receiver,
+            Some(session.clone()),
+            tokio::time::Instant::now() + Duration::from_secs(12),
+        );
+        sender
+            .try_send(Ok(Frame::data(Bytes::from_static(b"first"))))
+            .unwrap();
+        let first = body.frame().await.unwrap().unwrap().into_data().unwrap();
+        assert_eq!(first, "first");
+        sender
+            .try_send(Ok(Frame::data(Bytes::from_static(b"private"))))
+            .unwrap();
+        session.revoked.store(true, Ordering::Release);
+        assert!(body.frame().await.is_none());
+        assert!(sender.is_closed());
+    }
 
     #[test]
     fn demo_startup_accepts_only_bounded_unique_schema_migrations() {
