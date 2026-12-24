@@ -2,6 +2,8 @@
 
 Use a completed [buyer-legal browser review](../house-buying/portal/README.md). The buyer and independent reviewer must have approved at least one enquiry. Keep the original review execution ID. The sender checks the buyer's local execution record before contacting the seller.
 
+These commands exercise a source protocol client. For [version 2 application delivery](../../docs/operations/self-describing-demos.md), each firm prepares its own signed release and provisions its own scoped peer credentials. Never copy a peer credential into a public descriptor or a browser bundle.
+
 From the repository root, prepare a fresh local seller workspace using the qualified example development toolchain.
 
 ```sh

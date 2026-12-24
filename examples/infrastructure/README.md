@@ -2,6 +2,8 @@
 
 To put and retrieve the digest of a sample artifact using the public CLI, follow the [infrastructure example](../README.md#sign-and-run-an-infrastructure-profile).
 
+The profiles here exercise provider bindings from source. For an application with a [version 2 descriptor](../../docs/operations/self-describing-demos.md), choose the provider in the generated settings document. A provider profile remains an operator input. Keep its credentials and store locations out of the application publication.
+
 To build profiles for operator packaging, use the qualified toolchain.
 
 ```sh

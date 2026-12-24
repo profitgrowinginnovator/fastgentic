@@ -2,7 +2,7 @@
 
 See [version 2 demo setup](../docs/operations/self-describing-demos.md) for local mirrors, GitHub descriptors and scoped settings. The practice desk, shared inbox and both house-buying modes have separate build definitions. See the [migration matrix](../docs/evidence/PR-PC-15.5.md#example-migration-matrix) for the status of other entries.
 
-**Want to try a website?** [See the demo launch commands in two commands](../README.md#try-a-demo). The instructions below are for modifying examples or running them from source.
+**Want to try a website?** [Launch a demo in two commands](../README.md#try-a-demo). The instructions below are for modifying examples or running them from source.
 
 Install the public CLI following the [installation instructions](../README.md#install-fastgentic). Check `fastgentic doctor` in each terminal.
 
@@ -55,7 +55,7 @@ fastgentic build application.json -o application.wasm
 fastgentic run application.wasm --profile local
 ```
 
-In a second terminal in `demo-invoice`, run `fastgentic invoke invoice.validate --input input.json`. To try onboarding, initialize with `fastgentic init demo-onboarding --example onboarding`, run the same build and serve commands in that directory, then invoke `onboarding.start` with its provided input.
+In a second terminal in `demo-invoice`, run `fastgentic invoke invoice.validate --input input.json`. For the [consent starter](onboarding/README.md), initialize with `fastgentic init demo-onboarding --example onboarding`, run the same build and serve commands in that directory, then invoke `onboarding.start` with its provided input.
 
 ### Check invoice approval in the browser
 

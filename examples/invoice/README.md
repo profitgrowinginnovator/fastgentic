@@ -2,7 +2,9 @@
 
 Use the [review desk](../review-desk/README.md) for individual practice or
 the [shared inbox](../shared-inbox/README.md) to claim work with a team.
-Both include customer onboarding and invoice review in Fastgentic webchat.
+Both include [customer onboarding](../onboarding/README.md) and invoice review in Fastgentic webchat.
+
+The [team package](../shared-inbox/webchat.json) embeds the [independent review flow](review.json). Choose the package descriptor for [WASM discovery and preparation](../../docs/operations/self-describing-demos.md). Keep amounts, invoices and review decisions in case inputs and records. The settings template covers deployment choices and scoped credentials only.
 
 The [CLI and SDK compatibility check](../README.md#check-invoice-approval-in-the-browser)
 exercises the original signed validator with a caller-supplied flag.

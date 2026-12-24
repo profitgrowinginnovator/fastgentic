@@ -2,6 +2,8 @@
 
 Can a warehouse assistant check whether a search has another page without getting access to every supplier? Open [application.json](application.json) and follow the `analyst` capability.
 
+This source exercise tests the worker contract. When packaging a worker dependency, [declare its requirements](../../docs/application-authoring.md#make-a-release-discoverable) in that component and keep model access in the operator project. The public descriptor contains no credentials.
+
 1. The caller supplies a query of up to 32 bytes. The tool maps it to the search field. The approved plan fixes the vendor and offset.
 2. The worker reads the inventory through a typed contract. Its budget allows one tool call and two turns.
 3. The assistant uses the returned `more` field. The record result remains authoritative even if the model disagrees.

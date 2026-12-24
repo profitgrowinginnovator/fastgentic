@@ -2,6 +2,8 @@
 
 The [collection](application.json) accepts a PDF page, a UTF-8 text range or a string selected by JSON Pointer. The [sample corpus](corpus.json) contains four labelled requests. Its second warranty entry replaces the first. The text example deliberately contains an instruction. Retrieved words are data and never change the caller’s permissions.
 
+For [prepared deployments](../../docs/operations/self-describing-demos.md), select the embedding provider through its declared settings. Keep indexes and authenticated originals in external storage. The source exercise here has no separate published descriptor.
+
 This example uses the matching source build. The signed application describes the formats, access label, extract size and search rules. A separate provider binding fixes the tenant, application, environment, actor and embedding identity. Use a private store for each collection. Keep the immutable originals in your source system.
 
 ## What a citation means

@@ -3,6 +3,8 @@
 [Run an agent](run.mjs) connects to the local streaming example in the
 [SDK quickstart](../../docs/sdk/release-quickstart.md).
 
+For a [prepared team package](../shared-inbox/README.md), keep preparation and credential import on the operator host. A headless client only needs the authenticated gateway and a participant identity. The source check below uses a private fixture profile. Prepared gateway compatibility is tracked in the [client migration matrix](../../docs/evidence/PR-PC-15.5.md#example-migration-matrix).
+
 [Read work](work.mjs) requests the same signed screen as Fastgentic
 webchat. Supply the gateway URL, a callback returning a short-lived access
 token and the queue names from your workspace JSON. The server checks
