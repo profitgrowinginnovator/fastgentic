@@ -121,13 +121,13 @@ node scripts/orchestration/check-constitution.mjs --documentation
 
 | ID | Evidence and remaining work |
 |---|---|
-| A | Signed mirror and cached reuse passed at `c81a454d` in 129.23 s. The hosted assisted fixture passed in 48.11 s with a synthetic credential and no external inference. Switching to local weights requires consent. Signed local, simulated GitHub and cached installs agree. Review Desk and House Buying passed concurrent activation and explicit pinned rollback. Verify full provider dependency selection, third-party publishing and upgrades with new application code and retained sessions. |
+| A | Signed mirror and cached reuse passed at `c81a454d` in 129.23 s. The hosted assisted fixture passed in 48.11 s with a synthetic credential and no external inference. Switching to local weights requires consent. Signed local, simulated GitHub and cached installs agree. Review Desk and House Buying passed concurrent activation and explicit pinned rollback. Review Desk also retained both session pins across a change of application WASM. Verify full provider selection, third-party publishing and resuming a pending business case across activation. |
 | B | Guarded revisions and signed startup migration plans are present. Both stores passed interrupted upgrades and grant drift at the provider boundary. The installed SQLite gateway withheld invitations until the operator migration committed. PostgreSQL recovery was tested at the provider boundary. |
-| C | Signed case grants bind the operation, projection and tenant partition. A read-only principal cannot combine case and operation grants to write or report, and loses access when the case grant is removed. An independent actor exported only the granted history projection and lost access on the next page. Verify delegated lifecycle and live subscription revocation. |
+| C | Signed case grants bind the operation, projection and tenant partition. A read-only principal cannot combine case and operation grants to write or report, and loses access when the case grant is removed. An independent actor exported only the granted history projection and lost access on the next page. Logout closed a live private invoice journal and denied reconnection. Verify case delegation expiry and removal of case membership while the principal remains signed in. |
 | D | Conditional composite keys support one active record per scoped combination. Both stores passed conflict, rollback, replay and outbox checks. A second reservation model passed on both databases. Receipts identify the actor, case, affected IDs, finalization and previous revision. The payload does not copy business field values. |
-| E | The shared inbox uses server-side eligibility and durable claims. Two queues passed stale page rejection across connections and reconnect. Both provider transactions rejected stale decisions after reassignment, clearance revocation and evidence replacement. Verify the same transitions with authenticated live clients. |
+| E | The shared inbox uses server-side eligibility and durable claims. Two queues passed stale page rejection across connections and reconnect. Provider tests rejected stale decisions after reassignment, clearance revocation and evidence replacement. [Live SDK clients](#authenticated-inbox-transfer) verified reassignment, reconnect and decision replay denial. Still exercise live clearance removal and evidence replacement. |
 | F | Local JetStream redelivery and the current signed timer scenario passed. The original pinned replay kit remains unavailable. Exercise connector failure and audited recovery across the full signed path. |
-| G | Signed travel and funding flows passed tier selection, effective dates and ambiguity rejection. Both databases passed expiry versus confirmation and atomic order rollback. A scoped SQLite lookup pinned the rate revision for in-flight quotes. Prove stable totals over multiple pages during concurrent changes. |
+| G | Signed travel and funding flows passed tier selection, effective dates and ambiguity rejection. Both databases passed expiry versus confirmation and atomic order rollback. A scoped SQLite lookup pinned the rate revision for in-flight quotes. [Stable pages](#stable-pages-and-journal-recovery) passed for filtered lists and currency groups. The signed travel application restarted after an intervening write. The limit is 100 visible rows or groups. Domain CPQ parity stays with the downstream examples. |
 | H | Real local inference and controlled tool and retrieval tests passed separately. Verify retrieval, tool denial and private escalation in a single signed flow. |
 | I | Both databases preserved a 1,830-byte Unicode history and a detached owner signature across paged, scoped reads. Verify imported pending sessions and evidence delivery around receipt journalling. |
 | J | Local event delivery observations passed isolation, redaction, denied controls, offline paging and bounded backlog summaries. Remaining coverage includes release health, SLA, evaluation and index freshness across the other providers. |
@@ -245,7 +245,7 @@ The first signed rate lookup passed in 446.18 s on SQLite `3d5ddf09627ced72aa530
 
 At `7579c8c3` two offline operator tests passed in 9.24 s. A single SQLite snapshot counted active, completed and dead deliveries, pending retries and the oldest pending age for one subscription. The window returned all 4,096 admissions and rejected 4,097. The CLI rechecked the inspect grant on restart. Mixed worker states and the high-volume boundary used synthetic journal rows. The aggregate contains no payloads or actor labels.
 
-Set REGISTRY to the fixture matching the [registry pins](pc15-5/registry.sha256) and P3_DEV_ROOT to the matching compiler tool directory. For each package race, set FASTGENTIC_PACKAGE and FASTGENTIC_DESCRIPTOR as described above. For the signed history test use fresh PostgreSQL and SQLite stores.
+Set REGISTRY to the fixture matching the [registry pins](pc15-5/registry.sha256) and P3_DEV_ROOT to the matching compiler tool directory. For each package race, set FASTGENTIC_PACKAGE and FASTGENTIC_DESCRIPTOR as described above. From `ad83d891`, also set FASTGENTIC_NEXT_PACKAGE to a second package's files directory with a different application WASM under the same publication-pinned descriptor. For the signed history test use fresh PostgreSQL and SQLite stores.
 
 ```sh
 cargo test --offline --locked -p fastgentic --bin fastgentic -- --ignored concurrent_portable_upgrade_and_pinned_rollback --nocapture
@@ -274,6 +274,112 @@ Use the [signed judgment fixture](../../crates/provider-contracts/tests/support/
 PC08_CRASH=1 FASTGENTIC_LOCAL_OLLAMA=1 cargo test --features fastgentic-kernel/crash-probe --offline --locked -j2 -p fastgentic-provider-contracts --test signed_model signed_tools::signed_local_judgments -- --ignored --nocapture
 ```
 
+### Stable pages and journal recovery
+
+At `0dedeb7b`, the P3 provider tests passed in 195.20 s against fresh SQLite
+and PostgreSQL 16.16 over TLS. A second actor changed a funding award without
+changing the number of awards or currency groups. Both traversals requested a
+restart. An excluded award left both pages valid. Revocation blocked the next
+read. Each store independently reported five outbox entries. The PostgreSQL
+build validated 19 public P3 imports. SHA-256 digests were
+`636ef849f576b8b0d21b5055548f8579e142eb08e9739f365e5d04457e2a827b` for PostgreSQL
+and `29971e2bbc2f4695b97db8dd4217520a62aac1627747ed8d7607caae0a631356` for SQLite.
+
+The initial travel test used a direct call and correctly failed the journal
+requirement for file-backed dispatch. The durable run then revealed a stale
+page entered unknown-effect recovery. The signed query now distinguishes a
+completed read requiring restart from provider failure. No change to kernel
+recovery policy was needed. The [travel test](../../crates/compiler/tests/records/pagination.rs)
+compiled application `3d1fece54ec6eced9c71a36b38517f26f7dd3c84e147e871a89c5c95cb1e279e`
+and passed in 182.03 s. Read-only execution-store inspection confirmed
+four completed executions and four SQL receipts for the initial, subsequent,
+stale and restarted reads. See [ADR 0072](../adr/0072-stable-pages.md).
+
+```sh
+cargo test --offline --locked -p fastgentic-records --lib
+cargo test --offline --locked -p fastgentic-compiler --test records_catalog -- --ignored --nocapture --test-threads=1 stable_pagination
+cargo test --offline --locked -p fastgentic-compiler --test records_catalog signed_travel_pages -- --ignored --nocapture
+```
+
+### Changed application and session pins
+
+At `ad83d891`, two concurrent local prepares raced to upgrade Review Desk from
+`d596819010bef550af6d504f22dde291f245cf6283d327ab6314a8768d3eee74` to
+`66db46ad7c95bed948c65f586d5b8f53b9ff4d476031aaa0ca4594e4fca180f2`.
+The signed fixture replaced the earlier extra-file test. The runtime's
+session selector verified the original installation, commit, application
+digest and settings generation with the new version active. A version override
+failed. A lower publication sequence was rejected. Explicit cache rollback
+retained both session pins and sequence 2. The run took 87.53 s. These are
+session metadata checks with fixture trust. The test did not execute or
+resume a pending business decision.
+
+### Journal revocation
+
+The first live test stopped delivering data but returned a malformed HTTP
+ending after logout. At `a723b902` the rebuilt development CLI
+(`f03956605742abd3f2c81fed97db8a364bd67654018d9c3793030b540f3696a0`)
+closed the response cleanly. The packaged Review Desk test used the existing
+synthetic participants and signed session factory on loopback. It passed
+the private tab handoff, invoice and onboarding actions. A second actor
+could not read the first actor's waiting execution. The first actor's
+observer logged out, received EOF and got HTTP 401 on reconnect and identity
+lookup. The peer remained authenticated and a newly authenticated owner
+could observe the original execution again.
+
+Independent review found a transport timing ambiguity. At `ea6edf3d` a
+deterministic Rust test delivers an authorized frame, queues a second one,
+revokes the session and asserts the pending frame is discarded before HTTP
+delivery. The separate [live observer](../../sdk/tests/journal-revocation.mjs)
+allows for in-transit bytes and requires a clean end before the normal
+waiting window. The browser ran against the development build before
+extraction of the HTTP body helper. The unit test ran against the extracted
+helper. No new frontend or credentials were shipped.
+
+```sh
+cargo test --offline --locked -p fastgentic --bin fastgentic logout_discards_queued_journal_frame_and_closes_body
+node scripts/demos/webchat-browser.mjs "$REVIEW_SESSION"
+```
+
+### Authenticated inbox transfer
+
+At `21aaa905` the [SDK clients](../../sdk/tests/team-reassignment.mjs)
+used an isolated copy of the Shared Inbox templates. The [test fixture](../../sdk/tests/team-transfer-fixture.mjs)
+grants only Bob the additional permission `workforce:delegate:invoice`
+and adds it to the test workforce manifest before the session factory
+signs the release. This is an authorization test. Shipped participant roles
+and the published package must stay unchanged.
+
+The first test incorrectly expected reassignment to remove read clearance.
+With the packaged provider the original reviewer could still read after
+reconnecting, with no decision or reassign action. The gateway rejected
+his stale approval. It also rejected reusing his transfer reference as
+Carol or on an onboarding task. Carol approved the invoice and could
+read the decision history. Independent read-only inspection of `work_audit`
+found exactly four invoice revisions from Alice starting, Bob claiming and
+reassigning, then Carol deciding. Onboarding had only start and claim.
+
+The first passing run used provider
+`0170fd7554b2ebad3df24c0de658c2d7cd74dbfb8ceb7495bfd5044aaf757ee6`.
+The second used `29971e2bbc2f4695b97db8dd4217520a62aac1627747ed8d7607caae0a631356`
+and first requested `@authorized` without naming either queue. It returned
+two claim offers. Both runs passed the subsequent explicit queue checks
+and had the same six audit entries. Each used the loopback test gateway,
+with roughly three minutes of startup in the development build.
+
+Run the SDK build before testing. Stage a fresh fixture from the package
+files directory. Start its factory and website through the local test
+runtime in a private session. Use the second command for a separate fresh
+fixture with the discovery-capable SQLite guest. Supply `--discover` on
+the client only for that second run.
+
+```sh
+node sdk/tests/team-transfer-fixture.mjs "$SHARED_INBOX_FILES"
+node sdk/tests/team-transfer-fixture.mjs "$SHARED_INBOX_FILES" "$SQLITE_GUEST"
+node sdk/tests/team-reassignment.mjs "$TEAM_SESSION"
+node sdk/tests/team-reassignment.mjs "$DISCOVERY_SESSION" --discover
+```
+
 ### Final local checks and remaining gates
 
 At `5ca7a3ea` the signed mirror exercise passed in 307.28 s with the same parent and child digests as before. The description attributed the provider selector to the child and the conditional secret to the parent. This and the earlier 582.48 s measurement used development builds with different concurrent loads. With one package test running at a time, the final concurrent upgrade and pinned rollback checks passed for Review Desk in 64.57 s and House Buying in 112.53 s. With CI=true locally, Shared Inbox verified 761 files in 17.14 s and assisted House Buying verified 1,050 files in 36.09 s. The assisted retest used a synthetic hosted setting file, rejected a switch to Ollama and kept the previous settings generation. No hosted inference ran. The kernel passed four regular tests and the CLI passed 77. Clippy with warnings denied passed for the CLI, kernel, compiler and events. The optional quiet-host kernel and CLI watch benchmarks were skipped. The four other opt-in CLI cases have individual results above. The historical PC-09 event replay kit is still unavailable.
@@ -285,6 +391,18 @@ cargo test --offline --locked -p fastgentic --bin fastgentic -- --ignored signed
 cargo clippy --offline --locked -p fastgentic -p fastgentic-kernel -p fastgentic-compiler -p fastgentic-events --all-targets -- -D warnings
 ```
 
-The signed examples use existing JSON flow, rules, record and provider contracts. No example-specific business code, SQL bootstrap, browser view or new WIT export was added for the rate and history exercises. The preflight path now reuses the typed session recipe parser. The approved visual references replace the old set for current regression tests. Historical screenshots, signed pins and migration fixtures remain available. Live clients must still demonstrate private delivery and revocation end to end. A clean installed runtime must still discover and run the remaining entries in the [matrix](#example-migration-matrix).
+Review at `d7faf90f` identified the legacy list lookahead issue. Review at
+`a723b902` confirmed the correction and identified the browser timing issue.
+Review at `924b5b12` confirmed the queued-frame test and requested server-side
+replay and approval checks. The authenticated clients now exercise both.
+
+The later pass used Cargo 1.97.0 and Node 24.18.0 on macOS arm64. It passed
+78 CLI, 14 records, 15 SQLite and 85 SDK tests. The default CLI run skipped
+five opt-in tests and SQLite skipped one. See the individual signed checks
+above. Formatting, Clippy with warnings denied for the CLI, compiler and
+records, native and WIT boundaries, security, cache, migration inventory,
+workflow selection and local documentation checks passed.
+
+The signed examples use existing JSON flow, rules, record and provider contracts. No example-specific business code, SQL bootstrap, browser view or new WIT export was added for the rate and history exercises. The preflight path now reuses the typed session recipe parser. The approved visual references replace the old set for current regression tests. Historical screenshots, signed pins and migration fixtures remain available. A clean installed runtime must still discover and run the remaining entries in the [matrix](#example-migration-matrix).
 
 The outstanding items in the [capability ledger](#capability-ledger) block acceptance. The [discovery decision](../adr/0070-application-discovery.md) is proposed. The candidate has no new trusted production identities. Independent publication on main, clean installation through GitHub and an external publisher, runtime qualification on six platforms, native mobile checks and protected release approval remain outstanding. No push, workflow dispatch, merge or deployment was performed. PC-16 through PC-19 retain their dependencies.
