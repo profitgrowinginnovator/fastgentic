@@ -328,10 +328,19 @@ pub(super) async fn inspect(
         if wasm.len() as u64 != artifact.bytes {
             return Err("unexpected WASM length".into());
         }
-        let (description, definition) =
-            fastgentic_kernel::inspect_application(wasm, &artifact.sha256)
-                .await
-                .map_err(|_| "authenticated WASM inspection failed")?;
+        let (description, definition) = fastgentic_kernel::inspect_application(
+            wasm,
+            &artifact.sha256,
+        )
+        .await
+        .map_err(|error| {
+            // Never expose guest-controlled trap messages or paths.
+            if error.is::<tokio::time::error::Elapsed>() {
+                "authenticated WASM inspection timed out; retry with fewer concurrent builds"
+            } else {
+                "authenticated WASM inspection failed"
+            }
+        })?;
         let deployment = metadata(&description, &definition)?;
         if resolved.is_none() {
             graph.root = artifact.sha256.clone();
@@ -608,6 +617,16 @@ mod tests {
     #[tokio::test]
     #[ignore = "requires FASTGENTIC_PACKAGE pointing to a fresh local webchat package and FASTGENTIC_DESCRIPTOR"]
     async fn prepare_built_portable_package() {
+        exercise_package(false).await
+    }
+
+    #[tokio::test]
+    #[ignore = "requires FASTGENTIC_PACKAGE and FASTGENTIC_DESCRIPTOR for a signed upgrade race"]
+    async fn concurrent_portable_upgrade_and_pinned_rollback() {
+        exercise_package(true).await
+    }
+
+    async fn exercise_package(upgrade: bool) {
         fn collect(root: &Path, dir: &Path, out: &mut Vec<Artifact>) {
             for item in fs::read_dir(dir).unwrap() {
                 let file = item.unwrap().path();
@@ -735,6 +754,95 @@ mod tests {
             install.manifest.id,
             publication.artifacts.len()
         );
+        if !upgrade {
+            return;
+        }
+
+        // Publish an additional authenticated asset without replacing the runtime.
+        let mut next = publication;
+        next.sequence = 2;
+        next.commit = "e".repeat(40);
+        let note = b"second publication";
+        fs::write(mirror.join("revision.txt"), note).unwrap();
+        next.artifacts.push(Artifact {
+            path: "revision.txt".into(),
+            sha256: hash(note),
+            bytes: note.len() as u64,
+            executable: false,
+            transport: None,
+        });
+        next.artifacts.sort_by(|a, b| a.path.cmp(&b.path));
+        let (_, updated) = test_signature(&next);
+        let next_version = hash(updated.metadata.as_bytes());
+        let packet = mirror.join("demo.json.publication.json");
+        fs::write(&packet, serde_json::to_vec(&updated).unwrap()).unwrap();
+        let barrier = std::sync::Barrier::new(2);
+        let prepare = || {
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap();
+            barrier.wait();
+            runtime
+                .block_on(prepare_using(
+                    &root,
+                    file.to_str().unwrap(),
+                    true,
+                    LIMIT,
+                    &transport,
+                    &opts,
+                ))
+                .map_err(|error| error.to_string())
+        };
+        let results = std::thread::scope(|scope| {
+            let left = scope.spawn(prepare);
+            let right = scope.spawn(prepare);
+            [left.join().unwrap(), right.join().unwrap()]
+        });
+        assert!(results.iter().any(|result| result.is_ok()), "{results:?}");
+        for result in results {
+            match result {
+                Ok(receipt) => assert_eq!(receipt["version"], next_version),
+                Err(error) => assert!(error.contains("another prepare is active"), "{error}"),
+            }
+        }
+        let pointer = demo.join("active");
+        assert_eq!(fs::read_to_string(&pointer).unwrap(), next_version);
+        let new_tree = demo.join("versions").join(&next_version);
+        let upgraded: Installation =
+            serde_json::from_slice(&fs::read(new_tree.join("installation.json")).unwrap()).unwrap();
+        validate_tree_with(&new_tree, &upgraded, &key).unwrap();
+        assert_eq!(install.cli_sha256, upgraded.cli_sha256);
+        assert_eq!(fs::read(new_tree.join("files/revision.txt")).unwrap(), note);
+        assert!(!tree.join("files/revision.txt").exists());
+        bindings::resolve(&upgraded, &demo, &next_version, None).unwrap();
+
+        fs::write(&packet, serde_json::to_vec(&envelope).unwrap()).unwrap();
+        let denied = prepare_using(
+            &root,
+            file.to_str().unwrap(),
+            true,
+            LIMIT,
+            &transport,
+            &opts,
+        )
+        .await
+        .unwrap_err();
+        assert!(
+            denied.to_string().contains("signed publication rollback"),
+            "{denied}"
+        );
+        assert_eq!(fs::read_to_string(&pointer).unwrap(), next_version);
+        let pinned = format!("cache:{}@{version}", install.manifest.id);
+        let restored = prepare_using(&root, &pinned, true, LIMIT, &transport, &opts)
+            .await
+            .unwrap();
+        assert_eq!(restored["cache"], "verified");
+        assert_eq!(fs::read_to_string(&pointer).unwrap(), version);
+        assert_eq!(fs::read_to_string(demo.join("sequence")).unwrap(), "2");
+        validate_tree_with(&tree, &install, &key).unwrap();
+        bindings::resolve(&install, &demo, version, None).unwrap();
+        validate_tree_with(&new_tree, &upgraded, &key).unwrap();
     }
 
     #[tokio::test]
