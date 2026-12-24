@@ -105,6 +105,13 @@ fn relative(s: &str) -> Result<&Path> {
 fn parent(path: &Path) -> Result<()> {
     demo::private_dir(path.parent().ok_or("invalid recipe output")?)
 }
+// The staging directory is private. Let the filesystem resolve aliases
+// before writing, including case folding and Unicode normalization.
+fn reserve_output(path: &Path) -> Result<()> {
+    parent(path)?;
+    fs::File::create_new(path)?;
+    Ok(())
+}
 fn render(value: &mut Value, replacements: &BTreeMap<String, Value>) -> Result<()> {
     match value {
         Value::String(s) => {
@@ -264,7 +271,7 @@ pub(super) async fn materialize(
                 return Err("duplicate key output".into());
             }
             let path = work.join(relative(&output.path)?);
-            parent(&path)?;
+            reserve_output(&path)?;
             match output.format {
                 KeyFormat::Pkcs8Der | KeyFormat::Pkcs8Pem => {
                     // Browser WebCrypto accepts RFC 8410's PKCS#8 v0 encoding;
@@ -365,7 +372,7 @@ pub(super) async fn materialize(
                 return Err("duplicate composition output".into());
             }
             let path = work.join(relative(output)?);
-            parent(&path)?;
+            reserve_output(&path)?;
             fs::copy(&component, path)?;
         }
         compositions.push(json!({"source_component_sha256":composition.id,"definition_sha256":digest(&source)?,"local_sha256":digest(&local)?,"sqlite_sha256":digest(&sqlite)?,"composed_sha256":sha,"outputs":composition.outputs}));
@@ -436,7 +443,7 @@ pub(super) async fn materialize(
                 return Err("duplicate application output".into());
             }
             let path = work.join(relative(output)?);
-            parent(&path)?;
+            reserve_output(&path)?;
             fs::copy(&component, path)?;
         }
         compositions.push(json!({"source_component_sha256":application.id,"definition_sha256":digest(&source)?,"application_sha256":sha,"outputs":application.outputs,"registered_guests":"authenticated prebuilt WASM; compiler digest checks retained"}));
@@ -450,7 +457,7 @@ pub(super) async fn materialize(
             return Err("duplicate session output".into());
         }
         let path = work.join(relative(&file.path)?);
-        parent(&path)?;
+        reserve_output(&path)?;
         let source = assets.join(relative(&file.source)?).canonicalize()?;
         if !source.starts_with(assets.canonicalize()?) || !source.is_file() {
             return Err("session template escapes authenticated assets".into());
@@ -648,6 +655,18 @@ mod tests {
             fs::read(a.join("durable-case")).unwrap(),
             b"approved-by-owner"
         );
+    }
+    #[test]
+    fn existing_output_is_never_overwritten() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("Profile.json");
+        fs::write(&path, b"original").unwrap();
+        assert!(reserve_output(&path).is_err());
+        let alias = dir.path().join("profile.json");
+        if alias.exists() {
+            assert!(reserve_output(&alias).is_err());
+        }
+        assert_eq!(fs::read(path).unwrap(), b"original");
     }
     #[test]
     fn factory_rejects_path_aliases_and_escape() {

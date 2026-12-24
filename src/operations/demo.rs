@@ -1648,6 +1648,14 @@ async fn run(
     if resume.is_some() && session.input_generation != inputs.generation {
         return Err("session missing input generation".into());
     }
+    // Pin even an empty list. The session factory must never introduce
+    // migrations through aliases, substitutions or edits on resume.
+    let migration_pin = if inputs.generation.is_some() {
+        let profile = discovery::Components::profile_template(&tree.join("files"), &install)?;
+        Some(super::sdk_server::migration_pin(&profile)?)
+    } else {
+        None
+    };
     session.input_generation = inputs.generation;
     let route = inputs.route;
     if let Some(route) = &route {
@@ -1755,7 +1763,7 @@ async fn run(
         atomic(
             &config,
             &serde_json::to_vec(
-                &json!({"schema_version":1,"session":dir,"assets":tree.join("files"),"config":tree.join("files").join(&service.config),"runtime":runtime,"ports":session.ports,"service":service.id,"ready_file":ready,"model_cache":model_cache,"ollama":ollama,"models":install.manifest.models,"configuration":inputs.config}),
+                &json!({"schema_version":1,"session":dir,"assets":tree.join("files"),"config":tree.join("files").join(&service.config),"runtime":runtime,"ports":session.ports,"service":service.id,"ready_file":ready,"model_cache":model_cache,"ollama":ollama,"models":install.manifest.models,"configuration":inputs.config,"migration_pin":migration_pin}),
             )?,
         )?;
         let mut options = fs::OpenOptions::new();
@@ -2405,6 +2413,8 @@ mod tests {
 #[serde(deny_unknown_fields)]
 struct Launch {
     #[serde(default)]
+    migration_pin: Option<String>,
+    #[serde(default)]
     configuration: BTreeMap<String, Value>,
     schema_version: u32,
     session: PathBuf,
@@ -2599,6 +2609,7 @@ pub(super) async fn service(descriptor: &Path) -> Result<()> {
                 None,
                 principals.as_deref(),
                 super::sdk_server::Startup::InstalledDemo {
+                    migration_pin: launch.migration_pin.clone(),
                     credentials: public.clone(),
                     tabs: launch.ready_file.with_extension("tabs"),
                 },

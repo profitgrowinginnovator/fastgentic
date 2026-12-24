@@ -412,6 +412,13 @@ pub(super) fn demo_migrations(profile: &Value) -> Result<Vec<(&Value, u64)>> {
     Ok(validated)
 }
 
+pub(super) fn migration_pin(profile: &Value) -> Result<String> {
+    let plans = demo_migrations(profile)?;
+    Ok(hex::encode(<sha2::Sha256 as sha2::Digest>::digest(
+        serde_json::to_vec(&plans)?,
+    )))
+}
+
 // Only the operator of a signed, local demo can initialize record namespaces.
 // The provider independently verifies the whole history and exact plan grant.
 async fn initialize_demo_records(server: &Server) -> Result<()> {
@@ -1961,8 +1968,15 @@ async fn shutdown_waits_for_detached_handlers_after_disconnect() {
 pub(super) enum Startup {
     Standalone,
     Parent,
-    LocalDemo { show: bool, no_open: bool },
-    InstalledDemo { credentials: PathBuf, tabs: PathBuf },
+    LocalDemo {
+        show: bool,
+        no_open: bool,
+    },
+    InstalledDemo {
+        credentials: PathBuf,
+        tabs: PathBuf,
+        migration_pin: Option<String>,
+    },
 }
 
 pub(super) async fn serve(
@@ -1983,6 +1997,14 @@ pub(super) async fn serve(
         authority.clone(),
         principal_digests,
     )?);
+    if let Startup::InstalledDemo {
+        migration_pin: Some(expected),
+        ..
+    } = &startup
+        && migration_pin(&server.profile)? != *expected
+    {
+        return Err("materialized workspace migrations differ from authenticated plans".into());
+    }
     let mut opts = fs::OpenOptions::new();
     opts.create_new(true).write(true);
     #[cfg(unix)]
@@ -2083,9 +2105,9 @@ pub(super) async fn serve(
                         super::demo::open_participants(&url, &people, &links, no_open).await;
                     });
                 }
-                Startup::InstalledDemo { credentials, tabs }
-                    if super::demo::validate_private_dir(&tabs).is_ok() =>
-                {
+                Startup::InstalledDemo {
+                    credentials, tabs, ..
+                } if super::demo::validate_private_dir(&tabs).is_ok() => {
                     let people = participants(&credentials, false);
                     let links = server.launches.create(&people)?;
                     super::demo::atomic(&tabs.join("links.json"), &serde_json::to_vec(&links)?)?;
@@ -2168,6 +2190,16 @@ mod inspection_tests {
             "operation":{"op":"migrate","dry_run":false}});
         let profile = json!({"record_migrations":[plan]});
         assert_eq!(demo_migrations(&profile).unwrap()[0].1, 1);
+        assert_ne!(
+            migration_pin(&profile).unwrap(),
+            migration_pin(&json!({})).unwrap()
+        );
+        let mut changed = profile.clone();
+        changed["record_migrations"][0]["namespace"] = json!("redirect");
+        assert_ne!(
+            migration_pin(&profile).unwrap(),
+            migration_pin(&changed).unwrap()
+        );
         for invalid in [json!([]), json!([plan, plan]), json!(vec![plan.clone(); 9])] {
             assert!(demo_migrations(&json!({"record_migrations":invalid})).is_err());
         }

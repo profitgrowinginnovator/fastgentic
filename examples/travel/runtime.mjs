@@ -39,11 +39,15 @@ export function release() {
   let pins = historicRuntimePins.platforms["macos-arm64"];
   if (process.env.FASTGENTIC_QUALIFICATION_MANIFEST) {
     const qualification = read(process.env.FASTGENTIC_QUALIFICATION_MANIFEST);
+    const platform = {
+      "linux-x64": "linux-x86_64",
+      "darwin-arm64": "macos-arm64",
+    }[process.platform + "-" + process.arch];
     if (
       !process.env.FASTGENTIC_RELEASE_LIB ||
       qualification.schema_version !== 1 ||
       !["local-source-qualification", "prepared-demo-runtime"].includes(qualification.kind) ||
-      qualification.platform !== (process.platform === "linux" && process.arch === "x64" ? "linux-x86_64" : process.platform === "darwin" && process.arch === "arm64" ? "macos-arm64" : "unsupported") ||
+      !platform || qualification.platform !== platform ||
       !["fastgentic-host", "fastgentic-compiler"].every((n) =>
         /^[a-f0-9]{64}$/.test(qualification.binaries?.[n] ?? ""),
       )

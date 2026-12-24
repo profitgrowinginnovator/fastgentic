@@ -178,6 +178,10 @@ impl Components {
     }
 
     pub(super) fn check_profile(&self, files: &Path, install: &Installation) -> Result<()> {
+        self.match_migrations(&Self::profile_template(files, install)?)
+    }
+
+    pub(super) fn profile_template(files: &Path, install: &Installation) -> Result<Value> {
         let read = |path: &str, limit| -> Result<Value> {
             if !install
                 .publication
@@ -220,8 +224,8 @@ impl Components {
             }
         }
         let Some(path) = profile else {
-            if self.record_migrations.is_empty() {
-                return Ok(());
+            if install.manifest.requires.is_empty() {
+                return Ok(json!({}));
             }
             return Err("missing authenticated migration profile".into());
         };
@@ -249,7 +253,7 @@ impl Components {
         {
             return Err("workspace profile fields must be literal".into());
         }
-        self.match_migrations(&profile)
+        Ok(profile)
     }
 
     fn match_migrations(&self, profile: &Value) -> Result<()> {

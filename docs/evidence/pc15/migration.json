@@ -76,6 +76,12 @@
   ],
   "compatibilityReaders": [
     {
+      "path": "examples/travel/runtime.mjs",
+      "prior": "2a81a8bf461630c90248a9efe883992a1dd13624851c392928fb1936c0e41ef4",
+      "hash": "1350cefd3bdf6f968c22d70b8e0bca8b0729ab29a0c0d26b33c2fb7ccb6f1f91",
+      "reason": "PC-15.5 adds explicit Linux x86-64 and macOS ARM64 qualification manifest checks. No SQL or application logic changed."
+    },
+    {
       "path": "scripts/demos/network.mjs",
       "prior": "408e63c6d5f61737cc49fce68208a540d529281cde53f9a64eb7768f61df185d",
       "hash": "ff1792a14f4b020fd994e0c4b39629e94b3f0926878384eea6403e2db9606217"
