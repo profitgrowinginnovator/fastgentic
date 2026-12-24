@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/profitgrowinginnovator/fastgentic/blob/main/docs/demos/descriptor.schema.json",
   "title": "Fastgentic signed application descriptor v2",
   "type": "object",
   "additionalProperties": false,

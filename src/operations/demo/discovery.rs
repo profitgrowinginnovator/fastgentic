@@ -30,6 +30,8 @@ pub(super) struct Deployment {
     pub requirements: Requirements,
     #[serde(default)]
     dependencies: Vec<Reference>,
+    #[serde(default)]
+    record_migrations: Vec<Value>,
 }
 pub(super) fn descriptor(raw: &[u8]) -> Result<Option<Descriptor>> {
     if serde_json::from_slice::<Value>(raw)?["schema_version"] != 2 {
@@ -155,6 +157,112 @@ fn check_depth(edges: &BTreeMap<String, Vec<String>>) -> Result<()> {
 pub(super) struct Components {
     root: String,
     dependencies: BTreeMap<String, Vec<String>>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    record_migrations: Vec<Value>,
+}
+
+impl Components {
+    fn migrations(&mut self, required: bool, plans: Vec<Value>) -> Result<()> {
+        if required == plans.is_empty() {
+            return Err("record migration requirement and declared plans disagree".into());
+        }
+        if required {
+            let profile = json!({"record_migrations":plans});
+            super::super::sdk_server::demo_migrations(&profile)?;
+            if serde_json::to_string(&plans)?.contains("{{") {
+                return Err("record migrations cannot contain session substitutions".into());
+            }
+        }
+        self.record_migrations = plans;
+        Ok(())
+    }
+
+    pub(super) fn check_profile(&self, files: &Path, install: &Installation) -> Result<()> {
+        let read = |path: &str, limit| -> Result<Value> {
+            if !install
+                .publication
+                .artifacts
+                .iter()
+                .any(|a| a.path == path && !a.executable)
+            {
+                return Err("missing authenticated workspace input".into());
+            }
+            Ok(serde_json::from_slice(&local_bytes(files, path, limit)?)?)
+        };
+        let mut profile = None;
+        let mut recipe = None;
+        for service in &install.manifest.services {
+            let config = read(&service.config, METADATA_LIMIT)?;
+            match config["kind"].as_str() {
+                Some("workspace-http") => {
+                    if profile.is_some() {
+                        return Err("ambiguous workspace migration destination".into());
+                    }
+                    let root = safe_path(
+                        config["profile"]
+                            .as_str()
+                            .ok_or("missing workspace profile")?,
+                    )?;
+                    profile = Some(format!("{root}/profile.json"));
+                }
+                Some("workspace-factory") => {
+                    if recipe.is_some() {
+                        return Err("ambiguous workspace recipe".into());
+                    }
+                    recipe = Some(read(
+                        config["recipe"]
+                            .as_str()
+                            .ok_or("missing workspace recipe")?,
+                        4 * METADATA_LIMIT,
+                    )?);
+                }
+                _ => {}
+            }
+        }
+        let Some(path) = profile else {
+            if self.record_migrations.is_empty() {
+                return Ok(());
+            }
+            return Err("missing authenticated migration profile".into());
+        };
+        let recipe = recipe.ok_or("missing workspace recipe")?;
+        let mut candidates = recipe["files"]
+            .as_array()
+            .ok_or("missing workspace files")?
+            .iter()
+            .filter(|f| f["path"] == path);
+        let file = candidates
+            .next()
+            .ok_or("missing workspace profile template")?;
+        if candidates.next().is_some() || file["format"] != "json" {
+            return Err("ambiguous workspace profile template".into());
+        }
+        let profile = read(
+            file["source"].as_str().ok_or("missing profile source")?,
+            METADATA_LIMIT,
+        )?;
+        if profile
+            .as_object()
+            .ok_or("invalid workspace profile")?
+            .keys()
+            .any(|name| name.contains("{{"))
+        {
+            return Err("workspace profile fields must be literal".into());
+        }
+        self.match_migrations(&profile)
+    }
+
+    fn match_migrations(&self, profile: &Value) -> Result<()> {
+        let actual = super::super::sdk_server::demo_migrations(profile)?;
+        if !actual
+            .iter()
+            .map(|(plan, _)| *plan)
+            .eq(self.record_migrations.iter())
+        {
+            return Err("startup profile differs from declared WASM migrations".into());
+        }
+        Ok(())
+    }
 }
 
 pub(super) async fn inspect(
@@ -226,12 +334,14 @@ pub(super) async fn inspect(
                 .launch
                 .ok_or("application has no launch declaration")?;
             launch.validate_for_host()?;
+            graph.migrations(!launch.requires.is_empty(), deployment.record_migrations)?;
             if !d.matches(&launch)? {
                 return Err("deployment identity or launch digest mismatch".into());
             }
             scope = deployment.scope;
             resolved = Some(launch);
         } else if deployment.launch.is_some()
+            || !deployment.record_migrations.is_empty()
             || (deployment.scope.is_some() && deployment.scope != scope)
         {
             return Err("dependency cannot replace launch or change settings scope".into());
@@ -284,6 +394,30 @@ pub(super) async fn inspect(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn startup_requires_the_ordered_authenticated_plans() {
+        let plan = |namespace: &str| json!({"namespace":namespace,"history":[{"version":1,"entities":{"item":{"fields":{"name":"text"}}}}],"operation":{"op":"migrate","dry_run":false}});
+        let plans = vec![plan("items"), plan("suppliers")];
+        let mut graph = Components::default();
+        assert!(graph.migrations(false, plans.clone()).is_err());
+        assert!(graph.migrations(true, vec![]).is_err());
+        assert!(
+            graph
+                .migrations(true, vec![plan("items"), plan("items")])
+                .is_err()
+        );
+        graph.migrations(true, plans.clone()).unwrap();
+        graph
+            .match_migrations(&json!({"record_migrations":plans}))
+            .unwrap();
+        assert!(
+            graph
+                .match_migrations(&json!({"record_migrations":[plans[1],plans[0]]}))
+                .is_err()
+        );
+        assert!(graph.match_migrations(&json!({})).is_err());
+        assert!(graph.migrations(true, vec![plan("{{value}}")]).is_err());
+    }
     #[test]
     fn shared_dependencies_cannot_hide_excess_depth_or_cycles() {
         let mut graph = BTreeMap::new();
@@ -474,8 +608,12 @@ mod tests {
             .unwrap_err();
             assert!(
                 failure.to_string().contains("consent requires --yes")
-                    || std::env::var_os("GITHUB_ACTIONS").is_some()
-                        && failure.to_string().contains("local model cannot")
+                    || ["CI", "GITHUB_ACTIONS"]
+                        .iter()
+                        .any(|key| std::env::var_os(key).is_some())
+                        && failure
+                            .to_string()
+                            .contains("local inference cannot run in CI")
             );
             assert_eq!(
                 inputs.generation,

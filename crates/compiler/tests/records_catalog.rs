@@ -5,7 +5,7 @@ use ed25519_dalek::Signer;
 use fastgentic_kernel::{
     FileGrant, Kernel, Limits, ProviderTransport,
     artifact::{Manifest, SignedRelease, TrustRoot, digest},
-    contracts::{ABI, StepResult},
+    contracts::{ABI, ErrorCode, StepResult},
 };
 use fastgentic_records::catalog::Plan;
 use serde_json::{Value, json};
@@ -761,6 +761,12 @@ async fn exercise_cases(pg: bool) {
         "target/pc155-guests/wasm32-wasip3/release/sqlite-provider.wasm"
     }))
     .unwrap();
+    fn rejected(result: StepResult, expected: ErrorCode) {
+        match result {
+            StepResult::Failed(failure) => assert_eq!(failure.code, expected),
+            other => panic!("expected {expected:?}, received {other:?}"),
+        }
+    }
     let k = kernel7();
     let migrate = json!({"namespace":"evidence","history":[{"version":1,"shared_cases":true,"entities":{"item":{"fields":{"subject":"text","edition":"integer","live":"boolean","note":"text","currency":"text","amount":"integer"},"unique_keys":{"current":{"columns":["subject","edition"],"active":"live"}}}}}],"operation":{"op":"migrate","dry_run":false}});
     let write = op(
@@ -796,12 +802,16 @@ async fn exercise_cases(pg: bool) {
         db.send(&write, duplicate.clone())
     );
     let (winner, waiting) = match (left, right) {
-        (StepResult::Completed(_), StepResult::Failed(_)) => (first, duplicate),
-        (StepResult::Failed(_), StepResult::Completed(_)) => (duplicate, first),
+        (StepResult::Completed(_), StepResult::Failed(f)) if f.code == ErrorCode::Conflict => {
+            (first, duplicate)
+        }
+        (StepResult::Failed(f), StepResult::Completed(_)) if f.code == ErrorCode::Conflict => {
+            (duplicate, first)
+        }
         pair => panic!("expected one winner: {pair:?}"),
     };
     db.ok(&write, winner.clone()).await;
-    db.fails(&write, waiting.clone()).await;
+    rejected(db.send(&write, waiting.clone()).await, ErrorCode::Conflict);
     let get = json!({"records":read,"arguments":{"case_id":"shared","id":winner["item"]}});
     let mut reader = actor("sql", &db.scopes);
     reader.actor = "independent".into();
@@ -820,9 +830,12 @@ async fn exercise_cases(pg: bool) {
         json!({"subject":"example","rev":1})
     );
     reader.scopes.retain(|s| !s.starts_with("sql:case:"));
-    assert!(matches!(request(reader).await, StepResult::Failed(_)));
-    db.fails(&read, json!({"case_id":"other","id":winner["item"]}))
-        .await;
+    rejected(request(reader).await, ErrorCode::Denied);
+    rejected(
+        db.send(&read, json!({"case_id":"other","id":winner["item"]}))
+            .await,
+        ErrorCode::Denied,
+    );
     let mut release = winner.clone();
     release["expected"] = json!(1);
     release["live"] = json!(false);
@@ -830,7 +843,7 @@ async fn exercise_cases(pg: bool) {
     db.ok(&close, release.clone()).await;
     db.ok(&write, waiting.clone()).await;
     release["request_id"] = json!("stale");
-    db.fails(&close, release).await;
+    rejected(db.send(&close, release).await, ErrorCode::Conflict);
     let mut other = waiting.clone();
     other["item"] = json!("another");
     other["request_id"] = json!("other");
@@ -845,8 +858,11 @@ async fn exercise_cases(pg: bool) {
             json!({"rows":[{"group":"example","unit":unit,"count":count,"total":total,"groups":2}],"more":more})
         );
     }
-    db.fails(&report, json!({"case_id":"other","offset":0}))
-        .await;
+    rejected(
+        db.send(&report, json!({"case_id":"other","offset":0}))
+            .await,
+        ErrorCode::Denied,
+    );
     for (item, revision) in [(winner, 2), (waiting, 1)] {
         assert_eq!(
             db.ok(&read, json!({"case_id":"shared","id":item["item"]}))

@@ -89,12 +89,20 @@ pub(super) fn declared_route(
         return Err("model scope mismatch".into());
     }
     if config.get("inference").and_then(Value::as_str) == Some("ollama") {
-        if std::env::var_os("GITHUB_ACTIONS").is_some() || projects.contains_key("api_key") {
-            return Err(
-                "local model cannot consume hosted credentials or run implicitly in CI".into(),
-            );
+        if ["GITHUB_ACTIONS", "CI"]
+            .iter()
+            .any(|key| std::env::var_os(key).is_some())
+            || projects.contains_key("api_key")
+            || ["authenticated", "model_endpoint", "model_name"]
+                .iter()
+                .any(|key| config.contains_key(*key))
+        {
+            return Err("local inference cannot run in CI or accept hosted settings".into());
         }
         return Ok(None);
+    }
+    if config.get("inference").and_then(Value::as_str) != Some("hosted") {
+        return Err("select a supported inference provider".into());
     }
     let endpoint = Endpoint {
         url: config
@@ -369,6 +377,15 @@ mod tests {
         manifest
     }
 
+    #[test]
+    fn reject_ambiguous_provider_configuration() {
+        let manifest = configured_manifest();
+        let scope = &manifest.setup.as_ref().unwrap().scope;
+        for inference in ["ollama", "unknown"] {
+            let config=serde_json::from_value(json!({"inference":inference,"model_name":"other","model_endpoint":"https://example.com/v1","authenticated":false})).unwrap();
+            assert!(declared_route(&manifest, scope, &config, &BTreeMap::new()).is_err());
+        }
+    }
     #[tokio::test]
     async fn replace_unavailable_settings_without_redirecting_the_previous_key() {
         let root = tempfile::tempdir().unwrap();

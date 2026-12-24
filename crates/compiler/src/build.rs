@@ -144,6 +144,31 @@ fn local(root: &Path, path: &Path) -> Result<PathBuf, Error> {
 // A deployment can request a handle named "api_key". Only the names at
 // this exact schema location are declarations. Scan their bodies as usual.
 fn check_application_inputs(definition: &Value) -> Result<(), Error> {
+    if let Some(deployment) = definition.get("deployment") {
+        // Bundle the referenced schemas so compilation never follows a URL.
+        let mut document: Value =
+            serde_json::from_str(include_str!("../../../docs/demos/deployment.schema.json"))
+                .map_err(|_| Error::Schema)?;
+        for (name, bytes) in [
+            (
+                "launch",
+                include_str!("../../../docs/demos/manifest.schema.json"),
+            ),
+            (
+                "descriptor",
+                include_str!("../../../docs/demos/descriptor.schema.json"),
+            ),
+        ] {
+            document["$defs"][name] = serde_json::from_str(bytes).map_err(|_| Error::Schema)?;
+        }
+        let validator = jsonschema::options()
+            .with_draft(jsonschema::Draft::Draft202012)
+            .build(&document)
+            .map_err(|_| Error::Schema)?;
+        if !validator.is_valid(deployment) {
+            return Err(Error::Invalid("invalid deployment declaration"));
+        }
+    }
     let path = "/deployment/requirements/secrets";
     if definition.pointer(path).is_none() {
         return no_remote_or_secrets(definition);
@@ -1140,6 +1165,33 @@ let branch{index} = new fastgentic:router {{left: {left}["{ABI}"], right: {right
 #[cfg(test)]
 mod deployment_tests {
     use super::*;
+
+    #[test]
+    fn deployment_schema_accepts_the_catalogue_and_rejects_unsafe_inputs() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+        for name in [
+            "shared-inbox",
+            "review-desk",
+            "house-buying",
+            "house-buying-assisted",
+        ] {
+            let read = |file: &str| {
+                serde_json::from_slice::<Value>(&std::fs::read(root.join(name).join(file)).unwrap())
+                    .unwrap()
+            };
+            let mut declaration = read("webchat.json")["deployment"].clone();
+            declaration["launch"] = read("launch.json");
+            let app = value!({"deployment":declaration});
+            check_application_inputs(&app).unwrap();
+        }
+        for invalid in [
+            value!({"schema_version":3}),
+            value!({"schema_version":2,"dependencies":[{"source":"../guest.wasm","sha256":"publication"}]}),
+            value!({"schema_version":2,"requirements":{"config":{"model_endpoint":{"type":"string","default":"https://example.com"}}}}),
+        ] {
+            assert!(check_application_inputs(&value!({"deployment":invalid})).is_err());
+        }
+    }
 
     #[test]
     fn credential_handle_is_only_allowed_in_declarations() {

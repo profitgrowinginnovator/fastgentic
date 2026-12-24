@@ -1026,6 +1026,9 @@ async fn prepare_using(
             serde_json::from_slice(&fs::read(destination.join("installation.json"))?)?;
         check_identity(&demo, &version, &installed)?;
         validate_tree_with(&destination, &installed, transport.key)?;
+        if !legacy {
+            components.check_profile(&destination.join("files"), &installed)?;
+        }
         if let Err(error) = model_collection(root, local_models) {
             if offline.is_some() {
                 return Err(error);
@@ -1189,6 +1192,9 @@ async fn prepare_using(
         &serde_json::to_value(&install)?,
     )?;
     validate_tree_with(temp.path(), &install, transport.key)?;
+    if !legacy {
+        components.check_profile(&temp.path().join("files"), &install)?;
+    }
     plan.finish(&install.manifest, &temp.path().join("files"))
         .await?;
     publish_directory(temp.path(), &destination)?;

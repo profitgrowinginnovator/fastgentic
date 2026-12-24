@@ -383,7 +383,7 @@ fn completed_output(bytes: &[u8]) -> Option<Value> {
     serde_json::from_str(result["output_json"].as_str()?).ok()
 }
 
-fn demo_migrations(profile: &Value) -> Result<Vec<(&Value, u64)>> {
+pub(super) fn demo_migrations(profile: &Value) -> Result<Vec<(&Value, u64)>> {
     let Some(value) = profile.get("record_migrations") else {
         return Ok(Vec::new());
     };

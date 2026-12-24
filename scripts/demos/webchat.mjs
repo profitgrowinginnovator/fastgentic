@@ -427,6 +427,14 @@ if (config.fixture === "portfolio") {
     template("invitations/" + name, "{{secret:" + name + "}}", "text");
   }
   template("project/principal-digests.json", principals);
+  if (descriptor.schema_version === 2) {
+    if (Object.hasOwn(profile, "record_migrations"))
+      throw Error("Declare migrations only in the root WASM deployment");
+    const plans = config.deployment.record_migrations;
+    if (Boolean(spec.requires?.includes("record-migrations")) !== Boolean(plans?.length))
+      throw Error("Migration plans and launch requirements disagree");
+    if (plans?.length) profile.record_migrations = plans;
+  }
   template("project/profile.json", profile);
   template("project/deployment.json", deployment);
   for (const file of ["index.html", "app.js"])
