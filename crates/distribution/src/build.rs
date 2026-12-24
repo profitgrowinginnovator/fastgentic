@@ -316,21 +316,7 @@ fn assemble(
     ] {
         copy(src, lib.join("sdk").join(dest))?;
     }
-    for example in ["onboarding", "invoice", "workers", "knowledge"] {
-        let statements = Path::new("examples").join(example).join("statements");
-        if statements.is_dir() {
-            copy(
-                statements,
-                lib.join("examples").join(example).join("statements"),
-            )?;
-        }
-        for name in ["application.json", "input.json", "example.json"] {
-            let path = Path::new("examples").join(example).join(name);
-            if path.is_file() {
-                copy(path, lib.join("examples").join(example).join(name))?;
-            }
-        }
-    }
+    build::starter_templates(&lib, Path::new("examples"))?;
     build::record_templates(&lib, Path::new("examples"))?;
     for source in [
         Path::new("examples/travel"),
@@ -704,5 +690,64 @@ fn package_record_templates() -> Result<()> {
         assert!(read(out.join("input.json"))?.is_object());
     }
     assert!(record_templates(dir.path(), &root).is_err());
+    Ok(())
+}
+
+/// Legacy projects still need their declared reads and writes. Typed setup
+/// already belongs to init, so test-only schema scripts stay out of releases.
+pub(super) fn starter_templates(lib: &Path, examples: &Path) -> Result<()> {
+    for name in ["onboarding", "invoice", "workers", "knowledge"] {
+        let source = examples.join(name);
+        let dest = lib.join("examples").join(name);
+        for file in ["application.json", "input.json", "example.json"] {
+            if source.join(file).is_file() {
+                copy(source.join(file), dest.join(file))?;
+            }
+        }
+        if !source.join("statements").is_dir() {
+            continue;
+        }
+        let descriptor = read(source.join("example.json"))?;
+        let capability = descriptor["local_records"]["capability"]
+            .as_str()
+            .ok_or("missing local record capability")?;
+        let app = read(source.join("application.json"))?;
+        let record = &app["capabilities"][capability];
+        let statements = record["config"]["statements"]
+            .as_array()
+            .filter(|v| !v.is_empty())
+            .ok_or("missing record statements")?;
+        for statement in statements {
+            let id = statement["id"]
+                .as_str()
+                .ok_or("missing record statement id")?;
+            if id.is_empty()
+                || !id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+                || !record["permissions"]
+                    .as_array()
+                    .is_some_and(|p| p.contains(&json!(format!("sql:{id}"))))
+            {
+                return Err("invalid record statement permission".into());
+            }
+            let file = format!("statements/{id}.sql");
+            copy(source.join(&file), dest.join(file))?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn starter_omits_legacy_setup() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    starter_templates(dir.path(), &root)?;
+    let dest = dir.path().join("examples/invoice/statements");
+    assert_eq!(fs::read_dir(&dest)?.count(), 2);
+    for name in ["find_invoice.sql", "save_invoice.sql"] {
+        assert_eq!(
+            hash(&dest.join(name))?,
+            hash(&root.join("invoice/statements").join(name))?
+        );
+    }
     Ok(())
 }

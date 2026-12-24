@@ -64,14 +64,14 @@
     {
       "path": "crates/distribution/src/build.rs",
       "base": "e3819c16f236be79350f8f7aef9f1b1378f3e1cb93ea5c9dd634bdd502ce3dad",
-      "hash": "1c8f047da534ce3334636566a76e7f38a12727c09fa491efa811f4f9aad3904f",
-      "reason": "Packages JSON-only record templates independently of the installed catalogue and the legacy SQL examples."
+      "hash": "949c0ce8ceb6874efde4fd732667b9ca37b488aca60b51a7540802636f56aa59",
+      "reason": "Packages signed record templates and copies only declared, granted legacy runtime statements. The three test-only setup scripts stay outside the distribution."
     },
     {
       "path": "crates/distribution/src/source_build.rs",
       "base": "1e22fe4798bde2266f3512dc94d13fab7ad33a5a6469a29c4bfd1764c11aca51",
-      "hash": "5e62f49dec77a3352be1dac6196dc778c726dc80707e12f86e45e99ab595740f",
-      "reason": "Packages JSON-only record templates independently of the installed catalogue and the legacy SQL examples."
+      "hash": "8134baad228854224585432585fbf9bccdd740b2d0f62ecb8c000768fe8d7f13",
+      "reason": "Packages signed record templates and copies only declared, granted legacy runtime statements. The three test-only setup scripts stay outside the distribution."
     }
   ]
 }
