@@ -135,6 +135,11 @@ fn validate(input: &[u8]) -> Option<Vec<u8>> {
                     output["properties"]["limit"] = serde_json::json!({"type":"integer","minimum":contract.page?,"maximum":contract.page?});
                     output["required"] =
                         serde_json::json!(["rows", "more", "snapshot", "total", "offset", "limit"]);
+                    let page = output.take();
+                    *output = serde_json::json!({"oneOf":[page,{
+                        "type":"object","properties":{"restart":{"type":"string","enum":["conflict","limit"]}},
+                        "required":["restart"],"additionalProperties":false
+                    }]});
                 }
                 return serde_json::to_vec(&v).ok();
             }

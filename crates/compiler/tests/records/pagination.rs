@@ -4,6 +4,8 @@ use super::*;
 #[ignore = "requires PC-15.5 P3 registry, compiler tools and SQLite provider"]
 async fn signed_travel_pages() {
     use fastgentic_compiler::{Tools, compile};
+    use fastgentic_contracts::execution::Status;
+    use fastgentic_kernel::ExecutionStoreBinding;
     let base = root().join(format!("target/travel-pages-{}", std::process::id()));
     fs::create_dir(&base).unwrap();
     let schema = json!({"namespace":"travel","history":[{"version":1,"entities":{
@@ -49,7 +51,7 @@ async fn signed_travel_pages() {
             .contains(&json!("snapshot"))
     );
     assert_eq!(
-        capability["output_schema"]["required"],
+        capability["output_schema"]["oneOf"][0]["required"],
         json!(["rows", "more", "snapshot", "total", "offset", "limit"])
     );
     println!("travel departures {}", digest(&product.component));
@@ -62,10 +64,28 @@ async fn signed_travel_pages() {
         false,
         base.join("sql"),
         &[&schema, &write, &list],
-        guest,
+        guest.clone(),
     )
     .await;
     let db = Db { k, scopes };
+    // File-backed child dispatch requires a durable effect journal.
+    let state = base.join("state");
+    fs::create_dir(&state).unwrap();
+    let grants = ["fs:execution-store".into(), "execution-store.manage".into()];
+    let binding = ExecutionStoreBinding {
+        route: "execution-store".into(),
+        contract: "fastgentic.execution-store@1".into(),
+        principal: actor("execution-store", &grants),
+    };
+    register_contract(
+        &db.k,
+        "execution-store",
+        binding.contract.clone(),
+        &guest,
+        &grants,
+        Some(&state),
+    )
+    .await;
     let release = product
         .sign(
             "fixture".into(),
@@ -82,17 +102,49 @@ async fn signed_travel_pages() {
     let service = |id: &str, time: i64| json!({"request_id":id,"id":id,"time":time,"city":"Leeds"});
     db.ok(&write, service("late", 11)).await;
     db.ok(&write, service("early", 9)).await;
-    let read = |args| call(&db.k, "departures", &permissions, args);
-    let first = value(read(json!({"city":"Leeds","offset":0,"snapshot":""})).await);
+    let caller = actor("departures", &permissions);
+    let read = async |id: &str, args: Value| {
+        db.k.start_execution(
+            &binding,
+            &caller,
+            id.into(),
+            "departures".into(),
+            contract("departures"),
+            args.to_string(),
+            "test".into(),
+        )
+        .await
+        .unwrap();
+        db.k.drive_step(
+            &binding,
+            caller.clone(),
+            id.into(),
+            "worker".into(),
+            Default::default(),
+        )
+        .await
+        .unwrap()
+    };
+    let page = |execution: fastgentic_contracts::execution::Execution| {
+        assert_eq!(execution.status, Status::Completed, "{execution:?}");
+        serde_json::from_str::<Value>(&execution.output_json.unwrap()).unwrap()
+    };
+    let first = page(read("first", json!({"city":"Leeds","offset":0,"snapshot":""})).await);
     assert_eq!(first["rows"], json!([{"service":"early"}]));
     let next = json!({"city":"Leeds","offset":1,"snapshot":first["snapshot"]});
     assert_eq!(
-        value(read(next.clone()).await),
+        page(read("second", next.clone()).await),
         json!({"rows":[{"service":"late"}],"offset":1,
         "limit":1,"more":false,"snapshot":first["snapshot"],"total":2})
     );
     db.ok(&write, service("new", 8)).await;
-    rejected(read(next).await, ErrorCode::Conflict);
+    assert_eq!(
+        page(read("stale", next).await),
+        json!({"restart":"conflict"})
+    );
+    let restart = page(read("restart", json!({"city":"Leeds","offset":0,"snapshot":""})).await);
+    assert_eq!(restart["total"], 3);
+    assert_eq!(restart["rows"], json!([{"service":"new"}]));
 }
 
 #[tokio::test]
@@ -208,7 +260,7 @@ async fn stable_pagination(pg: bool) {
     );
     let mut changed = next.clone();
     changed["search"] = json!("North");
-    rejected(db.send(&list, changed).await, ErrorCode::Conflict);
+    assert_eq!(db.ok(&list, changed).await, json!({"restart":"conflict"}));
     let invoke = |principal, plan: &Value, args: &Value| {
         db.k.invoke(
             principal,
@@ -221,9 +273,9 @@ async fn stable_pagination(pg: bool) {
     };
     let mut other = actor("sql", &db.scopes);
     other.actor = "independent".into();
-    rejected(
-        invoke(other.clone(), &list, &next).await,
-        ErrorCode::Conflict,
+    assert_eq!(
+        value(invoke(other.clone(), &list, &next).await),
+        json!({"restart":"conflict"})
     );
     let mut revoked = actor("sql", &db.scopes);
     revoked.scopes.retain(|s| !s.starts_with("sql:case:"));
@@ -236,8 +288,11 @@ async fn stable_pagination(pg: bool) {
         value(invoke(other, &edit, &modification).await),
         json!({"committed":true})
     );
-    rejected(db.send(&list, next).await, ErrorCode::Conflict);
-    rejected(db.send(&report, next_group).await, ErrorCode::Conflict);
+    assert_eq!(db.ok(&list, next).await, json!({"restart":"conflict"}));
+    assert_eq!(
+        db.ok(&report, next_group).await,
+        json!({"restart":"conflict"})
+    );
     let fresh = db.ok(&list, query.clone()).await;
     assert_ne!(fresh["snapshot"], first["snapshot"]);
     assert_eq!(fresh["rows"][0], json!({"id":"c","amount":25}));

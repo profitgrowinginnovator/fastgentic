@@ -186,12 +186,14 @@ For a list or grouped report, set `"stable":true` on the signed operation to
 detect changes across pages. Start with `{"offset":0,"snapshot":""}` plus
 the declared filters, search and case. Keep the returned `snapshot` and
 repeat the same query with the next offset while `more` is true. Each
-response includes `rows`, `more`, `offset`, `limit`, `snapshot` and `total`.
+page includes `rows`, `more`, `offset`, `limit`, `snapshot` and `total`.
 The outer total counts matching rows or groups, even past the last page.
-A group's inner total remains its amount. On conflict discard all pages
-and restart. An invalid token format or a missing continuation is invalid
-input. Narrow the query if more than 100 rows or groups match or the provider
-byte budget is exceeded. See [stable pages](docs/adr/0072-stable-pages.md).
+A group's inner total remains its amount. Check for a restart instruction
+before reading rows. On `{"restart":"conflict"}`, discard all pages and
+restart at zero. On `{"restart":"limit"}`, narrow the query to at most
+100 rows or groups. Both outcomes have no rows and can be journalled.
+An invalid token format or a missing continuation is invalid input. Provider
+byte limits still apply. See [stable pages](docs/adr/0072-stable-pages.md).
 
 A transaction change may include a boolean CEL `when` expression in its
 signed plan. It can read `record_id`, `before_<field>` on update or delete,

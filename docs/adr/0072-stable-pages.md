@@ -20,9 +20,16 @@ actor, plan, arguments except offset and snapshot, and ordered result.
 Only projected values or authorized aggregates contribute to that result.
 Using a shared write counter would expose changes in unrelated records.
 The token grants no rights and provides no historical read. If the result
-changes, fail with conflict before sending any page. If a change leaves
+changes, return a restart instruction without sending any rows. If a change leaves
 the ordered projection identical, continuing produces the same export.
 Include revision in the projection when revisions matter.
+
+The result schema distinguishes a page from a restart instruction with
+reason `conflict` or `limit`. Only a successful SQL read may produce this
+instruction. The journal persists it as a completed read so a caller can
+start a new traversal. The execution kernel conservatively treats failed
+provider calls as unknown effects. Leave that behavior intact on provider
+errors. Reject invalid continuations and missing grants before dispatch.
 
 Clients requiring uninterrupted exports during sustained changes must
 use an immutable source or coordinate a write freeze. Rollback can resume

@@ -692,7 +692,30 @@ impl Page {
             format!("LIMIT {} OFFSET ${}", self.size + 1, params.len())
         }
     }
-    fn select(&self, req: &Request, tenant: &str, actor: &str, rows: &mut Rows) -> Result<Value> {
+    // A completed read can require a new traversal. Keep this known outcome
+    // distinct from failed provider calls whose effects require reconciliation.
+    fn response<T: Serialize>(
+        &self,
+        req: &Request,
+        tenant: &str,
+        actor: &str,
+        mut rows: Vec<T>,
+    ) -> Result<Value> {
+        let mut result = match self.select(req, tenant, actor, &mut rows) {
+            Err(Conflict) if self.stable => return Ok(json!({"restart":"conflict"})),
+            Err(Limit) if self.stable => return Ok(json!({"restart":"limit"})),
+            result => result?,
+        };
+        result["rows"] = json!(rows);
+        Ok(result)
+    }
+    fn select<T: Serialize>(
+        &self,
+        req: &Request,
+        tenant: &str,
+        actor: &str,
+        rows: &mut Vec<T>,
+    ) -> Result<Value> {
         let total = rows.len();
         let mut response = json!({"more":total > self.size});
         if self.stable {
@@ -724,6 +747,9 @@ impl Request {
             })
         {
             return Err(Invalid);
+        }
+        if contract.stable {
+            Page::new(&self.arguments, contract.page.ok_or(Invalid)?, true)?;
         }
         if !scopes.contains(&self.records.grant()?) || !scopes.iter().any(|s| s == "fs:sql") {
             return Err(Denied);
@@ -940,17 +966,23 @@ impl Request {
                 column(amount),
                 p.table(entity)
             );
-            let mut rows = db.query(&sql, &args)?;
-            let mut response = window.select(self, tenant, actor, &mut rows)?;
+            let rows = db.query(&sql, &args)?;
             let mut page = Vec::new();
-            for row in &rows {
+            let visible = if window.stable {
+                rows.len()
+            } else {
+                window.size
+            };
+            for row in rows.iter().take(visible) {
                 let [unit, group, count, total, groups] = row.as_slice() else {
                     return Err(Incompatible);
                 };
                 page.push(json!({"unit":decode(unit,Ty::Text)?,"group":decode(group,Ty::Text)?,"count":decode(count,Ty::Integer)?,"total":decode(total,Ty::Integer)?,"groups":decode(groups,Ty::Integer)?}));
             }
-            response["rows"] = json!(page);
-            return Ok(response);
+            if !window.stable {
+                return Ok(json!({"rows":page,"more":rows.len()>window.size}));
+            }
+            return window.response(self, tenant, actor, page);
         }
         if let Operation::Report { entity, amount, .. } = &p.operation {
             let rows = db.query(
@@ -1004,16 +1036,13 @@ impl Request {
             .map(|s| column(s))
             .collect::<Vec<_>>()
             .join(",");
-        let mut rows = db.query(
+        let rows = db.query(
             &format!(
                 "SELECT {columns} FROM {} WHERE {condition}{suffix}",
                 p.table(entity)
             ),
             &args,
         )?;
-        let response = window
-            .map(|w| w.select(self, tenant, actor, &mut rows))
-            .transpose()?;
         let mut output = Vec::new();
         for row in rows {
             if row.len() != projection.len() {
@@ -1025,9 +1054,8 @@ impl Request {
             }
             output.push(item);
         }
-        if let Some(mut response) = response {
-            response["rows"] = json!(output);
-            Ok(response)
+        if let Some(window) = window {
+            window.response(self, tenant, actor, output)
         } else {
             output.pop().map(|v| json!(v)).ok_or(Conflict)
         }
@@ -1080,6 +1108,10 @@ mod tests {
             page.select(r, tenant, "actor", &mut vec![vec![json!("x")]; count])
         };
         assert_eq!(select(&req, "t", MAX_STABLE_ROWS + 1), Err(Limit));
+        assert_eq!(
+            page.response(&req, "t", "actor", vec![json!("x"); MAX_STABLE_ROWS + 1]),
+            Ok(json!({"restart":"limit"}))
+        );
         let result = select(&req, "t", MAX_STABLE_ROWS).unwrap();
         assert_eq!(result["total"], MAX_STABLE_ROWS);
         req.arguments
