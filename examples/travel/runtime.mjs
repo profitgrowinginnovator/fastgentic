@@ -43,7 +43,7 @@ export function release() {
       !process.env.FASTGENTIC_RELEASE_LIB ||
       qualification.schema_version !== 1 ||
       !["local-source-qualification", "prepared-demo-runtime"].includes(qualification.kind) ||
-      qualification.platform !== "macos-arm64" ||
+      qualification.platform !== (process.platform === "linux" && process.arch === "x64" ? "linux-x86_64" : process.platform === "darwin" && process.arch === "arm64" ? "macos-arm64" : "unsupported") ||
       !["fastgentic-host", "fastgentic-compiler"].every((n) =>
         /^[a-f0-9]{64}$/.test(qualification.binaries?.[n] ?? ""),
       )

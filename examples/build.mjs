@@ -45,7 +45,7 @@ const dev = resolve(
   process.env.P3_DEV_ROOT ?? join(homedir(), ".cache", "fastgentic", "p3-dev"),
 );
 const sdk = resolve(
-  process.env.WASI_SDK_PATH ?? join(dev, "wasi-sdk-34.0-arm64-macos"),
+  process.env.WASI_SDK_PATH ?? join(dev, process.platform === "linux" ? "wasi-sdk-34.0-x86_64-linux" : "wasi-sdk-34.0-arm64-macos"),
 );
 const tool = join(lib, "tools/wasm-tools-1.264.0-aarch64-macos/wasm-tools"),
   wac = join(lib, "tools/wac/bin/wac");
@@ -77,7 +77,7 @@ const run = (program, ...args) =>
 const cargo = (...args) =>
   run(
     "cargo",
-    "+nightly-2026-12-05-aarch64-apple-darwin",
+    "+nightly-2026-12-05",
     "build",
     "--locked",
     "--target",

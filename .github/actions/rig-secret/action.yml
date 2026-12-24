@@ -27,7 +27,7 @@ runs:
           [[ "$REQUIRED" != true ]] || { echo "::error::Rig requires a GitHub Actions API key"; exit 1; }
           exit 0
         fi
-        cargo build --locked -p fastgentic --bin fastgentic
+        test -x "$FASTGENTIC_INSTALLED"
         umask 077
         directory=$(mktemp -d "$RUNNER_TEMP/rig.XXXXXXXX")
         echo "directory=$directory" >> "$GITHUB_OUTPUT"
@@ -40,6 +40,6 @@ runs:
       run: |
         set -euo pipefail
         trap 'rm -rf -- "$PROJECT_ROOT"' ERR
-        target/debug/fastgentic secrets --local-development --project-root "$PROJECT_ROOT" \
+        "$FASTGENTIC_INSTALLED" secrets --local-development --project-root "$PROJECT_ROOT" \
           --project "$RIG_PROJECT" --environment "$RIG_ENVIRONMENT" --application "$RIG_APPLICATION" \
           --tenant "$RIG_TENANT" add api_key --from-github-actions

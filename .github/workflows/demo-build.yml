@@ -4,7 +4,7 @@ on:
     inputs:
       demo:
         type: string
-        default: ''
+        required: true
     outputs:
       cache_key:
         value: ${{ jobs.build.outputs.cache_key }}
@@ -14,7 +14,7 @@ jobs:
   build:
     env:
       FASTGENTIC_ONLY_DEMO: ${{ inputs.demo }}
-    runs-on: macos-26
+    runs-on: ubuntu-24.04
     timeout-minutes: 100
     outputs:
       cache_key: ${{ steps.inputs.outputs.cache_key }}
@@ -23,6 +23,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Install the signed Fastgentic CLI
+        run: bash scripts/demos/install-runtime.sh
       - name: Select the operator's model deployment
         env:
           RIG_TARGET: ${{ inputs.demo }}
@@ -63,16 +65,18 @@ jobs:
           ./target/debug/fastgentic-distribution input-fingerprints > target/demo-inputs.json
           build=$(jq -er .build_inputs_sha256 target/demo-inputs.json)
           qualification=$(jq -er .qualification_inputs_sha256 target/demo-inputs.json)
+          sha256sum "$FASTGENTIC_BIN" | cut -d' ' -f1 > target/demo-cli.sha256
+          build="$(cat target/demo-cli.sha256)-$build"
           echo "build=$build" >> "$GITHUB_OUTPUT"
           echo "qualification=$qualification" >> "$GITHUB_OUTPUT"
-          echo "cache_key=public-demos-v3-${{ inputs.demo || 'aggregate' }}-${{ runner.os }}-${{ runner.arch }}-$build-$qualification-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
+          echo "cache_key=public-demos-v4-${{ inputs.demo || 'aggregate' }}-${{ runner.os }}-${{ runner.arch }}-$build-$qualification-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: target/demo-packages
           key: ${{ steps.inputs.outputs.cache_key }}
           restore-keys: |
-            public-demos-v3-${{ inputs.demo || 'aggregate' }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.build }}-${{ steps.inputs.outputs.qualification }}-
-            public-demos-v3-${{ inputs.demo || 'aggregate' }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.build }}-
+            public-demos-v4-${{ inputs.demo || 'aggregate' }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.build }}-${{ steps.inputs.outputs.qualification }}-
+            public-demos-v4-${{ inputs.demo || 'aggregate' }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.build }}-
       - name: Verify signed build origin and all actual cached runtime bytes
         id: cached-build
         run: |
@@ -90,51 +94,27 @@ jobs:
         id: p3-tools
         if: steps.cached-build.outputs.valid != 'true'
         with:
-          path: /private/tmp/fastgentic-p3-qualification
-          key: demos-p3-rust-v1-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'crates/distribution/src/source_build.rs', 'spikes/p3/toolchain/artifacts.json') }}
+          path: /tmp/fastgentic-p3-qualification
+          key: demos-p3-linux-v2-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'crates/distribution/src/source_build.rs', 'spikes/p3/toolchain/catalogue-linux.json') }}
       - name: Verify pinned tools even after cache restoration
         if: steps.cached-build.outputs.valid != 'true'
-        run: ./target/debug/fastgentic-distribution install-p3 /private/tmp/fastgentic-p3-qualification
+        run: ./target/debug/fastgentic-distribution install-p3 /tmp/fastgentic-p3-qualification
       - name: Save verified tools before unrelated build or journey failures
         if: steps.cached-build.outputs.valid != 'true' && steps.p3-tools.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          path: /private/tmp/fastgentic-p3-qualification
-          key: demos-p3-rust-v1-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'crates/distribution/src/source_build.rs', 'spikes/p3/toolchain/artifacts.json') }}
-      - name: Install only the pinned tools required by this build
-        if: steps.cached-build.outputs.valid != 'true'
-        run: bash scripts/demos/install-tools.sh build
-      - name: Build the real pinned source runtime
+          path: /tmp/fastgentic-p3-qualification
+          key: demos-p3-linux-v2-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'crates/distribution/src/source_build.rs', 'spikes/p3/toolchain/catalogue-linux.json') }}
+      - name: Prepare application assets with the installed tools
         if: steps.cached-build.outputs.valid != 'true'
         run: |
-          ./target/debug/fastgentic-distribution bootstrap-source target/demo-source-runtime
-          echo "$GITHUB_WORKSPACE/target/demo-source-runtime/bin" >> "$GITHUB_PATH"
-          echo "FASTGENTIC_RELEASE_LIB=$GITHUB_WORKSPACE/target/demo-source-runtime/libexec/fastgentic" >> "$GITHUB_ENV"
-          echo "FASTGENTIC_QUALIFICATION_MANIFEST=$GITHUB_WORKSPACE/target/demo-source-runtime/runtime.json" >> "$GITHUB_ENV"
-          echo "P3_DEV_ROOT=/private/tmp/fastgentic-p3-qualification" >> "$GITHUB_ENV"
-      - name: Build native worker and frontend tooling
-        if: steps.cached-build.outputs.valid != 'true'
-        run: |
-          if [[ -z "$FASTGENTIC_ONLY_DEMO" || "$FASTGENTIC_ONLY_DEMO" == travel ]]; then
-            cargo build --release --locked -p fastgentic --bin fastgentic-travel-demo
-          fi
+          echo "P3_DEV_ROOT=/tmp/fastgentic-p3-qualification" >> "$GITHUB_ENV"
           mkdir -p target/webchat-providers
-          if [[ -z "$FASTGENTIC_ONLY_DEMO" || "$FASTGENTIC_ONLY_DEMO" == house-buying-assisted ]]; then
-            RUSTUP_HOME="$P3_DEV_ROOT/rustup" cargo +nightly-2026-12-05 fetch --locked --target aarch64-apple-darwin --manifest-path spikes/rig-workers/Cargo.toml
-            RUSTUP_HOME="$P3_DEV_ROOT/rustup" cargo +nightly-2026-12-05 build --release --locked --manifest-path spikes/rig-workers/Cargo.toml --bin rig-adapter --features http-tls
-            ./target/debug/fastgentic-distribution rig-notices target/webchat-providers/rig-notices
-            cp spikes/rig-workers/target/release/rig-adapter target/webchat-providers/
-          fi
-          if [[ -z "$FASTGENTIC_ONLY_DEMO" || "$FASTGENTIC_ONLY_DEMO" == house-buying* ]]; then
-            cargo install --locked --git https://github.com/portable-markdown/pmd-rs.git --rev ef8fe5f44ce301546aeb056d36811d461955a784 --root "$RUNNER_TEMP/pmd" pmd-cli
-            cp "$RUNNER_TEMP/pmd/bin/pmd" target/webchat-providers/
+          if [[ "$FASTGENTIC_ONLY_DEMO" == house-buying* ]]; then
+            cp "$FASTGENTIC_RELEASE_LIB/pmd" target/webchat-providers/
           fi
           npm ci --prefix sdk
           npm run build --prefix sdk
-          if ! jq -e '.demos[]|select(.id==env.FASTGENTIC_ONLY_DEMO and .builder.script=="scripts/demos/webchat.mjs")' scripts/demos/catalog.json >/dev/null; then
-            npm ci --prefix examples/federation
-            npm ci --prefix examples/travel/mcp
-          fi
       - name: Verify the v1 signed validator through the shared SDK gateway
         if: steps.cached-build.outputs.valid != 'true' && (inputs.demo == '' || inputs.demo == 'review-desk')
         run: |
@@ -151,13 +131,13 @@ jobs:
       - name: Build fresh public artifacts and record explicit inputs
         if: steps.cached-build.outputs.valid != 'true'
         run: |
-          node scripts/demos/build.mjs target/demo-packages target/release/fastgentic target/release/fastgentic-travel-demo "$RUNNER_TEMP/demo-tools/bun-darwin-aarch64/bun" "$RUNNER_TEMP/demo-tools/BUN-LICENSE.md"
+          node scripts/demos/build.mjs target/demo-packages "$FASTGENTIC_INSTALLED"
           ./target/debug/fastgentic-distribution record-demo-build target/demo-packages --expected-inputs target/demo-inputs.json
       - name: Inspect public upload and preserve current workflow input identities
         run: |
           ./target/debug/fastgentic-distribution inspect-demo-packages target/demo-packages
           ./target/debug/fastgentic-distribution input-fingerprints > target/demo-inputs.json
-          tar -czf "$RUNNER_TEMP/demo-packages.tar.gz" -C target demo-packages demo-inputs.json
+          tar -czf "$RUNNER_TEMP/demo-packages.tar.gz" -C target demo-packages demo-inputs.json demo-cli.sha256
       - name: Preserve public build output before website qualification
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

@@ -49,12 +49,30 @@ pub(super) fn affected(diff: &str) -> Result<Set, &'static str> {
         if path.ends_with(".md")
             || path.starts_with("examples/embedded-react-native/")
             || path.starts_with("examples/house-buying/legacy/")
+            || (path.starts_with("examples/travel/") && path != "examples/travel/runtime.mjs")
+            || [
+                "examples/invoice/",
+                "examples/network/",
+                "examples/explorer/",
+                "examples/onboarding/",
+                "scripts/demos/invoice",
+                "scripts/demos/network",
+                "scripts/demos/explorer",
+            ]
+            .iter()
+            .any(|prefix| {
+                path.starts_with(prefix)
+                    && !inputs
+                        .iter()
+                        .any(|(_, declared)| path.starts_with(declared))
+            })
+            || path.starts_with("scripts/demos/travel")
             || path.starts_with("scripts/demos/conveyancing")
             || path.starts_with("scripts/demos/showcase-")
         {
             continue;
         }
-        // CLI releases do not trigger example deployments.
+        // Release versions carry no example payload. Delivery follows actual demo inputs.
         if matches!(path, "examples/travel/runtime.mjs" | "examples/build.mjs") {
             selected = all.clone();
         }
@@ -108,31 +126,24 @@ mod tests {
         );
         assert!(list("README.md\0sdk/packages/react-native/src/view.tsx\0").is_empty());
         assert!(list("examples/embedded-react-native/App.tsx\0").is_empty());
-        assert_eq!(
-            list("examples/network/profile.json\0"),
-            ["explorer", "network"]
-        );
-        assert_eq!(
-            list("examples/invoice/extensions/worker.json\0"),
-            ["explorer", "network", "review-desk"]
-        );
+        assert!(list("examples/network/profile.json\0examples/invoice/extensions/worker.json\0examples/explorer/demo.json\0examples/travel/demo.json\0").is_empty());
         assert!(list("examples/house-buying/legacy/demo.json\0scripts/demos/conveyancing-full-check.mjs\0").is_empty());
         assert!(!list("Cargo.toml\0").contains(&"house-buying-legacy".to_owned()));
-        assert_eq!(list("scripts/demos/catalog.json\0").len(), 6);
+        assert_eq!(list("scripts/demos/catalog.json\0").len(), 3);
         assert_eq!(
-            list("Cargo.toml\0examples/invoice/application.json\0"),
-            ["explorer", "review-desk"]
+            list("Cargo.toml\0examples/review-desk/demo.json\0"),
+            ["review-desk"]
         );
         assert!(
             list(".github/release-retry\0docs/cli.md\0scripts/inventory/example_selection.rs\0")
                 .is_empty()
         );
         assert_eq!(
-            list(".github/release-retry\0examples/invoice/application.json\0"),
-            ["explorer", "review-desk"]
+            list(".github/release-retry\0examples/review-desk/demo.json\0"),
+            ["review-desk"]
         );
         assert!(list(".github/release-retry\0Cargo.toml\0").is_empty());
-        assert_eq!(list("examples/travel/runtime.mjs\0").len(), 6);
+        assert_eq!(list("examples/travel/runtime.mjs\0").len(), 3);
         assert_eq!(
             list("sdk/tests/house-session-fixture.cjs\0"),
             ["house-buying", "house-buying-assisted"]

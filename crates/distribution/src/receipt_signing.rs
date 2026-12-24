@@ -60,10 +60,11 @@ pub(super) fn seal_at(
     let mut sealed = BTreeMap::new();
     for (name, manifest) in &build_provenance::demos(repository)? {
         let spec = read(repository.join(manifest))?;
-        if !spec["platforms"]
-            .as_array()
-            .is_some_and(|values| values.iter().any(|value| value == target))
-        {
+        if !spec["platforms"].as_array().is_some_and(|values| {
+            values
+                .iter()
+                .any(|value| value == target || value == "portable")
+        }) {
             return Err("demo does not declare the requested signing target".into());
         }
         let candidate: Candidate =

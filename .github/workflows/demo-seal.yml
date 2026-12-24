@@ -4,7 +4,7 @@ on:
     inputs:
       demo:
         type: string
-        default: ''
+        required: true
       cache_key:
         required: true
         type: string
@@ -40,16 +40,16 @@ jobs:
       - name: Seal actual complete journeys while preserving reused proof timestamps
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
-        run: ./target/debug/fastgentic-distribution sign-demo-receipts --target macos-aarch64 target/demo-packages target/demo-qualification-records
+        run: ./target/debug/fastgentic-distribution sign-demo-receipts target/demo-packages target/demo-qualification-records
       - name: Verify only public metadata and package bytes enter the reusable cache
-        run: ./target/debug/fastgentic-distribution inspect-demo-packages --target macos-aarch64 target/demo-packages
+        run: ./target/debug/fastgentic-distribution inspect-demo-packages target/demo-packages
       - name: Preserve signed runtime and qualification products before publishing
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: target/demo-packages
           key: ${{ inputs.cache_key }}
       - name: Archive the signed qualification bundle for this workflow run
-        run: tar -czf "$RUNNER_TEMP/qualified-demo-packages.tar.gz" -C target demo-packages demo-inputs.json
+        run: tar -czf "$RUNNER_TEMP/qualified-demo-packages.tar.gz" -C target demo-packages demo-inputs.json demo-cli.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           overwrite: ${{ github.run_attempt > 1 }}

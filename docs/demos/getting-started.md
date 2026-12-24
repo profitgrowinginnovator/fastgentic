@@ -1,25 +1,21 @@
 # Open a Fastgentic webchat
 
-Use Apple Silicon macOS and a Chromium browser for signing. Try the [illustrated walkthrough](webchat.md) as you go. Use only the supplied practice data.
+Use Apple Silicon macOS or x86-64 Linux and a Chromium browser for signing. Try the [illustrated walkthrough](webchat.md) as you go. Use only the supplied practice data.
 
 ## Install Fastgentic
 
-With [Cargo Binstall](https://github.com/cargo-bins/cargo-binstall#installation) installed, use the tagged manifest for the **0.5.2 preview**. Binstall checks the signature before installing the native binary.
+Install the latest stable release with [Cargo Binstall](https://github.com/cargo-bins/cargo-binstall#installation).
 
 ```sh
-preview=$(mktemp -d)
-curl -fsSL https://raw.githubusercontent.com/profitgrowinginnovator/fastgentic/v0.5.2/scripts/binstall/preview.toml -o "$preview/Cargo.toml" &&
-  cargo binstall --only-signed --strategies crate-meta-data --bin fastgentic --manifest-path "$preview/Cargo.toml" fastgentic &&
-  fastgentic --version
+cargo binstall fastgentic
+fastgentic --version
 ```
 
-Check that the output says `fastgentic 0.5.2`. For the stable crates.io channel use `cargo binstall fastgentic`. That version can lag behind the preview.
-
-The CLI supports macOS, Windows and GNU/Linux on x86-64 and ARM64. The prepared webchat demos target Apple Silicon macOS.
+Fastgentic supports macOS, Windows and GNU/Linux on x86-64 and ARM64.
 
 ## Try a demo
 
-These commands require Fastgentic 0.5.2 and the matching signed demo packages. Check the [release page](https://github.com/profitgrowinginnovator/fastgentic/releases/tag/v0.5.2) for availability.
+The portable demos require Fastgentic 0.5.2 or later and the first successful publication of each example. Each example publishes independently. Preparation checks its signed snapshot and uses your installed Fastgentic runtime.
 
 Pick a demo and run its two commands in a private terminal. `prepare` downloads and verifies the package. `run` starts a private case and opens a signed-in browser tab for each participant. Keep the terminal open. Each tab has its own permissions, even in the same browser.
 
@@ -28,7 +24,7 @@ Pick a demo and run its two commands in a private terminal. `prepare` downloads 
 Start here for a quick tour without a model download. Open Northbank Print and choose **Release to payment queue**. Then record Noor Hamid’s consent and follow the next identity check.
 
 ```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.5.2:examples/review-desk/demo.json
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/review-desk/demo.json
 fastgentic demo run review-desk
 ```
 
@@ -37,7 +33,7 @@ fastgentic demo run review-desk
 Negotiate the offer on **18 Willow Avenue** in the buyer and seller tabs. Open **My matters** as either conveyancer or the estate agent. Follow **Your actions** under the summary to review evidence, countersign and hand over the keys. [Walk through the sale](webchat.md#one-property-five-people).
 
 ```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.5.2:examples/house-buying/demo.json
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/house-buying/demo.json
 fastgentic demo run house-buying
 ```
 
@@ -46,7 +42,7 @@ fastgentic demo run house-buying
 Try the same five roles with two local analysts. Install [Ollama](https://github.com/ollama/ollama/releases/tag/v0.40.21) first. Open the mortgage summary as the buyer’s conveyancer or the fixtures list as the seller’s conveyancer. Check the finding against the document before recording your decision.
 
 ```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.5.2:examples/house-buying-assisted/demo.json
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/house-buying-assisted/demo.json
 fastgentic demo run house-buying-assisted
 ```
 
