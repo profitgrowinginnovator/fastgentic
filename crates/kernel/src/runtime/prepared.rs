@@ -54,7 +54,7 @@ pub(super) struct CodeCache {
 }
 
 impl CodeCache {
-    pub(super) fn new(reservation: u64) -> wasmtime::Result<Self> {
+    pub(super) fn engine_config(reservation: u64) -> Config {
         let mut config = Config::new();
         config
             .memory_reservation(reservation)
@@ -63,8 +63,12 @@ impl CodeCache {
             .wasm_component_model_async(true)
             .wasm_component_model_threading(true)
             .consume_fuel(true);
+        config
+    }
+
+    pub(super) fn new(reservation: u64) -> wasmtime::Result<Self> {
         Ok(Self {
-            engine: Engine::new(&config)?,
+            engine: Engine::new(&Self::engine_config(reservation))?,
             reservation,
             plans: Mutex::default(),
             compiler: Arc::new(Semaphore::new(1)),

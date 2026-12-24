@@ -203,7 +203,9 @@ impl Requirements {
             if !f.choices.is_empty() {
                 schema["enum"] = json!(f.choices);
             }
-            if let Some(default) = &f.default {
+            if (f.required || f.required_when.is_empty())
+                && let Some(default) = &f.default
+            {
                 schema["default"] = default.clone();
             }
             config[key] = schema;
@@ -217,14 +219,16 @@ impl Requirements {
                 required_secrets.push(key);
             }
         }
-        for (group, key, when) in self
+        for (group, key, when, default) in self
             .config
             .iter()
-            .map(|(k, f)| ("config", k, &f.required_when))
+            .filter(|(_, f)| !f.required)
+            .map(|(k, f)| ("config", k, &f.required_when, f.default.as_ref()))
             .chain(
                 self.secrets
                     .iter()
-                    .map(|(k, f)| ("secrets", k, &f.required_when)),
+                    .filter(|(_, f)| !f.required)
+                    .map(|(k, f)| ("secrets", k, &f.required_when, None)),
             )
         {
             if when.is_empty() {
@@ -234,7 +238,14 @@ impl Requirements {
             for (k, v) in when {
                 props[k] = json!({"const":v});
             }
-            rules.push(json!({"if":{"properties":{"config":{"properties":props,"required":when.keys().collect::<Vec<_>>()}}},"then":{"properties":{(group):{"required":[key]}}}}));
+            let mut selected = json!({"required":[key]});
+            if let Some(value) = default {
+                selected["properties"] = json!({(key):{"default":value}});
+            }
+            rules.push(json!({
+                "if":{"properties":{"config":{"properties":props,"required":when.keys().collect::<Vec<_>>()}}},
+                "then":{"properties":{(group):selected}}
+            }));
         }
         // This schema applies after null removal and default expansion.
         let mut schema = json!({"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["config","secrets"],"properties":{"config":{"type":"object","properties":config,"additionalProperties":false,"required":required_config},"secrets":{"type":"object","properties":secrets,"additionalProperties":false,"required":required_secrets}}});
@@ -250,7 +261,7 @@ impl Requirements {
             .map(|(k, f)| {
                 // The operator may change the selector after generating this file.
                 // Keep conditional defaults out of the template until selection.
-                let value = if f.required_when.is_empty() {
+                let value = if f.required || f.required_when.is_empty() {
                     f.default.clone().unwrap_or(Value::Null)
                 } else {
                     Value::Null
@@ -508,6 +519,21 @@ mod tests {
         };
         let mut template: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
         assert!(template["config"]["use_key"].is_null());
+        let schema = req.schema();
+        assert!(
+            schema["properties"]["config"]["properties"]["use_key"]
+                .get("default")
+                .is_none()
+        );
+        let condition = &schema["allOf"][0];
+        assert_eq!(
+            condition["if"]["properties"]["config"]["properties"]["provider"]["const"],
+            "remote"
+        );
+        assert_eq!(
+            condition["then"]["properties"]["config"]["properties"]["use_key"]["default"],
+            true
+        );
         assert_eq!(
             req.schema()["properties"]["secrets"]["properties"]["api_key"]["title"],
             "api key"

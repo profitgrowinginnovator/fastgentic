@@ -15,8 +15,11 @@ pub async fn inspect_application(
     );
     let task = async {
         let component = tokio::task::spawn_blocking(move || -> wasmtime::Result<Component> {
-            let cache = prepared::CodeCache::new(8 << 20)?;
-            let component = Component::new(&cache.engine, bytes)?;
+            // Only two metadata calls run on this disposable engine. Avoid
+            // optimizing the entire business application under their deadline.
+            let mut config = prepared::CodeCache::engine_config(8 << 20);
+            config.cranelift_opt_level(wasmtime::OptLevel::None);
+            let component = Component::new(&Engine::new(&config)?, bytes)?;
             validate_application(&component)
                 .map_err(|_| wasmtime::Error::msg("invalid discovery ABI"))?;
             Ok(component)
