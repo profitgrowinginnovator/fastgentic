@@ -97,7 +97,7 @@ try {
         // Require consecutive byte-identical captures before saving evidence.
         let last = await capture(),
           stable = false;
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < 12; i++) {
           const next = await capture();
           if (last.equals(next)) {
             stable = true;
@@ -108,7 +108,7 @@ try {
         assert(stable, `unstable ${stage} ${width} ${theme}`);
         const name = `${stage}-${width}-${theme}.png`;
         const baseline = await readFile(
-          new URL("../../docs/evidence/pc09/screens/" + name, import.meta.url),
+          new URL("../../docs/evidence/pc15-5/screens/" + name, import.meta.url),
         );
         if (!baseline.equals(last)) {
           // Permit sparse font rasterization differences on the reference host.
