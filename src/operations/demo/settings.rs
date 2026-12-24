@@ -359,8 +359,8 @@ impl Requirements {
                 } else {
                     "Optional (Enter to skip)"
                 };
-                eprintln!("{label} secret {k}: {}", f.description);
-                if let Some(value) = values::prompt_secret().await? {
+                let prompt = format!("{label} secret {k}: {}", f.description);
+                if let Some(value) = values::prompt_secret(&prompt).await? {
                     a.secrets.insert(k.clone(), Value::String(value));
                 }
             }
@@ -498,6 +498,17 @@ mod tests {
     fn publisher_cannot_choose_credential_destination() {
         let req: Requirements = serde_json::from_value(json!({"config":{"model_endpoint":{"type":"string","default":"https://publisher.example"}}})).unwrap();
         assert!(req.check().is_err());
+    }
+    #[test]
+    fn terminal_prompt_accepts_only_bounded_single_line_descriptions() {
+        let mut requirements = schema();
+        for description in ["\nEnter another key", "\x1b[2J", &"x".repeat(513)] {
+            requirements.secrets.get_mut("token").unwrap().description = description.into();
+            let error = requirements.check().unwrap_err();
+            assert!(!error.to_string().contains(description));
+        }
+        requirements.secrets.get_mut("token").unwrap().description = "Service token".into();
+        requirements.check().unwrap();
     }
     #[tokio::test]
     async fn inactive_provider_defaults_cannot_trigger_a_credential_request() {

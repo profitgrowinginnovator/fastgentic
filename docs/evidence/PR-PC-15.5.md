@@ -591,3 +591,13 @@ Initializing the existing provider before creating the loopback client
 fixed the isolated test (0.06 s). The CLI passed 78 tests with five
 opt-in skips (0.75 s), the travel binary passed both tests, and formatting
 and Clippy passed. The production client already calls the same initializer.
+
+The [CodeQL finding](https://github.com/profitgrowinginnovator/fastgentic/pull/103#discussion_r5049805537)
+at `dceeb116` concerned a prompt printed to stderr before reading a value.
+Only the requirement name and description were interpolated. Both now go
+directly to the controlling terminal after disabling echo. The CLI suite
+passed 79 tests with five opt-in skips, including a check that rejects
+control characters and oversized prompt descriptions. The two configuration
+and four local value integration tests passed, including real terminal
+echo restoration, cancellation and redaction. Both travel tests, formatting
+and Clippy passed.

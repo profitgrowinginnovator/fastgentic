@@ -253,13 +253,13 @@ pub(super) async fn input(stdin: bool, github: bool) -> Result<String> {
         std::io::stdin().take(4097).read_to_end(&mut bytes)?;
         bytes
     } else {
-        terminal_input().await?
+        terminal_input(None).await?
     };
     decode_input(bytes)
 }
 
-pub(super) async fn prompt_secret() -> Result<Option<String>> {
-    let bytes = terminal_input().await?;
+pub(super) async fn prompt_secret(prompt: &str) -> Result<Option<String>> {
+    let bytes = terminal_input(Some(prompt)).await?;
     if bytes == b"\n" || bytes == b"\r\n" {
         return Ok(None);
     }
@@ -335,7 +335,7 @@ pub(super) async fn secret(
 }
 
 #[cfg(unix)]
-async fn terminal_input() -> Result<Vec<u8>> {
+async fn terminal_input(prompt: Option<&str>) -> Result<Vec<u8>> {
     use rustix::termios::{
         LocalModes, OptionalActions, QueueSelector, Termios, tcflush, tcgetattr, tcsetattr,
     };
@@ -378,6 +378,10 @@ async fn terminal_input() -> Result<Vec<u8>> {
     let guard = Terminal { file, original };
     tcsetattr(&guard.file, OptionalActions::Now, &hidden)?;
     let terminal = guard;
+    // Keep the field description on the controlling terminal after echo is off.
+    if let Some(prompt) = prompt {
+        writeln!(&terminal.file, "{prompt}")?;
+    }
     (&terminal.file).write_all(b"Secret value: ")?;
     // The pinned Tokio AsyncFd registration requires unsafe I/O invariants.
     // A bounded nonblocking read on a 20 ms tick keeps this human input path
@@ -412,7 +416,7 @@ async fn terminal_input() -> Result<Vec<u8>> {
     }
 }
 #[cfg(not(unix))]
-async fn terminal_input() -> Result<Vec<u8>> {
+async fn terminal_input(_prompt: Option<&str>) -> Result<Vec<u8>> {
     Err("hidden terminal input is not qualified on this platform; use --stdin with a supported backend".into())
 }
 
