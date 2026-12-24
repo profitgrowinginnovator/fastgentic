@@ -252,3 +252,30 @@ branch-limit qualification and independent installation remain open.
 Keep the installed invoice release pinned until seed, setup, agent and
 protocol callers can migrate and roll back together. The embedded seed
 also feeds the network reader. Neither data path was removed.
+
+### Follow-up to independent review of de26e9c0
+
+The reviewer identified two weak assertions. The tests now compare the
+actual child routes with the reverse of the declaration and compare all
+invoice and outbox values before and after self-review, rejection and
+conflict. The earlier checks only compared the branch count and row counts.
+
+For the compiler boundary test, use the same private registry as
+`signed_parallel`. Copy inspection's first branch for each index from
+2 through 7, changing only its name to slot plus the index. Running
+`target/debug/fastgentic-compiler build target/pc15/eight.json target/pc15/limit target/pc15/eight-out`
+produced application SHA-256
+`99d6940e99c6c92ac7e81905932e282820587861fd6fce352991c338cf4be8d6`.
+Adding slot8 and building again in a fresh output directory failed schema
+validation. This checks the compiler limit. Execution used two branches.
+
+`cargo test --locked -j2 -p fastgentic authenticated_model_metadata_and_replaced_shared_objects_repair_stale_hardlinks`
+passed. The existing offline harness
+`python3 scripts/probe-invoice-model.py --expanded-model gemma3:latest --candidate`
+ran Ollama 0.40.25 on loopback with cloud access disabled and verified
+the local layers against manifest SHA-256
+`a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a`.
+All 15 responses matched the schema. Nine true positives, five false
+positives and zero false negatives give 64.3% precision and 100% recall.
+The harness also rejected four invalid inputs. This replays recorded
+retrieval results and does not exercise a deployed agent or live retrieval.

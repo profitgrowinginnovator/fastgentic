@@ -33,8 +33,15 @@ for (const row of ledger) {
   if (removal) {
     assert.equal(kind, "embedded SQL or driver");
     assert.equal(removal.base, prior);
-    assert.ok(!seen.has(path) && !tracked.has(path) && removal.reason.trim(), path);
-    assert.ok(removal.replacement.length && removal.replacement.every(p => tracked.has(p)), path);
+    assert.ok(
+      !seen.has(path) && !tracked.has(path) && removal.reason.trim(),
+      path,
+    );
+    assert.ok(
+      removal.replacement.length &&
+        removal.replacement.every((p) => tracked.has(p)),
+      path,
+    );
     seen.add(path);
     retired.delete(path);
     continue;
@@ -111,8 +118,11 @@ for (const row of callers) {
   assert.match(owner, /^PC-(15|16|17|19)$/, file);
   assert.match(kind, /^(metadata|probe|platform|packaging|migrate)$/, file);
   assert.ok(evidence?.trim(), file);
-  assert.equal(createHash("sha256").update(readFileSync(file)).digest("hex"),
-    hash, "Recheck caller " + file);
+  assert.equal(
+    createHash("sha256").update(readFileSync(file)).digest("hex"),
+    hash,
+    "Recheck caller " + file,
+  );
   counts.set(kind, (counts.get(kind) ?? 0) + 1);
 }
 assert.deepEqual([...additional], [], "Missing caller evidence");
@@ -120,4 +130,8 @@ for (const [pc, files] of buckets) {
   console.log(pc, files.length, "SQL files");
   if (pc === "PC-15") for (const file of files) console.log(" ", file);
 }
-console.log(callers.length, "additional paths classified", Object.fromEntries(counts));
+console.log(
+  callers.length,
+  "additional paths classified",
+  Object.fromEntries(counts),
+);

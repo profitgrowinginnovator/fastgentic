@@ -83,7 +83,7 @@ async fn signed_parallel() {
             OpenFlags::SQLITE_OPEN_READ_ONLY,
         )
         .unwrap();
-        db.prepare("SELECT id,status FROM executions WHERE parent=? ORDER BY json_extract(record,'$.route')").unwrap().query_map([parent],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?))).unwrap().collect::<Result<Vec<_>,_>>().unwrap()
+        db.prepare("SELECT id,status,json_extract(record,'$.route') AS route FROM executions WHERE parent=? ORDER BY route").unwrap().query_map([parent],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?))).unwrap().collect::<Result<Vec<_>,_>>().unwrap()
     };
     let drive = |id: String| {
         k.drive_step(
@@ -118,7 +118,16 @@ async fn signed_parallel() {
             continue;
         }
         assert_eq!(json!(first.status), "waiting", "{first:?}");
-        assert_eq!(pending.len(), 2);
+        let routes: Vec<_> = pending.iter().map(|(_, _, route)| route.as_str()).collect();
+        assert_eq!(routes, ["pack", "stock"]);
+        let branches = app["capabilities"]["inspection"]["config"]["branches"]
+            .as_array()
+            .unwrap();
+        assert!(
+            routes
+                .into_iter()
+                .eq(branches.iter().rev().map(|b| b["target"].as_str().unwrap()))
+        );
         if id == "cancel" {
             let cancelled = k
                 .cancel_execution(&binding, &user, id.into(), first.revision)
@@ -128,7 +137,7 @@ async fn signed_parallel() {
             assert_eq!(
                 children(id)
                     .iter()
-                    .filter(|(_, s)| s == "Cancelled")
+                    .filter(|(_, s, _)| s == "Cancelled")
                     .count(),
                 2
             );
@@ -136,7 +145,7 @@ async fn signed_parallel() {
         }
         for key in pending
             .into_iter()
-            .map(|(key, _)| key)
+            .map(|(key, _, _)| key)
             .chain([id.to_owned()])
         {
             let mut done = drive(key.clone()).await.unwrap();

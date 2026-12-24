@@ -17,6 +17,29 @@ use std::{
 };
 use support::*;
 
+fn snapshot(path: &Path) -> Vec<Vec<Vec<rusqlite::types::Value>>> {
+    let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+    [
+        "SELECT * FROM fg8invoices_e_invoice ORDER BY tenant, principal, c_id",
+        "SELECT * FROM fg8invoices_outbox ORDER BY tenant, principal, request_id",
+    ]
+    .iter()
+    .map(|sql| {
+        let mut statement = db.prepare(sql).unwrap();
+        let columns = statement.column_count();
+        statement
+            .query_map([], |row| {
+                (0..columns)
+                    .map(|i| row.get(i))
+                    .collect::<rusqlite::Result<Vec<_>>>()
+            })
+            .unwrap()
+            .collect::<rusqlite::Result<Vec<_>>>()
+            .unwrap()
+    })
+    .collect()
+}
+
 fn counts(path: &Path) -> (i64, i64) {
     let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
     db.query_row(
@@ -108,6 +131,7 @@ async fn signed_intake() {
         ("accepted", "approve"),
         ("duplicate", "approve"),
     ] {
+        let before = snapshot(&path);
         let input =
             json!({"id":"inv-2","supplier":"synthetic","lines":[12000,300,45],"request_id":id});
         k.start_execution(
@@ -176,6 +200,7 @@ async fn signed_intake() {
             counts(&path),
             if id == "duplicate" { (2, 3) } else { (1, 2) }
         );
+        assert_eq!(snapshot(&path), before);
         deliver(&reviewer, wait.revision).await.unwrap();
         let mut done = drive().await.unwrap();
         for _ in 0..8 {
@@ -185,6 +210,7 @@ async fn signed_intake() {
             match drive().await {
                 Err(fastgentic_kernel::contracts::ErrorCode::Conflict) if id == "duplicate" => {
                     assert_eq!(counts(&path), (2, 3));
+                    assert_eq!(snapshot(&path), before);
                     println!("Duplicate refused without a new row or event");
                     continue 'cases;
                 }
@@ -201,6 +227,7 @@ async fn signed_intake() {
                 json!({"id":"inv-2","total":12345,"saved":true})
             );
         } else {
+            assert_eq!(snapshot(&path), before);
             assert_eq!(json!(done.status), "failed", "{done:?}");
         }
         assert_eq!(

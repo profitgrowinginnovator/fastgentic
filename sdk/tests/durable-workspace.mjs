@@ -69,13 +69,18 @@ try {
     const started = opens;
     await p.reload();
     await p.getByLabel("Invite code", { exact: true }).waitFor();
-    assert.equal(await p.evaluate(() => localStorage.length + sessionStorage.length), 0);
+    assert.equal(
+      await p.evaluate(() => localStorage.length + sessionStorage.length),
+      0,
+    );
     assert.equal(opens, started);
     await login();
     await shown("Identity check");
     await shown("Payment scheduling");
     assert.equal(opens, started);
-    console.log("Reload required a fresh sign-in and restored both stages without starting work.");
+    console.log(
+      "Reload required a fresh sign-in and restored both stages without starting work.",
+    );
     await exit();
     await login();
     await shown("Identity check");
