@@ -23,6 +23,21 @@ pub(crate) struct ScopeOptions {
     #[arg(long)]
     local_development: bool,
 }
+impl ScopeOptions {
+    pub(super) fn local_demo(root: &Path, scope: &Scope) -> Result<Self> {
+        if scope.environment != "local" {
+            return Err("demo setup requires a local scope".into());
+        }
+        scope.validate()?;
+        Ok(Self {
+            project_root: root.into(),
+            project: scope.project.clone(),
+            application: scope.application.clone(),
+            tenant: scope.tenant.clone(),
+            local_development: true,
+        })
+    }
+}
 #[derive(Subcommand, Serialize)]
 pub(crate) enum SecretAction {
     /// Add an absent secret using a hidden terminal prompt or --stdin.

@@ -85,6 +85,9 @@ pub struct Change {
     entity: String,
     id: String,
     revision: Option<String>,
+    // Omit absent guards from the signed representation of pre-existing plans.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    when: Option<String>,
     #[serde(default)]
     values: Mapping,
     #[serde(default)]
@@ -128,6 +131,26 @@ fn rule(source: &str) -> rules::Bindings {
         },
     )]
     .into()
+}
+impl Change {
+    fn predicate<'a>(
+        &self,
+        entity: &Entity,
+        bindings: &'a rules::Bindings,
+    ) -> Result<rules::Plan<'a>> {
+        let mut fields = Fields::from([("record_id".into(), Ty::Text)]);
+        for (name, ty) in &entity.fields {
+            if self.revision.is_some() {
+                fields.insert(format!("before_{name}"), *ty);
+            }
+            if !self.delete {
+                fields.insert(format!("after_{name}"), *ty);
+            }
+        }
+        let known = fields.keys().cloned().collect();
+        fields.insert("valid".into(), Ty::Boolean);
+        rules::prepare(1, bindings, &fields, &known).map_err(|_| Invalid)
+    }
 }
 impl Entity {
     fn ty(&self, col: &str) -> Result<Ty> {
@@ -274,6 +297,9 @@ impl Plan {
                 field(&mut inputs, "request_id", Ty::Text)?;
                 for c in changes {
                     let e = entities.get(&c.entity).ok_or(Invalid)?;
+                    if let Some(source) = &c.when {
+                        c.predicate(e, &rule(source))?;
+                    }
                     field(&mut inputs, &c.id, Ty::Text)?;
                     if let Some(r) = &c.revision {
                         field(&mut inputs, r, Ty::Integer)?
@@ -583,6 +609,44 @@ impl Request {
                     if let Some(rev) = &c.revision {
                         params.push(a[rev].clone())
                     }
+                    if let Some(source) = &c.when {
+                        let entity = &schema.entities[&c.entity];
+                        let mut vars = Vars::from([("record_id".into(), a[&c.id].clone())]);
+                        if c.revision.is_some() {
+                            // The mutation below repeats this tenant, owner, revision and
+                            // finalization predicate. A concurrent change fails the write.
+                            let cols = entity
+                                .fields
+                                .keys()
+                                .map(|k| column(k))
+                                .collect::<Vec<_>>()
+                                .join(",");
+                            let rows = db.query(
+                                &format!("SELECT {cols} FROM {table} WHERE {guard}"),
+                                &params,
+                            )?;
+                            let [row] = rows.as_slice() else {
+                                return Err(Conflict);
+                            };
+                            if row.len() != entity.fields.len() {
+                                return Err(Incompatible);
+                            }
+                            for ((field, ty), value) in entity.fields.iter().zip(row) {
+                                vars.insert(format!("before_{field}"), decode(value, *ty)?);
+                            }
+                        }
+                        for (field, argument) in &c.values {
+                            vars.insert(format!("after_{field}"), a[argument].clone());
+                        }
+                        let bindings = rule(source);
+                        let outcome = c
+                            .predicate(entity, &bindings)?
+                            .evaluate(&vars, &mut 1)
+                            .map_err(|_| Invalid)?;
+                        if outcome.get("valid") != Some(&Value::Bool(true)) {
+                            return Err(Conflict);
+                        }
+                    }
                     if c.revision.is_none() {
                         db.query(
                             &format!("INSERT INTO {prefix}_ids VALUES($1,$2,$3,$4)"),
@@ -726,6 +790,40 @@ impl Request {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn transition_guards_are_typed_and_part_of_the_grant() {
+        let mut spec = json!({
+            "namespace":"prices",
+            "history":[{"version":1,"entities":{"item":{"fields":{"price":"integer"}}}}],
+            "operation":{"op":"transaction","changes":[{
+                "entity":"item","id":"item_id","revision":"revision","values":{"price":"price"}
+            }]}
+        });
+        let parse = |input: &Value| serde_json::from_value::<Plan>(input.clone()).unwrap();
+        let original = parse(&spec);
+        let before = original.grant().unwrap();
+        assert!(
+            serde_json::to_value(original).unwrap()["operation"]["changes"][0]
+                .get("when")
+                .is_none()
+        );
+        spec["operation"]["changes"][0]["when"] = json!("after_price >= before_price");
+        let guarded = parse(&spec);
+        guarded.contract().unwrap();
+        assert_ne!(before, guarded.grant().unwrap());
+        for invalid in ["before_price", "after_unknown > 1", "before_price == true"] {
+            spec["operation"]["changes"][0]["when"] = json!(invalid);
+            assert!(parse(&spec).contract().is_err());
+        }
+        spec["operation"]["changes"][0]["when"] = json!("before_price > 0");
+        spec["operation"]["changes"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("revision");
+        assert!(parse(&spec).contract().is_err());
+    }
+
     #[test]
     fn reject_breaking_or_unbound_definitions() {
         let original =
