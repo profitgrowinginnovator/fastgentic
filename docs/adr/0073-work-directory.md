@@ -1,6 +1,8 @@
 # 0073 · Revoking clearance and replacing evidence
 
-Proposed for independent review. Continue using the authenticated workforce
+Reviewed for PC-15.5 at [39db5e23](../evidence/PR-PC-15.5.md#native-candidate).
+
+Continue using the authenticated workforce
 provider, its existing transaction, receipt table and actor context. Keep
 directory seeding one-time. Never restore a clearance on restart.
 

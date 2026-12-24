@@ -418,14 +418,22 @@ impl Stock {
                 if let Some(output) = row.output_json {
                     assert!(reviewed);
                     // Independently retrieve the same bounded projection from
-                    // the signed read-only route. No raw row reaches the flow.
+                    // the signed provider with only the exact list plan.
+                    // The nested infrastructure call needs an effect journal.
+                    let reader = Principal {
+                        tenant: caller.tenant.clone(),
+                        actor: caller.actor.clone(),
+                        scopes: serde_json::from_value(self.plans[3]["permissions"].clone())
+                            .unwrap(),
+                    };
+                    assert!(reader.scopes.is_subset(&caller.scopes));
                     let read = runtime
                         .invoke(
-                            caller.clone(),
-                            "inventory".into(),
-                            "local.inventory@1".into(),
+                            reader,
+                            "sql".into(),
+                            "local.sql@1".into(),
                             format!("verify-{query}"),
-                            json!({"offset":0,"vendor":"s","search":query})
+                            json!({"records":self.plans[3]["config"],"arguments":{"offset":0,"vendor":"s","search":query}})
                                 .to_string()
                                 .into_bytes(),
                             Default::default(),

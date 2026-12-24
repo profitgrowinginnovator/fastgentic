@@ -1,6 +1,6 @@
-# PC-15.5 local qualification
+# PC-15.5 qualification
 
-In progress on `planning/pc-15-5`. The owner authorized implementation and deferred all pushes until completion. No acceptance, signed production release or downstream eligibility is implied. The [brief](../../prs/PRs/PC-15.5-self-describing-applications.md), [capability checks](../../prs/PC-15.5-CAPABILITIES.md) and [operator guide](../operations/self-describing-demos.md) define the boundaries. The two existing PC-15 designs retain their owner approval. Neither design was replaced here.
+The owner authorized implementation and delivery to main. The final native source was submitted for hosted qualification on `planning/pc-15-5`. No acceptance, signed production release or downstream eligibility is implied. The [brief](../../prs/PRs/PC-15.5-self-describing-applications.md), [capability checks](../../prs/PC-15.5-CAPABILITIES.md) and [operator guide](../operations/self-describing-demos.md) define the boundaries. The two existing PC-15 designs retain their owner approval. Neither design was replaced here.
 
 ## Application results
 
@@ -44,15 +44,15 @@ The [PC-15 inventory](pc15/entries.md) retains the original sources, commands an
 |---|---|
 | Practice desk | [review-desk](../../examples/review-desk/demo.json) moved from a launch manifest to a portable root. Browser practice and separate progress passed. |
 | Team review | [shared-inbox](../../examples/shared-inbox/demo.json) moved from a source fixture to a separate portable root. Recovery and browser results are above. |
-| Invoice | [Review flow](../../examples/invoice/review.json) consumed by team review. Independent starter and advised intake still need full discovery coverage. |
+| Invoice | [Review flow](../../examples/invoice/review.json) consumed by team review. Invoice intake is a signed compiler fixture. The review desks discover deployment settings. See the inherited [intake checks](pc15/entries.md). |
 | Onboarding | [Review flow](../../examples/onboarding/review.json) consumed by team review. The deployment test compiles a [starter](../../examples/onboarding/application.json) with synthetic settings. |
 | Property review | [house-buying](../../examples/house-buying/demo.json) uses the shared builder. Older website inputs remain compatibility fixtures. Complete parity belongs to PC-17. |
 | Assisted sale | [house-buying-assisted](../../examples/house-buying-assisted/demo.json) uses scoped Rig selection. Live hosted qualification is pending. |
-| Hello and toy | Generated CLI starter and [extension fixture](../../examples/toy/application.json). Keep compiler paths and prove empty-setting preparation separately. |
-| Parallel | [Warehouse](../../examples/parallel/application.json) still needs pinned execution and replay under the prepared release. |
-| Infrastructure | [Profiles](../../examples/infrastructure/README.md) supply provider fixtures. No independent website. Prove profile selection through discovery. |
-| Models, workers and knowledge | [Advice](../../examples/demo-models/README.md), [workers](../../examples/workers/README.md) and [knowledge](../../examples/knowledge/README.md) are integration inputs. Verify live retrieval separately from the model. |
-| Headless, React and React Native | Retain client and device fixtures. Requalify access against one prepared gateway and unchanged renderer. |
+| Hello and toy | Generated CLI starter and [extension fixture](../../examples/toy/application.json). These are compiler inputs. Empty-setting discovery is exercised on prepared desk releases. |
+| Parallel | [Warehouse](../../examples/parallel/application.json) is a signed concurrency fixture. The [retained proof](pc15/entries.md) covers reverse completion, cancellation and input denial. It has no separate demo catalogue entry. |
+| Infrastructure | [Profiles](../../examples/infrastructure/README.md) supply provider fixtures. No independent website. The assisted package declares conditional local and remote model settings. Enterprise profiles require their own credentials. |
+| Models, workers and knowledge | [Advice](../../examples/demo-models/README.md), [workers](../../examples/workers/README.md) and [knowledge](../../examples/knowledge/README.md) are integration inputs. The signed retrieval tests use synthetic vectors. The local judgment and inventory workflows use real Ollama. |
+| Headless, React and React Native | The headless SDK and five browser identities shared one prepared gateway. Both React Native bundles built locally. Hosted device checks are separate. |
 | Federation and scenarios | Protocol and scenario clients remain separate test harnesses. Prepared-release parity and replay pending. |
 | Travel, network and Explorer | Preserve earlier snapshots and readers. Their legacy native website manifests stay outside the new catalogue. PC-16 and PC-19 own domain replacement. |
 
@@ -121,15 +121,15 @@ node scripts/orchestration/check-constitution.mjs --documentation
 
 | ID | Evidence and remaining work |
 |---|---|
-| A | Signed mirror and cached reuse passed at `c81a454d` in 129.23 s. The hosted assisted fixture passed in 48.11 s with a synthetic credential and no external inference. Switching to local weights requires consent. Signed local, simulated GitHub and cached installs agree. Review Desk and House Buying passed concurrent activation and explicit pinned rollback. Review Desk also retained both session pins across a change of application WASM. Verify full provider selection, third-party publishing and resuming a pending business case across activation. |
+| A | Signed mirror and cached reuse passed at `c81a454d` in 129.23 s. The hosted assisted fixture passed in 48.11 s with a synthetic credential and no external inference. Switching to local weights requires consent. Signed local, simulated GitHub and cached installs agree. Review Desk and House Buying passed concurrent activation and explicit pinned rollback. Review Desk retained a pending invoice across two different application digests and explicit rollback. The third-party GitHub endpoint was simulated. A public external publication requires a trusted publisher. |
 | B | Guarded revisions and signed startup migration plans are present. Both stores passed interrupted upgrades and grant drift at the provider boundary. The installed SQLite gateway withheld invitations until the operator migration committed. PostgreSQL recovery was tested at the provider boundary. |
 | C | Signed case grants bind the operation, projection and tenant partition. A read-only principal cannot combine case and operation grants to write or report, and loses access when the case grant is removed. An independent actor exported only the granted history projection and lost access on the next page. Logout closed a live private invoice journal and denied reconnection. Named identity expiry and narrower per-request verifier projections passed host tests. Dynamic verifier responses were synthetic. See [delegation lifetime](../adr/0071-case-records.md#delegation-lifetime). |
 | D | Conditional composite keys support one active record per scoped combination. Both stores passed conflict, rollback, replay and outbox checks. A second reservation model passed on both databases. Receipts identify the actor, case, affected IDs, finalization and previous revision. The payload does not copy business field values. |
 | E | The shared inbox uses server-side eligibility and durable claims. Two queues passed stale page rejection across connections and reconnect. Provider tests rejected stale decisions after reassignment, clearance revocation and evidence replacement. [Live SDK clients](#authenticated-inbox-transfer) verified reassignment, reconnect and decision replay denial. [Live directory changes](#live-directory-changes) passed with restart. |
 | F | Local JetStream redelivery and the current signed timer scenario passed. The original pinned replay kit remains unavailable. The current signed timer also passed an unavailable consumer, authorized recovery and lost acknowledgement at the event journal. |
 | G | Signed travel and funding flows passed tier selection, effective dates and ambiguity rejection. Both databases passed expiry versus confirmation and atomic order rollback. A scoped SQLite lookup pinned the rate revision for in-flight quotes. [Stable pages](#stable-pages-and-journal-recovery) passed for filtered lists and currency groups. The signed travel application restarted after an intervening write. The limit is 100 visible rows or groups. Domain CPQ parity stays with the downstream examples. |
-| H | Real local inference and controlled tool and retrieval tests passed separately. Verify retrieval, tool denial and private escalation in a single signed flow. |
-| I | Both databases preserved a 1,830-byte Unicode history and a detached owner signature across paged, scoped reads. Verify imported pending sessions and evidence delivery around receipt journalling. |
+| H | The [signed inventory review](#signed-inventory-review) exercised a real local Rig tool, denied grants, bounded retrieval, citations and a private independent decision. Knowledge vector tests remain separate. |
+| I | Both databases preserved a 1,830-byte Unicode history and a detached owner signature across paged, scoped reads. A prepared private case survived activation and restart. The shared inbox retained the previous evidence revision, refused stale decisions and rolled back on receipt failure. Imported history and live session recovery were tested separately. |
 | J | Local event delivery observations passed isolation, redaction, denied controls, offline paging and bounded backlog summaries. Signed subscriptions with synthetic producer samples passed [health and freshness](../../crates/events/README.md#health-freshness-and-service-levels) projection. Live provider reporting belongs to each integration. |
 
 ## Delivery and review
@@ -314,6 +314,29 @@ retained both session pins and sequence 2. The run took 87.53 s. These are
 session metadata checks with fixture trust. The test did not execute or
 resume a pending business decision.
 
+#### Browser recovery with a pending invoice
+
+The later test enabled `FASTGENTIC_RETAINED_RUNTIME` with the private
+installed development CLI (SHA-256
+`f03956605742abd3f2c81fed97db8a364bd67654018d9c3793030b540f3696a0`)
+and `CHROMIUM_PATH` with local Chrome. It ran the same upgrade race with
+both packages and the fixture publisher. The first user released the
+invoice to the payment queue. After shutdown, concurrent activation and
+a new session on the second version, the old session reopened against
+the original WASM. The browser still offered scheduling. The second
+user still saw the initial release action. The test refused an implicit
+downgrade and verified both session pins after explicit cache rollback.
+Elapsed time was 742.89 seconds including both cold service starts.
+The test used local fixture trust without contacting GitHub.
+
+The packaged team test used `node sdk/tests/build-examples.mjs` and
+`node sdk/tests/team-headless.mjs "$session" before`. The headless client
+discovered two offers through `@authorized`. The installed shared inbox
+browser test passed the five independent logins, invalid layout refusal,
+claim conflict, renewal, both decisions and desktop, phone and detail
+accessibility checks. The same headless check with `after` returned both
+decisions. Both native bundles built with `node sdk/tests/bundle-native.cjs`.
+
 ### Journal revocation
 
 The first live test stopped delivering data but returned a malformed HTTP
@@ -451,6 +474,43 @@ cargo test --locked -p fastgentic-events --test schedules -- --ignored --exact c
 cargo test --locked -p fastgentic-events --test operator
 ```
 
+### Signed inventory review
+
+After the first 408.24 second inventory run, the worker gained a separately
+granted [read citation](../adr/0074-read-citations.md). Two test runs failed
+at the independent comparison. The test invoked an application directly
+without the durable journal needed by its nested infrastructure call.
+The corrected verifier reads through the signed provider with only the
+original scoped list plan and checks those permissions are a subset of
+the caller's permissions. No runtime grant was widened.
+
+The full rerun passed in 425.34 seconds with local Fastgentic Rig, Ollama,
+Gemma 3 and Llama 3.2 1B. Two real model-selected queries returned different
+scalars and matching citations from the signed SQLite projection. The
+second supplier was excluded. The analyst failed closed without the model
+tool, approval or inventory grant. Without the separate citation scope the
+same authorized read still returned its value without a digest. Self and
+foreign approval were denied. The independent reviewer approved one
+proposal and rejected the other. The test verifies evidence binding at
+read time. Execution must recheck current grants and revisions. Stale
+decisions were exercised separately in the live inbox.
+
+| Artifact | SHA-256 |
+|---|---|
+| P3 tool worker | `253754eaa53edf48ffb7981d725d3b22dafd39a035f3e29c3a5856b8de5b9e79` |
+| Triage | `3a7f678a4748b854a721fb752a4f631ff5f38d7a88c826821a7e9a2954c43d49` |
+| Inventory | `b3e3fb66785c0136b1a87b741104d9310cf12b0cb6e8dc72ce6e5bd8c5ac6497` |
+| Private review | `7d94bbb2420de7b126a82eaf74c8c72f966e9d86ea7868bda1b1c3a07be32069` |
+
+Supply the [local model bindings](PR-PC-08.md) with the current signed
+guest set and matching compiler registry. The loopback endpoints are
+ephemeral, so a rebuilt triage application can have a different digest.
+
+```sh
+cargo build --locked -p fastgentic-compiler --example record-plan
+FASTGENTIC_RECORD_PLAN="$PWD/target/debug/examples/record-plan" FASTGENTIC_LOCAL_OLLAMA=1 cargo test --locked -p fastgentic-provider-contracts --test signed_model signed_tools::signed_local_judgments -- --ignored --nocapture
+```
+
 ### Final local checks and remaining gates
 
 At `5ca7a3ea` the signed mirror exercise passed in 307.28 s with the same parent and child digests as before. The description attributed the provider selector to the child and the conditional secret to the parent. This and the earlier 582.48 s measurement used development builds with different concurrent loads. With one package test running at a time, the final concurrent upgrade and pinned rollback checks passed for Review Desk in 64.57 s and House Buying in 112.53 s. With CI=true locally, Shared Inbox verified 761 files in 17.14 s and assisted House Buying verified 1,050 files in 36.09 s. The assisted retest used a synthetic hosted setting file, rejected a switch to Ollama and kept the previous settings generation. No hosted inference ran. The kernel passed four regular tests and the CLI passed 77. Clippy with warnings denied passed for the CLI, kernel, compiler and events. The optional quiet-host kernel and CLI watch benchmarks were skipped. The four other opt-in CLI cases have individual results above. The historical PC-09 event replay kit is still unavailable.
@@ -476,4 +536,28 @@ workflow selection and local documentation checks passed.
 
 The signed examples use existing JSON flow, rules, record and provider contracts. No example-specific business code, SQL bootstrap, browser view or new WIT export was added for the rate and history exercises. The preflight path now reuses the typed session recipe parser. The approved visual references replace the old set for current regression tests. Historical screenshots, signed pins and migration fixtures remain available. A clean installed runtime must still discover and run the remaining entries in the [matrix](#example-migration-matrix).
 
-The outstanding items in the [capability ledger](#capability-ledger) block acceptance. The [discovery decision](../adr/0070-application-discovery.md) is proposed. The candidate has no new trusted production identities. Independent publication on main, clean installation through GitHub and an external publisher, runtime qualification on six platforms, native mobile checks and protected release approval remain outstanding. No push, workflow dispatch, merge or deployment was performed. PC-16 through PC-19 retain their dependencies.
+### Native candidate
+
+Independent review of ADRs 0070 through 0074 at `39db5e23` found no
+unresolved trust, ABI, permission or compatibility blockers. The WIT
+interfaces were unchanged. The host and provider changes use scoped
+grants. During candidate preparation, migration inventory detected the
+changed workforce eligibility SQL. Review confirmed that only current
+evidence can back open tasks and retained the history branch. The
+inventory was updated and the check passed.
+
+Local qualification included 78 CLI tests, 85 SDK tests, 14 records
+tests and 53 distribution tests. Five CLI and nine distribution unit
+tests required opt-in inputs. Source, formatting, Clippy, native and
+WIT boundary, security, documentation and workflow selection checks
+passed. The hosted builds use the locked Rust toolchain.
+
+The current stable version was 0.5.2 when qualification started. This
+branch incorporates the 0.5.3 patch and keeps application versions
+independent. Independent review of `6e0b1125` and `39db5e23` confirmed
+both checkout references and the unchanged native inputs at
+`19fbda7ab40e27cfa0ec7b9d7accafbe498ac59b11adadc7d8dabd1c4eacf13f`.
+[Native qualification](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51647841177)
+uses the unprivileged six-platform workflow. No new publisher identity
+was added. Stable promotion, external publication and the subsequent
+per-demo clean installs require the protected release process.

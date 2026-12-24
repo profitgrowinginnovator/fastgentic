@@ -1,5 +1,7 @@
 # 0074 · Bind review to the retrieved tool result
 
+Reviewed for PC-15.5 at [39db5e23](../evidence/PR-PC-15.5.md#native-candidate).
+
 A signed worker can project a scalar from an authorized read-only tool into
 a private approval flow. Two different result sets may have the same scalar.
 A plan digest alone cannot distinguish those results. Keep the original

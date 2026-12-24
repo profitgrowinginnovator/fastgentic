@@ -1,6 +1,8 @@
 # 0071 · Scoped case records and conditional uniqueness
 
-Proposed for independent review. Existing actor-private plans keep their
+Reviewed for PC-15.5 at [39db5e23](../evidence/PR-PC-15.5.md#native-candidate).
+
+Existing actor-private plans keep their
 serialized form, grants and schema hashes. A new namespace may opt into
 `shared_cases: true` on every schema version. Mixing modes is invalid.
 The provider stores the case identifier in the partition column alongside

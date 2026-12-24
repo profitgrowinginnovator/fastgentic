@@ -1,6 +1,8 @@
 # 0070 · Inspect authenticated application components before setup
 
-Proposed for PC-15.5. Preserve the existing WASI P3 application ABI. After
+Reviewed for PC-15.5 at [39db5e23](../evidence/PR-PC-15.5.md#native-candidate).
+
+Preserve the existing WASI P3 application ABI. After
 publication verification and a digest check, instantiate a fresh metered
 component with all host imports trapped. Invoke describe and, for existing
 compiled applications with a kind-only description, export-definition.

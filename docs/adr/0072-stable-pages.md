@@ -1,6 +1,8 @@
 # 0072 · Stable pages for scoped record plans
 
-Proposed for independent review. Use optimistic validation for a bounded
+Reviewed for PC-15.5 at [39db5e23](../evidence/PR-PC-15.5.md#native-candidate).
+
+Use optimistic validation for a bounded
 list or grouped report. A signed operation opts in with `stable`. The
 default omits this field from serialization and preserves the previous
 grant and wire shape. Existing deployments can keep their current plans.
