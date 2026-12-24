@@ -122,9 +122,9 @@ fastgentic demo run shared-inbox
 
 | Shared inbox | Claimed invoice |
 | --- | --- |
-| [![Invoice and onboarding tasks available to the team](docs/prototypes/pc15/team/team-desktop.png)](docs/prototypes/pc15/team/team-desktop.png) | [![Claimed Northbank Print invoice with evidence and decision options](docs/prototypes/pc15/team/team-detail.png)](docs/prototypes/pc15/team/team-detail.png) |
+| [![Invoice and onboarding tasks available to the team](docs/evidence/pc15-5/team-desktop.png)](docs/evidence/pc15-5/team-desktop.png) | [![Claimed Northbank Print invoice with evidence and decision options](docs/evidence/pc15-5/team-detail.png)](docs/evidence/pc15-5/team-detail.png) |
 
-[See the shared inbox on mobile](docs/prototypes/pc15/team/team-mobile.png)
+[See the shared inbox on mobile](docs/evidence/pc15-5/team-mobile.png)
 
 ### House buying
 

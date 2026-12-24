@@ -2,13 +2,13 @@
 
 Five reviewers share two tasks. Claiming one reserves it for you. Another reviewer can work on the other task.
 
-[![The two review tasks in Fastgentic webchat](../../docs/prototypes/pc15/team/team-desktop.png)](../../docs/prototypes/pc15/team/team-desktop.png)
+[![The two review tasks in Fastgentic webchat](../../docs/evidence/pc15-5/team-desktop.png)](../../docs/evidence/pc15-5/team-desktop.png)
 
 1. Open **Northbank Print** with **Open & claim**. Switch to another reviewer tab and check the assignment. Return to the first tab to compare order 7184 and the delivery evidence.
 2. Choose **Approve**. In another tab open **Noor Hamid**, check the address discrepancy and choose **Reject** with an explanation.
 3. Return to the inbox and open **Work history**. Those two outcomes also match the restart test.
 
-[Phone layout](../../docs/prototypes/pc15/team/team-mobile.png) · [Claimed invoice](../../docs/prototypes/pc15/team/team-detail.png) · [Individual practice cases](../review-desk/README.md)
+[Phone layout](../../docs/evidence/pc15-5/team-mobile.png) · [Claimed invoice](../../docs/evidence/pc15-5/team-detail.png) · [Individual practice cases](../review-desk/README.md)
 
 ## Run from source
 

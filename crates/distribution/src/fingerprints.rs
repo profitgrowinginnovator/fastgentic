@@ -14,6 +14,10 @@ const SOURCE: &[&str] = &[
     "crates",
     "components",
     "wit",
+    "schemas",
+    "docs/demos/deployment.schema.json",
+    "docs/demos/descriptor.schema.json",
+    "docs/demos/manifest.schema.json",
     "examples",
     "sdk",
     "scripts",
@@ -361,6 +365,29 @@ mod tests {
             fingerprint(root, Group::Qualification).unwrap(),
             qualification
         );
+    }
+
+    #[test]
+    fn embedded_schemas_change_the_source_and_build_identity() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        git(root, &["init", "-q"]);
+        write_input(root, ".github/workflows/demo-build.yml", "build");
+        write_input(root, "src/main.rs", "runtime");
+        commit(root);
+        for path in [
+            "schemas/application.schema.json",
+            "docs/demos/deployment.schema.json",
+            "docs/demos/descriptor.schema.json",
+            "docs/demos/manifest.schema.json",
+        ] {
+            let build = fingerprint(root, Group::Build).unwrap();
+            let source = fingerprint(root, Group::Source).unwrap();
+            write_input(root, path, "schema");
+            commit(root);
+            assert_ne!(fingerprint(root, Group::Build).unwrap(), build);
+            assert_ne!(fingerprint(root, Group::Source).unwrap(), source);
+        }
     }
 
     #[test]

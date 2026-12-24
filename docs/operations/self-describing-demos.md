@@ -23,7 +23,7 @@ Without a settings file, use a private terminal to answer prompts. Press Enter t
 
 ## Configure inference
 
-For the assisted sale, choose local Ollama explicitly with `{"config":{"inference":"ollama"},"secrets":{}}`. The pinned model needs a working Ollama installation. Use hosted inference on GitHub. Set the approved endpoint and model explicitly. A hosted example using a scoped credential reference is shown below.
+For the assisted sale, choose local Ollama explicitly with `{"config":{"inference":"ollama"},"secrets":{}}`. The pinned model needs a working Ollama installation. Hosted inference is required when CI or GITHUB_ACTIONS is set. Remove hosted settings and credentials when selecting Ollama locally. Set the approved endpoint and model explicitly. A hosted example using a scoped credential reference is shown below.
 
 ```json
 {
@@ -59,6 +59,24 @@ fastgentic demo run review-desk --version "$INSTALLATION_DIGEST"
 ```
 
 Run and doctor recheck installed bytes. A running session pins its release and private settings generation. Use `demo sessions` and `demo run ID --resume SESSION_ID` for unfinished cases. Reverting the selection does not undo record migrations or external effects. Restore compatible data from a verified backup if required. Never replay an effect with an unknown outcome. If verification fails, check the original signed source, expiration, file permissions, grants and model cache before retrying. Preserve the last working installation.
+
+## Declare record migrations
+
+For a workspace that needs initial schema changes, set `requires` to
+`["record-migrations"]` in the launch input. Put the ordered list of one
+to eight record migration plans in `deployment.record_migrations` in the
+root application input. Each namespace can occur once. Set the operation
+to `{"op":"migrate","dry_run":false}`. Use literal values. The builder
+copies the plans into the startup profile. Do not add a second list in
+the workspace bindings. Inspect the plans under `components.record_migrations`
+in the description and grant each reviewed plan only to the startup actor.
+
+Preparation compares the declared order with the authenticated workspace
+profile before activation. The operator runs migrations before invitations.
+Each plan commits separately. If a later plan fails, keep the service
+stopped and inspect the committed schema versions. Restore the matching
+backup or correct the grant and retry the same signed history. Never edit
+an applied migration in place.
 
 ## Publish independently
 
