@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkEntry } from "../../sdk/tests/house-warmup.mjs";
+import { verifyJournalRevocation } from "../../sdk/tests/journal-revocation.mjs";
 
 const session = process.argv[2];
 const { ports } = JSON.parse(
@@ -115,9 +116,19 @@ if (ports.receiver) {
       await page.goto(url);
       await page.getByLabel("Invite code", { exact: true }).fill(code(person));
       await button("Open workspace").click();
+      const opened = page.waitForResponse((response) =>
+        new URL(response.url()).pathname.startsWith("/invoke/invoice."),
+      );
       await button("Actions for Northbank Print").click();
+      const { execution } = await (await opened).json();
       await button("Release to payment queue").waitFor();
       if (person === "alex_morgan") {
+        await verifyJournalRevocation(
+          url,
+          code(person),
+          code("mina_lee"),
+          execution,
+        );
         await commit("Release to payment queue");
         await button("Schedule for 29 Dec").waitFor();
         await button("Open C 4831 · Noor Hamid").click();

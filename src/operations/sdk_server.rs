@@ -1101,7 +1101,7 @@ impl Server {
                     if index > 0 {
                         tokio::time::sleep(Duration::from_millis(400)).await;
                         if !session.as_deref().is_none_or(Session::active) {
-                            return Err(io::Error::other("journal session expired"));
+                            return Ok(());
                         }
                         page = tokio::time::timeout(
                             Duration::from_secs(10),
@@ -1115,7 +1115,7 @@ impl Server {
                         break;
                     };
                     if !session.as_deref().is_none_or(Session::active) {
-                        return Err(io::Error::other("journal session expired"));
+                        return Ok(());
                     }
                     query.after = page["cursor"].as_str().map(str::to_owned);
                     let terminal = page["more"] == false
@@ -1150,10 +1150,13 @@ impl Server {
             async move {
                 let mut receiver = receiver?;
                 let frame = receiver.recv().await?;
-                if tokio::time::Instant::now() >= deadline
-                    || !session.as_deref().is_none_or(Session::active)
-                {
-                    return Some((Err(io::Error::other("journal authorization expired")), None));
+                // A logout or expiry can race a queued frame. Discard it and
+                // finish the HTTP body cleanly. A reconnect must authenticate.
+                if !session.as_deref().is_none_or(Session::active) {
+                    return None;
+                }
+                if tokio::time::Instant::now() >= deadline {
+                    return Some((Err(io::Error::other("journal window expired")), None));
                 }
                 Some((frame, Some(receiver)))
             }
