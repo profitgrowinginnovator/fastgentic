@@ -10,7 +10,7 @@ Follow the [installation and launch instructions](../../README.md#invoice-and-on
 
 1. Compare the **Northbank Print** order and delivery record. Choose **Release to payment queue** to review scheduling. The example moves no money.
 2. Open **Noor Hamid** and choose **Record consent**. Follow the identity and address checks.
-3. Restart the same session and sign in as the same person to see the saved decisions.
+3. Stop the server and use the printed `fastgentic demo run review-desk --resume <session-id>` command. Sign in as the same person to see the saved decisions.
 
 [Webchat configuration](webchat.json) · [Saved decisions](../../docs/prototypes/pc15/history/history-restored-1440-dark.png) · [Mobile onboarding](../../docs/prototypes/pc15/screens/consent-detail-390-dark.png)
 

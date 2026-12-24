@@ -105,7 +105,7 @@ fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examp
 fastgentic demo run review-desk
 ```
 
-Stop the server, run `fastgentic demo run review-desk` again and sign in as the same participant to [see your saved decisions](docs/prototypes/pc15/history/history-restored-1440-dark.png).
+To [see your saved decisions](docs/prototypes/pc15/history/history-restored-1440-dark.png), stop the server and use the resume command it prints. You can also find the session ID with `fastgentic demo sessions review-desk`, then run `fastgentic demo run review-desk --resume <session-id>` and sign in as the same participant. Running without `--resume` starts a new session.
 
 ### Shared inbox
 
