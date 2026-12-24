@@ -14,10 +14,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     plan.contract()
         .map_err(|e| format!("invalid record plan ({e:?})"))?;
     let grant = plan.grant().map_err(|_| "cannot pin record plan")?;
+    let mut permissions = vec!["fs:sql".to_string(), "invoke:sql".to_string(), grant];
+    for case in std::env::args().skip(2) {
+        permissions.push(
+            plan.case_grant(&case)
+                .map_err(|_| "invalid case membership")?,
+        );
+    }
+    if plan.requires_membership() && permissions.len() == 3 {
+        return Err("provide at least one approved case ID after the plan path".into());
+    }
     println!(
         "{}",
         serde_json::to_string_pretty(&serde_json::json!({
-            "kind":"fastgentic.sor@1","config":config,"permissions":["fs:sql","invoke:sql",grant]
+            "kind":"fastgentic.sor@1","config":config,"permissions":permissions
         }))?
     );
     Ok(())

@@ -1043,7 +1043,7 @@ export class FastgenticClient {
     signal?: AbortSignal,
   ) {
     if (!queues.length || queues.length > 8 ||
-        queues.some(q => !/^[a-zA-Z0-9_]{1,80}$/.test(q)) ||
+        queues.some(q => !(queues.length === 1 && q === "@authorized") && !/^[a-zA-Z0-9_]{1,80}$/.test(q)) ||
         (submit && !/^[0-9a-f]{64}$/.test(submit.reference)))
       throw new FastgenticError("Invalid work request");
     const data = await this.postJson("workforce/review", {

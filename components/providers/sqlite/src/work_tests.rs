@@ -488,3 +488,33 @@ fn collection_matches_the_committed_event_to_state_and_audit() {
         assert!(call(&mut db, &requester, read.clone(), 5).is_err());
     }
 }
+
+#[test]
+fn discover_eligible_work_on_refresh_and_recheck_grants() {
+    for name in ["discount", "sale"] {
+        let p = policy(name);
+        let mut db = Connection::open_in_memory().unwrap();
+        setup(&db, &p);
+        let mut reader = ctx("bob", &p);
+        let mut page = json!({"work":"screen","queues":["@authorized"],"history":false,"page":0});
+        let before = call(&mut db, &reader, page.clone(), 1).unwrap();
+        start(&mut db, &p);
+        let after = call(&mut db, &reader, page.clone(), 2).unwrap();
+        assert_ne!(before["spec"], after["spec"]);
+        assert_eq!(after["page"]["queues"], json!(["@authorized"]));
+        let mut unrelated = ctx("bob", &p);
+        unrelated.tenant = "elsewhere".into();
+        let hidden = call(&mut db, &unrelated, page.clone(), 2).unwrap();
+        assert_eq!(before["spec"], hidden["spec"]);
+        page["submit"] = json!({"reference":offered(&after,"Open & claim")});
+        reader
+            .scopes
+            .retain(|s| !s.starts_with("workforce:review:"));
+        assert!(call(&mut db, &reader, page.clone(), 3).is_err());
+        let mut restored = ctx("bob", &p);
+        restored.scopes.push("workforce:review:unrelated".into());
+        db.execute("DELETE FROM clearance WHERE actor='bob'", [])
+            .unwrap();
+        assert!(call(&mut db, &restored, page, 4).is_err());
+    }
+}

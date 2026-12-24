@@ -300,6 +300,24 @@ pub(super) fn render(
     submit: Option<Submit>,
     now: i64,
 ) -> Result<Value> {
+    // Resolve names on every request, including submissions. The selector
+    // is never a grant. Eligibility, clearance and current item checks still
+    // run inside the signed provider transaction.
+    let discover = page.queues == ["@authorized"];
+    if discover {
+        page.queues = c
+            .scopes
+            .iter()
+            .filter_map(|s| s.strip_prefix("workforce:review:"))
+            .filter(|q| identifier(q))
+            .map(str::to_owned)
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        if page.queues.is_empty() {
+            return Err(E::Denied);
+        }
+    }
     if page.queues.is_empty() || page.queues.len() > 8 || page.page > 1_000_000 {
         return Err(E::InvalidInput);
     }
@@ -344,6 +362,9 @@ pub(super) fn render(
             page.task = Some(task)
         }
         (view, root) = build(db, c, &page, now)?;
+    }
+    if discover {
+        page.queues = vec!["@authorized".into()];
     }
     Ok(
         json!({"spec":{"catalogue":"fastgentic.presentation@1","root":root,"elements":view.elements},"actions":view.actions,"page":page}),

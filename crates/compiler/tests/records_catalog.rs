@@ -72,6 +72,12 @@ async fn register_provider(
         "sqlite-provider"
     };
     let mut scopes: Vec<_> = plans.iter().map(|p| grant(p)).collect();
+    for plan in plans {
+        let parsed: Plan = serde_json::from_value((*plan).clone()).unwrap();
+        if let Ok(permission) = parsed.case_grant("shared") {
+            scopes.push(permission);
+        }
+    }
     scopes.push("fs:sql".into());
     let transport = if pg {
         let binding: Value =
@@ -710,4 +716,54 @@ async fn imported_device_projection() {
     input["request_id"] = json!("seed");
     db.ok(&import, input).await;
     assert_eq!(db.ok(&get, json!({"id":"edge-a"})).await, old[0]);
+}
+
+#[tokio::test]
+#[ignore = "requires a freshly built PC-15.5 SQLite WASI P3 component"]
+async fn case_membership_and_active_uniqueness() {
+    let path = root().join(format!("target/case-qualification-{}", std::process::id()));
+    let guest =
+        fs::read(root().join("target/pc155-guests/wasm32-wasip3/release/sqlite-provider.wasm"))
+            .unwrap();
+    let k = kernel7();
+    let migrate = json!({"namespace":"evidence","history":[{"version":1,"shared_cases":true,"entities":{"item":{"fields":{"subject":"text","edition":"integer","live":"boolean","note":"text"},"unique_keys":{"current":{"columns":["subject","edition"],"active":"live"}}}}}],"operation":{"op":"migrate","dry_run":false}});
+    let write = op(
+        &migrate,
+        json!({"op":"transaction","changes":[{"entity":"item","id":"item","values":{"subject":"subject","edition":"edition","live":"live","note":"note"}}]}),
+    );
+    let read = op(
+        &migrate,
+        json!({"op":"get","entity":"item","projection":{"subject":"subject","rev":"revision"}}),
+    );
+    let scopes = register_provider(&k, false, path, &[&migrate, &write, &read], guest).await;
+    let db = Db { k, scopes };
+    db.ok(&migrate, json!({})).await;
+    let first = json!({"case_id":"shared","item":"first","subject":"example","edition":2,"live":true,"note":"private","request_id":"a"});
+    db.ok(&write, first.clone()).await;
+    db.ok(&write, first.clone()).await;
+    let mut duplicate = first;
+    duplicate["item"] = json!("second");
+    duplicate["request_id"] = json!("b");
+    db.fails(&write, duplicate).await;
+    let get = json!({"records":read,"arguments":{"case_id":"shared","id":"first"}});
+    let mut reader = actor("sql", &db.scopes);
+    reader.actor = "independent".into();
+    let request = |principal| {
+        db.k.invoke(
+            principal,
+            "sql".into(),
+            contract("sql"),
+            "read".into(),
+            serde_json::to_vec(&get).unwrap(),
+            Default::default(),
+        )
+    };
+    assert_eq!(
+        value(request(reader.clone()).await),
+        json!({"subject":"example","rev":1})
+    );
+    reader.scopes.retain(|s| !s.starts_with("sql:case:"));
+    assert!(matches!(request(reader).await, StepResult::Failed(_)));
+    db.fails(&read, json!({"case_id":"other","id":"first"}))
+        .await;
 }

@@ -143,6 +143,7 @@ test("Shared inbox uses the same webchat bundle across queues and excludes stati
     assert.ok(shared.equals(compile(practice)));
     assert.deepEqual(workspace.workQueues, ["invoice", "onboarding"]);
     assert.equal(workspace.inboxOnly, true);
+    assert.ok(shared.equals(compile({ ...workspace, workQueues: ["@authorized"] })));
     assert.ok(shared.equals(compile({
       ...workspace, name: "Stock reviews", workQueues: ["stock"],
       entry: { ...workspace.entry, application: "inventory" },
@@ -151,7 +152,7 @@ test("Shared inbox uses the same webchat bundle across queues and excludes stati
     assert.ok(shared.equals(readFileSync(join(tmp, "app.js"))));
     for (const invalid of [
       { entry: undefined }, { workQueues: undefined }, { workQueues: [] },
-      { workQueues: ["stock", "stock"] }, { workQueues: ["../other"] },
+      { workQueues: ["@authorized", "stock"] }, { workQueues: ["stock", "stock"] }, { workQueues: ["../other"] },
       { schedules: true },
       { detail: { ...workspace.detail, tasks: [{
         application: "inventory", capability: "review", inputOutput: "item", label: "Review",

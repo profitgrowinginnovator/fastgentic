@@ -22,3 +22,10 @@ Only rows with the flag set participate in that key. Bind approved transitions
 to the reviewed plan and restrict who can change the flag. Never interpolate
 predicate text. Migration rejects uniqueness violations and changes to an
 existing key. Restore a matching schema and application together on rollback.
+
+When adding a key to an existing entity, earlier writers omit new fields.
+The generated boolean column is non-null and defaults to false. Historical
+rows and inserts from pinned writers are inactive unless explicitly
+backfilled. Do not rely on such a flag to reserve historical resources.
+For an already active population use an existing authoritative field or
+freeze writes and rehearse the reviewed import before enabling the key.

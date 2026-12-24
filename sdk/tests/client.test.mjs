@@ -633,6 +633,10 @@ test("work screens forward only the submitted action and reject invalid pages an
     },
   });
   await assert.rejects(
+    client.workScreen(["@authorized", "sale"], page),
+    /Invalid work request/,
+  );
+  await assert.rejects(
     client.workScreen(["../sale"], page),
     /Invalid work request/,
   );

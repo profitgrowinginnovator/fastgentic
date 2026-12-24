@@ -89,6 +89,19 @@ fn validate(input: &[u8]) -> Option<Vec<u8>> {
                     serde_json::from_value(v["config"].clone()).ok()?;
                 let contract = plan.contract().ok()?;
                 let grants = v["permissions"].as_array()?;
+                if plan.requires_membership()
+                    && !grants
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .filter_map(|s| s.strip_prefix("sql:case:"))
+                        .any(|h| {
+                            h.len() == 64
+                                && h.bytes()
+                                    .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+                        })
+                {
+                    return None;
+                }
                 for scope in [
                     "invoke:sql".to_owned(),
                     "fs:sql".to_owned(),
@@ -154,6 +167,18 @@ fn main() {}
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn shared_access_needs_membership_in_the_signed_ceiling() {
+        let plan = json!({"namespace":"review","history":[{"shared_cases":true,"version":1,"entities":{"item":{"fields":{"state":"text"}}}}],"operation":{"op":"get","entity":"item","projection":{"state":"state"}}});
+        let p: fastgentic_records::catalog::Plan = serde_json::from_value(plan.clone()).unwrap();
+        let mut input = json!({"kind":"fastgentic.sor@1","config":plan,"permissions":["invoke:sql","fs:sql",p.grant().unwrap()]});
+        assert!(validate(&serde_json::to_vec(&input).unwrap()).is_none());
+        input["permissions"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!(p.case_grant("first").unwrap()));
+        assert!(validate(&serde_json::to_vec(&input).unwrap()).is_some());
+    }
     #[test]
     fn portable_limits_only_apply_to_plans() {
         let mut plan: Value = serde_json::from_str(include_str!(

@@ -245,6 +245,12 @@ impl Plan {
     pub fn grant(&self) -> Result<String> {
         Ok(format!("sql:plan:{}", hash(self)?))
     }
+    pub fn requires_membership(&self) -> bool {
+        self.history
+            .last()
+            .is_some_and(|schema| schema.shared_cases)
+            && !matches!(self.operation, Operation::Migrate { .. })
+    }
     /// Bind membership and the exact permitted operation together so
     /// grants for separate cases cannot be combined to widen a projection.
     pub fn case_grant(&self, case: &str) -> Result<String> {

@@ -32,7 +32,7 @@ if (
     config.workQueues.length > 8 ||
     new Set(config.workQueues).size !== config.workQueues.length ||
     config.workQueues.some(
-      (q) => typeof q !== "string" || !/^[A-Za-z0-9_]{1,80}$/.test(q),
+      (q) => typeof q !== "string" || (!(config.workQueues.length === 1 && q === "@authorized") && !/^[A-Za-z0-9_]{1,80}$/.test(q)),
     ))
 )
   throw Error("Invalid work queues");
