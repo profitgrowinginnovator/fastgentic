@@ -1,6 +1,6 @@
 # PC-15 · Technical examples and shared review desk
 
-The owner included the review desk redesign on 22 December 2026 and requested implementation and completion across PC-13 through PC-15. This is the isolated design worktree. Live qualification, final visual acceptance, distribution, deployment and merge are separate gates.
+The owner included the review desk redesign on 22 December 2026 and requested implementation and completion across PC-13 through PC-15. This is the isolated design worktree. Live qualification, distribution, deployment and merge are separate gates.
 
 The [review guide](../prototypes/pc15/README.md) links the eight cases, actual browser results and remaining platform requirements. [Qualification](../prototypes/pc15/qualification.md) records signed components, CLI and frontend digests, the review rounds and reproduction steps. Product acceptance is open.
 
@@ -8,15 +8,13 @@ The [review guide](../prototypes/pc15/README.md) links the eight cases, actual b
 
 The owner approved the [shared inbox prototype](../prototypes/pc15/team.md)
 for live invoice and onboarding work alongside the practice desk. This
-covers the desktop, mobile and claimed-item layouts. Final visual review
-and milestone acceptance remain open.
+covers the desktop, mobile and claimed-item layouts. On 24 December 2026 the owner gave final visual approval for both the practice desk and the shared inbox after trying the demos. Milestone acceptance remains open.
 
 The shared inbox renders the signed workforce presentation with
 `FastgenticWorkInbox`, `FastgenticSignedPresentation` and the JSON-render
 registry. The browser fixture supplies synthetic identities and evidence.
 The signed invoice and onboarding flows issue work. Claim, revision and
-decision checks run in the workforce provider. The standalone exercise
-requires a separate resume step for the waiting parent executions.
+decision checks run in the workforce provider. The original standalone exercise required a separate resume step for waiting parents.
 The packaged practice desk still presents per-person offers.
 
 On base `b06e510c`, the historical SQLite guest
@@ -184,8 +182,7 @@ The next platform requirement is a live, revision-bound list of assigned
 work and authorized claim references in the shared webchat. Link the
 record and workforce provider tests to that surface, including competing
 principals, stale decisions, shared queue paging and recovery. Complete the
-remaining technical example, model, federation and SDK installation checks,
-then obtain final visual approval. No proof of live inference, external
+remaining technical example, model, federation and SDK installation checks. No proof of installed agent inference, external
 SSO business access, mobile device conformance or production migration is
 claimed. Neither the full PC-15 milestone nor PC-17 product implementation
 is cleared by this evidence.

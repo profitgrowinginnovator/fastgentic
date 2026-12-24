@@ -104,10 +104,10 @@ async fn browser_queue_fixture() {
     fs::create_dir(&root).unwrap();
     review_cases(Some(&root)).await;
 }
-// A separate kernel process must consume the browser's actual decisions after restart.
+// A separate kernel must observe completed, pinned decisions without advancing the workflows.
 #[tokio::test]
 #[ignore = "requires the completed browser queue fixture"]
-async fn resume_browser_queue() {
+async fn verify_browser_queue() {
     let root = PathBuf::from(env::var_os("BROWSER_QUEUE_FIXTURE").unwrap());
     let provider = fs::read(root_dir_provider()).unwrap();
     assert_eq!(
@@ -131,7 +131,7 @@ async fn resume_browser_queue() {
             capability: "review".into(),
             permissions: grants.iter().cloned().collect(),
         };
-        let (k, b) = boot_using(&base, &provider).await;
+        let (k, b) = boot_using(&root, &provider).await;
         register(
             &k,
             "workforce",
@@ -141,14 +141,10 @@ async fn resume_browser_queue() {
         )
         .await;
         install(&k, "review", &product).await;
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_millis() as u64;
-        k.store_request(&b, &Request::WakeTimers { now })
+        let result = k
+            .authorized_execution_state(&b, &actor("review", &grants), id)
             .await
             .unwrap();
-        let result = drive_work(&k, &b, &actor("review", &grants), id).await;
         assert_eq!(result.application_digest, digest(&product.component));
         let response = output(result);
         assert_eq!(response["decision"], decision);
@@ -255,7 +251,7 @@ async fn exercise(cases: &[(&str, &str)], installed: bool, shared: Option<&std::
         let product = build(&base, "app", &def).await.unwrap();
         let setup = || async {
             let (k, b) = if installed {
-                boot_using(&base, &provider).await
+                boot_using(storage, &provider).await
             } else {
                 boot(&base).await
             };

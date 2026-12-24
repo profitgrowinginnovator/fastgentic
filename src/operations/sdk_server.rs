@@ -1,4 +1,5 @@
 //! Authenticated loopback transport for a packaged SDK profile.
+mod continuations;
 mod launch;
 mod parent;
 mod schedules;
@@ -453,6 +454,7 @@ fn streaming_workspace(profile: &Value) -> Result<Value> {
 }
 
 struct Server {
+    continuations: Option<continuations::Continuations>,
     schedules: Option<schedules::Board>,
     work: tempfile::TempDir,
     workspace_host: OnceCell<ResidentHost>,
@@ -668,7 +670,13 @@ impl Server {
             &json!({"listen":format!("127.0.0.1:{guest}")}),
         )?;
         let workspace = read(root.join("workspace.json"))?;
+        let credentials = credentials(principal_digests, &workspace, string(&profile, "actor")?)?;
         Ok(Self {
+            continuations: continuations::Continuations::prepare(
+                &profile,
+                &workspace,
+                &credentials,
+            )?,
             schedules: schedules::Board::prepare(&source, &profile)?,
             workspace_identities: workspace["identities"].clone(),
             registry_base,
@@ -678,7 +686,7 @@ impl Server {
             artifact_root,
             artifact_upload,
             launches: Default::default(),
-            credentials: credentials(principal_digests, &workspace, string(&profile, "actor")?)?,
+            credentials,
             profile,
             guest,
             token,
@@ -1910,6 +1918,7 @@ pub(super) async fn serve(
                 Startup::InstalledDemo { .. } | Startup::LocalDemo { .. }
             ) && server.profile.get("workspace_deployment").is_some();
             if interactive
+                || server.continuations.is_some()
                 || server
                     .schedules
                     .as_ref()
@@ -1922,6 +1931,16 @@ pub(super) async fn serve(
                 .await
                 .map_err(|_| "workspace startup timed out")?
                 .map_err(|_| "workspace initialization failed")?;
+            }
+            if server.continuations.is_some() {
+                let owner = server.clone();
+                tokio::task::spawn_local(async move {
+                    if let (Some(set), Some(host)) =
+                        (&owner.continuations, owner.workspace_host.get())
+                    {
+                        set.run(host).await;
+                    }
+                });
             }
             if matches!(startup, Startup::Parent) {
                 parent::start(server.clone())?;

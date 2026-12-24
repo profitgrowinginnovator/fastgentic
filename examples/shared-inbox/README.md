@@ -22,6 +22,7 @@ export P3_DEV_ROOT="$PWD/target/history-install/libexec/fastgentic/tools"
 export REGISTRY="$PWD/target/history-install/libexec/fastgentic/registry"
 export BROWSER_QUEUE_FIXTURE="$PWD/target/shared-inbox"
 test ! -e "$BROWSER_QUEUE_FIXTURE"
+cargo build --release --locked -p fastgentic --bin fastgentic
 cargo test --release --locked -p fastgentic-compiler --test flow_rules -- --ignored --exact work::browser_queue_fixture
 npm run build --prefix sdk
 node sdk/embed/build-workspace.mjs examples/shared-inbox/workspace.json target/web-inbox
@@ -29,7 +30,7 @@ node sdk/tests/team-fixture.mjs "$BROWSER_QUEUE_FIXTURE" target/durable target/w
 target/release/fastgentic demo run "$BROWSER_QUEUE_FIXTURE/workspace/profile" --local-webchat "$BROWSER_QUEUE_FIXTURE/workspace/web"
 ```
 
-The CLI opens five tabs. Run only one server against the profile at a time. To return to the same session, repeat only the last command with the same directory. After stopping the server, follow the [restart check](../../docs/prototypes/pc15/team.md#reproduce-the-signed-browser-test) if you chose the outcomes above.
+The CLI opens five tabs. Leave the server running while the signed workflows process the decisions. Run only one server against the profile at a time. To return to the same session, repeat only the last command with the same directory. After stopping the server, follow the [restart check](../../docs/prototypes/pc15/team.md#reproduce-the-signed-browser-test) if you chose the outcomes above.
 
 The [workspace](workspace.json) selects the invoice and onboarding queues. The [invoice policy](../invoice/review.json) and [onboarding policy](../onboarding/review.json) run as signed WASI P3 applications. The shared workforce provider checks eligibility, ownership and revisions. Webchat uses the signed entry and the JSON-render catalogue. Changing a queue name in the workspace grants no access.
 
