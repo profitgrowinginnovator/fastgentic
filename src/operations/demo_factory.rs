@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Recipe {
+pub(super) struct Recipe {
     schema_version: u32,
     validity_seconds: u64,
     keys: Vec<Key>,
@@ -158,6 +158,41 @@ fn render(value: &mut Value, replacements: &BTreeMap<String, Value>) -> Result<(
     }
     Ok(())
 }
+impl Recipe {
+    pub(super) fn parse(bytes: &[u8]) -> Result<Self> {
+        if bytes.len() > 4 * 1024 * 1024 {
+            return Err("session recipe exceeds size budget".into());
+        }
+        let recipe: Recipe = serde_json::from_slice(bytes)?;
+        if recipe.schema_version != 1
+            || !(600..=14400).contains(&recipe.validity_seconds)
+            || recipe.initial_rows.len() > 32
+            || recipe.keys.len() > 128
+            || recipe.secrets.len() > 256
+            || recipe.files.len() > 4096
+            || recipe.directories.len() > 4096
+            || recipe.signatures.len() > 2048
+            || recipe.compositions.len() > 64
+            || recipe.applications.len() > 64
+            || recipe.inspections.len() > 64
+        {
+            return Err("unsupported or oversized private session recipe".into());
+        }
+        Ok(recipe)
+    }
+
+    pub(super) fn profile_source(&self, path: &str) -> Result<&str> {
+        let mut candidates = self.files.iter().filter(|file| file.path == path);
+        let file = candidates
+            .next()
+            .ok_or("missing workspace profile template")?;
+        if candidates.next().is_some() || !matches!(file.format, Format::Json) {
+            return Err("ambiguous workspace profile template".into());
+        }
+        Ok(&file.source)
+    }
+}
+
 pub(super) async fn materialize(
     assets: &Path,
     source: &Path,
@@ -166,24 +201,7 @@ pub(super) async fn materialize(
     configuration: &BTreeMap<String, Value>,
 ) -> Result<PathBuf> {
     let bytes = fs::read(source)?;
-    if bytes.len() > 4 * 1024 * 1024 {
-        return Err("session recipe exceeds size budget".into());
-    }
-    let recipe: Recipe = serde_json::from_slice(&bytes)?;
-    if recipe.schema_version != 1
-        || !(600..=14400).contains(&recipe.validity_seconds)
-        || recipe.initial_rows.len() > 32
-        || recipe.keys.len() > 128
-        || recipe.secrets.len() > 256
-        || recipe.files.len() > 4096
-        || recipe.directories.len() > 4096
-        || recipe.signatures.len() > 2048
-        || recipe.compositions.len() > 64
-        || recipe.applications.len() > 64
-        || recipe.inspections.len() > 64
-    {
-        return Err("unsupported or oversized private session recipe".into());
-    }
+    let recipe = Recipe::parse(&bytes)?;
     let output = session.join("workspace");
     let marker = output.join("factory.json");
     let recipe_digest = fastgentic_kernel::artifact::digest(&bytes);

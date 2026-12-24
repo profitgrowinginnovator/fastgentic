@@ -430,7 +430,7 @@ async fn signed_line_amounts() {
             ("overlap", "renewal", "2025-12-31"),
             ("gap", "on", "2026-07-01"),
             ("invalid", "on", "2026-02-30"),
-            ("overflow", price, "99999999999999999999999999999"),
+            ("invalid-rate", price, "99999999999999999999999999999"),
         ] {
             let mut args = input.clone();
             args[field] = json!(invalid);
@@ -441,6 +441,16 @@ async fn signed_line_amounts() {
                 Status::Failed
             );
         }
+        // Valid operands. Only the final conversion to minor units overflows.
+        let mut overflow = input.clone();
+        overflow[quantity] = json!(1_000_000_000);
+        overflow["tier"] = json!("999999999");
+        assert_eq!(
+            drive(&k, &b, &format!("{app}-overflow"), route, Some(overflow))
+                .await
+                .status,
+            Status::Failed
+        );
         input["currency"] = json!("USD");
         let denied = drive(&k, &b, &format!("{app}-denied"), route, Some(input)).await;
         assert_eq!(denied.status, Status::Failed);

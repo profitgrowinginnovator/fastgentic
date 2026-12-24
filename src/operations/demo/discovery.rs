@@ -193,7 +193,7 @@ impl Components {
         publication: &Publication,
         mut load: impl AsyncFnMut(&Artifact) -> Result<Vec<u8>>,
     ) -> Result<Value> {
-        let mut read = async |path: &str, limit: u64| -> Result<Value> {
+        let mut read = async |path: &str, limit: u64| -> Result<Vec<u8>> {
             let artifact = publication
                 .artifacts
                 .iter()
@@ -203,12 +203,13 @@ impl Components {
             if data.len() as u64 != artifact.bytes || hash(&data) != artifact.sha256 {
                 return Err("invalid authenticated workspace input".into());
             }
-            Ok(serde_json::from_slice(&data)?)
+            Ok(data)
         };
         let mut profile = None;
         let mut recipe = None;
         for service in &manifest.services {
-            let config = read(&service.config, METADATA_LIMIT).await?;
+            let config: Value =
+                serde_json::from_slice(&read(&service.config, METADATA_LIMIT).await?)?;
             match config["kind"].as_str() {
                 Some("workspace-http") => {
                     if profile.is_some() {
@@ -225,15 +226,12 @@ impl Components {
                     if recipe.is_some() {
                         return Err("ambiguous workspace recipe".into());
                     }
-                    recipe = Some(
-                        read(
-                            config["recipe"]
-                                .as_str()
-                                .ok_or("missing workspace recipe")?,
-                            4 * METADATA_LIMIT,
-                        )
-                        .await?,
-                    );
+                    let path = config["recipe"]
+                        .as_str()
+                        .ok_or("missing workspace recipe")?;
+                    recipe = Some(super::super::demo_factory::Recipe::parse(
+                        &read(path, 4 * METADATA_LIMIT).await?,
+                    )?);
                 }
                 _ => {}
             }
@@ -245,22 +243,8 @@ impl Components {
             return Err("missing authenticated migration profile".into());
         };
         let recipe = recipe.ok_or("missing workspace recipe")?;
-        let mut candidates = recipe["files"]
-            .as_array()
-            .ok_or("missing workspace files")?
-            .iter()
-            .filter(|f| f["path"] == path);
-        let file = candidates
-            .next()
-            .ok_or("missing workspace profile template")?;
-        if candidates.next().is_some() || file["format"] != "json" {
-            return Err("ambiguous workspace profile template".into());
-        }
-        let profile = read(
-            file["source"].as_str().ok_or("missing profile source")?,
-            METADATA_LIMIT,
-        )
-        .await?;
+        let profile: Value =
+            serde_json::from_slice(&read(recipe.profile_source(&path)?, METADATA_LIMIT).await?)?;
         if profile
             .as_object()
             .ok_or("invalid workspace profile")?
@@ -433,6 +417,19 @@ pub(super) async fn inspect(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn preflight_rejects_incomplete_or_expired_recipe_bounds() {
+        use super::super::super::demo_factory::Recipe;
+        let mut recipe = json!({"files":[{"path":"workspace/profile.json","format":"json","source":"template.json"}]});
+        assert!(Recipe::parse(&serde_json::to_vec(&recipe).unwrap()).is_err());
+        recipe["schema_version"] = json!(1);
+        recipe["validity_seconds"] = json!(599);
+        for field in ["keys", "secrets", "signatures"] {
+            recipe[field] = json!([]);
+        }
+        assert!(Recipe::parse(&serde_json::to_vec(&recipe).unwrap()).is_err());
+    }
+
     #[tokio::test]
     async fn mirror_profile_requires_exact_authenticated_recipe_and_migrations() {
         let source = tempfile::tempdir().unwrap();
@@ -451,7 +448,7 @@ mod tests {
         let artifacts = [
             ("factory.json",json!({"kind":"workspace-factory","recipe":"recipe.json"})),
             ("service.json",json!({"kind":"workspace-http","profile":"workspace"})),
-            ("recipe.json",json!({"files":[{"path":"workspace/profile.json","format":"json","source":"template.json"}]})),
+            ("recipe.json",json!({"schema_version":1,"validity_seconds":3600,"keys":[],"secrets":[],"signatures":[],"files":[{"path":"workspace/profile.json","format":"json","source":"template.json"}]})),
             ("template.json",json!({"record_migrations":[plan]})),
         ].into_iter().map(|(path, value)| {
             let data = serde_json::to_vec(&value).unwrap();
@@ -784,7 +781,7 @@ mod tests {
             ("child.wasm", child.as_slice()),
             ("service.json", br#"{"kind":"workspace-http","profile":"workspace"}"#.as_slice()),
             ("factory.json", br#"{"kind":"workspace-factory","recipe":"recipe.json"}"#.as_slice()),
-            ("recipe.json", br#"{"files":[{"path":"workspace/profile.json","format":"json","source":"template.json"}]}"#.as_slice()),
+            ("recipe.json", br#"{"schema_version":1,"validity_seconds":3600,"keys":[],"secrets":[],"signatures":[],"files":[{"path":"workspace/profile.json","format":"json","source":"template.json"}]}"#.as_slice()),
             ("template.json", template.as_slice()),
         ]
         .into_iter()
