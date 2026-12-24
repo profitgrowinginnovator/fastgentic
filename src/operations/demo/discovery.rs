@@ -107,7 +107,7 @@ fn metadata(description: &[u8], definition: &[u8]) -> Result<Deployment> {
     if d.schema_version != 2 || d.dependencies.len() > 16 {
         return Err("unsupported deployment description".into());
     }
-    d.requirements.check()?;
+    // Validate cross-component conditions once the authenticated graph is complete.
     Ok(d)
 }
 impl Reference {
@@ -138,6 +138,25 @@ impl Reference {
         Ok(path)
     }
 }
+// Check every path even when a shared component was first inspected on a
+// shorter path. Each round visits at most 32 nodes, including cyclic inputs.
+fn check_depth(edges: &BTreeMap<String, Vec<String>>) -> Result<()> {
+    let mut frontier: BTreeSet<_> = edges.keys().collect();
+    for _ in 0..8 {
+        frontier = frontier.into_iter().flat_map(|node| &edges[node]).collect();
+    }
+    if !frontier.is_empty() {
+        return Err("cyclic or too deep deployment graph".into());
+    }
+    Ok(())
+}
+
+#[derive(Default, Serialize)]
+pub(super) struct Components {
+    root: String,
+    dependencies: BTreeMap<String, Vec<String>>,
+}
+
 pub(super) async fn inspect(
     d: Descriptor,
     p: &Publication,
@@ -145,7 +164,7 @@ pub(super) async fn inspect(
     t: &SnapshotTransport<'_>,
     budget: u64,
     staging: &Path,
-) -> Result<(Manifest, Requirements, Option<Scope>)> {
+) -> Result<(Manifest, Requirements, Option<Scope>, Components)> {
     let mut tasks = vec![(
         Reference {
             source: d.application.source.clone(),
@@ -153,7 +172,7 @@ pub(super) async fn inspect(
         },
         BTreeSet::new(),
     )];
-    let mut seen = BTreeSet::new();
+    let mut graph = Components::default();
     let mut resolved: Option<Manifest> = None;
     let mut scope = None;
     let mut inputs = Requirements::default();
@@ -169,10 +188,10 @@ pub(super) async fn inspect(
         if !chain.insert(artifact.sha256.clone()) || chain.len() > 8 {
             return Err("cyclic or too deep deployment graph".into());
         }
-        if !seen.insert(artifact.sha256.clone()) {
+        if graph.dependencies.contains_key(&artifact.sha256) {
             continue;
         }
-        if seen.len() > 32 {
+        if graph.dependencies.len() >= 32 {
             return Err("too many deployment components".into());
         }
         remaining = remaining
@@ -202,6 +221,7 @@ pub(super) async fn inspect(
                 .map_err(|_| "authenticated WASM inspection failed")?;
         let deployment = metadata(&description, &definition)?;
         if resolved.is_none() {
+            graph.root = artifact.sha256.clone();
             let launch = deployment
                 .launch
                 .ok_or("application has no launch declaration")?;
@@ -226,6 +246,20 @@ pub(super) async fn inspect(
                 return Err("conflicting secret declarations".into());
             }
         }
+        let children = deployment
+            .dependencies
+            .iter()
+            .map(|child| {
+                let name = child.path(p)?;
+                Ok(p.artifacts
+                    .iter()
+                    .find(|a| a.path == name)
+                    .ok_or("missing component")?
+                    .sha256
+                    .clone())
+            })
+            .collect::<Result<Vec<_>>>()?;
+        graph.dependencies.insert(artifact.sha256.clone(), children);
         tasks.extend(
             deployment
                 .dependencies
@@ -233,6 +267,7 @@ pub(super) async fn inspect(
                 .map(|v| (v, chain.clone())),
         );
     }
+    check_depth(&graph.dependencies)?;
     inputs.check()?;
     let launch = resolved.ok_or("no launch plan")?;
     if let Some(s) = &scope {
@@ -243,12 +278,28 @@ pub(super) async fn inspect(
     } else {
         return Err("application requires a deployment scope".into());
     }
-    Ok((launch, inputs, scope))
+    Ok((launch, inputs, scope, graph))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn shared_dependencies_cannot_hide_excess_depth_or_cycles() {
+        let mut graph = BTreeMap::new();
+        for index in 0..7 {
+            graph.insert(index.to_string(), vec![(index + 1).to_string()]);
+        }
+        graph.insert("7".into(), vec![]);
+        graph.get_mut("0").unwrap().push("6".into());
+        check_depth(&graph).unwrap();
+        graph.insert("8".into(), vec!["0".into()]);
+        assert!(check_depth(&graph).is_err());
+        graph.remove("8");
+        graph.insert("7".into(), vec!["6".into()]);
+        assert!(check_depth(&graph).is_err());
+    }
+
     #[test]
     fn published_descriptors_match_compiler_inputs() {
         for name in [
@@ -452,27 +503,33 @@ mod tests {
             "../../../examples/onboarding/application.json"
         ))
         .unwrap();
-        input["deployment"] = json!({"schema_version":2,"launch":spec,"scope":{"tenant":"example","application":"onboarding","project":"test","environment":"local"},"requirements":{"config":{"hosted":{"type":"boolean","required":true}},"secrets":{"key":{"required_when":{"hosted":true}}}}});
-        let source = base.join("app.json");
-        fs::write(&source, input.to_string()).unwrap();
-        let build = base.join("build");
-        assert!(
-            Command::new("target/debug/fastgentic-compiler")
-                .arg("build")
-                .arg(source)
-                .arg(std::env::var_os("FASTGENTIC_TEST_REGISTRY").unwrap())
-                .arg(&build)
-                .status()
-                .await
-                .unwrap()
-                .success()
-        );
-        let wasm = fs::read(build.join("application.wasm")).unwrap();
+        async fn compile_fixture(base: &Path, name: &str, input: &Value) -> Vec<u8> {
+            let source = base.join(format!("{name}.json"));
+            fs::write(&source, input.to_string()).unwrap();
+            let build = base.join(name);
+            assert!(
+                Command::new("target/debug/fastgentic-compiler")
+                    .arg("build")
+                    .arg(source)
+                    .arg(std::env::var_os("FASTGENTIC_TEST_REGISTRY").unwrap())
+                    .arg(&build)
+                    .status()
+                    .await
+                    .unwrap()
+                    .success()
+            );
+            fs::read(build.join("application.wasm")).unwrap()
+        }
+        input["deployment"] = json!({"schema_version":2,"requirements":{"config":{"hosted":{"type":"boolean","required":true}}}});
+        let child = compile_fixture(base, "provider", &input).await;
+        input["deployment"] = json!({"schema_version":2,"launch":spec,"scope":{"tenant":"example","application":"onboarding","project":"test","environment":"local"},"dependencies":[{"source":"./child.wasm","sha256":hash(&child)}],"requirements":{"secrets":{"key":{"required_when":{"hosted":true}}}}});
+        let wasm = compile_fixture(base, "build", &input).await;
         let descriptor=json!({"schema_version":2,"id":"onboarding","version":"1.0.0","launch_sha256":hash(&serde_json::to_vec(&launch).unwrap()),"application":{"source":"./application.wasm","sha256":hash(&wasm)}}).to_string();
         let path = base.join("demo.json");
         fs::write(&path, &descriptor).unwrap();
         let artifacts = [
             ("application.wasm", wasm.as_slice()),
+            ("child.wasm", child.as_slice()),
             ("service.json", b"{}".as_slice()),
         ]
         .into_iter()
@@ -514,6 +571,26 @@ mod tests {
             key: &key,
         };
         let file = path.to_str().unwrap();
+        let report = prepare_using(
+            &root,
+            file,
+            true,
+            LIMIT,
+            &transport,
+            &settings::Options {
+                describe: true,
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(report["components"]["root"], hash(&wasm));
+        assert_eq!(
+            report["components"]["dependencies"][hash(&wasm)],
+            json!([hash(&child)])
+        );
+        assert_eq!(report["requirements"]["config"]["hosted"]["required"], true);
+        assert!(!root.exists());
         let settings = base.join("input.json");
         let mut opts = settings::Options {
             write_template: Some(settings.clone()),

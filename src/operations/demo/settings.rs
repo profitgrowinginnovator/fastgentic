@@ -79,6 +79,17 @@ impl Field {
 }
 type Map = BTreeMap<String, Value>;
 fn unique<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<Map, D::Error> {
+    // Deserialize references before converting to Value, which silently
+    // collapses duplicate members of an object.
+    #[derive(Deserialize, Serialize)]
+    #[serde(untagged, deny_unknown_fields)]
+    enum Input {
+        Empty,
+        Flag(bool),
+        Number(serde_json::Number),
+        Text(String),
+        Reference { r#ref: String },
+    }
     struct Unique;
     impl<'de> Visitor<'de> for Unique {
         type Value = Map;
@@ -87,8 +98,8 @@ fn unique<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<Map, D:
         }
         fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> std::result::Result<Map, A::Error> {
             let mut out = Map::new();
-            while let Some((k, v)) = a.next_entry()? {
-                if out.insert(k, v).is_some() {
+            while let Some((k, v)) = a.next_entry::<String, Input>()? {
+                if out.insert(k, json!(v)).is_some() {
                     return Err(serde::de::Error::custom("duplicate setting"));
                 }
             }
@@ -285,7 +296,7 @@ impl Requirements {
                     continue;
                 }
                 let needed = required(f.required, &f.required_when, &a.config);
-                if !a.config.contains_key(k) && ask {
+                if !a.config.contains_key(k) && ask && (needed || f.required_when.is_empty()) {
                     eprint!(
                         "{} ({}, {}) {:?}: ",
                         k,
@@ -320,10 +331,16 @@ impl Requirements {
         }
         for (k, f) in &self.secrets {
             let needed = required(f.required, &f.required_when, &a.config);
-            if !a.secrets.contains_key(k) && ask && needed {
-                eprintln!("Required secret {k}: {}", f.description);
-                a.secrets
-                    .insert(k.clone(), Value::String(values::input(false, false).await?));
+            if !a.secrets.contains_key(k) && ask && (needed || f.required_when.is_empty()) {
+                let label = if needed {
+                    "Required"
+                } else {
+                    "Optional (Enter to skip)"
+                };
+                eprintln!("{label} secret {k}: {}", f.description);
+                if let Some(value) = values::prompt_secret().await? {
+                    a.secrets.insert(k.clone(), Value::String(value));
+                }
             }
             match a.secrets.get(k) {
                 None if needed => errors.push(format!("missing secrets.{k}")),
@@ -490,5 +507,18 @@ mod tests {
             .unwrap()
             .to_string();
         assert!(!error.contains("test-only"));
+        fs::write(
+            &path,
+            br#"{"config":{"auth":true},"secrets":{"token":{"ref":"first","ref":"second"}}}"#,
+        )
+        .unwrap();
+        assert!(schema.answers(&opts, false).await.is_err());
+        fs::write(
+            &path,
+            br#"{"config":{"auth":true},"secrets":{"token":{"ref":"first"}}}"#,
+        )
+        .unwrap();
+        let answers = schema.answers(&opts, false).await.unwrap();
+        assert_eq!(secret_ref(&answers.secrets["token"]), Some("first"));
     }
 }

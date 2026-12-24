@@ -17,9 +17,9 @@ fastgentic demo prepare ./demo.json --settings settings.json --validate-only
 fastgentic demo prepare ./demo.json --settings settings.json --non-interactive --yes
 ```
 
-Description returns the signed scope, requirements, model prerequisites, installation digest and a JSON Schema for normalized settings. Inspection uses the application exports without invoking business steps. Templates are new owner-only files. They contain public defaults and null placeholders. No values are read from stored credentials. A demo with no settings emits `{"config":{},"secrets":{}}`. Validation checks inputs and scoped references without installing or starting a service. It cannot establish endpoint reachability or prove a model works.
+Description returns the root WASM digest, a dependency map keyed by verified digest, the signed scope, requirements, model prerequisites, installation digest and a JSON Schema for normalized settings. Inspection uses the application exports without invoking business steps. Templates are new owner-only files. They contain public defaults and null placeholders. No values are read from stored credentials. A demo with no settings emits `{"config":{},"secrets":{}}`. Validation checks inputs and scoped references without installing or starting a service. It cannot establish endpoint reachability or prove a model works.
 
-Without a settings file, use a private terminal to answer prompts. Null and omission leave a field unset. Explicit false and zero are values. Empty strings, duplicate keys and unknown fields fail validation. Supply settings again on reprepare. This candidate does not silently reuse previously supplied keys. Use `--yes` only after reviewing download sizes and model licences.
+Without a settings file, use a private terminal to answer prompts. Press Enter to skip an optional secret. A conditional field is prompted only when its condition applies. Null and omission leave a field unset. Explicit false and zero are values. Empty strings, duplicate keys and unknown fields fail validation. Supply settings again on reprepare. This candidate does not silently reuse previously supplied keys. Use `--yes` only after reviewing download sizes and model licences.
 
 ## Configure inference
 

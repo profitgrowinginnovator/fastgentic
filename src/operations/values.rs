@@ -248,13 +248,25 @@ pub(super) async fn input(stdin: bool, github: bool) -> Result<String> {
     if github {
         return github_input(|name| std::env::var(name).ok());
     }
-    let mut bytes = if stdin {
+    let bytes = if stdin {
         let mut bytes = Vec::new();
         std::io::stdin().take(4097).read_to_end(&mut bytes)?;
         bytes
     } else {
         terminal_input().await?
     };
+    decode_input(bytes)
+}
+
+pub(super) async fn prompt_secret() -> Result<Option<String>> {
+    let bytes = terminal_input().await?;
+    if bytes == b"\n" || bytes == b"\r\n" {
+        return Ok(None);
+    }
+    decode_input(bytes).map(Some)
+}
+
+fn decode_input(mut bytes: Vec<u8>) -> Result<String> {
     if bytes.len() > 4096 {
         return Err("secret exceeds its byte budget".into());
     }

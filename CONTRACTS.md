@@ -113,6 +113,7 @@ fields, unknown rule kinds, mismatched types and unsupported versions.
 |---|---|
 | `cel` | `source` accepts signed integer, boolean and text scalars. Use checked integer +, -, *, /, %, integer ordering, same-type equality and inequality, boolean operators and same-type conditional arms. No member access, collection expressions, external functions or floating point. Limit source to 256 UTF-8 bytes, parser depth to 16, AST depth to 12 edges and nodes to 48. |
 | `decide` | One to eight ordered rows with boolean CEL `when` and literal `value`. First match wins. A typed literal `fallback` is required. |
+| `line_amount` | Multiply whole integer `quantity` by the exact decimal major-unit text field `unit_price` (same bounds as `rate`). The text field `price_currency` must equal the signed `currency`. Round once at line level using the declared scale and rounding mode, returning checked i64 minor units. Bind both price fields to an authorized lookup. Three units at 0.335 give 101 minor units with scale 2 and `half_away`, or 100 with `half_even`. |
 | `money` | `amount` names an i64 field in minor units. Declare a three-letter uppercase `currency`, `scale` from 0 to 4 and a nonnegative decimal string `rate` with at most nine digits. Multiply once, round to the declared scale with `half_even` or `half_away`, then return checked i64 minor units of the same currency. Application authors maintain consistent denominations. No currency conversion is implied. |
 | `days` | `start` and `end` name Gregorian YYYY-MM-DD text fields. Result is signed calendar days from start to end. |
 
@@ -157,7 +158,9 @@ one denomination per field. Apply explicit PC-06 rounding before storage.
 
 Each entity can define unique and indexed fields, foreign references to
 other entity IDs, and a bounded boolean CEL invariant. Relationships must
-be acyclic. References and uniqueness include tenant and actor. A new
+be acyclic. References and uniqueness include tenant and actor by default. For explicitly
+shared namespaces, [case grants](docs/adr/0071-case-records.md) bind each
+operation to a specific case within the tenant. A new
 snapshot can add fields, entities and indexes. Optional backfill maps
 entity names to new-field → prior-field mappings of the same type.
 
@@ -168,6 +171,14 @@ entity names to new-field → prior-field mappings of the same type.
 | get | Supply id. Return exactly one row with the declared alias-to-column projection. |
 | list | Supply offset (0–1000000), equality filter arguments and optional literal search text. Sort by a declared field and break ties by ID. Return up to 25 projected rows and a more flag. Freeze writes during paged export to avoid offset drift. |
 | report | Filter as for list and select one integer amount field. Return count and total with checked database range. |
+
+For mixed denominations use a grouped report. For example,
+`"group":{"unit":"currency","by":"category","size":8}` selects two distinct
+text fields and a page size of 1–8. Supply an offset as for list. Each row
+contains unit, group, count, total in that unit and the total number of groups
+in the filtered snapshot. The response includes rows and more. Results sort
+by unit and then group. Use a stable dataset across requests. A report
+without group must only aggregate one denomination.
 
 A transaction change may include a boolean CEL `when` expression in its
 signed plan. It can read `record_id`, `before_<field>` on update or delete,

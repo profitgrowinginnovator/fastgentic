@@ -157,12 +157,32 @@ impl Db {
 #[tokio::test]
 #[ignore = "requires the WASI P3 webchat providers"]
 async fn guarded_webchat_transitions() {
-    let guest = fs::read(root().join("target/webchat-providers/sqlite.wasm")).unwrap();
+    exercise_guards(false).await
+}
+
+#[tokio::test]
+#[ignore = "requires a fresh PG7 TLS fixture and P3 provider"]
+async fn postgres_guarded_transitions() {
+    exercise_guards(true).await
+}
+
+async fn exercise_guards(pg: bool) {
+    let guest = fs::read(root().join(if pg {
+        "target/pr-10/postgres/fastgentic-postgres-provider.wasm"
+    } else {
+        "target/webchat-providers/sqlite.wasm"
+    }))
+    .unwrap();
     let base = root().join(format!(
         "target/record-qualification-{}",
         std::process::id()
     ));
-    fs::create_dir(&base).unwrap();
+    let base = if pg {
+        PathBuf::from(env::var_os("PG7").unwrap())
+    } else {
+        fs::create_dir(&base).unwrap();
+        base
+    };
     for (source, mut args, next) in [
         (
             include_str!("records/journey-guard.json"),
@@ -189,7 +209,7 @@ async fn guarded_webchat_transitions() {
         let migrate = op(&saved, json!({"op":"migrate","dry_run":false}));
         let plans = [&migrate, &seed, &get, &saved];
         let k = kernel7();
-        let scopes = register_provider(&k, false, base.clone(), &plans, guest.clone()).await;
+        let scopes = register_provider(&k, pg, base.clone(), &plans, guest.clone()).await;
         let db = Db { k, scopes };
         db.ok(&migrate, json!({})).await;
         args["request_id"] = json!("open");
@@ -209,8 +229,7 @@ async fn guarded_webchat_transitions() {
         db.ok(&saved, args.clone()).await;
         drop(db);
         let k = kernel7();
-        let scopes =
-            register_provider(&k, false, base.clone(), &[&get, &saved], guest.clone()).await;
+        let scopes = register_provider(&k, pg, base.clone(), &[&get, &saved], guest.clone()).await;
         let resumed = Db { k, scopes };
         resumed.ok(&saved, args.clone()).await;
         args["request_id"] = json!("stale");
@@ -721,31 +740,69 @@ async fn imported_device_projection() {
 #[tokio::test]
 #[ignore = "requires a freshly built PC-15.5 SQLite WASI P3 component"]
 async fn case_membership_and_active_uniqueness() {
-    let path = root().join(format!("target/case-qualification-{}", std::process::id()));
-    let guest =
-        fs::read(root().join("target/pc155-guests/wasm32-wasip3/release/sqlite-provider.wasm"))
-            .unwrap();
+    exercise_cases(false).await
+}
+
+#[tokio::test]
+#[ignore = "requires a fresh PG7 TLS fixture and signed P3 provider"]
+async fn postgres_case_membership_and_active_uniqueness() {
+    exercise_cases(true).await
+}
+
+async fn exercise_cases(pg: bool) {
+    let path = if pg {
+        PathBuf::from(env::var_os("PG7").unwrap())
+    } else {
+        root().join(format!("target/case-qualification-{}", std::process::id()))
+    };
+    let guest = fs::read(root().join(if pg {
+        "target/pr-10/postgres/fastgentic-postgres-provider.wasm"
+    } else {
+        "target/pc155-guests/wasm32-wasip3/release/sqlite-provider.wasm"
+    }))
+    .unwrap();
     let k = kernel7();
-    let migrate = json!({"namespace":"evidence","history":[{"version":1,"shared_cases":true,"entities":{"item":{"fields":{"subject":"text","edition":"integer","live":"boolean","note":"text"},"unique_keys":{"current":{"columns":["subject","edition"],"active":"live"}}}}}],"operation":{"op":"migrate","dry_run":false}});
+    let migrate = json!({"namespace":"evidence","history":[{"version":1,"shared_cases":true,"entities":{"item":{"fields":{"subject":"text","edition":"integer","live":"boolean","note":"text","currency":"text","amount":"integer"},"unique_keys":{"current":{"columns":["subject","edition"],"active":"live"}}}}}],"operation":{"op":"migrate","dry_run":false}});
     let write = op(
         &migrate,
-        json!({"op":"transaction","changes":[{"entity":"item","id":"item","values":{"subject":"subject","edition":"edition","live":"live","note":"note"}}]}),
+        json!({"op":"transaction","changes":[{"entity":"item","id":"item","values":{"subject":"subject","edition":"edition","live":"live","note":"note","currency":"currency","amount":"amount"}}]}),
     );
     let read = op(
         &migrate,
         json!({"op":"get","entity":"item","projection":{"subject":"subject","rev":"revision"}}),
     );
-    let scopes = register_provider(&k, false, path, &[&migrate, &write, &read], guest).await;
+    let report = op(
+        &migrate,
+        json!({"op":"report","entity":"item","amount":"amount","group":{"by":"subject","unit":"currency","size":1}}),
+    );
+    let mut close = write.clone();
+    close["operation"]["changes"][0]["revision"] = json!("expected");
+    let scopes = register_provider(
+        &k,
+        pg,
+        path,
+        &[&migrate, &write, &read, &close, &report],
+        guest,
+    )
+    .await;
     let db = Db { k, scopes };
     db.ok(&migrate, json!({})).await;
-    let first = json!({"case_id":"shared","item":"first","subject":"example","edition":2,"live":true,"note":"private","request_id":"a"});
-    db.ok(&write, first.clone()).await;
-    db.ok(&write, first.clone()).await;
-    let mut duplicate = first;
+    let first = json!({"case_id":"shared","item":"first","subject":"example","edition":2,"live":true,"note":"private","currency":"GBP","amount":101,"request_id":"a"});
+    let mut duplicate = first.clone();
     duplicate["item"] = json!("second");
     duplicate["request_id"] = json!("b");
-    db.fails(&write, duplicate).await;
-    let get = json!({"records":read,"arguments":{"case_id":"shared","id":"first"}});
+    let (left, right) = tokio::join!(
+        db.send(&write, first.clone()),
+        db.send(&write, duplicate.clone())
+    );
+    let (winner, waiting) = match (left, right) {
+        (StepResult::Completed(_), StepResult::Failed(_)) => (first, duplicate),
+        (StepResult::Failed(_), StepResult::Completed(_)) => (duplicate, first),
+        pair => panic!("expected one winner: {pair:?}"),
+    };
+    db.ok(&write, winner.clone()).await;
+    db.fails(&write, waiting.clone()).await;
+    let get = json!({"records":read,"arguments":{"case_id":"shared","id":winner["item"]}});
     let mut reader = actor("sql", &db.scopes);
     reader.actor = "independent".into();
     let request = |principal| {
@@ -764,6 +821,37 @@ async fn case_membership_and_active_uniqueness() {
     );
     reader.scopes.retain(|s| !s.starts_with("sql:case:"));
     assert!(matches!(request(reader).await, StepResult::Failed(_)));
-    db.fails(&read, json!({"case_id":"other","id":"first"}))
+    db.fails(&read, json!({"case_id":"other","id":winner["item"]}))
         .await;
+    let mut release = winner.clone();
+    release["expected"] = json!(1);
+    release["live"] = json!(false);
+    release["request_id"] = json!("close");
+    db.ok(&close, release.clone()).await;
+    db.ok(&write, waiting.clone()).await;
+    release["request_id"] = json!("stale");
+    db.fails(&close, release).await;
+    let mut other = waiting.clone();
+    other["item"] = json!("another");
+    other["request_id"] = json!("other");
+    other["edition"] = json!(3);
+    other["currency"] = json!("EUR");
+    other["amount"] = json!(99);
+    db.ok(&write, other).await;
+    for (offset, unit, count, total, more) in [(0, "EUR", 1, 99, true), (1, "GBP", 2, 202, false)] {
+        assert_eq!(
+            db.ok(&report, json!({"case_id":"shared","offset":offset}))
+                .await,
+            json!({"rows":[{"group":"example","unit":unit,"count":count,"total":total,"groups":2}],"more":more})
+        );
+    }
+    db.fails(&report, json!({"case_id":"other","offset":0}))
+        .await;
+    for (item, revision) in [(winner, 2), (waiting, 1)] {
+        assert_eq!(
+            db.ok(&read, json!({"case_id":"shared","id":item["item"]}))
+                .await,
+            json!({"subject":"example","rev":revision})
+        );
+    }
 }

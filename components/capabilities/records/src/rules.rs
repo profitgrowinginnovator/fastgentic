@@ -43,6 +43,14 @@ pub enum Rule {
         scale: u32,
         rounding: Rounding,
     },
+    LineAmount {
+        quantity: String,
+        unit_price: String,
+        price_currency: String,
+        currency: String,
+        scale: u32,
+        rounding: Rounding,
+    },
     Days {
         start: String,
         end: String,
@@ -166,16 +174,27 @@ fn factor(rate: &str, currency: &str, scale: u32) -> Result<Decimal> {
     Decimal::from_str_exact(rate).map_err(|_| InvalidRate)
 }
 fn money(minor: i64, rate: Decimal, scale: u32, rounding: &Rounding) -> Result<i64> {
+    rounded_minor(
+        Decimal::from_i128_with_scale(minor.into(), scale),
+        rate,
+        scale,
+        rounding,
+    )
+}
+fn rounded_minor(amount: Decimal, rate: Decimal, scale: u32, rounding: &Rounding) -> Result<i64> {
     let strategy = match rounding {
         Rounding::HalfEven => RoundingStrategy::MidpointNearestEven,
         Rounding::HalfAway => RoundingStrategy::MidpointAwayFromZero,
     };
-    let product = Decimal::from_i128_with_scale(minor.into(), scale)
-        .checked_mul(rate)
-        .ok_or(Overflow)?;
-    let mut rounded = product.round_dp_with_strategy(scale, strategy);
-    rounded.rescale(scale);
-    rounded.mantissa().try_into().map_err(|_| Overflow)
+    let product = amount.checked_mul(rate).ok_or(Overflow)?;
+    let rounded = product.round_dp_with_strategy(scale, strategy);
+    let places = scale.checked_sub(rounded.scale()).ok_or(Overflow)?;
+    rounded
+        .mantissa()
+        .checked_mul(10_i128.pow(places))
+        .ok_or(Overflow)?
+        .try_into()
+        .map_err(|_| Overflow)
 }
 
 pub type Bindings = BTreeMap<String, Rule>;
@@ -184,6 +203,7 @@ enum Calculation<'a> {
     Cel(IdedExpr),
     Decide(Vec<(IdedExpr, &'a Value)>, &'a Value),
     Money(&'a str, Decimal, u32, &'a Rounding),
+    LineAmount(&'a str, &'a str, &'a str, &'a str, u32, &'a Rounding),
     Days(&'a str, &'a str),
 }
 pub fn prepare<'a>(
@@ -235,6 +255,27 @@ pub fn prepare<'a>(
                 require(amount, Ty::Integer)?;
                 Calculation::Money(amount, factor(rate, currency, *scale)?, *scale, rounding)
             }
+            Rule::LineAmount {
+                quantity,
+                unit_price,
+                price_currency,
+                currency,
+                scale,
+                rounding,
+            } if ty == Ty::Integer => {
+                require(quantity, Ty::Integer)?;
+                require(unit_price, Ty::Text)?;
+                require(price_currency, Ty::Text)?;
+                factor("1", currency, *scale)?;
+                Calculation::LineAmount(
+                    quantity,
+                    unit_price,
+                    price_currency,
+                    currency,
+                    *scale,
+                    rounding,
+                )
+            }
             Rule::Days { start, end } if ty == Ty::Integer => {
                 require(start, Ty::Text)?;
                 require(end, Ty::Text)?;
@@ -282,6 +323,26 @@ impl Plan<'_> {
                 Calculation::Money(key, rate, scale, rounding) => {
                     let minor = vars.get(*key).and_then(Value::as_i64).ok_or(Type)?;
                     json!(money(minor, *rate, *scale, rounding)?)
+                }
+                Calculation::LineAmount(
+                    quantity,
+                    unit_price,
+                    price_currency,
+                    currency,
+                    scale,
+                    rounding,
+                ) => {
+                    if vars.get(*price_currency).and_then(Value::as_str) != Some(*currency) {
+                        return Err(InvalidRate);
+                    }
+                    let count = vars.get(*quantity).and_then(Value::as_i64).ok_or(Type)?;
+                    let price = vars.get(*unit_price).and_then(Value::as_str).ok_or(Type)?;
+                    json!(rounded_minor(
+                        Decimal::from(count),
+                        factor(price, currency, *scale)?,
+                        *scale,
+                        rounding
+                    )?)
                 }
                 Calculation::Days(start, end) => {
                     json!((read_date(end)? - read_date(start)?).whole_days())
@@ -367,6 +428,31 @@ mod tests {
         assert_eq!(factor("1", "usd", 2), Err(InvalidRate));
         assert_eq!(factor("1", "USD", 5), Err(InvalidRate));
         assert_eq!(date("2023-02-29"), Err(InvalidDate));
+    }
+    #[test]
+    fn exact_dynamic_unit_prices_round_only_after_multiplication() {
+        let mut vars: Vars =
+            serde_json::from_value(json!({"n":3,"price":"0.335","unit":"GBP"})).unwrap();
+        let fields = serde_json::from_value(
+            json!({"n":"integer","price":"text","unit":"text","total":"integer"}),
+        )
+        .unwrap();
+        let known = vars.keys().cloned().collect();
+        for (rounding, expected) in [("half_away", 101), ("half_even", 100)] {
+            let bindings=serde_json::from_value(json!({"total":{"kind":"line_amount","quantity":"n","unit_price":"price","price_currency":"unit","currency":"GBP","scale":2,"rounding":rounding}})).unwrap();
+            let plan = prepare(1, &bindings, &fields, &known).unwrap();
+            let evaluate = |v: &Vars| plan.evaluate(v, &mut 1).map(|out| out["total"].clone());
+            assert_eq!(evaluate(&vars), Ok(json!(expected)));
+            for (key, value, error) in [
+                ("unit", json!("USD"), InvalidRate),
+                ("price", json!("1e2"), InvalidRate),
+                ("n", json!(i64::MAX), Overflow),
+            ] {
+                let original = vars.insert(key.into(), value).unwrap();
+                assert_eq!(evaluate(&vars), Err(error));
+                vars.insert(key.into(), original);
+            }
+        }
     }
     #[test]
     fn snapshot_join_and_cost() {

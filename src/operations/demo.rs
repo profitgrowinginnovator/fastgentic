@@ -912,7 +912,7 @@ async fn prepare_using(
     // Keep verified components private until consent and activation. Inspection
     // and validation drop the staging tree without touching installed data.
     let staging = tempfile::tempdir()?;
-    let (manifest, requirements, scope) = if let Some(d) = descriptor {
+    let (manifest, requirements, scope, components) = if let Some(d) = descriptor {
         discovery::inspect(
             d,
             &publication,
@@ -927,6 +927,7 @@ async fn prepare_using(
             serde_json::from_slice::<Manifest>(&manifest_bytes)?,
             settings::Requirements::default(),
             None,
+            discovery::Components::default(),
         )
     };
     manifest.validate_for_host()?;
@@ -943,7 +944,7 @@ async fn prepare_using(
     }
     if options.describe {
         return Ok(
-            json!({"schema_version":2,"application":manifest.id,"version":manifest.version,"commit":commit,"requirements":requirements,"settings_schema":requirements.schema(),"scope":scope,"requires":manifest.requires,"installation":hash(envelope.metadata.as_bytes()),"models":manifest.models}),
+            json!({"schema_version":2,"application":manifest.id,"version":manifest.version,"commit":commit,"components":components,"requirements":requirements,"settings_schema":requirements.schema(),"scope":scope,"requires":manifest.requires,"installation":hash(envelope.metadata.as_bytes()),"models":manifest.models}),
         );
     }
     if let Some(path) = &options.write_template {

@@ -331,3 +331,69 @@ async fn signed_effects() {
     println!("unresolved {plan}");
     fs::remove_dir_all(base).unwrap();
 }
+
+#[tokio::test]
+#[ignore = "requires local PC-15.5 P3 registry, flow, validator and SQLite components"]
+async fn signed_line_amounts() {
+    let base = root().join(format!("target/line-amount-{}", std::process::id()));
+    fs::create_dir(&base).unwrap();
+    registry_from(
+        &base,
+        "target/pc155-guests",
+        None,
+        include_str!("../../../docs/evidence/pc15-5/registry.sha256"),
+        "",
+    );
+    let bytes =
+        fs::read(root().join("target/pc155-guests/wasm32-wasip3/release/sqlite-provider.wasm"))
+            .unwrap();
+    let (k, b) = boot_using(&base, &bytes).await;
+    for (app, route, quantity, price, currency, rounding, count, value, expected) in [
+        (
+            "travel",
+            "fare",
+            "seats",
+            "fare_per_seat",
+            "GBP",
+            "half_away",
+            3,
+            "0.335",
+            101,
+        ),
+        (
+            "funding",
+            "grant",
+            "hours",
+            "hourly_rate",
+            "EUR",
+            "half_even",
+            5,
+            "10.125",
+            5062,
+        ),
+    ] {
+        let def = json!({
+          "schema_version":"1.0","application_id":app,"version":"1.0.0",
+          "capabilities":{(route):{"kind":"fastgentic.flow@1","permissions":[],"config":{
+            "fields":{(quantity):"integer",(price):"text","currency":"text","total":"integer"},
+            "inputs":[quantity,price,"currency"],
+            "steps":[{"op":"rules","version":1,"bindings":{"total":{
+              "kind":"line_amount","quantity":quantity,"unit_price":price,"price_currency":"currency",
+              "currency":currency,"scale":2,"rounding":rounding
+            }}}],
+            "outputs":{"total":"total"}
+          }}},
+          "exports":{(route):{"protocols":[]}}
+        });
+        let product = build(&base, app, &def).await.unwrap();
+        install(&k, route, &product).await;
+        let mut input = json!({(quantity):count,(price):value,"currency":currency});
+        assert_eq!(
+            output(drive(&k, &b, app, route, Some(input.clone())).await),
+            json!({"total":expected})
+        );
+        input["currency"] = json!("USD");
+        let denied = drive(&k, &b, &format!("{app}-denied"), route, Some(input)).await;
+        assert_eq!(denied.status, Status::Failed);
+    }
+}

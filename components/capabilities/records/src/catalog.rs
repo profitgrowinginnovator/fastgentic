@@ -89,9 +89,18 @@ pub enum Operation {
     Report {
         entity: String,
         amount: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        group: Option<ReportGroup>,
         #[serde(default)]
         filters: Mapping,
     },
+}
+#[derive(Deserialize, Serialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct ReportGroup {
+    unit: String,
+    by: String,
+    size: u8,
 }
 #[derive(Deserialize, Serialize, Debug)]
 #[serde(deny_unknown_fields)]
@@ -403,7 +412,28 @@ impl Plan {
                     field(&mut inputs, "id", Ty::Text)?
                 }
             }
-            Operation::Report { entity, amount, .. } => {
+            Operation::Report {
+                entity,
+                amount,
+                group,
+                filters,
+            } => {
+                if let Some(g) = group {
+                    let e = entities.get(entity).ok_or(Invalid)?;
+                    if !(1..=8).contains(&g.size)
+                        || g.unit == g.by
+                        || e.fields.get(&g.unit) != Some(&Ty::Text)
+                        || e.fields.get(&g.by) != Some(&Ty::Text)
+                        || filters.values().any(|v| v == "offset")
+                    {
+                        return Err(Invalid);
+                    }
+                    field(&mut inputs, "offset", Ty::Integer)?;
+                    outputs.insert("unit".into(), Ty::Text);
+                    outputs.insert("group".into(), Ty::Text);
+                    outputs.insert("groups".into(), Ty::Integer);
+                    page = Some(g.size);
+                }
                 if entities.get(entity).ok_or(Invalid)?.fields.get(amount) != Some(&Ty::Integer) {
                     return Err(Invalid);
                 }
@@ -805,6 +835,38 @@ impl Request {
                 condition.push_str(&format!(" AND {}=${}", column(col), args.len()));
             }
         }
+        if let Operation::Report {
+            entity,
+            amount,
+            group: Some(g),
+            ..
+        } = &p.operation
+        {
+            if a["offset"].as_u64().is_none_or(|n| n > 1_000_000) {
+                return Err(Invalid);
+            }
+            args.push(a["offset"].clone());
+            // Unit and dimension are approved text columns. Count the groups in
+            // the same snapshot as the page and never add unlike denominations.
+            let keys = format!("{},{}", column(&g.unit), column(&g.by));
+            let sql = format!(
+                "SELECT {keys},COUNT(*),CAST(SUM({}) AS BIGINT),COUNT(*) OVER () FROM {} WHERE {condition} GROUP BY {keys} ORDER BY {keys} LIMIT {} OFFSET ${}",
+                column(amount),
+                p.table(entity),
+                g.size + 1,
+                args.len()
+            );
+            let rows = db.query(&sql, &args)?;
+            let more = rows.len() > usize::from(g.size);
+            let mut page = Vec::new();
+            for row in rows.iter().take(g.size.into()) {
+                let [unit, group, count, total, groups] = row.as_slice() else {
+                    return Err(Incompatible);
+                };
+                page.push(json!({"unit":decode(unit,Ty::Text)?,"group":decode(group,Ty::Text)?,"count":decode(count,Ty::Integer)?,"total":decode(total,Ty::Integer)?,"groups":decode(groups,Ty::Integer)?}));
+            }
+            return Ok(json!({"rows":page,"more":more}));
+        }
         if let Operation::Report { entity, amount, .. } = &p.operation {
             let rows = db.query(
                 &format!(
@@ -893,6 +955,32 @@ impl Request {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn grouped_reports_bind_unit_dimension_and_page_size() {
+        let mut plan = json!({"namespace":"ledger","history":[{"version":1,"entities":{"entry":{"fields":{"currency":"text","category":"text","amount":"integer"}}}}],"operation":{"op":"report","entity":"entry","amount":"amount"}});
+        let parse = |v: &Value| serde_json::from_value::<Plan>(v.clone()).unwrap();
+        let original = parse(&plan);
+        assert!(
+            serde_json::to_value(&original).unwrap()["operation"]
+                .get("group")
+                .is_none()
+        );
+        plan["operation"]["group"] = json!({"unit":"currency","by":"category","size":8});
+        let grouped = parse(&plan);
+        assert_ne!(original.grant(), grouped.grant());
+        assert_eq!(grouped.contract().unwrap().page, Some(8));
+        for (key, value) in [
+            ("by", json!("currency")),
+            ("unit", json!("amount")),
+            ("size", json!(9)),
+            ("by", json!("category DESC")),
+        ] {
+            let mut invalid = plan.clone();
+            invalid["operation"]["group"][key] = value;
+            assert!(parse(&invalid).contract().is_err());
+        }
+    }
 
     #[test]
     fn conditional_keys_are_bound_and_cannot_be_weakened() {

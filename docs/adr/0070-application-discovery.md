@@ -34,3 +34,11 @@ directory bind its complete canonical JSON digest. Only an empty provider
 mount can accept it. Replaying that digest leaves the current directory
 untouched, including revoked clearances. Demo starts use a separate runner
 and durable invocation keys. Normal gateways cannot opt into these starts.
+
+The description lists the authenticated root SHA-256 and a map from each
+component digest to its direct dependency digests. Check every path against
+the eight-component depth limit, including paths through shared children.
+Only after authenticating the entire declared graph can a secret condition
+refer to a configuration key declared by another component. Reject duplicate
+owners and missing keys. The publisher cannot replace the deployment scope
+or launch through an imported component.
