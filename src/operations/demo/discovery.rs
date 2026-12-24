@@ -1,0 +1,418 @@
+//! Descriptor references never authorize their own components. The signed
+//! publication binds the descriptor and all component bytes before inspection.
+use super::*;
+use fastgentic_provider_contracts::Scope;
+use settings::Requirements;
+use std::io::Read;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Descriptor {
+    schema_version: u32,
+    pub id: String,
+    version: String,
+    application: Reference,
+    launch_sha256: String,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Reference {
+    source: String,
+    sha256: String,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Deployment {
+    schema_version: u32,
+    pub launch: Option<Manifest>,
+    pub scope: Option<Scope>,
+    #[serde(default)]
+    pub requirements: Requirements,
+    #[serde(default)]
+    dependencies: Vec<Reference>,
+}
+pub(super) fn descriptor(raw: &[u8]) -> Result<Option<Descriptor>> {
+    if serde_json::from_slice::<Value>(raw)?["schema_version"] != 2 {
+        return Ok(None);
+    }
+    let d: Descriptor = serde_json::from_slice(raw)?;
+    id(&d.id)?;
+    if d.schema_version != 2 || !pin(&d.launch_sha256) || d.launch_sha256.len() != 64 {
+        return Err("invalid launch digest".into());
+    }
+    Ok(Some(d))
+}
+impl Descriptor {
+    pub fn matches(&self, manifest: &Manifest) -> Result<bool> {
+        Ok(manifest.portable()
+            && self.id == manifest.id
+            && self.version == manifest.version
+            && self.launch_sha256 == hash(&serde_json::to_vec(manifest)?))
+    }
+}
+pub(super) fn local_bytes(base: &Path, path: &str, limit: u64) -> Result<Vec<u8>> {
+    let mut current = base.to_path_buf();
+    for part in safe_path(path)?.split('/') {
+        current.push(part);
+        if current.symlink_metadata()?.is_symlink() {
+            return Err("symlink in local publication".into());
+        }
+    }
+    if !current.symlink_metadata()?.is_file() {
+        return Err("expected regular publication file".into());
+    }
+    let mut buf = Vec::new();
+    fs::File::open(current)?
+        .take(limit + 1)
+        .read_to_end(&mut buf)?;
+    if buf.len() as u64 > limit {
+        return Err("publication file exceeds limit".into());
+    }
+    Ok(buf)
+}
+fn metadata(description: &[u8], definition: &[u8]) -> Result<Deployment> {
+    let desc: Value = serde_json::from_slice(description)?;
+    let def: Value = serde_json::from_slice(definition)?;
+    if !desc.is_object() || !def.is_object() {
+        return Err("invalid discovery exports".into());
+    }
+    let payload = match (desc.get("deployment"), def.get("deployment")) {
+        (Some(a), Some(b)) if a != b => return Err("inconsistent component descriptions".into()),
+        (Some(v), _) | (_, Some(v)) => v,
+        _ => return Err("component does not declare deployment requirements".into()),
+    };
+    let d: Deployment = serde_json::from_value(payload.clone())?;
+    if d.schema_version != 2 || d.dependencies.len() > 16 {
+        return Err("unsupported deployment description".into());
+    }
+    d.requirements.check()?;
+    Ok(d)
+}
+impl Reference {
+    fn path<'a>(&'a self, p: &Publication) -> Result<&'a str> {
+        let path = if self.source.starts_with("github:") {
+            let src = Source::parse(&self.source)?;
+            if src.repository != p.repository || src.reference != p.commit {
+                return Err("component must use the authenticated snapshot".into());
+            }
+            self.source
+                .rsplit_once(':')
+                .ok_or("invalid component path")?
+                .1
+        } else {
+            self.source.strip_prefix("./").unwrap_or(&self.source)
+        };
+        safe_path(path)?;
+        if !path.ends_with(".wasm")
+            || !p.artifacts.iter().any(|a| {
+                a.path == path && !a.executable && a.sha256 == self.sha256 && a.bytes <= 64 << 20
+            })
+        {
+            return Err("component absent from authenticated inventory".into());
+        }
+        Ok(path)
+    }
+}
+pub(super) async fn inspect(
+    d: Descriptor,
+    p: &Publication,
+    local: Option<&Path>,
+    t: &SnapshotTransport<'_>,
+    budget: u64,
+) -> Result<(Manifest, Requirements, Option<Scope>)> {
+    let mut tasks = vec![(
+        Reference {
+            source: d.application.source.clone(),
+            sha256: d.application.sha256.clone(),
+        },
+        BTreeSet::new(),
+    )];
+    let mut seen = BTreeSet::new();
+    let mut resolved: Option<Manifest> = None;
+    let mut scope = None;
+    let mut inputs = Requirements::default();
+    let mut remaining = budget.min(128 << 20);
+    while let Some((reference, mut chain)) = tasks.pop() {
+        if !chain.insert(reference.sha256.clone()) || chain.len() > 8 {
+            return Err("cyclic or too deep deployment graph".into());
+        }
+        let path = reference.path(p)?;
+        if !seen.insert(reference.sha256.clone()) {
+            continue;
+        }
+        if seen.len() > 32 {
+            return Err("too many deployment components".into());
+        }
+        let artifact = p
+            .artifacts
+            .iter()
+            .find(|a| a.path == path)
+            .ok_or("missing component")?;
+        remaining = remaining
+            .checked_sub(artifact.bytes)
+            .ok_or("discovery budget exceeded")?;
+        let wasm = if let Some(base) = local {
+            local_bytes(base, path, artifact.bytes)?
+        } else {
+            let tmp = tempfile::tempdir()?;
+            let file = tmp.path().join("component");
+            fetch_artifact(&t.client, t.raw, &p.repository, tmp.path(), &file, artifact).await?;
+            fs::read(file)?
+        };
+        if wasm.len() as u64 != artifact.bytes {
+            return Err("unexpected WASM length".into());
+        }
+        let (description, definition) =
+            fastgentic_kernel::inspect_application(wasm, &reference.sha256)
+                .await
+                .map_err(|_| "authenticated WASM inspection failed")?;
+        let deployment = metadata(&description, &definition)?;
+        if resolved.is_none() {
+            let launch = deployment
+                .launch
+                .ok_or("application has no launch declaration")?;
+            launch.validate_for_host()?;
+            if !d.matches(&launch)? {
+                return Err("deployment identity or launch digest mismatch".into());
+            }
+            scope = deployment.scope;
+            resolved = Some(launch);
+        } else if deployment.launch.is_some()
+            || (deployment.scope.is_some() && deployment.scope != scope)
+        {
+            return Err("dependency cannot replace launch or change settings scope".into());
+        }
+        for (key, f) in deployment.requirements.config {
+            if inputs.config.insert(key, f).is_some() {
+                return Err("conflicting config declarations".into());
+            }
+        }
+        for (key, f) in deployment.requirements.secrets {
+            if inputs.secrets.insert(key, f).is_some() {
+                return Err("conflicting secret declarations".into());
+            }
+        }
+        tasks.extend(
+            deployment
+                .dependencies
+                .into_iter()
+                .map(|v| (v, chain.clone())),
+        );
+    }
+    inputs.check()?;
+    if let Some(s) = &scope {
+        s.validate()?;
+        if s.environment != "local" || s.application != d.id {
+            return Err("invalid development scope".into());
+        }
+    } else {
+        return Err("application requires a deployment scope".into());
+    }
+    Ok((resolved.ok_or("no launch plan")?, inputs, scope))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn declarations_must_agree_and_cannot_set_secret_defaults() {
+        let simple = br#"{"deployment":{"schema_version":2}}"#;
+        assert!(metadata(simple, b"{}").is_ok());
+        assert!(metadata(simple, br#"{"deployment":{"schema_version":3}}"#).is_err());
+        assert!(metadata(b"{}",br#"{"deployment":{"schema_version":2,"requirements":{"secrets":{"key":{"default":"leak"}}}}}"#).is_err());
+    }
+    #[test]
+    fn reject_escape_and_linked_ancestors() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(local_bytes(dir.path(), "../app.wasm", 32).is_err());
+        #[cfg(unix)]
+        {
+            fs::write(dir.path().join("app.wasm"), b"test").unwrap();
+            std::os::unix::fs::symlink(dir.path(), dir.path().join("other")).unwrap();
+            assert!(local_bytes(dir.path(), "other/app.wasm", 32).is_err());
+        }
+    }
+    #[tokio::test]
+    #[ignore = "requires a built fastgentic-compiler, P3_DEV_ROOT and FASTGENTIC_TEST_REGISTRY"]
+    async fn signed_wasm_prepares_from_mirror() {
+        let tmp = tempfile::tempdir().unwrap();
+        let base = tmp.path();
+        let root = base.join("installs");
+        let spec = json!({"schema_version":1,"id":"onboarding","version":"1.0.0","description":"test","platforms":["portable"],"publication":"demo-publications","models":[],"services":[{"id":"website","kind":"installed","artifact":"fastgentic","config":"service.json","depends_on":[],"readiness_seconds":60,"frontend":true}]});
+        let launch: Manifest = serde_json::from_value(spec.clone()).unwrap();
+        let mut input: Value = serde_json::from_slice(include_bytes!(
+            "../../../examples/onboarding/application.json"
+        ))
+        .unwrap();
+        input["deployment"] = json!({"schema_version":2,"launch":spec,"scope":{"tenant":"example","application":"onboarding","project":"test","environment":"local"},"requirements":{"config":{"hosted":{"type":"boolean","required":true}},"secrets":{"key":{"required_when":{"hosted":true}}}}});
+        let source = base.join("app.json");
+        fs::write(&source, input.to_string()).unwrap();
+        let build = base.join("build");
+        assert!(
+            Command::new("target/debug/fastgentic-compiler")
+                .arg("build")
+                .arg(source)
+                .arg(std::env::var_os("FASTGENTIC_TEST_REGISTRY").unwrap())
+                .arg(&build)
+                .status()
+                .await
+                .unwrap()
+                .success()
+        );
+        let wasm = fs::read(build.join("application.wasm")).unwrap();
+        let descriptor=json!({"schema_version":2,"id":"onboarding","version":"1.0.0","launch_sha256":hash(&serde_json::to_vec(&launch).unwrap()),"application":{"source":"./application.wasm","sha256":hash(&wasm)}}).to_string();
+        let path = base.join("demo.json");
+        fs::write(&path, &descriptor).unwrap();
+        let artifacts = [
+            ("application.wasm", wasm.as_slice()),
+            ("service.json", b"{}".as_slice()),
+        ]
+        .into_iter()
+        .map(|(path, data)| {
+            fs::write(base.join(path), data).unwrap();
+            Artifact {
+                path: path.into(),
+                bytes: data.len() as u64,
+                sha256: hash(data),
+                executable: false,
+                transport: None,
+            }
+        })
+        .collect();
+        let publication = Publication {
+            schema_version: 1,
+            repository: "test/example".into(),
+            commit: "b".repeat(40),
+            manifest_path: "demo.json".into(),
+            manifest_sha256: hash(descriptor.as_bytes()),
+            platform: "portable".into(),
+            sequence: 1,
+            expires_unix: now().unwrap() + 3600,
+            artifacts,
+            provenance: None,
+            source_inputs_sha256: "c".repeat(64),
+        };
+        let metadata = serde_json::to_string(&publication).unwrap();
+        let signer = SigningKey::from_bytes(&[88; 32]);
+        let mut packet = b"Ed12345678".to_vec();
+        packet.extend(signer.verifying_key().as_bytes());
+        let key = format!("test\n{}", STANDARD.encode(packet));
+        let mut sig = b"Ed12345678".to_vec();
+        sig.extend(signer.sign(metadata.as_bytes()).to_bytes());
+        let envelope = Envelope {
+            metadata,
+            signature: format!("test\n{}", STANDARD.encode(sig)),
+        };
+        fs::write(
+            base.join("demo.json.publication.json"),
+            serde_json::to_vec(&envelope).unwrap(),
+        )
+        .unwrap();
+        let transport = SnapshotTransport {
+            interactive: false,
+            client: client().unwrap(),
+            api: "",
+            raw: "",
+            key: &key,
+        };
+        let file = path.to_str().unwrap();
+        let settings = base.join("input.json");
+        let mut opts = settings::Options {
+            write_template: Some(settings.clone()),
+            ..Default::default()
+        };
+        prepare_using(&root, file, true, LIMIT, &transport, &opts)
+            .await
+            .unwrap();
+        assert!(!root.exists());
+        let mut v: Value = serde_json::from_slice(&fs::read(&settings).unwrap()).unwrap();
+        assert!(v["secrets"]["key"].is_null());
+        opts.settings = opts.write_template.take();
+        opts.validate_only = true;
+        v["config"]["hosted"] = json!(true);
+        fs::write(&settings, v.to_string()).unwrap();
+        assert!(
+            prepare_using(&root, file, true, LIMIT, &transport, &opts)
+                .await
+                .unwrap_err()
+                .to_string()
+                .contains("missing secrets.key")
+        );
+        v["secrets"]["key"] = json!("private-test-value");
+        fs::write(&settings, v.to_string()).unwrap();
+        prepare_using(&root, file, true, LIMIT, &transport, &opts)
+            .await
+            .unwrap();
+        assert!(!root.exists());
+        opts.validate_only = false;
+        private_dir(&root).unwrap();
+        let installed = prepare_using(&root, file, true, LIMIT, &transport, &opts)
+            .await
+            .unwrap();
+        assert!(!installed.to_string().contains("private-test-value"));
+        let active = root.join("onboarding/active");
+        let version = fs::read_to_string(&active).unwrap();
+        let record = fs::read_to_string(
+            root.join("onboarding/versions")
+                .join(&version)
+                .join("installation.json"),
+        )
+        .unwrap();
+        assert!(!record.contains("private-test-value"));
+        let install: Installation = serde_json::from_str(&record).unwrap();
+        let demo = root.join("onboarding");
+        let inputs = bindings::resolve(&install, &demo, &version, None).unwrap();
+        assert_eq!(inputs.config.get("hosted"), Some(&Value::Bool(true)));
+        let generation = inputs.generation.unwrap();
+        let project = demo.join("inputs").join(format!("{version}.{generation}"));
+        let scope = Scope {
+            application: "onboarding".into(),
+            tenant: "example".into(),
+            project: "test".into(),
+            environment: "local".into(),
+        };
+        let reference_opts = settings::Options {
+            secret_project: Some(project.clone()),
+            ..Default::default()
+        };
+        let a: settings::Answers =
+            serde_json::from_value(json!({"secrets":{"key":{"ref":"key"}}})).unwrap();
+        let refs = a.check_references(&reference_opts, Some(&scope)).unwrap();
+        a.persist(&demo, &version, Some(&scope), &refs).unwrap();
+        let newer = bindings::resolve(&install, &demo, &version, None).unwrap();
+        assert_ne!(newer.generation.as_deref(), Some(generation.as_str()));
+        assert_eq!(
+            bindings::resolve(&install, &demo, &version, Some(&generation))
+                .unwrap()
+                .config,
+            inputs.config
+        );
+        let grant = fastgentic_provider_contracts::value_secrets::AdminGrant {
+            actor: "local-operator".into(),
+            scope: scope.clone(),
+            names: ["key".into()].into(),
+            operations: [fastgentic_provider_contracts::value_secrets::AdminOperation::Remove]
+                .into(),
+        };
+        fastgentic_local_values::LocalSecrets::open_development(&project, scope)
+            .unwrap()
+            .mutate(
+                &grant,
+                "local-operator",
+                "key",
+                fastgentic_provider_contracts::value_secrets::AdminOperation::Remove,
+                Some(1),
+                None,
+            )
+            .unwrap();
+        assert!(bindings::resolve(&install, &demo, &version, None).is_err());
+        assert!(bindings::resolve(&install, &demo, &version, Some(&generation)).is_err());
+        fs::write(base.join("application.wasm"), b"tampered").unwrap();
+        assert!(
+            prepare_using(&root, file, true, LIMIT, &transport, &opts)
+                .await
+                .is_err()
+        );
+        assert_eq!(fs::read_to_string(active).unwrap(), version);
+    }
+}

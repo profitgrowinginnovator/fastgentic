@@ -1,9 +1,12 @@
 //! Immutable GitHub snapshots, authenticated publications and isolated native demo sessions.
 //! No repository-controlled shell commands or archive extraction.
+mod bindings;
+mod discovery;
 mod model;
 mod payload;
 mod protocol;
 mod rig;
+mod settings;
 mod setup;
 use super::*;
 use base64::{Engine, engine::general_purpose::STANDARD};
@@ -24,13 +27,17 @@ const ROOT: &str = include_str!("../../scripts/binstall/release.pub");
 pub(crate) enum DemoAction {
     /// Check a local demo manifest against this CLI without downloading or running it.
     CheckManifest { manifest: PathBuf },
-    /// Resolve GitHub once and atomically prepare a verified snapshot.
+    /// Inspect deployment requirements from authenticated application WASM.
+    Describe { source: String },
+    /// Resolve a local mirror or GitHub and atomically prepare a verified snapshot.
     Prepare {
         source: String,
         #[arg(long)]
         yes: bool,
         #[arg(long, default_value_t=LIMIT)]
         max_download_bytes: u64,
+        #[command(flatten)]
+        options: settings::Options,
     },
     /// Launch an installed demo or a private local webchat profile.
     Run {
@@ -229,6 +236,8 @@ struct Installation {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Session {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    input_generation: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     runtime_sha256: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -590,9 +599,11 @@ fn bind(publication: &Publication, source: &Source, commit: &str, manifest: &[u8
         || publication.manifest_path != source.path
         || publication.manifest_sha256 != hash(manifest)
         || publication.platform
-            != serde_json::from_slice::<Manifest>(manifest)
-                .map(|m| m.index())
-                .map_err(|_| "invalid demo manifest")?
+            != if discovery::descriptor(manifest)?.is_some() {
+                "portable".to_string()
+            } else {
+                serde_json::from_slice::<Manifest>(manifest)?.index()
+            }
     {
         return Err(
             "publication does not bind this exact source snapshot, manifest and platform".into(),
@@ -665,8 +676,13 @@ fn validate_tree_with(tree: &Path, install: &Installation, key: &str) -> Result<
         install.manifest_bytes.as_bytes(),
     )?;
     if serde_json::to_value(&publication)? != serde_json::to_value(&install.publication)?
-        || serde_json::to_value(serde_json::from_str::<Manifest>(&install.manifest_bytes)?)?
-            != serde_json::to_value(&install.manifest)?
+        || match discovery::descriptor(install.manifest_bytes.as_bytes())? {
+            Some(d) => !d.matches(&install.manifest)?,
+            None => {
+                serde_json::to_value(serde_json::from_str::<Manifest>(&install.manifest_bytes)?)?
+                    != serde_json::to_value(&install.manifest)?
+            }
+        }
     {
         return Err("installation record differs from authenticated publication".into());
     }
@@ -713,8 +729,9 @@ async fn prepare(
     yes: bool,
     interactive: bool,
     max_download_bytes: u64,
+    options: &settings::Options,
 ) -> Result<Value> {
-    prepare_with(
+    prepare_using(
         root,
         source_text,
         yes,
@@ -726,6 +743,7 @@ async fn prepare(
             raw: "https://raw.githubusercontent.com",
             key: ROOT,
         },
+        options,
     )
     .await
 }
@@ -738,73 +756,180 @@ struct SnapshotTransport<'a> {
     raw: &'a str,
     key: &'a str,
 }
+#[cfg(test)]
 async fn prepare_with(
+    root: &Path,
+    source: &str,
+    yes: bool,
+    budget: u64,
+    t: &SnapshotTransport<'_>,
+) -> Result<Value> {
+    prepare_using(root, source, yes, budget, t, &settings::Options::default()).await
+}
+async fn prepare_using(
     root: &Path,
     source_text: &str,
     yes: bool,
     max_download_bytes: u64,
     transport: &SnapshotTransport<'_>,
+    options: &settings::Options,
 ) -> Result<Value> {
-    let source = Source::parse(source_text)?;
     let client = &transport.client;
-    // A moving example index is untrusted until its envelope binds the exact source.
-    let latest = if source.reference == "published" {
-        let url = format!(
-            "{}/{}/demo-publications/latest/{}",
-            transport.raw, source.repository, source.path
-        );
-        let bytes = bytes(client, &url, METADATA_LIMIT).await?;
-        let publication = verify(&serde_json::from_slice(&bytes)?, transport.key)?;
-        if !pin(&publication.commit)
-            || publication.platform != "portable"
-            || publication.repository != source.repository
-            || publication.manifest_path != source.path
-        {
-            return Err("published example does not match the requested source".into());
+    let mut canonical = None;
+    let mut local = None;
+    let (source, commit, manifest_bytes, envelope_bytes) = if !source_text.starts_with("github:")
+        && !source_text.starts_with("https://github.com/")
+    {
+        let file = Path::new(source_text);
+        let base = file
+            .parent()
+            .ok_or("missing local publication directory")?
+            .join(".")
+            .canonicalize()?;
+        let name = file
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or("invalid local manifest name")?;
+        let raw = discovery::local_bytes(&base, name, METADATA_LIMIT)?;
+        let packet =
+            discovery::local_bytes(&base, &format!("{name}.publication.json"), METADATA_LIMIT)?;
+        let publication = verify(&serde_json::from_slice(&packet)?, transport.key)?;
+        if !pin(&publication.commit) || publication.platform != "portable" {
+            return Err("local mirror requires a portable signed release".into());
         }
-        Some((publication.commit, bytes))
-    } else {
-        None
-    };
-    let commit = if let Some((commit, _)) = &latest {
-        commit.clone()
-    } else if pin(&source.reference) {
-        source.reference.clone()
-    } else {
-        let url = format!(
-            "{}/repos/{}/commits?sha={}&per_page=1",
-            transport.api, source.repository, source.reference
+        let text = format!(
+            "github:{}@published:{}",
+            publication.repository, publication.manifest_path
         );
-        let value: Value = serde_json::from_slice(&bytes(client, &url, METADATA_LIMIT).await?)?;
-        let commit = string(&value[0], "sha")?;
-        if !pin(commit) {
-            return Err("GitHub returned an invalid commit".into());
-        }
-        commit.to_owned()
-    };
-    let raw = format!("{}/{}/{commit}", transport.raw, source.repository);
-    let manifest_bytes = bytes(client, &format!("{raw}/{}", source.path), METADATA_LIMIT).await?;
-    let manifest: Manifest = serde_json::from_slice(&manifest_bytes)?;
-    manifest.validate_for_host()?;
-    let metadata_url = format!(
-        "{}/{}/demo-publications/{commit}/{}/{}.json",
-        transport.raw,
-        source.repository,
-        manifest.id,
-        manifest.index()
-    );
-    // The publication branch is merely a transport. Only the provisioned key authenticates it.
-    let envelope_bytes = if let Some((_, bytes)) = latest {
-        bytes
+        let source = Source::parse(&text)?;
+        canonical = Some(text);
+        local = Some(base);
+        (source, publication.commit, raw, packet)
     } else {
-        bytes(client,&metadata_url,METADATA_LIMIT).await.map_err(|error|{
+        let source = Source::parse(source_text)?;
+        // A moving example index is untrusted until its envelope binds the exact source.
+        let latest = if source.reference == "published" {
+            let url = format!(
+                "{}/{}/demo-publications/latest/{}",
+                transport.raw, source.repository, source.path
+            );
+            let bytes = bytes(client, &url, METADATA_LIMIT).await?;
+            let publication = verify(&serde_json::from_slice(&bytes)?, transport.key)?;
+            if !pin(&publication.commit)
+                || publication.platform != "portable"
+                || publication.repository != source.repository
+                || publication.manifest_path != source.path
+            {
+                return Err("published example does not match the requested source".into());
+            }
+            Some((publication.commit, bytes))
+        } else {
+            None
+        };
+        let commit = if let Some((commit, _)) = &latest {
+            commit.clone()
+        } else if pin(&source.reference) {
+            source.reference.clone()
+        } else {
+            let url = format!(
+                "{}/repos/{}/commits?sha={}&per_page=1",
+                transport.api, source.repository, source.reference
+            );
+            let value: Value = serde_json::from_slice(&bytes(client, &url, METADATA_LIMIT).await?)?;
+            let commit = string(&value[0], "sha")?;
+            if !pin(commit) {
+                return Err("GitHub returned an invalid commit".into());
+            }
+            commit.to_owned()
+        };
+        let raw = format!("{}/{}/{commit}", transport.raw, source.repository);
+        let manifest_bytes =
+            bytes(client, &format!("{raw}/{}", source.path), METADATA_LIMIT).await?;
+        let (name, index) = if let Some(d) = discovery::descriptor(&manifest_bytes)? {
+            (d.id, "portable".to_string())
+        } else {
+            let manifest: Manifest = serde_json::from_slice(&manifest_bytes)?;
+            manifest.validate_for_host()?;
+            (manifest.id.clone(), manifest.index())
+        };
+        let metadata_url = format!(
+            "{}/{}/demo-publications/{commit}/{}/{}.json",
+            transport.raw, source.repository, name, index
+        );
+        // The publication branch is merely a transport. Only the provisioned key authenticates it.
+        let envelope_bytes = if let Some((_, bytes)) = latest {
+            bytes
+        } else {
+            bytes(client,&metadata_url,METADATA_LIMIT).await.map_err(|error|{
         if error.downcast_ref::<reqwest::Error>().and_then(reqwest::Error::status)==Some(reqwest::StatusCode::NOT_FOUND){format!("artifacts not yet available for {commit}; previous install retained; select a published pinned commit or retry after publication")}
         else{format!("cannot obtain authenticated publication for {commit}: {error}; previous install retained; retry when GitHub is reachable or run an already prepared version offline")}
     })?
+        };
+        (source, commit, manifest_bytes, envelope_bytes)
     };
+    let source_text = canonical.as_deref().unwrap_or(source_text);
     let envelope: Envelope = serde_json::from_slice(&envelope_bytes)?;
     let publication = verify(&envelope, transport.key)?;
     bind(&publication, &source, &commit, &manifest_bytes)?;
+    let descriptor = discovery::descriptor(&manifest_bytes)?;
+    let legacy = descriptor.is_none();
+    let (manifest, requirements, scope) = if let Some(d) = descriptor {
+        discovery::inspect(
+            d,
+            &publication,
+            local.as_deref(),
+            transport,
+            max_download_bytes,
+        )
+        .await?
+    } else {
+        (
+            serde_json::from_slice::<Manifest>(&manifest_bytes)?,
+            settings::Requirements::default(),
+            None,
+        )
+    };
+    manifest.validate_for_host()?;
+    if legacy
+        && (options.describe
+            || options.settings.is_some()
+            || options.validate_only
+            || options.write_template.is_some())
+    {
+        return Err(
+            "this legacy snapshot has no WASM deployment contract; select a version 2 release"
+                .into(),
+        );
+    }
+    if options.describe {
+        return Ok(
+            json!({"schema_version":2,"application":manifest.id,"version":manifest.version,"commit":commit,"requirements":requirements,"scope":scope,"requires":manifest.requires}),
+        );
+    }
+    if let Some(path) = &options.write_template {
+        requirements.write_template(path)?;
+        return Ok(json!({"template":path,"demo":manifest.id}));
+    }
+    let answers = requirements
+        .answers(options, transport.interactive && !yes)
+        .await?;
+    let references = answers.check_references(options, scope.as_ref())?;
+    let declared_route = if let Some(scope) = scope.as_ref() {
+        let mut projects = BTreeMap::new();
+        for key in answers.secrets.keys() {
+            let handle = references
+                .get(key)
+                .and_then(|v| v["handle"].as_str())
+                .unwrap_or(key);
+            projects.insert(key.clone(), (PathBuf::new(), handle.to_owned()));
+        }
+        setup::declared_route(&manifest, scope, &answers.config, &projects)?
+    } else {
+        None
+    };
+    if options.validate_only {
+        return Ok(json!({"valid":true,"demo":manifest.id,"version":manifest.version}));
+    }
     for model in &manifest.models {
         if let Some(path) = &model.manifest
             && !publication.artifacts.iter().any(|a| {
@@ -833,7 +958,11 @@ async fn prepare_with(
     {
         return Err("signed publication rollback detected; explicitly select a pinned commit to use an old version".into());
     }
-    let plan = setup::Plan::choose(&manifest, &demo, &version, transport.interactive && !yes)?;
+    let plan = if legacy {
+        setup::Plan::choose(&manifest, &demo, &version, transport.interactive && !yes)?
+    } else {
+        setup::Plan::declared(declared_route)
+    };
     let local_models = if plan.hosted() {
         &[][..]
     } else {
@@ -858,6 +987,7 @@ async fn prepare_with(
         validate_tree_with(&destination, &installed, transport.key)?;
         prepare_models(root, local_models, Some(&destination.join("files"))).await?;
         plan.finish(&manifest, &destination.join("files")).await?;
+        answers.persist(&demo, &version, scope.as_ref(), &references)?;
         if !pin(&source.reference) {
             advance_sequence(&high_water, publication.sequence)?;
         }
@@ -897,6 +1027,9 @@ async fn prepare_with(
         );
     }
     if !yes {
+        if options.non_interactive || options.settings.as_deref() == Some(Path::new("-")) {
+            return Err("download consent requires --yes".into());
+        }
         use std::io::{IsTerminal, stdin};
         if !stdin().is_terminal() {
             return Err("download/licence consent required: review the reported sizes and licences, then pass --yes".into());
@@ -940,15 +1073,24 @@ async fn prepare_with(
             || fs::metadata(&cached)?.len() != artifact.bytes
             || digest(&cached)? != artifact.sha256
         {
-            fetch_artifact(
-                client,
-                transport.raw,
-                &source.repository,
-                &cache,
-                &cached,
-                artifact,
-            )
-            .await?;
+            if let Some(base) = &local {
+                let bytes =
+                    discovery::local_bytes(base, &artifact.path, artifact.bytes.min(128 << 20))?;
+                if bytes.len() as u64 != artifact.bytes || hash(&bytes) != artifact.sha256 {
+                    return Err("invalid local artifact".into());
+                }
+                atomic(&cached, &bytes)?;
+            } else {
+                fetch_artifact(
+                    client,
+                    transport.raw,
+                    &source.repository,
+                    &cache,
+                    &cached,
+                    artifact,
+                )
+                .await?;
+            }
         }
         let out = temp.path().join("files").join(&artifact.path);
         fs::create_dir_all(out.parent().ok_or("invalid artifact parent")?)?;
@@ -1021,6 +1163,7 @@ async fn prepare_with(
     plan.finish(&install.manifest, &temp.path().join("files"))
         .await?;
     publish_directory(temp.path(), &destination)?;
+    answers.persist(&demo, &version, scope.as_ref(), &references)?;
     if !pin(&install.requested_ref) {
         advance_sequence(&high_water, install.publication.sequence)?;
     }
@@ -1383,6 +1526,7 @@ async fn run(
         let dir = sessions.join(&session_id);
         private_dir(&dir)?;
         let session = Session {
+            input_generation: None,
             runtime_sha256: None,
             rig_sha256: None,
             id: session_id,
@@ -1414,7 +1558,17 @@ async fn run(
     } else {
         tree.join("runtime")
     };
-    let route = setup::resolve(&install.manifest, &demo, &session.installation)?;
+    let inputs = bindings::resolve(
+        &install,
+        &demo,
+        &session.installation,
+        session.input_generation.as_deref(),
+    )?;
+    if resume.is_some() && session.input_generation != inputs.generation {
+        return Err("session missing input generation".into());
+    }
+    session.input_generation = inputs.generation;
+    let route = inputs.route;
     if let Some(route) = &route {
         model::authority(&route.url)?;
         route.validate_services(&tree.join("files"), &json!(install.manifest.services))?;
@@ -1520,7 +1674,7 @@ async fn run(
         atomic(
             &config,
             &serde_json::to_vec(
-                &json!({"schema_version":1,"session":dir,"assets":tree.join("files"),"config":tree.join("files").join(&service.config),"runtime":runtime,"ports":session.ports,"service":service.id,"ready_file":ready,"model_cache":model_cache,"ollama":ollama,"models":install.manifest.models}),
+                &json!({"schema_version":1,"session":dir,"assets":tree.join("files"),"config":tree.join("files").join(&service.config),"runtime":runtime,"ports":session.ports,"service":service.id,"ready_file":ready,"model_cache":model_cache,"ollama":ollama,"models":install.manifest.models,"configuration":inputs.config}),
             )?,
         )?;
         let mut options = fs::OpenOptions::new();
@@ -1676,14 +1830,44 @@ pub(super) async fn operate(action: &DemoAction, human_output: bool) -> Result<V
     if let DemoAction::CheckManifest { manifest } = action {
         return check_manifest(manifest);
     }
-    let root = home()?;
+    if let DemoAction::Describe { source } = action {
+        return prepare(
+            Path::new(""),
+            source,
+            false,
+            false,
+            LIMIT,
+            &settings::Options {
+                describe: true,
+                ..Default::default()
+            },
+        )
+        .await;
+    }
+    let root = if matches!(action,DemoAction::Prepare{options,..} if options.validate_only || options.write_template.is_some())
+    {
+        PathBuf::new()
+    } else {
+        home()?
+    };
     match action {
-        DemoAction::CheckManifest { .. } => unreachable!(),
+        DemoAction::Describe { .. } | DemoAction::CheckManifest { .. } => unreachable!(),
         DemoAction::Prepare {
             source,
             yes,
             max_download_bytes,
-        } => prepare(&root, source, *yes, show, *max_download_bytes).await,
+            options,
+        } => {
+            prepare(
+                &root,
+                source,
+                *yes,
+                show && !options.non_interactive,
+                *max_download_bytes,
+                options,
+            )
+            .await
+        }
         DemoAction::Run {
             demo,
             version,
@@ -1704,7 +1888,7 @@ pub(super) async fn operate(action: &DemoAction, human_output: bool) -> Result<V
         DemoAction::Doctor { demo, version } => {
             id(demo)?;
             let (version, tree, installation) = installed(&root.join(demo), version.as_deref())?;
-            let route = setup::resolve(&installation.manifest, &root.join(demo), &version)?;
+            let route = bindings::resolve(&installation, &root.join(demo), &version, None)?.route;
             let models = if let Some(route) = &route {
                 model::authority(&route.url)?;
                 route.validate_services(
@@ -2134,6 +2318,8 @@ mod tests {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Launch {
+    #[serde(default)]
+    configuration: BTreeMap<String, Value>,
     schema_version: u32,
     session: PathBuf,
     assets: PathBuf,
@@ -2363,6 +2549,7 @@ pub(super) async fn service(descriptor: &Path) -> Result<()> {
                 &launch.assets.join(safe_path(&recipe)?),
                 &launch.session,
                 &launch.ports,
+                &launch.configuration,
             )
             .await?;
             atomic(

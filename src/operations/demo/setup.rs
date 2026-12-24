@@ -65,6 +65,53 @@ impl Endpoint {
     }
 }
 
+// The Rig adapter consumes a provider contract. Deployment requirements
+// and whether this provider is selected come from the signed component.
+pub(super) fn declared_route(
+    manifest: &Manifest,
+    scope: &Scope,
+    config: &BTreeMap<String, Value>,
+    projects: &BTreeMap<String, (PathBuf, String)>,
+) -> Result<Option<rig::Route>> {
+    let Some(setup) = &manifest.setup else {
+        return Ok(None);
+    };
+    if &setup.scope != scope {
+        return Err("model scope mismatch".into());
+    }
+    if config.get("inference").and_then(Value::as_str) == Some("ollama") {
+        if std::env::var_os("GITHUB_ACTIONS").is_some() || projects.contains_key("api_key") {
+            return Err(
+                "local model cannot consume hosted credentials or run implicitly in CI".into(),
+            );
+        }
+        return Ok(None);
+    }
+    let endpoint = Endpoint {
+        url: config
+            .get("model_endpoint")
+            .and_then(Value::as_str)
+            .ok_or("missing model endpoint")?
+            .into(),
+        model: config
+            .get("model_name")
+            .and_then(Value::as_str)
+            .ok_or("missing model name")?
+            .into(),
+        authenticated: config
+            .get("authenticated")
+            .and_then(Value::as_bool)
+            .ok_or("missing authentication choice")?,
+    };
+    let mut route = endpoint.route(setup, Path::new("."))?;
+    route.project = match (endpoint.authenticated, projects.get("api_key")) {
+        (false, None) => None,
+        (true, Some((project, handle))) if handle == "api_key" => Some(project.clone()),
+        _ => return Err("Rig authentication requires a matching api_key binding".into()),
+    };
+    Ok(Some(route))
+}
+
 pub(super) fn resolve(
     manifest: &Manifest,
     demo: &Path,
@@ -148,6 +195,9 @@ pub(super) struct Plan {
     save: Option<(PathBuf, Option<Endpoint>)>,
 }
 impl Plan {
+    pub(super) fn declared(route: Option<rig::Route>) -> Self {
+        Self { route, save: None }
+    }
     pub(super) fn hosted(&self) -> bool {
         self.route.is_some()
     }

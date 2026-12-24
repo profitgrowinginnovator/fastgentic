@@ -9,6 +9,18 @@
     "application_id": {"type": "string", "minLength": 1, "maxLength": 128},
     "version": {"type": "string", "minLength": 1, "maxLength": 128},
     "capabilities": {"type": "object", "minProperties": 1, "maxProperties": 256},
+    "deployment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version"],
+      "properties": {
+        "schema_version": {"const": 2},
+        "launch": {"type": "object"},
+        "scope": {"type": "object"},
+        "requirements": {"type": "object"},
+        "dependencies": {"type": "array", "maxItems": 16}
+      }
+    },
     "exports": {"type": "object", "maxProperties": 256},
     "inputs": {"type": "object", "maxProperties": 256},
     "outputs": {"type": "object", "maxProperties": 256},

@@ -156,6 +156,7 @@ pub(super) async fn materialize(
     source: &Path,
     session: &Path,
     ports: &BTreeMap<String, u16>,
+    configuration: &BTreeMap<String, Value>,
 ) -> Result<PathBuf> {
     let bytes = fs::read(source)?;
     if bytes.len() > 4 * 1024 * 1024 {
@@ -207,6 +208,15 @@ pub(super) async fn materialize(
         demo::private_dir(&work.join(relative(path)?))?;
     }
     let mut replacements = BTreeMap::new();
+    for (name, value) in configuration {
+        id(name)?;
+        if !matches!(value, Value::Bool(_) | Value::Number(_) | Value::String(_))
+            || value.as_str().is_some_and(|s| s.contains("{{"))
+        {
+            return Err("invalid config placeholder".into());
+        }
+        replacements.insert(format!("{{{{config:{name}}}}}"), value.clone());
+    }
     replacements.insert("{{session}}".into(), json!(output));
     replacements.insert("{{assets}}".into(), json!(assets));
     let validator = tool(&installed_lib()?, "pmd");
@@ -567,12 +577,24 @@ mod tests {
         let second = root.path().join("second");
         demo::private_dir(&first).unwrap();
         demo::private_dir(&second).unwrap();
-        let a = materialize(&assets, &assets.join("recipe.json"), &first, &ports)
-            .await
-            .unwrap();
-        let b = materialize(&assets, &assets.join("recipe.json"), &second, &ports)
-            .await
-            .unwrap();
+        let a = materialize(
+            &assets,
+            &assets.join("recipe.json"),
+            &first,
+            &ports,
+            &BTreeMap::new(),
+        )
+        .await
+        .unwrap();
+        let b = materialize(
+            &assets,
+            &assets.join("recipe.json"),
+            &second,
+            &ports,
+            &BTreeMap::new(),
+        )
+        .await
+        .unwrap();
         let a_config = read(a.join("config.json")).unwrap();
         let b_config = read(b.join("config.json")).unwrap();
         assert_eq!(a_config["port"], 12345);
@@ -594,9 +616,15 @@ mod tests {
             )
         );
         fs::write(a.join("durable-case"), b"approved-by-owner").unwrap();
-        materialize(&assets, &assets.join("recipe.json"), &first, &ports)
-            .await
-            .unwrap();
+        materialize(
+            &assets,
+            &assets.join("recipe.json"),
+            &first,
+            &ports,
+            &BTreeMap::new(),
+        )
+        .await
+        .unwrap();
         assert_eq!(
             fs::read(a.join("durable-case")).unwrap(),
             b"approved-by-owner"
@@ -606,9 +634,15 @@ mod tests {
         changed["validity_seconds"] = json!(7200);
         write(assets.join("recipe.json"), &changed).unwrap();
         assert!(
-            materialize(&assets, &assets.join("recipe.json"), &first, &ports)
-                .await
-                .is_err()
+            materialize(
+                &assets,
+                &assets.join("recipe.json"),
+                &first,
+                &ports,
+                &BTreeMap::new()
+            )
+            .await
+            .is_err()
         );
         assert_eq!(
             fs::read(a.join("durable-case")).unwrap(),

@@ -244,7 +244,7 @@ fn github_input(read: impl Fn(&str) -> Option<String>) -> Result<String> {
         .ok_or_else(|| "missing or invalid GitHub secret input".into())
 }
 
-async fn input(stdin: bool, github: bool) -> Result<String> {
+pub(super) async fn input(stdin: bool, github: bool) -> Result<String> {
     if github {
         return github_input(|name| std::env::var(name).ok());
     }

@@ -74,6 +74,9 @@ impl Directory {
             Err(rustix::io::Errno::EXIST) => {}
             Err(_) => return Err(Error::Io),
         }
+        self.existing_child(name)
+    }
+    pub fn existing_child(&self, name: &str) -> Result<Self, Error> {
         let fd = rustix::fs::openat(
             &self.0,
             name,
