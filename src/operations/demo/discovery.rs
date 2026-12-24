@@ -682,6 +682,7 @@ mod tests {
     // lives only inside this fixture. Resolve the session before each boot.
     async fn retained_case(demo: &Path, id: &str, key: &str, stage: &str) {
         let Some(runtime) = std::env::var_os("FASTGENTIC_RETAINED_RUNTIME") else {
+            eprintln!("skipped pending-case browser {stage}: set FASTGENTIC_RETAINED_RUNTIME");
             return;
         };
         let runtime = PathBuf::from(runtime).canonicalize().unwrap();

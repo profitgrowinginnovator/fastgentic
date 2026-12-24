@@ -303,6 +303,34 @@ impl Stock {
             assert_eq!(output, json!({"status":"rejected","code":"denied"}));
             println!("denied missing {revoked}");
         }
+        // Preserve the legacy read projection when the signed worker has
+        // citation authority but the calling principal does not.
+        let mut ordinary = Principal {
+            actor: "alice".into(),
+            tenant: "acme".into(),
+            scopes: scopes.clone(),
+        };
+        assert!(ordinary.scopes.remove("tool:cite:stock"));
+        let legacy = "uncited-review";
+        runtime.start_execution(
+            &store(),&ordinary,legacy.into(),"analyst".into(),contract.into(),
+            json!({"prompt":"Use the stock tool to search for part. Call the stock tool exactly once."}).to_string(),
+            "fixture-policy@1".into(),
+        ).await.unwrap();
+        let row = runtime
+            .drive_step(
+                &store(),
+                ordinary,
+                legacy.into(),
+                "driver".into(),
+                Default::default(),
+            )
+            .await
+            .unwrap();
+        let output: Value = serde_json::from_str(&row.output_json.unwrap()).unwrap();
+        assert_eq!(output["status"], "approval-required");
+        assert_eq!(output["value"], true);
+        assert!(output.get("citation").is_none());
         scopes.insert("invoke:checkstock".into());
         let caller = Principal {
             actor: "alice".into(),

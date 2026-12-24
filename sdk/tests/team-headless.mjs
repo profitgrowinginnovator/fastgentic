@@ -29,14 +29,14 @@ const response = await fetch(endpoint + "/local-access-token", {
 });
 assert.equal(response.status, 200);
 const { access_token } = await response.json();
-const { workQueues } = JSON.parse(
-  readFileSync("examples/shared-inbox/workspace.json"),
-);
+const queues = packaged
+  ? ["@authorized"]
+  : JSON.parse(readFileSync("examples/shared-inbox/workspace.json")).workQueues;
 const history = stage === "after";
 const page = await readWork({
   endpoint,
   getAccessToken: async () => access_token,
-  queues: packaged ? ["@authorized"] : workQueues,
+  queues,
   history,
   signal,
 });
