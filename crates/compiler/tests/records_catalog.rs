@@ -1025,3 +1025,190 @@ async fn migration_recovery(pg: bool) {
     }
     failed(db.send(&original, json!({})).await, ErrorCode::Incompatible);
 }
+
+#[tokio::test]
+#[ignore = "requires signed P3 SQLite guest"]
+async fn sqlite_reservation_and_history() {
+    reservation_and_history(false).await
+}
+
+#[tokio::test]
+#[ignore = "requires signed P3 PostgreSQL guest and fresh TLS binding"]
+async fn postgres_reservation_and_history() {
+    reservation_and_history(true).await
+}
+
+async fn reservation_and_history(pg: bool) {
+    let path = if pg {
+        PathBuf::from(env::var_os("PG7").unwrap())
+    } else {
+        root().join(format!("target/reservation-{}", std::process::id()))
+    };
+    let guest = fs::read(root().join(if pg {
+        "target/pr-10/postgres/fastgentic-postgres-provider.wasm"
+    } else {
+        "target/pc155-guests/wasm32-wasip3/release/sqlite-provider.wasm"
+    }))
+    .unwrap();
+    let schema = json!({"namespace":"holds","history":[{"version":1,"shared_cases":true,"entities":{
+        "hold":{"fields":{"seat":"text","day":"integer","active":"boolean","state":"text","pin":"text"},
+            "unique_keys":{"occupied":{"columns":["seat","day"],"active":"active"}}},
+        "booking":{"fields":{"hold":"text","pin":"text"},"references":{"hold":"hold"},"unique":["hold"]},
+        "part":{"fields":{"owner":"text","position":"integer","body":"text","pin":"text"},
+            "unique_keys":{"ordered":{"columns":["pin","position"]}}}
+    }}],"operation":{"op":"migrate","dry_run":false}});
+    let base = json!({"entity":"hold","id":"hold","values":{"seat":"seat","day":"day","active":"active","state":"state","pin":"pin"}});
+    let tx = |changes: Value| op(&schema, json!({"op":"transaction","changes":changes}));
+    let mut create = base.clone();
+    create["when"] = json!("after_active && after_state == \"held\"");
+    let reserve = tx(json!([create]));
+    let transition = |condition: &str| {
+        let mut change = base.clone();
+        change["revision"] = json!("expected");
+        change["finalize"] = json!(true);
+        change["when"] = json!(format!(
+            "before_state == \"held\" && before_active && before_seat == after_seat && before_day == after_day && before_pin == after_pin && {condition}"
+        ));
+        change
+    };
+    let expire = tx(json!([transition(
+        "!after_active && after_state == \"expired\""
+    )]));
+    let confirm = tx(
+        json!([transition("after_active && after_state == \"booked\""),
+        {"entity":"booking","id":"order","finalize":true,"values":{"hold":"hold","pin":"pin"}}]),
+    );
+    let lookup = op(
+        &schema,
+        json!({"op":"get","entity":"hold","projection":{"state":"state","revision":"revision","locked":"finalized","pin":"pin"}}),
+    );
+    let receipt = op(
+        &schema,
+        json!({"op":"get","entity":"booking","projection":{"hold":"hold","locked":"finalized","pin":"pin"}}),
+    );
+    let append = tx(
+        json!([{"entity":"part","id":"part","finalize":true,"values":{"position":"position","body":"body","owner":"owner","pin":"pin"}}]),
+    );
+    let export = op(
+        &schema,
+        json!({"op":"list","entity":"part","projection":{"position":"position","body":"body","owner":"owner","locked":"finalized"},"filters":{"pin":"pin"},"sort":"position","descending":false,"size":2}),
+    );
+    let k = kernel7();
+    let scopes = register_provider(
+        &k,
+        pg,
+        path,
+        &[
+            &schema, &reserve, &expire, &confirm, &lookup, &receipt, &append, &export,
+        ],
+        guest,
+    )
+    .await;
+    let db = Db { k, scopes };
+    db.ok(&schema, json!({})).await;
+    // Ordered, immutable, bounded fragments, deliberately inserted out of order.
+    let chunks = [
+        "α".repeat(200),
+        "£".repeat(250),
+        "旅".repeat(150),
+        "line\n".repeat(96),
+    ];
+    let original = chunks.concat();
+    let pin = digest(original.as_bytes());
+    for position in [2, 0, 3, 1] {
+        let part = format!("part{position}");
+        let args = json!({"request_id":part,"part":part,"case_id":"shared","owner":"alice","position":position,"body":chunks[position],"pin":pin});
+        db.ok(&append, args.clone()).await;
+        db.ok(&append, args).await;
+    }
+    let mut reader = actor("sql", &db.scopes);
+    reader.actor = "auditor".into();
+    let allowed = grant(&export);
+    let membership = serde_json::from_value::<Plan>(export.clone())
+        .unwrap()
+        .case_grant("shared")
+        .unwrap();
+    reader
+        .scopes
+        .retain(|g| !g.starts_with("sql:") || g == &allowed || g == &membership);
+    let page = |principal, offset| {
+        db.k.invoke(principal,"sql".into(),contract("sql"),"history".into(),
+        serde_json::to_vec(&json!({"records":export,"arguments":{"case_id":"shared","pin":pin,"offset":offset}})).unwrap(),Default::default())
+    };
+    let mut restored = String::new();
+    for offset in [0, 2] {
+        let result = value(page(reader.clone(), offset).await);
+        assert_eq!(result["more"], offset == 0);
+        for (n, row) in result["rows"].as_array().unwrap().iter().enumerate() {
+            assert_eq!(row["owner"], "alice");
+            assert_eq!(row["locked"], true);
+            assert_eq!(row["position"], offset + n);
+            restored.push_str(row["body"].as_str().unwrap());
+        }
+    }
+    assert_eq!(restored, original);
+    reader.scopes.remove(&membership);
+    assert!(matches!(page(reader,2).await,StepResult::Failed(e) if e.code==ErrorCode::Denied));
+    let held = |id: &str, day| json!({"hold":id,"request_id":id,"case_id":"shared","seat":"A","day":day,"active":true,"state":"held","pin":pin});
+    let winner = |pair| match pair {
+        (StepResult::Completed(_), StepResult::Failed(f)) if f.code == ErrorCode::Conflict => true,
+        (StepResult::Failed(f), StepResult::Completed(_)) if f.code == ErrorCode::Conflict => false,
+        other => panic!("expected exactly one committed revision: {other:?}"),
+    };
+    let left = winner(tokio::join!(
+        db.send(&reserve, held("left", 1)),
+        db.send(&reserve, held("right", 1))
+    ));
+    let id = if left { "left" } else { "right" };
+    let booking = |mut args: Value, request: &str, order: &str| {
+        args["request_id"] = json!(request);
+        args["state"] = json!("booked");
+        args["order"] = json!(order);
+        args["expected"] = json!(1);
+        args
+    };
+    let read = |id: &str| json!({"id":id,"case_id":"shared"});
+    let mut wrong = booking(held(id, 1), "wrong", "first");
+    wrong["pin"] = json!("different");
+    db.fails(&confirm, wrong).await;
+    let first = booking(held(id, 1), "confirmed", "first");
+    db.ok(&confirm, first.clone()).await;
+    db.ok(&confirm, first).await;
+    assert_eq!(
+        db.ok(&receipt, read("first")).await,
+        json!({"locked":true,"hold":id,"pin":pin})
+    );
+    db.ok(&reserve, held("second", 2)).await;
+    // Booking ID collision in the second change must roll back the first change.
+    db.fails(&confirm, booking(held("second", 2), "collision", "first"))
+        .await;
+    assert_eq!(
+        db.ok(&lookup, read("second")).await,
+        json!({"locked":false,"revision":1,"state":"held","pin":pin})
+    );
+    let mut expiry = held("second", 2);
+    expiry["state"] = json!("expired");
+    expiry["active"] = json!(false);
+    expiry["expected"] = json!(1);
+    expiry["request_id"] = json!("expires");
+    let book = booking(held("second", 2), "confirmed2", "secondorder");
+    let booked = winner(tokio::join!(
+        db.send(&confirm, book.clone()),
+        db.send(&expire, expiry.clone())
+    ));
+    let state = if booked { "booked" } else { "expired" };
+    assert_eq!(
+        db.ok(&lookup, read("second")).await,
+        json!({"locked":true,"revision":2,"state":state,"pin":pin})
+    );
+    if booked {
+        db.ok(&confirm, book).await;
+        assert_eq!(
+            db.ok(&receipt, read("secondorder")).await,
+            json!({"locked":true,"hold":"second","pin":pin})
+        );
+    } else {
+        db.ok(&expire, expiry).await;
+        db.fails(&receipt, read("secondorder")).await;
+    }
+}

@@ -375,10 +375,30 @@ async fn signed_line_amounts() {
         let def = json!({
           "schema_version":"1.0","application_id":app,"version":"1.0.0",
           "capabilities":{(route):{"kind":"fastgentic.flow@1","permissions":[],"config":{
-            "fields":{(quantity):"integer",(price):"text","currency":"text","total":"integer"},
-            "inputs":[quantity,price,"currency"],
-            "steps":[{"op":"rules","version":1,"bindings":{"total":{
-              "kind":"line_amount","quantity":quantity,"unit_price":price,"price_currency":"currency",
+            "fields":{(quantity):"integer",(price):"text","currency":"text","total":"integer",
+              "on":"text","start":"text","cutoff":"text","renewal":"text","end":"text",
+              "elapsed":"integer","remaining":"integer","since":"integer","until":"integer",
+              "early":"boolean","late":"boolean","unique":"boolean","chosen":"text",
+              "tier":"text","later":"text"},
+            "inputs":[quantity,price,"currency","on","start","cutoff","renewal","end","tier","later"],
+            "steps":[
+              {"op":"rules","version":1,"bindings":{
+                "elapsed":{"kind":"days","start":"start","end":"on"},
+                "remaining":{"kind":"days","start":"on","end":"cutoff"},
+                "since":{"kind":"days","start":"renewal","end":"on"},
+                "until":{"kind":"days","start":"on","end":"end"}
+              }},
+              {"op":"rules","version":1,"bindings":{
+                "early":{"kind":"cel","source":"elapsed >= 0 && remaining > 0"},
+                "late":{"kind":"cel","source":"since >= 0 && until > 0"}
+              }},
+              {"op":"rules","version":1,"bindings":{
+                "unique":{"kind":"cel","source":format!("early != late && {quantity} > 0")},
+                "chosen":{"kind":"cel","source":format!("late ? later : ({quantity} >= 10 ? tier : {price})")}
+              }},
+              {"op":"branch","field":"unique","equals":true,"yes":[{"op":"set","into":"total","value":0}],"no":[{"op":"reject"}]},
+              {"op":"rules","version":1,"bindings":{"total":{
+              "kind":"line_amount","quantity":quantity,"unit_price":"chosen","price_currency":"currency",
               "currency":currency,"scale":2,"rounding":rounding
             }}}],
             "outputs":{"total":"total"}
@@ -387,11 +407,40 @@ async fn signed_line_amounts() {
         });
         let product = build(&base, app, &def).await.unwrap();
         install(&k, route, &product).await;
-        let mut input = json!({(quantity):count,(price):value,"currency":currency});
+        let mut input = json!({(quantity):count,(price):value,"currency":currency,
+          "start":"2026-01-01","cutoff":"2026-04-01","renewal":"2026-04-01","end":"2026-07-01",
+          "on":"2026-01-01","tier":"0.20","later":"1.25"});
         assert_eq!(
             output(drive(&k, &b, app, route, Some(input.clone())).await),
             json!({"total":expected})
         );
+        for (key, amount, day, expected) in [
+            ("tier", 10, "2026-03-31", 200),
+            ("renewal", 2, "2026-04-01", 250),
+        ] {
+            let mut args = input.clone();
+            args[quantity] = json!(amount);
+            args["on"] = json!(day);
+            assert_eq!(
+                output(drive(&k, &b, &format!("{app}-{key}"), route, Some(args)).await),
+                json!({"total":expected})
+            );
+        }
+        for (key, field, invalid) in [
+            ("overlap", "renewal", "2025-12-31"),
+            ("gap", "on", "2026-07-01"),
+            ("invalid", "on", "2026-02-30"),
+            ("overflow", price, "99999999999999999999999999999"),
+        ] {
+            let mut args = input.clone();
+            args[field] = json!(invalid);
+            assert_eq!(
+                drive(&k, &b, &format!("{app}-{key}"), route, Some(args))
+                    .await
+                    .status,
+                Status::Failed
+            );
+        }
         input["currency"] = json!("USD");
         let denied = drive(&k, &b, &format!("{app}-denied"), route, Some(input)).await;
         assert_eq!(denied.status, Status::Failed);
