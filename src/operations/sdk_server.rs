@@ -2473,7 +2473,7 @@ mod migration_startup {
         let digest = hex::encode(Sha256::digest(fs::read(&guest).unwrap()));
         assert_eq!(
             digest,
-            "3d5ddf09627ced72aa53012d5b7355c32b19320c4701360623c2163c62f6d82a"
+            "a8e7f74d599377f00b7a69651d115b0572b0c77991bc18bda2b1fc7381c17189"
         );
         let key = SigningKey::from_bytes(&[63; 32]);
         let expires = 4102444800000u64;

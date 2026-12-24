@@ -104,7 +104,7 @@ async fn exercise_timer(current: bool) {
         let guest = root.join("target/pc155-guests/wasm32-wasip3/release/sqlite-provider.wasm");
         assert_eq!(
             hash(&fs::read(&guest).unwrap()),
-            "3d5ddf09627ced72aa53012d5b7355c32b19320c4701360623c2163c62f6d82a"
+            "a8e7f74d599377f00b7a69651d115b0572b0c77991bc18bda2b1fc7381c17189"
         );
         (guest.clone(), guest)
     } else {
@@ -221,6 +221,7 @@ async fn exercise_timer(current: bool) {
             ),
             format!("events:inspect:{id}"),
             format!("events:consume:{id}"),
+            format!("events:replay:{id}"),
             format!("invoke:{route}"),
         ];
         if route == "review" {
@@ -322,6 +323,65 @@ async fn exercise_timer(current: bool) {
         let mut j = open();
         assert!(j.tick(&host, &name).await.unwrap().is_none());
         assert!(j.transfer_local().unwrap());
+        if current && name == "invoice-import" {
+            // No available consumer. Exhaust the signed attempt budget before
+            // restoring the route and obtaining an explicit recovery decision.
+            for expected in ["ready", "dead"] {
+                let state = j.step(&earlier).await.unwrap().unwrap();
+                assert_eq!(state.state, expected);
+                assert_eq!(state.reason.as_deref(), Some("unavailable"));
+                tokio::time::sleep(std::time::Duration::from_millis(110)).await;
+            }
+            let dead = j.inspect_dead(&host, &name, 0).await.unwrap();
+            assert_eq!(dead.len(), 1);
+            assert_eq!(dead[0].1, id);
+            assert!(j.replay(&host, "scheduler", &id).await.is_err());
+            j.replay(&host, &name, &id).await.unwrap();
+            assert!(j.replay(&host, &name, &id).await.is_err());
+            let db = rusqlite::Connection::open(base.join("bus")).unwrap();
+            for op in ["replay", "replay-denied"] {
+                assert_eq!(
+                    db.query_row(
+                        "SELECT count(*) FROM audit WHERE name=? AND operation=?",
+                        [&name, op],
+                        |row| row.get::<_, i64>(0)
+                    )
+                    .unwrap(),
+                    1
+                );
+            }
+        }
+        if current && name == "sale-review" {
+            // Lose the acknowledgement after the signed host committed the
+            // human wait. The journal transaction must roll back in full.
+            let db = rusqlite::Connection::open(base.join("bus")).unwrap();
+            db.execute_batch("CREATE TRIGGER lose_receipt BEFORE INSERT ON audit WHEN NEW.operation='waiting' BEGIN SELECT RAISE(ABORT,'lost receipt'); END;").unwrap();
+            let mut lost = false;
+            for _ in 0..12 {
+                match j.step(&host).await {
+                    Ok(Some(result)) => assert_eq!(result.state, "ready"),
+                    Err(fastgentic_events::Error::Storage) => {
+                        lost = true;
+                        break;
+                    }
+                    other => panic!("unexpected result {other:?}"),
+                }
+            }
+            assert!(lost);
+            drop(j);
+            db.execute_batch("DROP TRIGGER lose_receipt;").unwrap();
+            // Advance only the synthetic lease to avoid a minute-long wait.
+            assert_eq!(
+                db.execute(
+                    "UPDATE deliveries SET due=0 WHERE state='leased' AND id=?",
+                    [&id]
+                )
+                .unwrap(),
+                1
+            );
+            drop(db);
+            j = open();
+        }
         let expected = if name == "warehouse-check" {
             "dead"
         } else if name == "sale-review" {
@@ -338,6 +398,18 @@ async fn exercise_timer(current: bool) {
             }
             assert_eq!(result.state, "ready");
             assert_eq!(result.failures, 0);
+        }
+        if current && name == "sale-review" {
+            let db = rusqlite::Connection::open(&workforce).unwrap();
+            for table in ["work_item", "work_audit"] {
+                assert_eq!(
+                    db.query_row(&format!("SELECT count(*) FROM {table}"), [], |row| row
+                        .get::<_, i64>(0))
+                        .unwrap(),
+                    1
+                );
+            }
+            assert!(j.replay(&host, &name, &id).await.is_err());
         }
         let status = j.schedule_status(&host, &name).await.unwrap();
         assert_eq!(status.last_result.as_deref(), Some(expected));

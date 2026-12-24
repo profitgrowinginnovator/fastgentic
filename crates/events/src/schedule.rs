@@ -62,6 +62,8 @@ impl Schedule {
         if p.revision > 9_007_199_254_740_991
             || self.version != 1
             || self.id != p.subscription
+            // A repeating constant cannot attest to a live measurement.
+            || p.schema == observations::SCHEMA
             || p.webhook_public_key.is_some()
             || p.source.starts_with("urn:fastgentic:")
             || self.reference

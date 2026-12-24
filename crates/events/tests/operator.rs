@@ -303,6 +303,23 @@ async fn signed_operational_subscriptions_retain_health_and_reject_untyped_data(
         let open = || Journal::open(&path, "local", name, key.verifying_key()).unwrap();
         let mut journal = open();
         let mut plan = json!({"version":1,"tenant":"local","subscription":name,"revision":1,"source":"urn:operator:status","kind":name,"schema":"urn:fastgentic:observation:1","emitter":"producer","consumer":"sink","route":"record","capability":"record","contract":"status.record@1","policy":"local","fields":{"resource_sha256":"text","successful":"boolean","measured_ms":"integer"},"mapping":{"passed":"successful"},"filter":{},"attempts":2,"retry_ms":100,"dead_letter":"review","digest":"a".repeat(64)});
+        let mut synthetic = plan.clone();
+        let mut schedule: Value =
+            serde_json::from_str(include_str!("schedules/flow.json")).unwrap();
+        schedule["id"] = json!(name);
+        schedule["reference"] = json!("record");
+        schedule["input"] =
+            json!({"resource_sha256":"b".repeat(64),"successful":true,"measured_ms":1});
+        synthetic["schedule"] = schedule;
+        let bytes = serde_json::to_vec(&synthetic).unwrap();
+        assert!(matches!(
+            journal.install(
+                &bytes,
+                &key.sign(&[b"fastgentic.subscription.v1\0".as_slice(), &bytes].concat())
+                    .to_bytes()
+            ),
+            Err(fastgentic_events::Error::Invalid)
+        ));
         let mut install = |plan: &Value| {
             let bytes = serde_json::to_vec(plan).unwrap();
             journal

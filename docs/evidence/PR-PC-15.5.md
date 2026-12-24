@@ -123,14 +123,14 @@ node scripts/orchestration/check-constitution.mjs --documentation
 |---|---|
 | A | Signed mirror and cached reuse passed at `c81a454d` in 129.23 s. The hosted assisted fixture passed in 48.11 s with a synthetic credential and no external inference. Switching to local weights requires consent. Signed local, simulated GitHub and cached installs agree. Review Desk and House Buying passed concurrent activation and explicit pinned rollback. Review Desk also retained both session pins across a change of application WASM. Verify full provider selection, third-party publishing and resuming a pending business case across activation. |
 | B | Guarded revisions and signed startup migration plans are present. Both stores passed interrupted upgrades and grant drift at the provider boundary. The installed SQLite gateway withheld invitations until the operator migration committed. PostgreSQL recovery was tested at the provider boundary. |
-| C | Signed case grants bind the operation, projection and tenant partition. A read-only principal cannot combine case and operation grants to write or report, and loses access when the case grant is removed. An independent actor exported only the granted history projection and lost access on the next page. Logout closed a live private invoice journal and denied reconnection. Verify case delegation expiry and removal of case membership while the principal remains signed in. |
+| C | Signed case grants bind the operation, projection and tenant partition. A read-only principal cannot combine case and operation grants to write or report, and loses access when the case grant is removed. An independent actor exported only the granted history projection and lost access on the next page. Logout closed a live private invoice journal and denied reconnection. Named identity expiry and narrower per-request verifier projections passed host tests. Dynamic verifier responses were synthetic. See [delegation lifetime](../adr/0071-case-records.md#delegation-lifetime). |
 | D | Conditional composite keys support one active record per scoped combination. Both stores passed conflict, rollback, replay and outbox checks. A second reservation model passed on both databases. Receipts identify the actor, case, affected IDs, finalization and previous revision. The payload does not copy business field values. |
 | E | The shared inbox uses server-side eligibility and durable claims. Two queues passed stale page rejection across connections and reconnect. Provider tests rejected stale decisions after reassignment, clearance revocation and evidence replacement. [Live SDK clients](#authenticated-inbox-transfer) verified reassignment, reconnect and decision replay denial. [Live directory changes](#live-directory-changes) passed with restart. |
-| F | Local JetStream redelivery and the current signed timer scenario passed. The original pinned replay kit remains unavailable. Exercise connector failure and audited recovery across the full signed path. |
+| F | Local JetStream redelivery and the current signed timer scenario passed. The original pinned replay kit remains unavailable. The current signed timer also passed an unavailable consumer, authorized recovery and lost acknowledgement at the event journal. |
 | G | Signed travel and funding flows passed tier selection, effective dates and ambiguity rejection. Both databases passed expiry versus confirmation and atomic order rollback. A scoped SQLite lookup pinned the rate revision for in-flight quotes. [Stable pages](#stable-pages-and-journal-recovery) passed for filtered lists and currency groups. The signed travel application restarted after an intervening write. The limit is 100 visible rows or groups. Domain CPQ parity stays with the downstream examples. |
 | H | Real local inference and controlled tool and retrieval tests passed separately. Verify retrieval, tool denial and private escalation in a single signed flow. |
 | I | Both databases preserved a 1,830-byte Unicode history and a detached owner signature across paged, scoped reads. Verify imported pending sessions and evidence delivery around receipt journalling. |
-| J | Local event delivery observations passed isolation, redaction, denied controls, offline paging and bounded backlog summaries. Remaining coverage includes release health, SLA, evaluation and index freshness across the other providers. |
+| J | Local event delivery observations passed isolation, redaction, denied controls, offline paging and bounded backlog summaries. Signed subscriptions with synthetic producer samples passed [health and freshness](../../crates/events/README.md#health-freshness-and-service-levels) projection. Live provider reporting belongs to each integration. |
 
 ## Delivery and review
 
@@ -406,6 +406,50 @@ read-only database check before and after restart and receipt replay
 found four invoice revisions, five onboarding revisions, one business
 event, two directory receipts and no restored clearance. The SQLite
 tests also injected a receipt failure and verified atomic rollback.
+
+### Recovery and inspection follow-up
+
+At `1d89202f` the resident host checked local expiry on named admission
+and narrowed the identity lifetime to the earlier verifier deadline.
+All 11 host tests and Clippy passed. The verifier projection test supplied
+synthetic grant responses to the same principal. The records tests used
+signed P3 guests. Independent review of `51d28462` asked about a terminal
+decision followed by revocation before collection. At `cadf9e7a` a fresh
+parent and independent reviewer recovered after both revocation and
+replacement. The old terminal decision stayed unusable. All 17 active
+SQLite tests passed. The operator procedure covers parent cancellation
+and effect reconciliation. This test exercises the provider boundary.
+
+The installed gateway repeated the migration test with the live directory
+provider in 199.68 seconds. The current signed timer passed in 272.16
+seconds. Invoice intake exhausted its two-attempt limit while the consumer
+was unavailable. Inspection found one dead letter. Replay failed without
+authority, succeeded once for the authorized operator and failed on
+repetition. The audit distinguished denied and successful replay.
+For the sale review a test-only SQLite trigger interrupted journal commit
+after the signed host entered a wait. Reopening and expiring the test lease
+left exactly one task and one start audit row. No real supplier was contacted.
+
+| Compiled capability | SHA-256 |
+|---|---|
+| Intake | `cb02555d7f151a0c3c9e7fde89dcb4a082ddb2891a7b7ddb113f639a63e9d651` |
+| Review | `a6bf9d17effddc06a31e5d1b5ed841bae39618ddf484c2cf567b159a1e2bf3fc` |
+| Analyst | `c8e87b50bbd752c82ff2752b3d7ada308e890d82e2738d7b5c0b2c86b6371064` |
+
+The three event operator tests exercise redaction, signed plan changes,
+tenant and subscription denial, stale observations and offline paging.
+Producers supplied synthetic samples for release, worker, evaluation,
+index and service level results. Independent review of `26aabdb1` identified
+a way to emit constant observations on a schedule. Installation now rejects
+scheduled observations. The tests cover this rejection.
+
+```sh
+cargo test --locked -p fastgentic-host
+cargo test --locked -p fastgentic-sqlite-provider --features audited-workforce,execution-history
+cargo test --locked -p fastgentic --bin fastgentic installed_gateway_withholds_invitations_until_migrations_commit -- --ignored
+cargo test --locked -p fastgentic-events --test schedules -- --ignored --exact current_signed_timer
+cargo test --locked -p fastgentic-events --test operator
+```
 
 ### Final local checks and remaining gates
 
