@@ -251,6 +251,132 @@ pub fn execute(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn conditional_unique_reservations_rollback_and_release() {
+        let mut db = Connection::open_in_memory().unwrap();
+        let schema = json!({"version":1,"entities":{"hold":{"fields":{"item":"text","slot":"integer","active":"boolean"},"unique_keys":{"occupied":{"columns":["item","slot"],"active":"active"}}}}});
+        let mut apply = |actor: &str, op: Value, args: Value| -> Result<Value, Error> {
+            let request:Request=serde_json::from_value(json!({"records":{"namespace":"capacity","history":[schema],"operation":op},"arguments":args})).unwrap();
+            let scopes = ["fs:sql".into(), request.records.grant()?];
+            let mut tx = db.transaction().unwrap();
+            let result = request.execute(&mut Local(&mut tx), "testing", actor, &scopes)?;
+            tx.commit().unwrap();
+            Ok(result)
+        };
+        apply(
+            "operator",
+            json!({"op":"migrate","dry_run":false}),
+            json!({}),
+        )
+        .unwrap();
+        let create = json!({"op":"transaction","changes":[{"entity":"hold","id":"key","values":{"item":"resource","slot":"time","active":"enabled"}}]});
+        let first = json!({"request_id":"one","key":"a","resource":"r","time":1,"enabled":true});
+        let second = json!({"request_id":"two","key":"b","resource":"r","time":1,"enabled":true});
+        apply("one", create.clone(), first.clone()).unwrap();
+        apply("one", create.clone(), first.clone()).unwrap();
+        assert_eq!(
+            apply("one", create.clone(), second.clone()),
+            Err(Error::Conflict)
+        );
+        apply("two", create.clone(), second.clone()).unwrap();
+        let mut close = create.clone();
+        close["changes"][0]["revision"] = json!("rev");
+        let mut args = first;
+        args["rev"] = json!(1);
+        args["enabled"] = json!(false);
+        args["request_id"] = json!("close");
+        apply("one", close, args).unwrap();
+        apply("one", create, second).unwrap();
+        let count = |suffix: &str| {
+            let name: String = db
+                .query_row(
+                    "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE ?1",
+                    [format!("%_{suffix}")],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            db.query_row(&format!("SELECT count(*) FROM {name}"), [], |row| {
+                row.get::<_, i64>(0)
+            })
+            .unwrap()
+        };
+        assert_eq!(count("outbox"), 4);
+        assert_eq!(count("hold"), 3);
+    }
+
+    #[test]
+    fn shared_cases_bind_membership_to_projection_and_keep_actor_audit() {
+        let mut db = Connection::open_in_memory().unwrap();
+        let schema = json!({"version":1,"shared_cases":true,"entities":{"item":{"fields":{"status":"text","private":"text"}}}});
+        let req = |op: Value, args: Value| {
+            serde_json::from_value::<Request>(json!({"records":{"namespace":"reviews","history":[schema],"operation":op},"arguments":args})).unwrap()
+        };
+        let mut apply = |tenant: &str,
+                         actor: &str,
+                         r: &Request,
+                         permission: Option<&String>|
+         -> Result<Value, Error> {
+            let mut scopes = vec!["fs:sql".into(), r.records.grant()?];
+            scopes.extend(permission.cloned());
+            let mut tx = db.transaction().unwrap();
+            let result = r.execute(&mut Local(&mut tx), tenant, actor, &scopes)?;
+            tx.commit().unwrap();
+            Ok(result)
+        };
+        apply(
+            "t",
+            "operator",
+            &req(json!({"op":"migrate","dry_run":false}), json!({})),
+            None,
+        )
+        .unwrap();
+        let write = req(
+            json!({"op":"transaction","changes":[{"entity":"item","id":"key","values":{"status":"state","private":"note"}}]}),
+            json!({"case_id":"sale","request_id":"create","key":"a","state":"ready","note":"restricted"}),
+        );
+        let create = write.records.case_grant("sale").unwrap();
+        apply("t", "writer", &write, Some(&create)).unwrap();
+        assert_eq!(
+            apply("t", "other", &write, Some(&create)),
+            Err(Error::Conflict)
+        );
+        let args = json!({"case_id":"sale","id":"a"});
+        let public = req(
+            json!({"op":"get","entity":"item","projection":{"state":"status","rev":"revision"}}),
+            args.clone(),
+        );
+        let private = req(
+            json!({"op":"get","entity":"item","projection":{"note":"private"}}),
+            args,
+        );
+        let read = public.records.case_grant("sale").unwrap();
+        let wrong = public.records.case_grant("other").unwrap();
+        assert_eq!(
+            apply("t", "reader", &public, Some(&read)).unwrap(),
+            json!({"state":"ready","rev":1})
+        );
+        assert_eq!(
+            apply("t", "reader", &private, Some(&read)),
+            Err(Error::Denied)
+        );
+        assert_eq!(
+            apply("t", "reader", &public, Some(&wrong)),
+            Err(Error::Denied)
+        );
+        assert_eq!(apply("t", "reader", &public, None), Err(Error::Denied));
+        assert_eq!(
+            apply("other", "reader", &public, Some(&read)),
+            Err(Error::Conflict)
+        );
+        let payload: String = db
+            .query_row("SELECT * FROM fg7reviews_outbox", [], |row| row.get(4))
+            .unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(&payload).unwrap()["actor"],
+            "writer"
+        );
+    }
+
     struct Interrupt<'a, 'db>(Local<'a, 'db>);
     impl Database for Interrupt<'_, '_> {
         fn postgres(&self) -> bool {

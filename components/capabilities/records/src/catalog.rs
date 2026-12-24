@@ -23,7 +23,17 @@ use Error::*;
 pub type Result<T> = std::result::Result<T, Error>;
 #[derive(Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
+pub struct UniqueKey {
+    columns: BTreeSet<String>,
+    #[serde(default)]
+    active: Option<String>,
+}
+#[derive(Deserialize, Serialize, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
 pub struct Entity {
+    // Empty for older plans. Preserve their signed grant and schema digests.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    unique_keys: BTreeMap<String, UniqueKey>,
     fields: Fields,
     #[serde(default)]
     unique: BTreeSet<String>,
@@ -37,6 +47,10 @@ pub struct Entity {
 #[derive(Deserialize, Serialize, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Schema {
+    // The physical principal column is either a private actor or an
+    // authorized case key for the entire namespace, never a mix.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    shared_cases: bool,
     version: u32,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     backfill: BTreeMap<String, Mapping>,
@@ -173,6 +187,19 @@ impl Entity {
                 .indexes
                 .union(&self.unique)
                 .any(|c| !self.fields.contains_key(c))
+            || self.unique_keys.len() > 8
+            || self.unique_keys.iter().any(|(label, key)| {
+                !name(label)
+                    || key.columns.is_empty()
+                    || key.columns.len() > 4
+                    || key
+                        .columns
+                        .iter()
+                        .any(|field| !self.fields.contains_key(field))
+                    || key.active.as_ref().is_some_and(|field| {
+                        self.fields.get(field) != Some(&Ty::Boolean) || key.columns.contains(field)
+                    })
+            })
             || self.references.iter().any(|(c, e)| {
                 self.fields.get(c) != Some(&Ty::Text) || !schema.entities.contains_key(e)
             })
@@ -217,6 +244,21 @@ impl Entity {
 impl Plan {
     pub fn grant(&self) -> Result<String> {
         Ok(format!("sql:plan:{}", hash(self)?))
+    }
+    /// Bind membership and the exact permitted operation together so
+    /// grants for separate cases cannot be combined to widen a projection.
+    pub fn case_grant(&self, case: &str) -> Result<String> {
+        if !self.latest()?.shared_cases
+            || matches!(self.operation, Operation::Migrate { .. })
+            || case.is_empty()
+            || case.len() > 64
+            || !case
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
+        {
+            return Err(Invalid);
+        }
+        Ok(format!("sql:case:{}", hash(&(self, case))?))
     }
     fn latest(&self) -> Result<&Schema> {
         self.history.last().ok_or(Invalid)
@@ -267,7 +309,12 @@ impl Plan {
             if i > 0 {
                 for (k, old) in &self.history[i - 1].entities {
                     let next = s.entities.get(k).ok_or(Incompatible)?;
-                    if old.unique != next.unique
+                    if s.shared_cases != self.history[i - 1].shared_cases
+                        || old.unique != next.unique
+                        || old
+                            .unique_keys
+                            .iter()
+                            .any(|(k, v)| next.unique_keys.get(k) != Some(v))
                         || old.references != next.references
                         || old.invariant != next.invariant
                         || !old.indexes.is_subset(&next.indexes)
@@ -368,6 +415,12 @@ impl Plan {
             for (col, arg) in filters {
                 field(&mut inputs, arg, entities[entity].ty(col)?)?
             }
+        }
+        if self.latest()?.shared_cases && !matches!(self.operation, Operation::Migrate { .. }) {
+            if inputs.contains_key("case_id") {
+                return Err(Invalid);
+            }
+            field(&mut inputs, "case_id", Ty::Text)?;
         }
         if inputs.len() > 64 {
             return Err(Limit);
@@ -494,6 +547,25 @@ impl Plan {
                     }
                     db.query(&format!("CREATE TABLE {table}({})", defs.join(",")), &[])?;
                 }
+                // Names and columns are validated identifiers. The only
+                // predicate is a typed boolean flag, never caller SQL.
+                for (label, key) in &e.unique_keys {
+                    if old.is_some_and(|prev| prev.unique_keys.contains_key(label)) {
+                        continue;
+                    }
+                    let idx = hash(&(&table, label, key))?;
+                    let fields = key
+                        .columns
+                        .iter()
+                        .map(|k| column(k))
+                        .collect::<Vec<_>>()
+                        .join(",");
+                    let predicate = key
+                        .active
+                        .as_ref()
+                        .map_or_else(String::new, |flag| format!(" WHERE {}=1", column(flag)));
+                    db.query(&format!("CREATE UNIQUE INDEX fg_u_{} ON {table}({identity},{fields}){predicate}",&idx[..40]),&[])?;
+                }
                 for col in &e.indexes {
                     if old.is_some_and(|prev| prev.indexes.contains(col)) {
                         continue;
@@ -533,6 +605,18 @@ impl Request {
         if !scopes.contains(&self.records.grant()?) || !scopes.iter().any(|s| s == "fs:sql") {
             return Err(Denied);
         }
+        if self.records.latest()?.shared_cases
+            && !matches!(self.records.operation, Operation::Migrate { .. })
+        {
+            let case = self
+                .arguments
+                .get("case_id")
+                .and_then(Value::as_str)
+                .ok_or(Invalid)?;
+            if !scopes.contains(&self.records.case_grant(case)?) {
+                return Err(Denied);
+            }
+        }
         Ok(matches!(
             self.records.operation,
             Operation::Migrate { dry_run: true }
@@ -561,14 +645,23 @@ impl Request {
         if rows != vec![vec![json!(expected)]] {
             return Err(Incompatible);
         }
-        let mut args = vec![json!(tenant), json!(actor)];
+        let owner = if schema.shared_cases {
+            self.arguments["case_id"].as_str().ok_or(Invalid)?
+        } else {
+            actor
+        };
+        let mut args = vec![json!(tenant), json!(owner)];
         let mut condition = "tenant=$1 AND principal=$2".to_string();
         let a = &self.arguments;
         if let Operation::Transaction { changes } = &p.operation {
             if a["request_id"].as_str().is_none_or(|s| s.trim().is_empty()) {
                 return Err(Invalid);
             }
-            let pin = hash(self)?;
+            let pin = if schema.shared_cases {
+                hash(&(actor, self))?
+            } else {
+                hash(self)?
+            };
             let mut receipt = args.clone();
             let events: Vec<_> = changes
                 .iter()
@@ -579,7 +672,11 @@ impl Request {
                     })
                 })
                 .collect();
-            let payload = json!({"schema":schema.version,"changes":events});
+            let mut payload = json!({"schema":schema.version,"changes":events});
+            if schema.shared_cases {
+                payload["actor"] = json!(actor);
+                payload["case_id"] = json!(owner);
+            }
             receipt.extend([
                 a["request_id"].clone(),
                 json!(pin),
@@ -652,7 +749,7 @@ impl Request {
                             &format!("INSERT INTO {prefix}_ids VALUES($1,$2,$3,$4)"),
                             &[
                                 json!(tenant),
-                                json!(actor),
+                                json!(owner),
                                 json!(c.entity),
                                 a[&c.id].clone(),
                             ],
@@ -790,6 +887,41 @@ impl Request {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn conditional_keys_are_bound_and_cannot_be_weakened() {
+        let base = json!({"version":1,"entities":{"item":{"fields":{"scope":"text","number":"integer","open":"boolean"}}}});
+        let plan = |history: Value| {
+            serde_json::from_value::<Plan>(json!({"namespace":"items","history":history,"operation":{"op":"migrate","dry_run":false}})).unwrap()
+        };
+        let old = plan(json!([base]));
+        assert!(
+            serde_json::to_value(&old).unwrap()["history"][0]["entities"]["item"]
+                .get("unique_keys")
+                .is_none()
+        );
+        let mut next = base.clone();
+        next["version"] = json!(2);
+        next["entities"]["item"]["unique_keys"] =
+            json!({"live":{"columns":["number","scope"],"active":"open"}});
+        let valid = plan(json!([base, next]));
+        valid.contract().unwrap();
+        let mut removed = base.clone();
+        removed["version"] = json!(3);
+        assert!(matches!(
+            plan(json!([base, next, removed])).contract(),
+            Err(Incompatible)
+        ));
+        for value in [
+            json!({"columns":[]}),
+            json!({"columns":["missing"]}),
+            json!({"columns":["scope"],"active":"number"}),
+            json!({"columns":["scope"],"active":"open OR true"}),
+        ] {
+            next["entities"]["item"]["unique_keys"]["live"] = value;
+            assert!(plan(json!([base, next])).contract().is_err());
+        }
+    }
 
     #[test]
     fn transition_guards_are_typed_and_part_of_the_grant() {
