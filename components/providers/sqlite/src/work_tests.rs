@@ -795,3 +795,51 @@ fn authorized_inbox_rechecks_reassignment_and_revised_evidence_after_reconnect()
         assert_ne!(offered(&fresh, "Approve"), offered(&moved, "Approve"));
     }
 }
+
+#[test]
+fn changed_authority_after_decision_requires_a_fresh_parent() {
+    let p = policy("discount");
+    let original = hex::encode(Sha256::digest("Verified version"));
+    for (change, current) in [
+        (
+            json!({"op":"revoke","worker":"bob","subject":"record"}),
+            original.clone(),
+        ),
+        (
+            json!({"op":"supersede","subject":"record","previous":original,"title":"Updated","preview":"New terms"}),
+            hex::encode(Sha256::digest("New terms")),
+        ),
+    ] {
+        let mut db = Connection::open_in_memory().unwrap();
+        setup(&db, &p);
+        let item = start(&mut db, &p);
+        let bob = ctx("bob", &p);
+        let held = call(&mut db, &bob, claim(&item), 2).unwrap();
+        call(&mut db, &bob, approve(&held), 3).unwrap();
+        let (admin, command) = directory_command("operator", &p, change);
+        assert_eq!(call(&mut db, &admin, command, 4).unwrap()["affected"], 0);
+        let read = json!({"work":"collect","step":0,"policy_digest":p.digest()});
+        let mut requester = ctx("alice", &p);
+        for t in [5, 6] {
+            assert!(call(&mut db, &requester, read.clone(), t).is_err());
+        }
+        // Only a new execution can request a fresh decision. No cancellation
+        // or retry can rewrite the signed parent's original terminal event.
+        requester.execution = "replacement".into();
+        let new = call(&mut db, &requester, json!({"work":"start","step":0,"policy":p,"proposal":{"subject":"record","document":current,"effect":"c".repeat(64),"facts":{"percentage":18}}}),7).unwrap();
+        assert_ne!(new["task"], item["task"]);
+        assert_eq!(
+            db.query_row("SELECT count(*) FROM work_event", [], |r| r
+                .get::<_, u32>(0))
+                .unwrap(),
+            1
+        );
+        let chris = ctx("chris", &p);
+        let held = call(&mut db, &chris, claim(&new), 8).unwrap();
+        call(&mut db, &chris, approve(&held), 9).unwrap();
+        let receipt = call(&mut db, &requester, read.clone(), 10).unwrap();
+        assert_eq!(receipt["approvals"], json!(["chris"]));
+        assert_eq!(receipt["proposal"]["document"], current);
+        assert!(call(&mut db, &ctx("alice", &p), read, 11).is_err());
+    }
+}

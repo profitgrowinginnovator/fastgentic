@@ -29,3 +29,16 @@ fail atomically. Suspend the affected identity at the gateway before
 maintenance, stop admission and have authorized requesters cancel excess
 proposals before retrying. Confirm the receipt before restoring access.
 This contract changes neither WIT nor the existing SQLite schema.
+
+### Decision committed before authority changed
+
+Collection rechecks current evidence and every decision maker. If clearance
+or evidence changed after a decision, leave the terminal review and audit
+intact. Reconcile the parent execution and effect journal first. If the
+parent is still waiting, its owner can use `cancel:<route>` and the current
+parent revision to cancel that execution. A revision conflict requires a
+new status read. For an already terminal failure retain the failure receipt.
+Never cancel the terminal review itself or replay an unknown external effect.
+Only after confirming no effect was applied, or reconciling it separately,
+start a new parent against the current evidence with a new proposal and
+effect reference. Require independent approval again.
