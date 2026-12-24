@@ -2,6 +2,31 @@
 
 The owner authorized implementation and delivery to main. The final native source was submitted for hosted qualification on `planning/pc-15-5`. No acceptance, signed production release or downstream eligibility is implied. The [brief](../../prs/PRs/PC-15.5-self-describing-applications.md), [capability checks](../../prs/PC-15.5-CAPABILITIES.md) and [operator guide](../operations/self-describing-demos.md) define the boundaries. The two existing PC-15 designs retain their owner approval. Neither design was replaced here.
 
+## Main and hosted checks
+
+[PR #103](https://github.com/profitgrowinginnovator/fastgentic/pull/103) merged
+independently reviewed head `c9d95425f1c11485285c428ed678ffae76ae4026b99df756e8c1e501a4dfecef`
+as `df9c79de464ee584e0802c3383b192d59401e28eda81e5a696d8a89ec7739483`.
+Both trees were `23380fe843c913309796cf0f7174f6423782f30e2b20596c84d6674514f9990e`.
+Fourteen checks passed, including [iOS and Android](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51658148357),
+[Rust, SDK and security](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51658148318)
+and CodeQL. GitHub resolved the prompt finding. Three conditional jobs
+skipped. [Main dispatch](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51666283430/job/159707684593)
+selected the two desks and two house-buying applications. Stable 0.5.2
+deferred all four. Live public installs and a live third-party publication
+remain unverified. The downstream examples remain gated.
+
+The [macOS quickstart](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51666283399/job/159707434330)
+found a stale generated reference. The PR comparison now runs
+`python3 scripts/pr13/documentation.py target/debug/fastgentic --check-help`
+after building the CLI. It rejected the original reference and accepted
+the regenerated one. The installed quickstart still runs the full check.
+Locally the full README walkthrough completed in 318.12 s with the debug
+CLI, qualified Apple Silicon engines and local P3 fixtures in a test-only
+package. Invocation returned the expected message. Export, rebuild and
+re-export preserved the canonical JSON. The [initial preview build](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51666283723/job/159710422469)
+received no Apple Silicon runner. No 0.5.3 tag or preview existed at retry.
+
 ## Application results
 
 The candidate integrates runtime and packaging work at `dd09dd46` and `57b6b5d5`. The four packages below were built locally for `69c28d76`, with WASI P3, nightly 2026-12-05 and WASI SDK 34. Package version 0.5.4 is separate from CLI candidate 0.5.3. Local fixtures use test signatures, locally built tools and retained test assets. They cannot be distributed. Timings are single development runs including verification.

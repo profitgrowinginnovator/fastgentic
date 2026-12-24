@@ -14,7 +14,13 @@ from acceptance import run, service
 root = Path(__file__).resolve().parents[2]
 parser = argparse.ArgumentParser()
 parser.add_argument("cli", type=Path)
-parser.add_argument("--generate", action="store_true")
+mode = parser.add_mutually_exclusive_group()
+mode.add_argument("--generate", action="store_true")
+mode.add_argument(
+    "--check-help",
+    action="store_true",
+    help="Compare CLI help without running installed examples",
+)
 args = parser.parse_args()
 cli = args.cli.resolve()
 
@@ -33,19 +39,36 @@ intro = """# Fastgentic command reference
 Commands return 0 on success, 1 on operational failure and 2 for invalid CLI syntax. Diagnostics go to stderr. Use JSON output for automation. The local environment is the default. For cloud project, region and service, command-line flags override FASTGENTIC_PROJECT, FASTGENTIC_REGION and FASTGENTIC_SERVICE, then the gcp object in fastgentic.json. Each cloud operation requires an explicit destination. Signing and trust are project settings. See the [local walkthrough](getting-started.md) and [operator configuration](deploy/gcp-cloud-run.md).
 
 This reference follows the CLI built from this source tree. For an installed release, run `fastgentic --help` or `fastgentic COMMAND --help`. See [configuration and secrets](configuration-and-secrets.md) for scope, precedence and migration.
+
+For signed WASM applications, see [settings, templates and offline preparation](operations/self-describing-demos.md). Use `demo check-manifest` for local syntax, `demo describe` for authenticated requirements and `demo prepare` for installation.
+
+## Command overview
 """
 parts = [intro, "\n```text\n" + top + "\n```\n"]
 for cmd in commands:
     if cmd != "help":
         parts.append("\n## " + cmd + "\n\n```text\n" + help_text(cmd) + "\n```\n")
-for subcommand in ("init", "serve"):
-    parts.append(f"\n## sdk {subcommand}\n\n```text\n" + help_text("sdk",subcommand) + "\n```\n")
+for group, subcommands in (
+    ("demo", ("check-manifest", "describe", "prepare")),
+    ("sdk", ("init", "serve")),
+):
+    for subcommand in subcommands:
+        parts.append(
+            f"\n## {group} {subcommand}\n\n```text\n"
+            + help_text(group, subcommand)
+            + "\n```\n"
+        )
 doc = root / "docs/cli.md"
 if args.generate:
     doc.write_text("".join(parts))
     raise SystemExit(0)
 if doc.read_text() != "".join(parts):
-    raise ValueError("docs/cli.md differs from installed CLI help")
+    raise ValueError(
+        "docs/cli.md differs from CLI help. Run python3 scripts/pr13/documentation.py "
+        "target/debug/fastgentic --generate after rebuilding the CLI."
+    )
+if args.check_help:
+    raise SystemExit(0)
 pages = [
     root / "README.md",
     root / "CONTRIBUTING.md",

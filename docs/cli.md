@@ -4,26 +4,7 @@ Commands return 0 on success, 1 on operational failure and 2 for invalid CLI syn
 
 This reference follows the CLI built from this source tree. For an installed release, run `fastgentic --help` or `fastgentic COMMAND --help`. See [configuration and secrets](configuration-and-secrets.md) for scope, precedence and migration.
 
-## Describe a signed application
-
-Use `fastgentic demo describe SOURCE --json` to inspect a local mirror or a GitHub application. See the [settings, templates and offline preparation guide](operations/self-describing-demos.md). For version 2, check-manifest reports that full compatibility requires inspection.
-
-## Check a prepared demo before downloading it
-
-Run `fastgentic demo check-manifest path/to/demo.json` to check the local
-manifest against the installed CLI. This reads a bounded local file without
-network access. It does not verify a publication or install anything.
-`fastgentic demo prepare` still verifies the signed snapshot and its files.
-
-The 0.5.3 candidate adds the `record-migrations` requirement. A local
-operator applies declared schema migrations before participants can open
-webchat. An unsupported requirement stops preparation.
-
-When a manifest declares model setup, interactive preparation can use
-local Ollama or a hosted OpenAI-compatible URL, model and optional key.
-Run preparation again to replace the endpoint or key. A new endpoint
-does not inherit a previous key. Noninteractive preparation cannot ask
-for credentials. Keep keys out of demo JSON and shell arguments.
+For signed WASM applications, see [settings, templates and offline preparation](operations/self-describing-demos.md). Use `demo check-manifest` for local syntax, `demo describe` for authenticated requirements and `demo prepare` for installation.
 
 ## Command overview
 
@@ -139,17 +120,17 @@ Prepare and supervise immutable, publisher-authenticated local demos
 Usage: fastgentic demo [OPTIONS] <COMMAND>
 
 Commands:
-  check-manifest  Check the syntax of a local manifest
-  describe     Inspect deployment requirements from authenticated application WASM
-  prepare      Prepare a signed local mirror, GitHub source or cache:ID@INSTALLATION_DIGEST
-  run          Launch an installed demo or a private local webchat profile
-  doctor       Inspect prepared versions and prerequisite status without network access
-  versions     List installed immutable versions without checking GitHub
-  credentials  Locate a private credential; --show requires an interactive terminal
-  actions      List the operations declared by a prepared demo
-  action       Invoke one authenticated demo operation with JSON input; no shell/argv hooks
-  sessions     List durable sessions and their immutable versions
-  help         Print this message or the help of the given subcommand(s)
+  check-manifest  Check a local demo manifest against this CLI without downloading or running it
+  describe        Inspect deployment requirements from authenticated application WASM
+  prepare         Prepare a signed local mirror, GitHub source or cache:ID@INSTALLATION_DIGEST
+  run             Launch an installed demo or a private local webchat profile
+  doctor          Inspect prepared versions and prerequisite status without network access
+  versions        List installed immutable versions without checking GitHub
+  credentials     Locate a private credential; --show requires an interactive terminal
+  actions         List the operations declared by a prepared demo
+  action          Invoke one authenticated demo operation with JSON input; no shell/argv hooks
+  sessions        List durable sessions and their immutable versions
+  help            Print this message or the help of the given subcommand(s)
 
 Options:
       --json
@@ -401,6 +382,7 @@ Usage: fastgentic sdk [OPTIONS] <COMMAND>
 
 Commands:
   serve  Serve the offline SDK profile on authenticated loopback HTTP
+  seed   Create a fresh sample database from a typed JSON record declaration
   init   Copy a React or React Native starter and the local SDK release tarballs
   help   Print this message or the help of the given subcommand(s)
 
@@ -668,6 +650,79 @@ Options:
       --quiet
       --environment <ENVIRONMENT>  [env: FASTGENTIC_ENV=]
   -h, --help                       Print help
+```
+
+## demo check-manifest
+
+```text
+Check a local demo manifest against this CLI without downloading or running it
+
+Usage: fastgentic demo check-manifest [OPTIONS] <MANIFEST>
+
+Arguments:
+  <MANIFEST>
+
+Options:
+      --json
+      --verbose
+      --quiet
+      --environment <ENVIRONMENT>  [env: FASTGENTIC_ENV=]
+  -h, --help                       Print help
+```
+
+## demo describe
+
+```text
+Inspect deployment requirements from authenticated application WASM
+
+Usage: fastgentic demo describe [OPTIONS] <SOURCE>
+
+Arguments:
+  <SOURCE>
+
+Options:
+      --json
+      --verbose
+      --quiet
+      --environment <ENVIRONMENT>  [env: FASTGENTIC_ENV=]
+  -h, --help                       Print help
+```
+
+## demo prepare
+
+```text
+Prepare a signed local mirror, GitHub source or cache:ID@INSTALLATION_DIGEST
+
+Usage: fastgentic demo prepare [OPTIONS] <SOURCE>
+
+Arguments:
+  <SOURCE>
+
+Options:
+      --json
+
+      --yes
+
+      --max-download-bytes <MAX_DOWNLOAD_BYTES>
+          [default: 8589934592]
+      --verbose
+
+      --quiet
+
+      --settings <SETTINGS>
+          Read a private JSON file, or - for standard input
+      --environment <ENVIRONMENT>
+          [env: FASTGENTIC_ENV=]
+      --secret-project <SECRET_PROJECT>
+          Local operator project containing scoped references supplied in settings
+      --write-template <WRITE_TEMPLATE>
+          Write a new blank JSON template without installing anything
+      --validate-only
+          Check deployment input without changing the active installation
+      --non-interactive
+          Never prompt. Download and model licence consent still requires --yes
+  -h, --help
+          Print help
 ```
 
 ## sdk init
