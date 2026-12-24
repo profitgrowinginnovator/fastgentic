@@ -1,6 +1,6 @@
 # Preparing self-describing demos
 
-This guide covers the local PC-15.5 candidate. Version 2 requires a runtime with `fastgentic demo describe`. The new packages have not been published. Existing signed version 1 installations keep their original manifest reader and pins. They cannot generate version 2 settings.
+This guide covers the 0.5.3 candidate on main. Version 2 requires a runtime with `fastgentic demo describe`. The new packages have not been published. Existing signed version 1 installations keep their original manifest reader and pins. They cannot generate version 2 settings.
 
 ## Choose a source
 
@@ -9,6 +9,11 @@ Choose one [descriptor](../demos/descriptor.schema.json). The [review desk](../.
 For local use, place the signed envelope in `demo.json.publication.json` beside `demo.json` and unpack the authenticated artifacts under that directory using their original relative paths. A source checkout alone is insufficient. Paths cannot traverse symlinks. For GitHub, use a commit, a branch or the signed `published` index. A relative reference uses the selected publication. An explicit GitHub component reference must name the same repository and resolved commit. Cross-origin downloads and unverified local overrides are unsupported.
 
 ## Inspect before preparing
+
+Use `fastgentic demo check-manifest ./demo.json` for a bounded local syntax
+check without network access. Version 2 compatibility requires inspecting the
+signed application. Preparation verifies the publication and its files before
+installation. An unsupported requirement stops preparation.
 
 ```sh
 fastgentic demo describe ./demo.json --json
@@ -22,6 +27,10 @@ Description returns the root WASM digest, a dependency map keyed by verified dig
 Without a settings file, use a private terminal to answer prompts. Press Enter to skip an optional secret. A conditional field is prompted only when its condition applies. Null and omission leave a field unset. Explicit false and zero are values. Empty strings, duplicate keys and unknown fields fail validation. Supply settings again on reprepare. This candidate does not silently reuse previously supplied keys. Use `--yes` only after reviewing download sizes and model licences.
 
 ## Configure inference
+
+Run preparation again to change the endpoint or key. A new endpoint does
+not inherit the old credential. Noninteractive preparation requires all
+mandatory inputs up front.
 
 For the assisted sale, choose local Ollama explicitly with `{"config":{"inference":"ollama"},"secrets":{}}`. The pinned model needs a working Ollama installation. Hosted inference is required when CI or GITHUB_ACTIONS is set. Remove hosted settings and credentials when selecting Ollama locally. Set the approved endpoint and model explicitly. A hosted example using a scoped credential reference is shown below.
 

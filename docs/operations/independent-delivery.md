@@ -73,11 +73,14 @@ sync with main. Disable the publisher if this isolation cannot be guaranteed.
 
 ## Examples and mobile
 
-The [proposed preparation guide](self-describing-demos.md) describes the PC-15.5 interface for future releases. The current delivery procedure follows.
+The [preparation guide](self-describing-demos.md) covers version 2 descriptors.
+Their first delivery waits for a stable CLI with deployment discovery.
+If main selects demos before that release, the dispatch summary lists the
+deferred names. The first compatible promotion starts those deliveries.
 
 For a demo-only update, bump the version in the affected demo.json and keep
 the CLI version, installer preview and release retry marker unchanged. For
-example, the review desk can ship 0.5.3 on Fastgentic 0.5.2. Run the
+example, Review Desk 0.5.4 targets Fastgentic 0.5.3. Run the
 [example selector](ci-impact.md#verify-routing) before merging. Shared
 inputs can select multiple demos without starting a CLI release.
 

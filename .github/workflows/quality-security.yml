@@ -135,6 +135,10 @@ jobs:
           cargo test --locked --manifest-path spikes/rig-p3/Cargo.toml --features http-tls
       - run: cargo test --locked -p fastgentic-distribution
       - run: cargo test --locked -p fastgentic --bin fastgentic --bin fastgentic-travel-demo
+      - name: Compare the command reference with the built CLI
+        run: |
+          cargo build --locked -p fastgentic --bin fastgentic
+          python3 scripts/pr13/documentation.py target/debug/fastgentic --check-help
       - run: cargo test --locked -p fastgentic-ingress --features cloud-jobs
       - run: cargo test --locked -p fastgentic-records --lib
       - run: cargo test --locked -p fastgentic-local-infrastructure --test peer_proof --test mcp_arguments
