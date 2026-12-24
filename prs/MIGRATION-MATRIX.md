@@ -84,7 +84,7 @@ signed write. It does not change existing invoice installations.
 reuse. See [qualification](../docs/evidence/PR-PC-07.md).
 
 The owner transferred all legacy SQL migration, parity checks and retirement
-from [PC-07](done/PC-07-system-of-record.md) to [PC-15](PRs/PC-15-small-examples.md)
+from [PC-07](done/PC-07-system-of-record.md) to [PC-15](done/PC-15-small-examples.md)
 on 20 December 2026. On 22 December the owner reassigned the 140 home-buying
 statements and callers to [PC-17](PRs/PC-17-house-buying.md#mandatory-legacy-conversion)
 and the 20 travel statements, one network statement and their callers to
@@ -177,4 +177,4 @@ records. The [invoice starter](../docs/evidence/PR-PC-15.md#invoice-compatibilit
 derives its v1 statements from JSON. The SDK and network packages share a
 typed JSON seed. The original six SQL inputs are compatibility fixtures
 at their frozen source paths. Existing installed recipes stay pinned. PC-16 owns
-the network reader. PC-15 remains open pending qualification and review.
+the network reader. [PC-15 local acceptance](../docs/evidence/PR-PC-15.md#local-acceptance) covers the six retained compatibility inputs. PC-16 and PC-17 retain their domain migrations.

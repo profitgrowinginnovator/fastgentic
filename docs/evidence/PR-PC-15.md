@@ -1,14 +1,35 @@
 # PC-15 · Technical examples and shared review desk
 
-The owner included the review desk redesign on 22 December 2026 and requested implementation and completion across PC-13 through PC-15. This is the isolated design worktree. Live qualification, distribution, deployment and merge are separate gates.
+The owner included the review desk redesign on 22 December 2026 and requested implementation and completion across PC-13 through PC-15. Live qualification, distribution, deployment and merge are separate gates.
 
-The [review guide](../prototypes/pc15/README.md) links the eight cases, actual browser results and remaining platform requirements. [Qualification](../prototypes/pc15/qualification.md) records signed components, CLI and frontend digests, the review rounds and reproduction steps. Product acceptance is open.
+The [review guide](../prototypes/pc15/README.md) links the eight cases, actual browser results and remaining platform requirements. [Qualification](../prototypes/pc15/qualification.md) records signed components, CLI and frontend digests, the review rounds and reproduction steps.
+## Local acceptance
+
+PC-15 passed local acceptance on 24 December 2026. Both designs received
+final owner approval. The independent reviewer checked the implementation
+at `d726513bd5d6654a19356021095acd1214b3be1efe16725f40b39d73a21cc173`
+and recommended acceptance after verifying the installed React executions
+and the unchanged scenario sources against the historical integration log.
+The [entry ledger](pc15/entries.md) records the coverage for each example.
+Earlier progress notes below describe the state at each checkpoint.
+
+The [targeted picker rerun](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51576716294/job/159414692646)
+passed on `d726513b`. The [Xcode report](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51576716294/artifacts/17768210199)
+records one pass, zero failures and zero skips on the iPhone 17 Pro
+simulator running iOS 26.5. Android and the other five iOS tests passed
+on `f6a0f443`. This closes the picker gap across two revisions without
+relying on the earlier waiver.
+
+The shared inbox used synthetic participants from source. Model qualification
+used Fastgentic Rig and local Ollama. Hosted Jev, published packages and
+production deployment remain separate checks. PC-16 through PC-18 each
+require owner approval to start.
 
 ## Shared inbox and recovery review, 24 December 2026
 
 The owner approved the [shared inbox prototype](../prototypes/pc15/team.md)
 for live invoice and onboarding work alongside the practice desk. This
-covers the desktop, mobile and claimed-item layouts. On 24 December 2026 the owner gave final visual approval for both the practice desk and the shared inbox after trying the demos. Milestone acceptance remains open.
+covers the desktop, mobile and claimed-item layouts. On 24 December 2026 the owner gave final visual approval for both the practice desk and the shared inbox after trying the demos.
 
 The shared inbox renders the signed workforce presentation with
 `FastgenticWorkInbox`, `FastgenticSignedPresentation` and the JSON-render
@@ -72,7 +93,7 @@ The reviewer requested corrections to interrupted-response handling and operator
 5. Browser checks exercise each result, confirmation, reconnect, offline choice loading, identity denial and logout. Revision conflict, cross-tenant queue isolation, assignment, production performance, rollback and pinned migration are still required.
 6. No existing example, SQL or launcher was removed. All existing deployments and historical artifacts remain pinned until migration parity, recovery and retirement review.
 
-The [inventory delta](../prototypes/pc15/inventory.json) supplements the PC-07 ledger. Trace the changed and newly discovered callers before classifying or retiring them. The remaining scope includes records, typed rules, configurable agent advice, event continuations, shared approval and evidence revisions, embedded clients and the technical examples in the [active brief](../../prs/PRs/PC-15-small-examples.md). PC-13 and PC-14 acceptance remain dependencies.
+The [inventory delta](../prototypes/pc15/inventory.json) supplements the PC-07 ledger. Trace the changed and newly discovered callers before classifying or retiring them. The remaining scope includes records, typed rules, configurable agent advice, event continuations, shared approval and evidence revisions, embedded clients and the technical examples in the [accepted brief](../../prs/done/PC-15-small-examples.md). PC-13 and PC-14 acceptance remain dependencies.
 
 ## First caller trace
 
@@ -672,5 +693,45 @@ Application SHA-256 was
 and infrastructure SHA-256 was
 `82137d6e97e774198fc1b61eed883cb38bbe0513a7ee7a794c95178847bfa314`.
 The reviewer inspected the paired rollback test. The author ran it.
-iOS picker verification is pending. No dependency is unlocked by this
-local review alone.
+The picker was still awaiting verification at this checkpoint.
+
+### Installed React and scenario evidence
+
+At `d726513bd5d6654a19356021095acd1214b3be1efe16725f40b39d73a21cc173`,
+a clean temporary directory received the packed 0.1.0 client and React
+packages, React and React DOM 19.3.1. The initial offline npm install
+lacked React metadata. Installing pinned versions with scripts disabled
+succeeded. Only the application and input JSON came from onboarding.
+The development CLI built the project and its infrastructure in a private
+install layout. The browser used the public SDK gateway, with no intercepted
+responses. The unsigned test profile supplied a synthetic principal and
+mapped only `onboarding.start` to the signed start route.
+
+| Input | SHA-256 |
+| --- | --- |
+| Packed client | `2e34958c947c0e66280e78ecacd7a9cd2f9e272e07c29185f6b1e7b0126e55ff` |
+| Packed React | `9d67976e79435a87bf864bc10788eb3d31e346897aa47901ba92ece70f2b550f` |
+| Embedded browser bundle | `556850690ffbcb6f0b6a7848172aea3447169e39906fd21e8f8f5fd74209d1e0` |
+| Onboarding WASM | `18d3f15bd560daa0286ff231f4fa5cdbb69555ff23a45cd99f070cde89d21bfe` |
+
+To reproduce, run `npm pack --ignore-scripts` in each built SDK package
+and install both tarballs in a new consumer with the versions above.
+Bundle the unchanged embedded React app there with
+`esbuild app.jsx --bundle --minify --format=esm --outfile=web/app.js`
+and copy its index into web. Use the [gateway fixture](../../sdk/tests/signed-validator.mjs)
+with the signed onboarding start route in place of validate, the matching
+invoke grant and `--web-assets` pointing at web. In headless Chrome the
+wrong bearer returned 401. With the issued local token, selecting
+**Record onboarding** before and after **Consent received** made two HTTP
+200 calls. A separate read-only inspection of executions.sqlite found
+exactly two completed records at revision 2 with the WASM digest above.
+The synthetic reference was synthetic-42. The two stages were
+`awaiting_consent` and `awaiting_identity_check`. The gateway was stopped.
+
+The [scenario integration log](pr-20/scenario-integration.log) from
+`0568cbed` records the shipped invoice and network manifests running
+through `node examples/scenarios/check.mjs target/pr-20/scenario-qualification`.
+Both used two authenticated calls, four audit records and zero new calls
+on recorded replay. The manifests, runner and client scenario module
+are unchanged since that commit. This is historical evidence. The separate
+five SDK tests on this branch used synthetic unit-test inputs.

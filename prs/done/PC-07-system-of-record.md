@@ -2,7 +2,7 @@
 
 **Depends on:** PC-03, PC-05, PC-06
 
-**Planning status:** Accepted locally on 20 December 2026. [Independent review and evidence](../../docs/evidence/PR-PC-07.md) cover `309963b0e9477259e13e3349486555620263505d23d1b97e5e3dfed33f436d35`. The owner assigned legacy SQL migration to [PC-15](../PRs/PC-15-small-examples.md).
+**Planning status:** Accepted locally on 20 December 2026. [Independent review and evidence](../../docs/evidence/PR-PC-07.md) cover `309963b0e9477259e13e3349486555620263505d23d1b97e5e3dfed33f436d35`. The owner assigned legacy SQL migration to [PC-15](../done/PC-15-small-examples.md).
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 

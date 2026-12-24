@@ -212,7 +212,7 @@
     {
       "id": "PC-15",
       "title": "Migrate small, technical and embedded examples",
-      "brief": "PRs/PC-15-small-examples.md",
+      "brief": "done/PC-15-small-examples.md",
       "depends_on": [
         "PC-11",
         "PC-12",
