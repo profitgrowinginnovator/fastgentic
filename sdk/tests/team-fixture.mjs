@@ -167,6 +167,11 @@ for (const name of ["entry", "execution-store", "workforce"]) {
   routes[name] = route;
 }
 deployment.routes = routes;
+// Bound the extra work of counting eligible tasks to the workforce provider.
+deployment.infrastructure_fuel = {
+  ...deployment.infrastructure_fuel,
+  ...json(new URL("./team-limits.json", import.meta.url)),
+};
 deployment.resource_policy.infrastructure_routes.push("workforce");
 put(profile + "/deployment.json", deployment);
 put(profile + "/principals.json", principals);

@@ -129,3 +129,138 @@ async fn exercise(verify: bool) {
         println!("{id} {pin} ready for recovery");
     }
 }
+
+// Synthetic scale fixture only. Copy the signed examples' task shapes and
+// directory, never the live database, into a disposable provider mount.
+#[tokio::test]
+#[ignore = "requires completed signed browser_queue_fixture and audited P3 guest"]
+async fn signed_queue_pages() {
+    use rusqlite::{Connection, OpenFlags, params};
+    let root = PathBuf::from(env::var_os("BROWSER_QUEUE_FIXTURE").unwrap());
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("workforce.db");
+    let source = Connection::open_with_flags(
+        root.join("people/workforce.db"),
+        OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .unwrap();
+    source
+        .execute("VACUUM INTO ?1", [path.to_str().unwrap()])
+        .unwrap();
+    drop(source);
+    {
+        let mut db = Connection::open(&path).unwrap();
+        let tx = db.transaction().unwrap();
+        let due = 4102444800000_i64;
+        for n in 0..1005 {
+            let name = format!("case{n:04}");
+            let queue = PARENTS[n % 2].0;
+            let who = if n == 1003 { "dani" } else { "alice" };
+            if n != 1004 {
+                tx.execute("INSERT INTO clearance VALUES ('acme','dani',?1)", [&name])
+                    .unwrap();
+            }
+            assert_eq!(tx.execute("INSERT INTO work_item SELECT tenant,?1,queue,?2,1,NULL,?3,?3+60000,0,
+              json_set(state,'$.task',?1,'$.requester',?2,'$.revision',1,'$.owner',NULL,'$.votes',json('[]'),'$.due',?3,'$.expiry',?3+60000,'$.escalated',json('false'),'$.outcome',NULL,'$.proposal.subject',?1)
+              FROM work_item WHERE tenant='acme' AND queue=?4 AND terminal=1",params![name,who,due,queue]).unwrap(),1);
+        }
+        tx.commit().unwrap();
+    }
+    let wasm = fs::read("target/pc15-guests/wasm32-wasip3/release/sqlite-provider.wasm").unwrap();
+    assert_eq!(
+        digest(&wasm),
+        "36f39a2468fb0df78d5f1ee52169540003496984813c911f27c47461f95b41bb"
+    );
+    use fastgentic_kernel::{Kernel, Limits, artifact::TrustRoot, resources::ResourcePolicy};
+    let limits = Limits {
+        timeout: std::time::Duration::from_secs(60),
+        memory: 8 << 20,
+        fuel: 200_000_000,
+        ..Limits::default()
+    };
+    let mut policy = ResourcePolicy::local(limits.memory, limits.calls);
+    policy.infrastructure_routes.insert("workforce".into());
+    let k = Kernel::with_infrastructure_fuel(
+        [(
+            "fixture".into(),
+            TrustRoot {
+                key: key().verifying_key(),
+                valid_until_unix_ms: EXP,
+                revoked: false,
+            },
+        )]
+        .into(),
+        limits,
+        policy,
+        serde_json::from_str(include_str!("../sdk/tests/team-limits.json")).unwrap(),
+    )
+    .unwrap();
+    let grants = [
+        "fs:workforce".into(),
+        "workforce:review:invoice".into(),
+        "workforce:review:onboarding".into(),
+    ];
+    register(&k, "workforce", &wasm, &grants, Some(dir.path())).await;
+    let mut reviewer = actor("workforce", &grants);
+    reviewer.actor = "dani".into();
+    let mut submit = Value::Null;
+    let forward = (0usize..=125).map(|page| {
+        (
+            page.saturating_sub(1),
+            page,
+            if page == 125 {
+                "Previous page"
+            } else {
+                "Next page"
+            },
+        )
+    });
+    for (index, expected, button) in forward.chain([(125, 124, "")]) {
+        let mut request =
+            json!({"work":"screen","queues":["invoice","onboarding"],"history":false,"page":index});
+        if !submit.is_null() {
+            request["submit"] = submit;
+        }
+        let started = std::time::Instant::now();
+        let result = value(
+            k.invoke(
+                reviewer.clone(),
+                "workforce".into(),
+                contract("workforce"),
+                format!("read-{index}-{expected}"),
+                serde_json::to_vec(&request).unwrap(),
+                Default::default(),
+            )
+            .await,
+        );
+        println!("page {expected} {:?}", started.elapsed());
+        assert_eq!(result["page"]["page"], expected);
+        let elements = result["spec"]["elements"].as_object().unwrap();
+        let mut names = elements
+            .values()
+            .filter(|v| v["type"] == "Card")
+            .map(|v| v["props"]["title"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>();
+        names.sort();
+        assert_eq!(
+            names,
+            (expected * 8..(expected * 8 + 8).min(1003))
+                .map(|i| format!("case{i:04}"))
+                .collect::<Vec<_>>()
+        );
+        assert!(
+            elements
+                .values()
+                .any(|v| v["props"]["label"] == "Open" && v["props"]["value"] == "1003")
+        );
+        let actions = result["actions"].as_array().unwrap();
+        let find = |label: &str| actions.iter().find(|a| a["label"] == label);
+        assert_eq!(find("Next page").is_some(), expected < 125);
+        assert_eq!(find("Previous page").is_some(), expected > 0);
+        submit = if button.is_empty() {
+            Value::Null
+        } else {
+            json!({"reference":find(button).unwrap()["reference"]})
+        };
+    }
+}
