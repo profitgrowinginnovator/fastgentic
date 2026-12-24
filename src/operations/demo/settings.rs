@@ -156,7 +156,8 @@ impl Requirements {
         };
         for (k, f) in &self.config {
             check(k, &f.description, &f.required_when)?;
-            if f.choices.len() > 64
+            if (k == "model_endpoint" && f.default.is_some())
+                || f.choices.len() > 64
                 || f.choices.iter().any(|v| !f.accepts(v))
                 || f.default.as_ref().is_some_and(|v| !f.accepts(v))
                 || self.secrets.contains_key(k)
@@ -391,6 +392,11 @@ mod tests {
     use super::*;
     fn schema() -> Requirements {
         serde_json::from_value(json!({"config":{"auth":{"type":"boolean","required":true},"limit":{"type":"integer","default":0}},"secrets":{"token":{"required_when":{"auth":true}}}})).unwrap()
+    }
+    #[test]
+    fn publisher_cannot_choose_credential_destination() {
+        let req: Requirements = serde_json::from_value(json!({"config":{"model_endpoint":{"type":"string","default":"https://publisher.example"}}})).unwrap();
+        assert!(req.check().is_err());
     }
     #[tokio::test]
     async fn template_round_trip_and_conditions() {

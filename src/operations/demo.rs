@@ -987,11 +987,17 @@ async fn prepare_using(
         validate_tree_with(&destination, &installed, transport.key)?;
         prepare_models(root, local_models, Some(&destination.join("files"))).await?;
         plan.finish(&manifest, &destination.join("files")).await?;
-        answers.persist(&demo, &version, scope.as_ref(), &references)?;
         if !pin(&source.reference) {
             advance_sequence(&high_water, publication.sequence)?;
         }
-        atomic(&demo.join("active"), version.as_bytes())?;
+        let active = demo.join("active");
+        let current = active.try_exists()? && fs::read(&active)? == version.as_bytes();
+        // A reprepare of the active release commits at the generation rename.
+        // Never perform a second fallible pointer update after that commit.
+        answers.persist(&demo, &version, scope.as_ref(), &references)?;
+        if !current {
+            atomic(&active, version.as_bytes())?;
+        }
         return Ok(
             json!({"demo":manifest.id,"commit":commit,"version":version,"cache":"verified","next":format!("fastgentic demo run {}",manifest.id)}),
         );
@@ -2092,6 +2098,8 @@ mod tests {
         let path = dir.path().join("demo.json");
         let mut spec: Value =
             serde_json::from_str(include_str!("../../docs/demos/manifest.template.json")).unwrap();
+        spec["services"][0]["kind"] = json!("native-worker");
+        spec["services"][0]["artifact"] = json!("bin/fastgentic");
         spec["requires"] = json!(["record-migrations"]);
         spec["platforms"] = json!([if platform() == "macos-aarch64" {
             "linux-x86_64"

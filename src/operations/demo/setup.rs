@@ -57,6 +57,7 @@ impl Endpoint {
         model::authority(&self.url)?;
         let binding = hash(&serde_json::to_vec(&(setup, self))?);
         Ok(rig::Route {
+            scope: Some(json!(setup.scope)),
             server: setup.server.clone(),
             url: self.url.clone(),
             model: self.model.clone(),
@@ -327,9 +328,12 @@ impl Plan {
 }
 
 pub(super) fn forward(command: &mut Command, demo: &str, route: &rig::Route) {
-    if rig::selected(demo) {
+    if route.scope.is_none() && rig::selected(demo) {
         command.envs(rig::settings());
         return;
+    }
+    if let Some(scope) = &route.scope {
+        command.env(rig::SCOPE, scope.to_string());
     }
     let fields = rig::FIELDS;
     command
@@ -372,10 +376,18 @@ mod tests {
         assert!(resolve(&m, root.path(), &version).is_err());
         let files = root.path().join("files");
         fs::create_dir_all(files.join("services")).unwrap();
+        fs::create_dir(files.join("templates")).unwrap();
+        fs::write(
+            files.join("templates/settings.json"),
+            json!({"profile":{"scope":m.setup.as_ref().unwrap().scope}}).to_string(),
+        )
+        .unwrap();
         for service in &m.services {
             let fixture = match service.id.as_str() {
                 "models" => json!({"kind":"ollama"}),
-                "buyer-advisor" => json!({"kind":"model-adapter","server":"models"}),
+                "buyer-advisor" => {
+                    json!({"kind":"model-adapter","server":"models","settings":"settings.json"})
+                }
                 _ => json!({"kind":"fixture"}),
             };
             fs::write(files.join(&service.config), fixture.to_string()).unwrap();
