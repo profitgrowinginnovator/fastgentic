@@ -384,3 +384,75 @@ node scripts/orchestration/check-constitution.mjs --documentation
 node scripts/orchestration/readme.mjs
 (cd docs/prototypes/pc15 && shasum -a256 -c checksums.sha256)
 ```
+
+### Installed record qualification, 24 December 2026
+
+At `06bd8948`, two projects initialized in an isolated copy of the installed
+0.5.1 tool layout with the local 0.5.2 development CLI and reviewed JSON
+templates. This is a staged installation, not a published distribution.
+[Reproduction commands](../../examples/invoice/README.md#local-intake-qualification)
+exercise the ordinary CLI.
+
+| Project | Component SHA-256 | First invocation |
+| --- | --- | --- |
+| devices | `beb936f677a0a764338303811f9b7a2067472ba94b816593ebea55d07687b1ab` | Completed at revision 2 with node edge-a, engineer field-tech and link down |
+| invoicev2 | `743589bdcc4fb1027ca7e89c66ab468a9d481050935e6f6073d52edec5c78fcd` | Runnable at revision 2 |
+
+The first attempt failed on both projects because the writable database
+mount overlapped its execution store. Moving it to a sibling preserved
+exclusive locking. Setup runs under a temporary signed deployment. The
+application receives only the runtime plan. No global registry was changed.
+The signed intake test using the private test registry passed in 192.52 s
+with component `83feaa10ea14b1e00a3811df168f2076ab8655a4fc4254ac7ca1bbe20efe8148`.
+The two registries produce different artifacts.
+
+Independent review identified missing recovery checks. At `3ba4d096`,
+missing and mismatched contract markers fail closed with existing history.
+The marker establishes contract compatibility only. Restore the stores
+as a pair. The CLI suite passed 56 tests with one benchmark ignored.
+Formatting, CLI and signed intake Clippy, distribution Clippy, qualified
+source pins, migration inventory, documentation and README checks passed.
+The SDK passed 85 tests and the security suite passed four. The packaging
+test passed with `cargo test --locked -j2 -p fastgentic-distribution package_record_templates`.
+
+Existing SQL projects and signed historical releases still need their
+original inputs. The local templates cannot be exported as legacy
+statement bundles. A verified cutover of all six callers, independent
+installation and recovery are required before retiring those inputs.
+
+After stopping the service and restarting with the marker fix, the same
+invoice resumed under the installed host. For this isolated qualification
+only, the stopped watch deployment was copied alongside the original and
+given a synthetic local reviewer with only `deliver:review`. The caller
+retained its original scopes. This tests offline principal separation.
+The ordinary local service still has no reviewer login.
+
+```sh
+fastgentic run application.wasm --watch application.json
+# Stop once ready. Use the private offline deployment copy described above.
+fastgentic-host resume "$deployment" caller "$execution" # repeat while runnable
+fastgentic-host deliver "$deployment" reviewer "$execution" 6 review approval-1 choice.json
+fastgentic-host resume "$deployment" caller "$execution" # repeat while runnable
+```
+
+The invocation returned execution `resident-69806-1798104739359403000`.
+It waited at revision 6. Delivering `{"choice":"approve"}` returned revision
+7 and the execution completed at revision 13 with
+`{"id":"inv-2","saved":true,"total":12345}`. Revision numbers are from this
+run. Always use the current waiting revision and a fresh event identifier.
+
+The installed worker check passed in 863.59 s, one selected test with six
+filtered out. With the local P3 fixtures, CLI, Ollama and Rig adapter set up
+as in [PC-08](PR-PC-08.md), run
+
+```sh
+cargo test --locked -j2 -p fastgentic-provider-contracts --test signed_model signed_tools::signed_local_judgments -- --ignored --nocapture
+```
+
+Worker `3ec6c851acf7b22e6ea1239ff6b3c9284c0390853b6db986bd29b4a5ffbee9f3`
+used manifest `6c6eccf1eda72219be0373474ff7f4be7f6004c47e2d191be243a9af2a2dc1ad`.
+Local Ollama llama3.2:1b ran a stock tool. Both selected cases waited for
+review and completed with opposite decisions. Missing inventory permission
+was denied. A lost effect stayed waiting with unknown-effect. This covers
+the shared worker and synthetic stock application. Invoice-specific
+retrieval and agent execution still need qualification.
