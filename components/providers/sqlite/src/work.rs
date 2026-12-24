@@ -38,6 +38,9 @@ enum Command {
     Initialize {
         directory: Value,
     },
+    DirectoryChange {
+        change: directory::Change,
+    },
     Screen {
         queues: Vec<String>,
         history: bool,
@@ -312,6 +315,7 @@ fn run(db: &Connection, c: &Context, cmd: Command, now: i64) -> Result<Value> {
     let tenant = &c.tenant;
     match cmd {
         Command::Initialize { directory } => directory::initialize(db, c, directory),
+        Command::DirectoryChange { change } => directory::apply(db, c, change, now),
         Command::Screen {
             queues,
             history,

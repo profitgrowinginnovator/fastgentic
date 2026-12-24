@@ -125,7 +125,7 @@ node scripts/orchestration/check-constitution.mjs --documentation
 | B | Guarded revisions and signed startup migration plans are present. Both stores passed interrupted upgrades and grant drift at the provider boundary. The installed SQLite gateway withheld invitations until the operator migration committed. PostgreSQL recovery was tested at the provider boundary. |
 | C | Signed case grants bind the operation, projection and tenant partition. A read-only principal cannot combine case and operation grants to write or report, and loses access when the case grant is removed. An independent actor exported only the granted history projection and lost access on the next page. Logout closed a live private invoice journal and denied reconnection. Verify case delegation expiry and removal of case membership while the principal remains signed in. |
 | D | Conditional composite keys support one active record per scoped combination. Both stores passed conflict, rollback, replay and outbox checks. A second reservation model passed on both databases. Receipts identify the actor, case, affected IDs, finalization and previous revision. The payload does not copy business field values. |
-| E | The shared inbox uses server-side eligibility and durable claims. Two queues passed stale page rejection across connections and reconnect. Provider tests rejected stale decisions after reassignment, clearance revocation and evidence replacement. [Live SDK clients](#authenticated-inbox-transfer) verified reassignment, reconnect and decision replay denial. Still exercise live clearance removal and evidence replacement. |
+| E | The shared inbox uses server-side eligibility and durable claims. Two queues passed stale page rejection across connections and reconnect. Provider tests rejected stale decisions after reassignment, clearance revocation and evidence replacement. [Live SDK clients](#authenticated-inbox-transfer) verified reassignment, reconnect and decision replay denial. [Live directory changes](#live-directory-changes) passed with restart. |
 | F | Local JetStream redelivery and the current signed timer scenario passed. The original pinned replay kit remains unavailable. Exercise connector failure and audited recovery across the full signed path. |
 | G | Signed travel and funding flows passed tier selection, effective dates and ambiguity rejection. Both databases passed expiry versus confirmation and atomic order rollback. A scoped SQLite lookup pinned the rate revision for in-flight quotes. [Stable pages](#stable-pages-and-journal-recovery) passed for filtered lists and currency groups. The signed travel application restarted after an intervening write. The limit is 100 visible rows or groups. Domain CPQ parity stays with the downstream examples. |
 | H | Real local inference and controlled tool and retrieval tests passed separately. Verify retrieval, tool denial and private escalation in a single signed flow. |
@@ -379,6 +379,33 @@ node sdk/tests/team-transfer-fixture.mjs "$SHARED_INBOX_FILES" "$SQLITE_GUEST"
 node sdk/tests/team-reassignment.mjs "$TEAM_SESSION"
 node sdk/tests/team-reassignment.mjs "$DISCOVERY_SESSION" --discover
 ```
+
+### Live directory changes
+
+The [operator protocol](../adr/0073-work-directory.md) passed 16 SQLite
+tests with one opt-in check excluded and Clippy with warnings denied.
+The P3 provider built in 9.97 seconds and validated with SHA-256
+`a8e7f74d599377f00b7a69651d115b0572b0c77991bc18bda2b1fc7381c17189`.
+The vendored C build reported 33 warnings. Use a private temporary
+directory and synthetic identities for the following fixture.
+
+```sh
+fixture=$(node sdk/tests/team-transfer-fixture.mjs "$assets" "$provider" --changes)
+# Run the installed factory and website services against "$fixture/files".
+node sdk/tests/team-reassignment.mjs "$session" --discover --changes "$fixture/changes.json"
+# Restart the same installed services with the same workspace.
+node sdk/tests/team-reassignment.mjs "$session" --resume-changes "$fixture/changes.json"
+```
+
+The factory signed the synthetic routes for the local session. Bob lost
+clearance on an open claim. His current session could no longer see or
+approve it. Carol reclaimed it, then lost the old approval when Fran
+replaced the evidence. Mutated and misassigned grants failed. After a
+cold restart both actors retained the unrelated invoice decision. A
+read-only database check before and after restart and receipt replay
+found four invoice revisions, five onboarding revisions, one business
+event, two directory receipts and no restored clearance. The SQLite
+tests also injected a receipt failure and verified atomic rollback.
 
 ### Final local checks and remaining gates
 

@@ -1,0 +1,31 @@
+# 0073 · Revoking clearance and replacing evidence
+
+Proposed for independent review. Continue using the authenticated workforce
+provider, its existing transaction, receipt table and actor context. Keep
+directory seeding one-time. Never restore a clearance on restart.
+
+An operator may grant a separate service one exact directory change. Bind
+the SHA-256 digest to compact UTF-8 JSON `[tenant,actor,change]` with object
+keys sorted lexically. Issue `workforce:change:<digest>` only after reviewing
+the exact payload. Check that grant before looking up a receipt. Receipt
+keys have a reserved `directory:` prefix outside the review ID grammar.
+No queue, claim, delegation or document review grant confers this power.
+
+* A revoke removes one worker's subject clearance, releases their open
+  assignments and removes their outstanding votes on that subject.
+* A supersede requires the previous current digest and a fresh preview.
+  Retain the previous revision and deny digest reuse. Release open claims
+  and votes against that revision. Exclude those items before pagination
+  and totals. Keep completed decisions pinned to their original evidence.
+  The requester can cancel an obsolete proposal and start a new review.
+
+Advance affected revisions and audit the operator and digest in the same
+transaction. Return only the receipt, count and timestamp. An identical
+retry returns the recorded result and cannot authorize any additional
+operation. No directory command completes a business request.
+
+The transaction supports 64 affected open items per change. Larger changes
+fail atomically. Suspend the affected identity at the gateway before
+maintenance, stop admission and have authorized requesters cancel excess
+proposals before retrying. Confirm the receipt before restoring access.
+This contract changes neither WIT nor the existing SQLite schema.

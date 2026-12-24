@@ -13,7 +13,7 @@ assert(
     ports.website < 65536,
 );
 const endpoint = "http://127.0.0.1:" + ports.website;
-async function login(actor) {
+async function token(actor) {
   const invite = readFileSync(
     join(root, "credentials/website", actor),
     "utf8",
@@ -31,6 +31,10 @@ async function login(actor) {
   assert.equal(response.status, 200);
   const { access_token } = await response.json();
   assert.equal(typeof access_token, "string");
+  return access_token;
+}
+async function login(actor) {
+  const access_token = await token(actor);
   return new FastgenticClient({
     endpoint,
     allowLocalHttp: true,
@@ -48,7 +52,44 @@ const submit = (client, queue, screen, label, text) => {
     text,
   });
 };
+const update = async (actor, change, status = 200) => {
+  const res = await fetch(endpoint + "/workforce/review", {
+    method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(30000),
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + (await token(actor)),
+    },
+    body: JSON.stringify({ work: "directory_change", change }),
+  });
+  assert.equal(res.status, status, actor + " " + change.op);
+  return res.json();
+};
+
 const bob = await login("bob");
+if (process.argv.includes("--resume-changes")) {
+  const { erin, fran } = JSON.parse(
+    readFileSync(process.argv[process.argv.indexOf("--resume-changes") + 1]),
+  );
+  for (const client of [bob, await login("carol")]) {
+    const page = await client.workScreen(["@authorized"], start);
+    assert.equal(offers(page, "Open & claim").length, 0);
+    assert.equal(offers(page, "Review request").length, 0);
+    assert(!JSON.stringify(page).includes(erin.subject));
+    const history = await client.workScreen(["invoice"], {
+      ...start,
+      history: true,
+    });
+    assert.equal(offers(history, "View decision").length, 1);
+  }
+  assert.equal((await update("erin", erin)).affected, 1);
+  assert.equal((await update("fran", fran)).affected, 1);
+  console.log(
+    "Restart retained clearance changes, receipts and invoice history.",
+  );
+  process.exit(0);
+}
 if (process.argv.includes("--discover")) {
   const catalog = await bob.workScreen(["@authorized"], start);
   assert.equal(offers(catalog, "Open & claim").length, 2);
@@ -102,3 +143,50 @@ await assert.rejects(
 console.log(
   "Delegated invoice retained. Former approval rejected and onboarding isolated.",
 );
+if (process.argv.includes("--changes")) {
+  const { erin: revoke, fran: supersede } = JSON.parse(
+    readFileSync(process.argv[process.argv.indexOf("--changes") + 1]),
+  );
+  await update("bob", revoke, 422);
+  await update("erin", { ...revoke, worker: "carol" }, 422);
+  const receipt = await update("erin", revoke);
+  assert.equal(receipt.affected, 1);
+  assert.deepEqual(await update("erin", revoke), receipt);
+  const hidden = async (client, previous) => {
+    const page = await client.workScreen(["@authorized"], start);
+    assert.equal(offers(page, "Open & claim").length, 0);
+    assert.equal(offers(page, "Review request").length, 0);
+    assert(!JSON.stringify(page).includes(revoke.subject));
+    await assert.rejects(client.workScreen(["onboarding"], previous.page), {
+      status: 422,
+    });
+    await assert.rejects(submit(client, "onboarding", previous, "Approve"), {
+      status: 422,
+    });
+    return page;
+  };
+  const empty = await hidden(former, other);
+  const offered = await carol.workScreen(["onboarding"], start);
+  const newOwner = await submit(carol, "onboarding", offered, "Open & claim");
+  assert.equal(newOwner.page.task, other.page.task);
+  await update("erin", supersede, 422);
+  await update("fran", { ...supersede, preview: "different" }, 422);
+  const replaced = await update("fran", supersede);
+  assert.equal(replaced.affected, 1);
+  assert.deepEqual(await update("fran", supersede), replaced);
+  assert.deepEqual(await hidden(carol, newOwner), empty);
+  assert.deepEqual(
+    await (await login("carol")).workScreen(["@authorized"], start),
+    empty,
+  );
+  assert.equal(
+    offers(
+      await former.workScreen(["invoice"], { ...start, history: true }),
+      "View decision",
+    ).length,
+    1,
+  );
+  console.log(
+    "Live clearance revoked, work reclaimed and superseded evidence blocked.",
+  );
+}

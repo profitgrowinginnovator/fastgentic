@@ -44,3 +44,14 @@ integration fixtures. Each uses the same flow, workforce provider and inbox.
    durable scheduler. Do not trust a client-supplied actor, decision event
    or completion flag. On interrupted action, reload the inbox and inspect
    history before deciding whether a new submission is needed.
+
+### Live clearance and evidence changes
+
+An authorized directory operator can submit a `directory_change` through
+the workforce review route. Follow the [exact grant and recovery
+procedure](docs/adr/0073-work-directory.md). A revoke supplies `op` set to
+`revoke`, `worker` and `subject`. For a replacement supply `op` set to
+`supersede`, `subject`, `previous` (the current preview SHA-256), `title`
+and `preview`. Keep this authority separate from reviewer accounts.
+Refresh the inbox after a stale action. Only a new proposal may seek
+approval against replacement evidence.

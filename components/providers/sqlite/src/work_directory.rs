@@ -1,5 +1,5 @@
-//! One-time initialization on a dedicated fresh provider mount. This never
-//! imports decisions, assignments, tasks or user-supplied SQL.
+//! One-time initialization and separately authorized changes to the trusted
+//! directory. No imports of decisions, assignments, tasks or user-supplied SQL.
 use super::*;
 
 #[derive(Deserialize)]
@@ -28,6 +28,122 @@ struct Evidence {
 
 fn text(s: &str, limit: usize) -> bool {
     !s.trim().is_empty() && s.len() <= limit && !s.chars().any(char::is_control)
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
+pub(super) enum Change {
+    Revoke {
+        worker: String,
+        subject: String,
+    },
+    Supersede {
+        subject: String,
+        previous: String,
+        title: String,
+        preview: String,
+    },
+}
+
+// The grant covers one exact operation by one service in one tenant. A
+// receipt acknowledges that operation only, never the current entitlement.
+pub(super) fn apply(db: &Connection, c: &Context, change: Change, now: i64) -> Result<Value> {
+    let tenant = &c.tenant;
+    let pin = digest(&json!([tenant, c.actor, change]))?;
+    grant(c, &format!("workforce:change:{pin}"))?;
+    // The document review protocol admits only alphanumeric, '-' and '_'
+    // request IDs, so these receipts cannot collide with its namespace.
+    let key = format!("directory:{pin}");
+    let prior: Option<String> = db.query_row(
+        "SELECT reply FROM review_receipt WHERE tenant=? AND actor=? AND request_id=? AND digest=?",
+        params![tenant,c.actor,key,pin], |r| r.get(0)
+    ).optional().map_err(db_error)?;
+    if let Some(prior) = prior {
+        return serde_json::from_str(&prior).map_err(|_| E::Incompatible);
+    }
+    let (subject, worker, document, action) = match &change {
+        Change::Revoke { worker, subject } => {
+            if !identifier(worker) || !text(subject, 256) {
+                return Err(E::InvalidInput);
+            }
+            if db
+                .execute(
+                    "DELETE FROM clearance WHERE tenant=? AND actor=? AND case_id=?",
+                    params![tenant, worker, subject],
+                )
+                .map_err(db_error)?
+                != 1
+            {
+                return Err(E::Conflict);
+            }
+            (subject, Some(worker), None, "revoke")
+        }
+        Change::Supersede {
+            subject,
+            previous,
+            title,
+            preview,
+        } => {
+            if !text(subject, 256)
+                || !text(title, 120)
+                || !text(preview, 2000)
+                || previous.len() != 64
+                || !previous
+                    .bytes()
+                    .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+            {
+                return Err(E::InvalidInput);
+            }
+            let next = hex::encode(Sha256::digest(preview.as_bytes()));
+            if db.execute("UPDATE work_evidence SET current=0 WHERE tenant=? AND subject=? AND document=? AND current=1",
+                params![tenant,subject,previous]).map_err(db_error)? != 1
+                || db.execute("INSERT INTO work_evidence VALUES(?,?,?,?,?,1) ON CONFLICT(tenant,subject,document) DO NOTHING",
+                    params![tenant,subject,next,title,preview]).map_err(db_error)? != 1 {
+                return Err(E::Conflict);
+            }
+            (subject, None, Some(previous), "supersede")
+        }
+    };
+    // Release capacity and invalidate stale references under the same write
+    // transaction. Only the requester may cancel or replace a proposal.
+    let tasks = db
+        .prepare(
+            "SELECT task FROM work_item WHERE tenant=?1 AND terminal=0
+         AND json_extract(state,'$.proposal.subject')=?2 AND
+         (json_extract(state,'$.proposal.document')=?3 OR assignee=?4
+          OR EXISTS(SELECT 1 FROM json_each(state,'$.votes') WHERE value=?4))
+         ORDER BY task LIMIT 65",
+        )
+        .map_err(db_error)?
+        .query_map(params![tenant, subject, document, worker], |r| {
+            r.get::<_, String>(0)
+        })
+        .map_err(db_error)?
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .map_err(db_error)?;
+    if tasks.len() > 64 {
+        return Err(E::Exhausted);
+    }
+    for task in &tasks {
+        let mut item = load(db, tenant, task)?.ok_or(E::Conflict)?;
+        if let Some(worker) = worker {
+            if item.owner.as_ref() == Some(worker) {
+                item.owner = None;
+            }
+            item.votes.retain(|v| v != worker);
+        } else {
+            item.owner = None;
+            item.votes.clear();
+        }
+        item.save(db, tenant, &c.actor, action, json!({"change":pin}), now)?;
+    }
+    let receipt = json!({"change":pin,"action":action,"at_ms":now,"affected":tasks.len()});
+    db.execute(
+        "INSERT INTO review_receipt(tenant,actor,request_id,digest,reply) VALUES(?,?,?,?,?)",
+        params![tenant, c.actor, key, pin, encode(&receipt)?],
+    )
+    .map_err(db_error)?;
+    Ok(receipt)
 }
 
 pub(super) fn authorize(c: &Context, data: &Value) -> Result<String> {

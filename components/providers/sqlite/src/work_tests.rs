@@ -604,6 +604,84 @@ fn navigation_rechecks_the_visible_page_after_another_connection_writes() {
     }
 }
 
+fn directory_command(actor: &str, p: &Policy, change: Value) -> (Context, Value) {
+    let mut service = ctx(actor, p);
+    let pin = digest(&json!([service.tenant, actor, change])).unwrap();
+    service.scopes = vec!["fs:workforce".into(), format!("workforce:change:{pin}")];
+    (service, json!({"work":"directory_change","change":change}))
+}
+
+#[test]
+fn directory_changes_drop_pending_votes_and_roll_back_on_failure() {
+    let p = policy("sale");
+    let mut db = Connection::open_in_memory().unwrap();
+    setup(&db, &p);
+    let first = start(&mut db, &p);
+    let bob = ctx("bob", &p);
+    let claimed = call(&mut db, &bob, claim(&first), 2).unwrap();
+    let voted = call(&mut db, &bob, approve(&claimed), 3).unwrap();
+    assert_eq!(voted["votes"], 1);
+    let (mut admin, revoke) = directory_command(
+        "directory",
+        &p,
+        json!({"op":"revoke","worker":"bob","subject":"record"}),
+    );
+    assert!(matches!(
+        call(&mut db, &bob, revoke.clone(), 4),
+        Err(E::Denied)
+    ));
+    admin.tenant = "other".into();
+    assert!(matches!(
+        call(&mut db, &admin, revoke.clone(), 4),
+        Err(E::Denied)
+    ));
+    admin.tenant = "acme".into();
+    admin.actor = "other".into();
+    assert!(matches!(
+        call(&mut db, &admin, revoke.clone(), 4),
+        Err(E::Denied)
+    ));
+    admin.actor = "directory".into();
+    db.execute_batch("CREATE TRIGGER stop_receipt BEFORE INSERT ON review_receipt BEGIN SELECT RAISE(ABORT,'interrupt'); END;").unwrap();
+    assert!(matches!(
+        call(&mut db, &admin, revoke.clone(), 4),
+        Err(E::Unavailable)
+    ));
+    let read = |db: &Connection| load(db, "acme", "parent.0").unwrap().unwrap();
+    let prior = read(&db);
+    assert!(prior.allowed(&db, "acme", "bob", false, 5).unwrap());
+    assert_eq!(prior.view().unwrap(), voted);
+    db.execute_batch("DROP TRIGGER stop_receipt").unwrap();
+    let receipt = call(&mut db, &admin, revoke.clone(), 6).unwrap();
+    assert_eq!(receipt["affected"], 1);
+    assert_eq!(call(&mut db, &admin, revoke, 7).unwrap(), receipt);
+    assert_eq!(read(&db).revision, prior.revision + 1);
+    assert!(read(&db).votes.is_empty());
+    assert!(matches!(
+        call(&mut db, &ctx("drew", &p), claim(&voted), 8),
+        Err(E::Conflict)
+    ));
+    let previous = first["proposal"]["document"].clone();
+    for (doc, preview) in [
+        (previous.clone(), "Verified version"),
+        (json!("0".repeat(64)), "other"),
+    ] {
+        let (publisher, command) = directory_command(
+            "publisher",
+            &p,
+            json!({"op":"supersede","subject":"record","previous":doc,"title":"new","preview":preview}),
+        );
+        assert!(matches!(
+            call(&mut db, &publisher, command, 9),
+            Err(E::Conflict)
+        ));
+        assert_eq!(
+            evidence(&db, "acme", &prior.proposal, true).unwrap().1,
+            "Verified version"
+        );
+    }
+}
+
 #[test]
 fn authorized_inbox_rechecks_reassignment_and_revised_evidence_after_reconnect() {
     for queue in ["sale", "discount"] {
@@ -638,9 +716,15 @@ fn authorized_inbox_rechecks_reassignment_and_revised_evidence_after_reconnect()
         let moved = call(&mut client, &chris, submit(&list, "Review request"), 7).unwrap();
         assert!(moved["spec"].to_string().contains("Verified version"));
         let stale = submit(&moved, "Approve");
-        operator
-            .execute("DELETE FROM clearance WHERE actor='chris'", [])
-            .unwrap();
+        let (admin, revoke) = directory_command(
+            "directory",
+            &p,
+            json!({"op":"revoke","worker":"chris","subject":"record"}),
+        );
+        assert_eq!(
+            call(&mut operator, &admin, revoke, 8).unwrap()["affected"],
+            1
+        );
         let hidden = call(&mut client, &chris, page.clone(), 8).unwrap();
         assert_eq!(hidden["spec"], empty["spec"]);
         assert_eq!(hidden["actions"], empty["actions"]);
@@ -648,19 +732,28 @@ fn authorized_inbox_rechecks_reassignment_and_revised_evidence_after_reconnect()
             call(&mut client, &chris, stale.clone(), 9),
             Err(E::Denied)
         ));
-        operator
-            .execute("INSERT INTO clearance VALUES('acme','chris','record')", [])
-            .unwrap();
-        operator
-            .execute("UPDATE work_evidence SET current=0", [])
-            .unwrap();
+        let drew = ctx("drew", &p);
+        let list = call(&mut client, &drew, page.clone(), 9).unwrap();
+        let reclaimed = call(&mut client, &drew, submit(&list, "Open & claim"), 9).unwrap();
+        let stale = submit(&reclaimed, "Approve");
+        let (publisher, replace) = directory_command(
+            "publisher",
+            &p,
+            json!({"op":"supersede","subject":"record",
+            "previous":item["proposal"]["document"],"title":"Revision","preview":"Revised text"}),
+        );
+        let receipt = call(&mut operator, &publisher, replace.clone(), 9).unwrap();
+        assert_eq!(receipt["affected"], 1);
+        assert_eq!(
+            call(&mut operator, &publisher, replace, 9).unwrap(),
+            receipt
+        );
+        assert_eq!(call(&mut client, &drew, page.clone(), 9).unwrap(), empty);
+        assert!(matches!(
+            call(&mut client, &drew, stale.clone(), 9),
+            Err(E::Conflict)
+        ));
         let digest = hex::encode(Sha256::digest("Revised text"));
-        operator
-            .execute(
-                "INSERT INTO work_evidence VALUES('acme','record',?,'Revision','Revised text',1)",
-                [&digest],
-            )
-            .unwrap();
         let current = load(&operator, "acme", item["task"].as_str().unwrap())
             .unwrap()
             .unwrap()
@@ -677,7 +770,7 @@ fn authorized_inbox_rechecks_reassignment_and_revised_evidence_after_reconnect()
         .unwrap();
         assert_eq!(cancelled["outcome"], "cancelled");
         assert!(matches!(
-            call(&mut client, &chris, stale, 11),
+            call(&mut client, &drew, stale, 11),
             Err(E::Conflict)
         ));
         assert_eq!(
@@ -694,8 +787,9 @@ fn authorized_inbox_rechecks_reassignment_and_revised_evidence_after_reconnect()
             13,
         )
         .unwrap();
-        let list = call(&mut client, &chris, page, 14).unwrap();
-        let fresh = call(&mut client, &chris, submit(&list, "Open & claim"), 15).unwrap();
+        assert_eq!(call(&mut client, &chris, page.clone(), 14).unwrap(), empty);
+        let list = call(&mut client, &drew, page, 14).unwrap();
+        let fresh = call(&mut client, &drew, submit(&list, "Open & claim"), 15).unwrap();
         let shown = fresh["spec"].to_string();
         assert!(shown.contains("Revised text") && !shown.contains("Verified version"));
         assert_ne!(offered(&fresh, "Approve"), offered(&moved, "Approve"));

@@ -13,6 +13,9 @@ JOIN worker_role r ON r.tenant=w.tenant AND r.actor=w.actor
  AND r.role=CASE WHEN json_extract(i.state,'$.escalated') OR (i.terminal=0 AND i.due<=?5)
  THEN json_extract(i.state,'$.policy.escalation_role') ELSE json_extract(i.state,'$.policy.role') END
 WHERE i.tenant=?1 AND i.requester<>?2 AND i.terminal=?3
+ AND (?3 OR EXISTS(SELECT 1 FROM work_evidence e WHERE e.tenant=i.tenant
+   AND e.subject=json_extract(i.state,'$.proposal.subject')
+   AND e.document=json_extract(i.state,'$.proposal.document') AND e.current=1))
  AND i.queue IN (SELECT value FROM json_each(?4))
  AND (?3 OR (i.expiry>?5 AND ((i.due<=?5 AND NOT json_extract(i.state,'$.escalated'))
  OR NOT EXISTS(SELECT 1 FROM json_each(i.state,'$.votes') WHERE value=?2))))
