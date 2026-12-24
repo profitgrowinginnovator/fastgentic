@@ -666,9 +666,6 @@ fn check_identity(demo: &Path, version: &str, install: &Installation) -> Result<
     }
     Ok(())
 }
-fn validate_tree(tree: &Path, install: &Installation) -> Result<()> {
-    validate_tree_with(tree, install, ROOT)
-}
 fn validate_tree_with(tree: &Path, install: &Installation, key: &str) -> Result<()> {
     let publication = authenticate(&install.envelope, key)?;
     let source = Source::parse(&install.source)?;
@@ -1272,6 +1269,13 @@ fn random_id() -> Result<String> {
     Ok(hex::encode(bytes))
 }
 fn installed(demo: &Path, selected: Option<&str>) -> Result<(String, PathBuf, Installation)> {
+    installed_with(demo, selected, ROOT)
+}
+fn installed_with(
+    demo: &Path,
+    selected: Option<&str>,
+    key: &str,
+) -> Result<(String, PathBuf, Installation)> {
     let version = match selected {
         Some(v) => v.to_owned(),
         None => fs::read_to_string(demo.join("active"))
@@ -1284,7 +1288,7 @@ fn installed(demo: &Path, selected: Option<&str>) -> Result<(String, PathBuf, In
     let installation: Installation =
         serde_json::from_slice(&fs::read(tree.join("installation.json"))?)?;
     check_identity(demo, &version, &installation)?;
-    validate_tree(&tree, &installation)?;
+    validate_tree_with(&tree, &installation, key)?;
     Ok((version, tree, installation))
 }
 struct Owned(Vec<(u32, tokio::process::Child)>);
@@ -1571,20 +1575,15 @@ pub(super) async fn open_browser(url: &str, no_open: bool) -> bool {
     .await
     .is_ok_and(|out| out.is_ok_and(|s| s.success()))
 }
-async fn run(
-    root: &Path,
-    name: &str,
+fn select_session(
+    demo: &Path,
     version: Option<&str>,
     resume: Option<&str>,
-    no_open: bool,
-    show: bool,
-) -> Result<Value> {
-    id(name)?;
-    let demo = root.join(name);
-    private_dir(&demo)?;
+    key: &str,
+) -> Result<(Session, PathBuf, PathBuf, Installation)> {
     let sessions = demo.join("sessions");
     private_dir(&sessions)?;
-    let (session, dir, tree, install) = if let Some(session_id) = resume {
+    if let Some(session_id) = resume {
         if session_id.len() != 32 || !session_id.bytes().all(|b| b.is_ascii_hexdigit()) {
             return Err("invalid session ID".into());
         }
@@ -1597,7 +1596,7 @@ async fn run(
         if version.is_some_and(|v| v != session.installation) {
             return Err("resume cannot change pinned runtime or artifacts".into());
         }
-        let (_, tree, install) = installed(&demo, Some(&session.installation)).map_err(|error| {
+        let (_, tree, install) = installed_with(demo, Some(&session.installation), key).map_err(|error| {
             let restore = Source::parse(&session.source).map(|s| format!("fastgentic demo prepare github:{}@{}:{}", s.repository, session.commit, s.path))
                 .unwrap_or_else(|_| format!("restore original installation {} from backup", session.installation));
             format!("cannot resume original session {session_id}: {error}; {restore}; never select a newer version for this case")
@@ -1605,9 +1604,9 @@ async fn run(
         if install.commit != session.commit {
             return Err("session commit mismatch".into());
         }
-        (session, dir, tree, install)
+        Ok((session, dir, tree, install))
     } else {
-        let (version, tree, install) = installed(&demo, version)?;
+        let (version, tree, install) = installed_with(demo, version, key)?;
         let session_id = random_id()?;
         let dir = sessions.join(&session_id);
         private_dir(&dir)?;
@@ -1621,8 +1620,21 @@ async fn run(
             source: install.source.clone(),
             ports: Default::default(),
         };
-        (session, dir, tree, install)
-    };
+        Ok((session, dir, tree, install))
+    }
+}
+async fn run(
+    root: &Path,
+    name: &str,
+    version: Option<&str>,
+    resume: Option<&str>,
+    no_open: bool,
+    show: bool,
+) -> Result<Value> {
+    id(name)?;
+    let demo = root.join(name);
+    private_dir(&demo)?;
+    let (session, dir, tree, install) = select_session(&demo, version, resume, ROOT)?;
     let _lock = lock_file(
         &dir.join("run.lock"),
         "session is already running; choose a new session",

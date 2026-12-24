@@ -673,7 +673,7 @@ mod tests {
     }
 
     #[tokio::test]
-    #[ignore = "requires FASTGENTIC_PACKAGE and FASTGENTIC_DESCRIPTOR for a signed upgrade race"]
+    #[ignore = "requires FASTGENTIC_PACKAGE, FASTGENTIC_NEXT_PACKAGE and FASTGENTIC_DESCRIPTOR for a signed upgrade race"]
     async fn concurrent_portable_upgrade_and_pinned_rollback() {
         exercise_package(true).await
     }
@@ -702,19 +702,23 @@ mod tests {
                 });
             }
         }
+        fn stage(package: &Path, mirror: &Path) -> Vec<Artifact> {
+            let mut artifacts = Vec::new();
+            collect(package, package, &mut artifacts);
+            artifacts.sort_by(|a, b| a.path.cmp(&b.path));
+            for a in &artifacts {
+                let dest = mirror.join(&a.path);
+                fs::create_dir_all(dest.parent().unwrap()).unwrap();
+                fs::copy(package.join(&a.path), dest).unwrap();
+            }
+            artifacts
+        }
         let package = PathBuf::from(std::env::var_os("FASTGENTIC_PACKAGE").unwrap());
         let raw = fs::read(std::env::var_os("FASTGENTIC_DESCRIPTOR").unwrap()).unwrap();
         let d = descriptor(&raw).unwrap().unwrap();
         let temp = tempfile::tempdir().unwrap();
         let mirror = temp.path().join("mirror");
-        let mut artifacts = Vec::new();
-        collect(&package, &package, &mut artifacts);
-        artifacts.sort_by(|a, b| a.path.cmp(&b.path));
-        for a in &artifacts {
-            let dest = mirror.join(&a.path);
-            fs::create_dir_all(dest.parent().unwrap()).unwrap();
-            fs::copy(package.join(&a.path), dest).unwrap();
-        }
+        let artifacts = stage(&package, &mirror);
         let publication = Publication {
             schema_version: 1,
             repository: "other/publisher".into(),
@@ -810,23 +814,57 @@ mod tests {
             return;
         }
 
-        // Publish an additional authenticated asset without replacing the runtime.
+        // Use the same session selector as demo run with an isolated fixture root.
+        let retain = |expected: &str| {
+            let (mut session, dir, _, selected) = select_session(&demo, None, None, &key).unwrap();
+            assert_eq!(session.installation, expected);
+            session.input_generation = bindings::resolve(&selected, &demo, expected, None)
+                .unwrap()
+                .generation;
+            atomic(
+                &dir.join("session.json"),
+                &serde_json::to_vec(&session).unwrap(),
+            )
+            .unwrap();
+            session
+        };
+        let resume = |session: &Session, expected: &str| {
+            let (record, _, selected_tree, selected) =
+                select_session(&demo, None, Some(&session.id), &key).unwrap();
+            assert_eq!(record.installation, session.installation);
+            assert_eq!(record.commit, session.commit);
+            let bindings = bindings::resolve(
+                &selected,
+                &demo,
+                &record.installation,
+                record.input_generation.as_deref(),
+            )
+            .unwrap();
+            assert_eq!(bindings.generation, session.input_generation);
+            assert_eq!(
+                digest(selected_tree.join("files").join(&d.application.source)).unwrap(),
+                expected
+            );
+        };
+        let first_session = retain(version);
+        let original = digest(mirror.join(&d.application.source)).unwrap();
+        let next_mirror = temp.path().join("next");
+        let next_file = next_mirror.join("demo.json");
         let mut next = publication;
         next.sequence = 2;
         next.commit = "e".repeat(40);
-        let note = b"second publication";
-        fs::write(mirror.join("revision.txt"), note).unwrap();
-        next.artifacts.push(Artifact {
-            path: "revision.txt".into(),
-            sha256: hash(note),
-            bytes: note.len() as u64,
-            executable: false,
-            transport: None,
-        });
-        next.artifacts.sort_by(|a, b| a.path.cmp(&b.path));
+        let replacement = PathBuf::from(std::env::var_os("FASTGENTIC_NEXT_PACKAGE").unwrap());
+        next.artifacts = stage(&replacement, &next_mirror);
+        fs::copy(&file, &next_file).unwrap();
+        let revised = digest(next_mirror.join(&d.application.source)).unwrap();
+        assert_ne!(
+            original, revised,
+            "the two signed packages must contain distinct application WASMs"
+        );
+        eprintln!("application upgrade {original} -> {revised}");
         let (_, updated) = test_signature(&next);
         let next_version = hash(updated.metadata.as_bytes());
-        let packet = mirror.join("demo.json.publication.json");
+        let packet = next_mirror.join("demo.json.publication.json");
         fs::write(&packet, serde_json::to_vec(&updated).unwrap()).unwrap();
         let barrier = std::sync::Barrier::new(2);
         let prepare = || {
@@ -838,7 +876,7 @@ mod tests {
             runtime
                 .block_on(prepare_using(
                     &root,
-                    file.to_str().unwrap(),
+                    next_file.to_str().unwrap(),
                     true,
                     LIMIT,
                     &transport,
@@ -865,11 +903,9 @@ mod tests {
             serde_json::from_slice(&fs::read(new_tree.join("installation.json")).unwrap()).unwrap();
         validate_tree_with(&new_tree, &upgraded, &key).unwrap();
         assert_eq!(install.cli_sha256, upgraded.cli_sha256);
-        assert_eq!(fs::read(new_tree.join("files/revision.txt")).unwrap(), note);
-        assert!(!tree.join("files/revision.txt").exists());
-        bindings::resolve(&upgraded, &demo, &next_version, None).unwrap();
-
-        fs::write(&packet, serde_json::to_vec(&envelope).unwrap()).unwrap();
+        let second_session = retain(&next_version);
+        resume(&first_session, &original);
+        assert!(select_session(&demo, Some(&next_version), Some(&first_session.id), &key).is_err());
         let denied = prepare_using(
             &root,
             file.to_str().unwrap(),
@@ -892,9 +928,8 @@ mod tests {
         assert_eq!(restored["cache"], "verified");
         assert_eq!(fs::read_to_string(&pointer).unwrap(), version);
         assert_eq!(fs::read_to_string(demo.join("sequence")).unwrap(), "2");
-        validate_tree_with(&tree, &install, &key).unwrap();
-        bindings::resolve(&install, &demo, version, None).unwrap();
-        validate_tree_with(&new_tree, &upgraded, &key).unwrap();
+        resume(&second_session, &revised);
+        resume(&first_session, &original);
     }
 
     #[tokio::test]
