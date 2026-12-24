@@ -58,20 +58,52 @@
     {
       "path": "sdk/tests/fixtures/inventory/statements/stock.sql",
       "hash": "3a6a7f75c0f58e2a1d45d44d3c17ad00cbb828bbf37e2c97fe9bb286ed15e225"
+    },
+    {
+      "path": "tests/fixtures/invoice-v1/add_supplier.sql",
+      "hash": "0aa0a108fc2da3102842078d34428a4ff06d7be623fe6ae8a71223358547409f"
+    },
+    {
+      "path": "tests/fixtures/invoice-v1/create_invoice.sql",
+      "hash": "afd94d4a64d58682e03b611594b40f43a6a6d0889a00bf2a11a4fb5b2cca1355"
+    },
+    {
+      "path": "tests/fixtures/invoice-v1/create_supplier.sql",
+      "hash": "e934ba4e7a51ce44140aed91baf69269a5fdb1042d9a2dc20bc0616cceef1148"
+    },
+    {
+      "path": "tests/fixtures/invoice-v1/find_invoice.sql",
+      "hash": "de667a0136ec3bc57c4c891897b41ae9e4ec4fb83f899873e4e96f48ab9da667"
+    },
+    {
+      "path": "tests/fixtures/invoice-v1/save_invoice.sql",
+      "hash": "0e7b5ed16bc5757bdfe5bbd8ca0b1750d1b769ea77ecda924f0620c875be146d"
     }
   ],
   "packaging": [
     {
       "path": "crates/distribution/src/build.rs",
       "base": "e3819c16f236be79350f8f7aef9f1b1378f3e1cb93ea5c9dd634bdd502ce3dad",
-      "hash": "949c0ce8ceb6874efde4fd732667b9ca37b488aca60b51a7540802636f56aa59",
-      "reason": "Packages signed record templates and copies only declared, granted legacy runtime statements. The three test-only setup scripts stay outside the distribution."
+      "hash": "0c2a9feb4196d74ed82624f2f1b37151f75986c3ceef119fd5fc23b5299b544b",
+      "reason": "Starter ships JSON bindings only for invoice. Legacy templates with file-backed statements retain permission checks."
     },
     {
       "path": "crates/distribution/src/source_build.rs",
       "base": "1e22fe4798bde2266f3512dc94d13fab7ad33a5a6469a29c4bfd1764c11aca51",
       "hash": "8134baad228854224585432585fbf9bccdd740b2d0f62ecb8c000768fe8d7f13",
       "reason": "Packages signed record templates and copies only declared, granted legacy runtime statements. The three test-only setup scripts stay outside the distribution."
+    }
+  ],
+  "compatibilityReaders": [
+    {
+      "path": "crates/kernel/tests/invoice.rs",
+      "prior": "ec1a9234163ef18c0253cd81348f4d2a07d999803a2ce9eb99bbf529a8e4dfed",
+      "hash": "e82f52553c15f953274e2eb44cf10cad7c57af87d26fe835a953d6791f94c17a"
+    },
+    {
+      "path": "scripts/pr10/postgres-profile.py",
+      "prior": "f6dce79a6b5974d975c8d8495a54ae4e7f2ac8ac9ad90777c13dc5873ddc4c6b",
+      "hash": "5e9ef3890dfbf0276cf049c005b9890789fb10ab307684c482db156c2a3d03ce"
     }
   ]
 }

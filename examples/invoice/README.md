@@ -73,3 +73,13 @@ scoped Fastgentic secret project. The signed decision capability accepts
 Ollama and Jev. The separate structured-provider test also supports
 OpenAI-compatible services. Ollama has no calibrated Jev confidence score.
 A policy requiring a minimum confidence must abstain on local results.
+
+### Version 1 compatibility
+
+Fresh CLI projects use `statement_source` set to `bindings-v1` in
+`example.json`. The installer derives parameterized full-row inserts and
+primary-key lookups from the signed application's record declarations.
+It validates the generated statements against the fresh database.
+Previously installed projects and site snapshots keep their own pinned
+statements. The five original SQL files under `tests/fixtures/invoice-v1`
+serve only as compatibility and migration inputs.

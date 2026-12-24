@@ -56,5 +56,5 @@ scripts/reference-examples/travel/mcp/check.py	601eb690391fad63ef064294fefaa7371
 scripts/verify-invoice-ai.py	0b91d6e278789803968ad0b1fc73f41348fca0a843b981b7b18e94cc6ddafed9	PC-15	probe	Verify invoice model effect receipts independently of model output
 src/bin/fastgentic-travel-demo.rs	f806084b87eb03d808c7cc49e417ec3333896012147e33c4a0019b71e16d068d	PC-16	migrate	Native travel demo creates and updates the booking database
 src/operations/local.rs	44521eeebe6ed7848f68ff3939aa0b7b21e3c4c20f436c1abff1498c9ffd3fd9	PC-15	platform	Local deployment selects the signed plan provider or the legacy statement database, never both.
-src/operations/seed.rs	974c4b78b3484fbe19f829aa352b735869fde2eb70826bd71a78db039fe6338b	PC-15	platform	The template contract pins the plan and all grants. Legacy statement validation remains for existing projects.
-src/operations/site.rs	fb7bdd933faf13a9754deda4b3dc7f16604ee5fbbd4dbc5e2e7d29f10ea39821	PC-15	platform	Site activation manages database objects and validates historical statement digests
+src/operations/seed.rs	13bce90caba7b333364958d32c428fd0394fca58223d1c18e39214a552f9b85e	PC-15	platform	The template contract pins the plan and all grants. Legacy statement validation remains for existing projects.
+src/operations/site.rs	9ad9d731e3f55b0d07e5b925eaf371a8e491cb3adea188a6fdf6b9c642954726	PC-15	platform	Site activation manages database objects and validates historical statement digests

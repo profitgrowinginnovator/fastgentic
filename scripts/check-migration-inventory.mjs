@@ -18,6 +18,17 @@ const known = new Map(inventory.changed.map((c) => [c.path, c]));
 const seen = new Set();
 let changes = 0;
 const current = JSON.parse(read("docs/evidence/pc15/migration.json"));
+const fixturePaths = new Map();
+for (const name of ["create_supplier", "create_invoice", "add_supplier", "find_invoice", "save_invoice"]) {
+  const path = "examples/invoice/statements/" + name + ".sql";
+  const fixture = "tests/fixtures/invoice-v1/" + name + ".sql";
+  assert.ok(!tracked.has(path) && tracked.has(fixture), path);
+  fixturePaths.set(path, fixture);
+}
+for (const { path, prior, hash } of current.compatibilityReaders) {
+  assert.ok(!known.has(path) && prior !== hash, path);
+  known.set(path, { path, prior, hash, kind: "embedded SQL or driver" });
+}
 for (const { path, base, hash, reason } of current.packaging) {
   const prior = inventory.changed.find((entry) => entry.path === path);
   assert.ok(prior && prior.hash === base && base !== hash && reason, path);
@@ -29,6 +40,13 @@ const retired = new Map(current.retired.map((entry) => [entry.path, entry]));
 assert.equal(retired.size, current.retired.length);
 for (const row of ledger) {
   const [path, prior, , kind] = row.split("\t");
+  if (fixturePaths.has(path)) {
+    const bytes = readFileSync(fixturePaths.get(path));
+    assert.equal(createHash("sha256").update(bytes).digest("hex"), prior, path);
+    assert.ok(!seen.has(path), path);
+    seen.add(path);
+    continue;
+  }
   const removal = retired.get(path);
   if (removal) {
     assert.equal(kind, "embedded SQL or driver");
@@ -62,7 +80,7 @@ for (const row of ledger) {
 }
 assert.equal(retired.size, 0);
 assert.equal(seen.size, inventory.base);
-assert.equal(changes, inventory.changed.length);
+assert.equal(changes, known.size);
 const sql = [...tracked].filter(
   (p) => p.startsWith("examples/") && /\.sql$/i.test(p),
 );
@@ -70,7 +88,7 @@ assert.deepEqual(
   sql.filter((p) => !seen.has(p)),
   [],
 );
-assert.equal(sql.length, inventory.trackedSql);
+assert.equal(sql.length + fixturePaths.size, inventory.trackedSql);
 const externalSql = [...tracked]
   .filter((path) => !path.startsWith("examples/") && /\.sql$/i.test(path))
   .map((path) => ({

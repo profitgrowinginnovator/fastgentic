@@ -209,7 +209,7 @@ def check(work, wasm, db, pw, state_role=None, state_pw=None):
         "save_invoice",
         "find_invoice",
     ]:
-        text = (root / f"examples/invoice/statements/{name}.sql").read_text().strip()
+        text = (root / f"tests/fixtures/invoice-v1/{name}.sql").read_text().strip()
         for i in range(text.count("?")):
             text = text.replace("?", f"${i+1}", 1)
         statements[name] = dict(

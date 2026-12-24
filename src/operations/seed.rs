@@ -31,12 +31,71 @@ fn quoted(name: &str) -> Result<String> {
     Ok(format!("\"{}\"", id(name)?))
 }
 
+/// Lower only explicit insert and primary-key lookup bindings for v1 templates.
+/// Existing site recipes continue to carry the exact statement bytes they signed.
+fn statement_sql(entities: &BTreeMap<String, Entity>, stmt: &Value) -> Result<String> {
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Binding {
+        id: String,
+        entity: String,
+        mode: String,
+        parameters: Vec<(String, String)>,
+        columns: Vec<String>,
+    }
+    let b: Binding = serde_json::from_value(stmt.clone())?;
+    id(&b.id)?;
+    let entity = entities.get(&b.entity).ok_or("unknown entity")?;
+    let valid = |s: &str| id(s).is_ok() && !s.contains('-');
+    let fields: Vec<_> = b.parameters.iter().map(|(col, _)| col.as_str()).collect();
+    let unique = |names: &[&str]| {
+        names.len() <= 32
+            && names.iter().copied().collect::<BTreeSet<_>>().len() == names.len()
+            && names
+                .iter()
+                .all(|n| valid(n) && entity.fields.contains_key(*n))
+    };
+    let columns: Vec<_> = b.columns.iter().map(String::as_str).collect();
+    if !valid(&b.entity) || !unique(&fields) || !unique(&columns) {
+        return Err("invalid record identifiers".into());
+    }
+    match b.mode.as_str() {
+        "write"
+            if columns.is_empty() && fields.len() == entity.fields.len() && !fields.is_empty() =>
+        {
+            Ok(format!(
+                "INSERT INTO {} ({}) VALUES ({})\n",
+                b.entity,
+                fields.join(", "),
+                vec!["?"; fields.len()].join(", ")
+            ))
+        }
+        "read" if fields == [entity.key.as_str()] && !columns.is_empty() => Ok(format!(
+            "SELECT {} FROM {} WHERE {} = ?\n",
+            columns.join(", "),
+            b.entity,
+            entity.key
+        )),
+        _ => Err("unsupported record binding".into()),
+    }
+}
+
 pub(super) fn initialize(
     root: &Path,
     template: &Path,
     app: &Value,
     data: Value,
 ) -> Result<Vec<String>> {
+    let descriptor = template.join("example.json");
+    let generate = if descriptor.is_file() {
+        match read(&descriptor)?.get("statement_source") {
+            None => false,
+            Some(v) if v == "bindings-v1" && !template.join("statements").try_exists()? => true,
+            _ => return Err("invalid or ambiguous statement source".into()),
+        }
+    } else {
+        false
+    };
     let seed: Seed = serde_json::from_value(data)?;
     let cap = &app["capabilities"][id(&seed.capability)?];
     let cfg = &cap["config"];
@@ -138,6 +197,12 @@ pub(super) fn initialize(
             return Err("undeclared or repeated statement".into());
         }
         let file = format!("{name}.sql");
+        if generate {
+            let sql = statement_sql(&entities, stmt)?;
+            db.prepare(&sql)?;
+            fs::write(dest.join(file), sql)?;
+            continue;
+        }
         let path = template.join("statements").join(&file);
         if !fs::symlink_metadata(&path)?.is_file() {
             return Err("expected statement file".into());
@@ -353,6 +418,37 @@ mod tests {
         Ok(temp)
     }
     #[test]
+    fn bindings_support_unrelated_stock_and_reject_unsafe_shapes() -> Result<()> {
+        let entities = serde_json::from_value(
+            json!({"stock":{"key":"sku","fields":{"sku":"text","units":"integer"},"relations":[]}}),
+        )?;
+        let read = json!({"id":"lookup","entity":"stock","mode":"read","parameters":[["sku","code"]],"columns":["units"]});
+        let write = json!({"id":"insert","entity":"stock","mode":"write","parameters":[["units","amount"],["sku","code"]],"columns":[]});
+        let db = Connection::open_in_memory()?;
+        db.execute(
+            "CREATE TABLE stock(sku TEXT PRIMARY KEY, units INTEGER NOT NULL)",
+            [],
+        )?;
+        let code = "test' OR 1=1 --";
+        db.execute(&statement_sql(&entities, &write)?, (42, code))?;
+        assert_eq!(
+            db.query_row(&statement_sql(&entities, &read)?, [code], |row| row
+                .get::<_, i64>(0))?,
+            42
+        );
+        for (mut stmt, field, value) in [
+            (read.clone(), "columns", json!(["units FROM stock --"])),
+            (read.clone(), "parameters", json!([["units", "amount"]])),
+            (read, "columns", json!(["units", "units"])),
+            (write, "parameters", json!([["sku", "code"]])),
+        ] {
+            stmt[field] = value;
+            assert!(statement_sql(&entities, &stmt).is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
     fn portable_records_bind_values_and_validate_relations() {
         let app = read("examples/invoice/application.json").unwrap();
         let mut data = read("examples/invoice/example.json").unwrap()["local_records"].clone();
@@ -369,6 +465,12 @@ mod tests {
             "Acme"
         );
         assert!(!temp.path().join("statements/create_invoice.sql").exists());
+        for name in ["find_invoice.sql", "save_invoice.sql"] {
+            assert_eq!(
+                fs::read(temp.path().join("statements").join(name)).unwrap(),
+                fs::read(Path::new("tests/fixtures/invoice-v1").join(name)).unwrap()
+            );
+        }
         data["rows"]["invoice"] = json!([{"id":"other","total":7,"supplier":"missing"}]);
         assert!(stage(&app, data.clone()).is_err());
         data["rows"]["invoice"][0]["supplier"] = json!("Acme");

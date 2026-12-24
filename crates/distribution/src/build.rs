@@ -742,12 +742,10 @@ fn starter_omits_legacy_setup() -> Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
     starter_templates(dir.path(), &root)?;
     let dest = dir.path().join("examples/invoice/statements");
-    assert_eq!(fs::read_dir(&dest)?.count(), 2);
-    for name in ["find_invoice.sql", "save_invoice.sql"] {
-        assert_eq!(
-            hash(&dest.join(name))?,
-            hash(&root.join("invoice/statements").join(name))?
-        );
-    }
+    assert!(!dest.exists());
+    assert_eq!(
+        read(dir.path().join("examples/invoice/example.json"))?["statement_source"],
+        "bindings-v1"
+    );
     Ok(())
 }

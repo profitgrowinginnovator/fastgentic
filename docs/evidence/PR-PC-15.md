@@ -512,3 +512,36 @@ a 9,200 basis point threshold. No confidence was inferred from the local
 answers. The four examples are a smoke test only. No Jev endpoint was
 called. Separate negative checks rejected a PR context, a local model flag
 in CI, and a missing hosted model configuration before model startup.
+
+### Signed invoice decision and review
+
+At `10f97643`, the independently reviewed test passed in 259.12 s with
+local Ollama, Qwen2.5 7B and Fastgentic Rig. With the signed fixture and
+provider paths configured, the command was
+`FASTGENTIC_LOCAL_OLLAMA=1 cargo test --locked -j2 -p fastgentic-provider-contracts --test signed_model signed_tools::advice::signed_advised_intake -- --ignored --nocapture`.
+The build emitted digests
+`89cbf4c4d1bb12bcaf28447540e318d2a949cf2b17000dc611de43bdc891e43b`
+and `5747ac71c41818413f1a65b5abb46cb728a7063cf63db99bbcb2ed31aae1504e`.
+
+The submitter could neither call the five internal capabilities nor
+approve their own invoice. An earlier test incorrectly expected a nested
+denial to terminate the flow. The corrected test proved direct denial
+without the pinned plan grant and verified that the journal held the
+nested failure for reconciliation on `effects` with `unknown-effect`.
+A duplicate drive with restored permissions returned `Conflict`.
+The reviewer rejected the risky invoice (`invalid-input`) and approved
+the routine invoice (saved total 12345). The main SQLite file stayed
+byte-identical through denial and rejection. This comparison excludes
+sidecars. The run did not exercise malformed model output or hosted Jev.
+
+### Invoice compatibility
+
+The CLI now derives both version 1 runtime statements from JSON.
+The three setup files and two runtime statements are pinned to the PC-07
+hashes in `tests/fixtures/invoice-v1` for kernel, PostgreSQL and site
+compatibility tests. Existing site recipes retain their exact inputs.
+`cargo test --locked -j2 -p fastgentic --bin fastgentic -- --test-threads=1`
+passed 57 tests with one ignored after allowing local loopback for three
+tests. The suite checks byte parity, site recovery and an unrelated stock
+schema with bound data, duplicate projections and invalid predicates.
+This does not qualify a live PostgreSQL deployment.
