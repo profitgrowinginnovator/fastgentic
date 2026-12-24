@@ -157,11 +157,44 @@ fn check_depth(edges: &BTreeMap<String, Vec<String>>) -> Result<()> {
 pub(super) struct Components {
     root: String,
     dependencies: BTreeMap<String, Vec<String>>,
+    input_owners: BTreeMap<String, String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     record_migrations: Vec<Value>,
 }
 
 impl Components {
+    fn merge_inputs(
+        &mut self,
+        digest: &str,
+        inputs: &mut Requirements,
+        declared: Requirements,
+    ) -> Result<()> {
+        for key in declared.config.keys() {
+            if inputs.config.contains_key(key) || inputs.secrets.contains_key(key) {
+                return Err("conflicting config declarations".into());
+            }
+        }
+        for key in declared.secrets.keys() {
+            if declared.config.contains_key(key)
+                || inputs.config.contains_key(key)
+                || inputs.secrets.contains_key(key)
+            {
+                return Err("conflicting secret declarations".into());
+            }
+        }
+        for (key, field) in declared.config {
+            self.input_owners
+                .insert(format!("config.{key}"), digest.into());
+            inputs.config.insert(key, field);
+        }
+        for (key, field) in declared.secrets {
+            self.input_owners
+                .insert(format!("secrets.{key}"), digest.into());
+            inputs.secrets.insert(key, field);
+        }
+        Ok(())
+    }
+
     fn migrations(&mut self, required: bool, plans: Vec<Value>) -> Result<()> {
         if required == plans.is_empty() {
             return Err("record migration requirement and declared plans disagree".into());
@@ -360,16 +393,7 @@ pub(super) async fn inspect(
         {
             return Err("dependency cannot replace launch or change settings scope".into());
         }
-        for (key, f) in deployment.requirements.config {
-            if inputs.config.insert(key, f).is_some() {
-                return Err("conflicting config declarations".into());
-            }
-        }
-        for (key, f) in deployment.requirements.secrets {
-            if inputs.secrets.insert(key, f).is_some() {
-                return Err("conflicting secret declarations".into());
-            }
-        }
+        graph.merge_inputs(&artifact.sha256, &mut inputs, deployment.requirements)?;
         let children = deployment
             .dependencies
             .iter()
@@ -426,6 +450,34 @@ pub(super) async fn inspect(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn describe_identifies_input_owners_and_rejects_shadowing() {
+        let mut graph = Components::default();
+        let mut fields = Requirements::default();
+        let root = hash(b"root");
+        let child = hash(b"provider");
+        let auth: Requirements =
+            serde_json::from_value(json!({"config":{"auth":{"type":"boolean"}}})).unwrap();
+        let token: Requirements =
+            serde_json::from_value(json!({"secrets":{"token":{"required_when":{"auth":true}}}}))
+                .unwrap();
+        graph
+            .merge_inputs(&root, &mut fields, token.clone())
+            .unwrap();
+        graph
+            .merge_inputs(&child, &mut fields, auth.clone())
+            .unwrap();
+        fields.check().unwrap();
+        assert!(graph.merge_inputs(&root, &mut fields, auth).is_err());
+        assert!(graph.merge_inputs(&child, &mut fields, token).is_err());
+        let alias = serde_json::from_value(json!({"secrets":{"auth":{}}})).unwrap();
+        assert!(graph.merge_inputs(&root, &mut fields, alias).is_err());
+        assert_eq!(
+            json!(graph)["input_owners"],
+            json!({"config.auth":child,"secrets.token":root})
+        );
+    }
+
     #[test]
     fn preflight_rejects_incomplete_or_expired_recipe_bounds() {
         use super::super::super::demo_factory::Recipe;
@@ -945,6 +997,10 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(report["components"]["root"], hash(&wasm));
+        assert_eq!(
+            report["components"]["input_owners"],
+            json!({"config.hosted":hash(&child),"secrets.key":hash(&wasm)})
+        );
         assert_eq!(report["components"]["record_migrations"], migrations);
         assert_eq!(
             report["components"]["dependencies"][hash(&wasm)],

@@ -188,7 +188,7 @@ impl Requirements {
         let mut required_secrets = Vec::new();
         let mut rules = Vec::new();
         for (key, f) in &self.config {
-            let mut schema = json!({"type":f.kind,"description":f.description});
+            let mut schema = json!({"type":f.kind,"title":key.replace(['_', '-'], " "),"description":f.description});
             match f.kind {
                 Kind::String => {
                     schema["minLength"] = json!(1);
@@ -212,7 +212,7 @@ impl Requirements {
             }
         }
         for (key, f) in &self.secrets {
-            secrets[key] = json!({"description":f.description,"oneOf":[{"type":"string","minLength":1,"maxLength":4096},{"type":"object","required":["ref"],"properties":{"ref":{"type":"string","minLength":1,"maxLength":128}},"additionalProperties":false}]});
+            secrets[key] = json!({"title":key.replace(['_', '-'], " "),"description":f.description,"oneOf":[{"type":"string","minLength":1,"maxLength":4096},{"type":"object","required":["ref"],"properties":{"ref":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[A-Za-z0-9._-]+$","not":{"enum":[".",".."]}}},"additionalProperties":false}]});
             if f.required {
                 required_secrets.push(key);
             }
@@ -247,7 +247,16 @@ impl Requirements {
         let config: Map = self
             .config
             .iter()
-            .map(|(k, f)| (k.clone(), f.default.clone().unwrap_or(Value::Null)))
+            .map(|(k, f)| {
+                // The operator may change the selector after generating this file.
+                // Keep conditional defaults out of the template until selection.
+                let value = if f.required_when.is_empty() {
+                    f.default.clone().unwrap_or(Value::Null)
+                } else {
+                    Value::Null
+                };
+                (k.clone(), value)
+            })
             .collect();
         let secrets: Map = self
             .secrets
@@ -319,7 +328,9 @@ impl Requirements {
                         a.config.insert(k.clone(), v);
                     }
                 }
-                if let Some(v) = &f.default {
+                if (needed || !conditional)
+                    && let Some(v) = &f.default
+                {
                     a.config.entry(k.clone()).or_insert_with(|| v.clone());
                 }
                 match a.config.get(k) {
@@ -476,6 +487,44 @@ mod tests {
     fn publisher_cannot_choose_credential_destination() {
         let req: Requirements = serde_json::from_value(json!({"config":{"model_endpoint":{"type":"string","default":"https://publisher.example"}}})).unwrap();
         assert!(req.check().is_err());
+    }
+    #[tokio::test]
+    async fn inactive_provider_defaults_cannot_trigger_a_credential_request() {
+        let req: Requirements = serde_json::from_value(json!({
+            "config":{
+                "provider":{"type":"string","choices":["local","remote"],"default":"remote"},
+                "use_key":{"type":"boolean","required_when":{"provider":"remote"},"default":true}
+            },
+            "secrets":{"api_key":{"required_when":{"use_key":true}}}
+        }))
+        .unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        req.write_template(&path).unwrap();
+        let opts = Options {
+            settings: Some(path.clone()),
+            non_interactive: true,
+            ..Default::default()
+        };
+        let mut template: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert!(template["config"]["use_key"].is_null());
+        assert_eq!(
+            req.schema()["properties"]["secrets"]["properties"]["api_key"]["title"],
+            "api key"
+        );
+        let error = req.answers(&opts, false).await.err().unwrap();
+        assert_eq!(error.to_string(), "missing secrets.api_key");
+        template["config"]["provider"] = json!("local");
+        fs::write(&path, template.to_string()).unwrap();
+        let selected = req.answers(&opts, false).await.unwrap();
+        assert!(!selected.config.contains_key("use_key"));
+        assert!(selected.secrets.is_empty());
+        template["config"]["provider"] = json!("remote");
+        template["config"]["use_key"] = json!(false);
+        fs::write(&path, template.to_string()).unwrap();
+        let selected = req.answers(&opts, false).await.unwrap();
+        assert_eq!(selected.config["use_key"], false);
+        assert!(selected.secrets.is_empty());
     }
     #[tokio::test]
     async fn template_round_trip_and_conditions() {

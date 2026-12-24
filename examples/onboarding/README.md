@@ -1,6 +1,6 @@
 # Customer onboarding
 
-Use [Review Desk](../review-desk/README.md) to practise a consent decision privately. Use [Shared Inbox](../shared-inbox/README.md) to claim the Noor Hamid case and review the discrepancy with a team. Each demo has its own signed publication. Follow the [version 2 preparation guide](../../docs/operations/self-describing-demos.md) for local mirrors, templates and offline recovery.
+Use [Review Desk](../review-desk/README.md) to practise a consent decision privately. Use [Shared Inbox](../shared-inbox/README.md) to claim the Noor Hamid case and review the discrepancy with a team. Each demo requires a separate signed publication. Follow the [version 2 preparation guide](../../docs/operations/self-describing-demos.md) for local mirrors, templates and offline recovery.
 
 ## Run the consent starter
 

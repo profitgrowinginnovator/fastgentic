@@ -36,7 +36,11 @@ untouched, including revoked clearances. Demo starts use a separate runner
 and durable invocation keys. Normal gateways cannot opt into these starts.
 
 The description lists the authenticated root SHA-256 and a map from each
-component digest to its direct dependency digests. Check every path against
+component digest to its direct dependency digests. The `input_owners` map
+associates each qualified input key with its declaring component digest.
+A digest explains provenance and never confers a grant. Apply conditional
+defaults only after resolving selector values. Leave such fields null in
+the editable template. Check every path against
 the eight-component depth limit, including paths through shared children.
 Only after authenticating the entire declared graph can a secret condition
 refer to a configuration key declared by another component. Reject duplicate
