@@ -398,6 +398,19 @@ async fn intake(
         let mut runner = driver.clone();
         if choice == "deny" {
             assert!(runner.scopes.remove(&format!("decision:plan:{pin}")));
+            let denied = k
+                .invoke(
+                    runner.clone(),
+                    "judgment".into(),
+                    "local.decision@1".into(),
+                    "missing-plan".into(),
+                    br#"{"evidence":"synthetic"}"#.to_vec(),
+                    Default::default(),
+                )
+                .await;
+            assert!(
+                matches!(denied, fastgentic_kernel::contracts::StepResult::Failed(f) if f.code == ErrorCode::Denied)
+            );
         }
         let example = eval["cases"]
             .as_array()
@@ -432,7 +445,9 @@ async fn intake(
                 break;
             }
             if json!(row.status) == "waiting" {
-                assert_ne!(choice, "deny");
+                if choice == "deny" {
+                    break;
+                }
                 assert!(!delivered);
                 assert!(snapshot() == initial);
                 assert_eq!(row.subscription.as_deref(), Some("review"));
@@ -484,8 +499,21 @@ async fn intake(
         }
         if choice == "deny" {
             assert!(!delivered);
-            assert_eq!(json!(row.status), "failed");
-            assert_eq!(row.failure.as_deref(), Some("denied"));
+            // The journal conservatively quarantines failed nested calls.
+            assert_eq!(json!(row.status), "waiting");
+            assert_eq!(row.subscription.as_deref(), Some("effects"));
+            assert_eq!(row.failure.as_deref(), Some("unknown-effect"));
+            assert!(matches!(
+                k.drive_step(
+                    &store,
+                    driver.clone(),
+                    case.into(),
+                    "duplicate".into(),
+                    Default::default()
+                )
+                .await,
+                Err(ErrorCode::Conflict)
+            ));
             assert!(snapshot() == initial);
             continue;
         }
