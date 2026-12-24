@@ -83,6 +83,8 @@ The [operator contract](crates/events/README.md) accepts a closed CloudEvents 1.
 
 Version 1 signed subscriptions declare exact scalar fields (text, integer, boolean), equality filters, target-to-source mappings, optional ordering key, workflow and policy pins, retries, dead letter and optional successful output projection. Limit plans to 16,384 bytes, events and mapped inputs to 12,000 bytes, maps to 32 declared fields, text values to 2,048 bytes and attempts to 1–10. Reject unknown attributes, invalid grants or incompatible versions. Internal sources under urn:fastgentic: require a committed emission. See [delivery semantics](docs/adr/0053-business-events.md).
 
+The [local delivery inspector](crates/events/README.md#inspect-local-deliveries) checks the tenant and subscription grant for each page. A request covers up to fourteen days and returns at most 32 delivery receipts with subscription pins, timestamps, state and retry counts. The cursor is the last receipt. A delivery summary uses the same grant and time window to count pending, completed, retried pending and dead deliveries and measure oldest pending age in one snapshot. Windows above 4,096 admissions fail instead of returning incomplete counts. The operator can inspect a disconnected journal without exposing event payloads or granting replay.
+
 ## Federated gateway authentication
 
 A gateway can opt into [external identity](docs/operations/oidc.md) at deployment.
@@ -113,6 +115,7 @@ fields, unknown rule kinds, mismatched types and unsupported versions.
 |---|---|
 | `cel` | `source` accepts signed integer, boolean and text scalars. Use checked integer +, -, *, /, %, integer ordering, same-type equality and inequality, boolean operators and same-type conditional arms. No member access, collection expressions, external functions or floating point. Limit source to 256 UTF-8 bytes, parser depth to 16, AST depth to 12 edges and nodes to 48. |
 | `decide` | One to eight ordered rows with boolean CEL `when` and literal `value`. First match wins. A typed literal `fallback` is required. |
+| `line_amount` | Multiply whole integer `quantity` by the exact decimal major-unit text field `unit_price` (same bounds as `rate`). The text field `price_currency` must equal the signed `currency`. Round once at line level using the declared scale and rounding mode, returning checked i64 minor units. Bind both price fields to an authorized lookup. Three units at 0.335 give 101 minor units with scale 2 and `half_away`, or 100 with `half_even`. |
 | `money` | `amount` names an i64 field in minor units. Declare a three-letter uppercase `currency`, `scale` from 0 to 4 and a nonnegative decimal string `rate` with at most nine digits. Multiply once, round to the declared scale with `half_even` or `half_away`, then return checked i64 minor units of the same currency. Application authors maintain consistent denominations. No currency conversion is implied. |
 | `days` | `start` and `end` name Gregorian YYYY-MM-DD text fields. Result is signed calendar days from start to end. |
 
@@ -157,7 +160,9 @@ one denomination per field. Apply explicit PC-06 rounding before storage.
 
 Each entity can define unique and indexed fields, foreign references to
 other entity IDs, and a bounded boolean CEL invariant. Relationships must
-be acyclic. References and uniqueness include tenant and actor. A new
+be acyclic. References and uniqueness include tenant and actor by default. For explicitly
+shared namespaces, [case grants](docs/adr/0071-case-records.md) bind each
+operation to a specific case within the tenant. A new
 snapshot can add fields, entities and indexes. Optional backfill maps
 entity names to new-field → prior-field mappings of the same type.
 
@@ -166,8 +171,36 @@ entity names to new-field → prior-field mappings of the same type.
 | migrate | No input. Return version and pending count. Set dry_run to true for rollback. |
 | transaction | Bind request_id and the arguments named by 1–16 changes. Omitted revision creates, a revision binding requires a matching current version. Write all declared fields. Set finalize for immutable data or delete with a revision and no values. Deleted IDs cannot be reused. Success returns committed=true. |
 | get | Supply id. Return exactly one row with the declared alias-to-column projection. |
-| list | Supply offset (0–1000000), equality filter arguments and optional literal search text. Sort by a declared field and break ties by ID. Return up to 25 projected rows and a more flag. Freeze writes during paged export to avoid offset drift. |
+| list | Supply offset (0–1000000), equality filter arguments and optional literal search text. Sort by a declared field and break ties by ID. Return up to 25 projected rows and a more flag. Freeze writes during export or opt into stable pages. |
 | report | Filter as for list and select one integer amount field. Return count and total with checked database range. |
+
+For mixed denominations use a grouped report. For example,
+`"group":{"unit":"currency","by":"category","size":8}` selects two distinct
+text fields and a page size of 1–8. Supply an offset as for list. Each row
+contains unit, group, count, total in that unit and the total number of groups
+in the filtered snapshot. The response includes rows and more. Results sort
+by unit and then group. Freeze writes across pages or opt into stable pages. A report
+without group must only aggregate one denomination.
+
+For a list or grouped report, set `"stable":true` on the signed operation to
+detect changes across pages. Start with `{"offset":0,"snapshot":""}` plus
+the declared filters, search and case. Keep the returned `snapshot` and
+repeat the same query with the next offset while `more` is true. Each
+page includes `rows`, `more`, `offset`, `limit`, `snapshot` and `total`.
+The outer total counts matching rows or groups, even past the last page.
+A group's inner total remains its amount. Check for a restart instruction
+before reading rows. On `{"restart":"conflict"}`, discard all pages and
+restart at zero. On `{"restart":"limit"}`, narrow the query to at most
+100 rows or groups. Both outcomes have no rows and can be journalled.
+An invalid token format or a missing continuation is invalid input. Provider
+byte limits still apply. See [stable pages](docs/adr/0072-stable-pages.md).
+
+A transaction change may include a boolean CEL `when` expression in its
+signed plan. It can read `record_id`, `before_<field>` on update or delete,
+and `after_<field>` on create or update. An unknown field or non-boolean
+expression invalidates the plan. A false guard conflicts and rolls back the
+entire transaction including its receipt. See the
+[transition decision](docs/adr/0069-guarded-record-transitions.md).
 
 Use list/get as typed export and transaction as validated import. Review
 the proposal from the following authoring command before adding the plan
@@ -200,6 +233,10 @@ preserves the original precision. On abstention it is null. A missing
 confidence value never meets an explicit threshold. Unknown outcomes require
 reconciliation. Malformed data cannot approve a request.
 
+An authorized dynamic read can return a [citation](docs/adr/0074-read-citations.md)
+with the approved scalar. The citation binds the retrieved projection to
+the caller and tool plan. Only a separate reviewer can decide the request.
+
 A worker with a required read projects a single approved scalar into a
 local-only chat turn. A proposed dynamic write must return to an independently
 authorized flow for approval. The proposal grants no execution authority.
@@ -211,3 +248,7 @@ See [model tools](docs/demos/model-tools.md) and the
 The [version 1 schedule schema](schemas/schedule.schema.json) is embedded in a signed event subscription. See the [operator contract](crates/events/README.md) for the four target declarations, calendar rules, release pin and service permissions. The submitting identity must still have authority when queued work starts. Resuming an existing execution preserves its pin. A business event uses a flow consumer. An agentic worker needs an explicit completed outcome before the event journal can publish a success follow-up.
 
 The shared SDK accepts authenticated list and control requests at `POST /schedules`. The inspector sees a bounded projection of authorised schedules. A control includes the ID, signed revision and observed generation. A stale request requires a fresh read. A connection failure after submission is an unknown outcome. Read back the journal before considering another change. The operator signs plan changes outside the browser.
+
+## Application deployment discovery
+
+A signed version 2 descriptor binds an installed-runtime launch plan and the exact root component through its authenticated publication. Discovery reads only bounded WASI P3 exports. If both exports declare deployment metadata they must agree. Scoped input requirements cannot grant access. See [ADR 0070](docs/adr/0070-application-discovery.md).

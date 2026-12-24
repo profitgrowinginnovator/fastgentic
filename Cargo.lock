@@ -1280,7 +1280,7 @@ dependencies = [
 
 [[package]]
 name = "fastgentic"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -1414,6 +1414,7 @@ dependencies = [
  "fastgentic-compiler",
  "fastgentic-host",
  "fastgentic-policy",
+ "fastgentic-records",
  "futures-util",
  "getrandom 0.4.4",
  "hex",

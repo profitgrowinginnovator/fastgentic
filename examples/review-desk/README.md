@@ -15,3 +15,12 @@ Follow the [installation and launch instructions](../../README.md#invoice-and-on
 [Webchat configuration](webchat.json) · [Saved decisions](../../docs/prototypes/pc15/history/history-restored-1440-dark.png) · [Mobile onboarding](../../docs/prototypes/pc15/screens/consent-detail-390-dark.png)
 
 For reviewers who need to claim the same tasks, use the separate [Shared inbox](../shared-inbox/README.md).
+
+## Version 2 candidate
+
+The [descriptor](demo.json) selects a separate signed application. This example has no operator settings or model credentials. See [prepare and verify](../../docs/operations/self-describing-demos.md) for offline use and recovery. After publication, run the following commands.
+
+```sh
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/review-desk/demo.json
+fastgentic demo run review-desk
+```

@@ -18,6 +18,7 @@ jobs:
     if: github.event_name == 'push' && needs.scope.outputs.names != '[]'
     permissions:
       actions: write
+      contents: read
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
@@ -28,6 +29,17 @@ jobs:
         run: |
           set -euo pipefail
           jq -e 'type=="array" and all(.[];test("^[a-z][a-z0-9-]{0,63}$"))' <<<"$DEMOS" >/dev/null
+          # The first v2 commit can reach main before its runtime is promoted.
+          # The promotion workflow delivers this initial catalogue after publication.
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          ready=$(jq -c 'if type != "array" or length == 0 or any(.[]; type != "array") then error("Invalid release pages") else any(.[][]; (.draft == false and .prerelease == false) and
+            (.tag_name | test("^v[0-9]+[.][0-9]+[.][0-9]+$")) and
+            (.tag_name[1:] | split(".") | map(tonumber) | . >= [0,5,3])) end' "$RUNNER_TEMP/releases.json")
+          [[ "$ready" == true || "$ready" == false ]]
+          if [[ "$ready" == false ]]; then
+            echo "Deferred $DEMOS until the first stable deployment-discovery runtime is promoted." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           failed=0
           while read -r demo; do
             gh workflow run example.yml --repo "$GITHUB_REPOSITORY" --ref main -f demo="$demo" -f source="$GITHUB_SHA" || failed=1

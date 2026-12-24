@@ -1,12 +1,13 @@
 # Demo availability
 
-[Start a signed webchat](getting-started.md) on Apple Silicon macOS with the 0.5.2 preview. Check [GitHub Releases](https://github.com/profitgrowinginnovator/fastgentic/releases/tag/v0.5.2) for publication. See the [browser walkthrough](webchat.md) for the case actions.
+[Start a signed webchat](getting-started.md) on Apple Silicon macOS with a compatible installed release. The [version 2 candidate](../operations/self-describing-demos.md) requires a runtime with `demo describe` and a signed package. Check [GitHub Releases](https://github.com/profitgrowinginnovator/fastgentic/releases) for publication. See the [browser walkthrough](webchat.md) for the case actions.
 
 | Demo | Who signs in | What to try |
 | --- | --- | --- |
 | `review-desk` | Two reviewers | Release an invoice to payment scheduling and record customer consent. |
+| `shared-inbox` | Five reviewers | Claim an invoice or an onboarding review. The separate team package has passed local browser tests and awaits publication. |
 | `house-buying` | Buyer, seller, both conveyancers and estate agent | Review the same sale with different document permissions. |
-| `house-buying-assisted` | The same five people | Request a local model finding. A person still confirms each review. |
+| `house-buying-assisted` | The same five people | Request a finding through Fastgentic Rig. A person still confirms each review. |
 
 ## Source inventory and historical qualification notes
 

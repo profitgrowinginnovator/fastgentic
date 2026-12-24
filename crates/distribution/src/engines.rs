@@ -24,6 +24,10 @@ pub(super) fn check_sources() -> Result<()> {
         ".cargo",
         "wit",
         "schemas",
+        // Embedded by the compiler for offline deployment validation.
+        "docs/demos/deployment.schema.json",
+        "docs/demos/descriptor.schema.json",
+        "docs/demos/manifest.schema.json",
         "crates/kernel",
         "crates/compiler",
         "crates/host",

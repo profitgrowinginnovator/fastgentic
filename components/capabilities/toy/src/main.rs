@@ -8,9 +8,14 @@ struct Input {
     text: String,
 }
 struct Application;
+#[path = "../../../application_description.rs"]
+mod application_description;
 impl exports::fastgentic::runtime::application::Guest for Application {
     fn describe() -> Vec<u8> {
-        br#"{"contract":"example.text@1"}"#.to_vec()
+        application_description::describe(
+            br#"{"contract":"example.text@1"}"#,
+            &Self::export_definition(),
+        )
     }
     fn export_definition() -> Vec<u8> {
         fastgentic::definition::data::get()

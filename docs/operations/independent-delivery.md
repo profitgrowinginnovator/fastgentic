@@ -1,5 +1,7 @@
 # Running independent deliveries
 
+For the version 2 candidate, follow [the application publishing guide](self-describing-demos.md#publish-independently). Verify the installed runtime supports discovery before publishing. Local protocol fixtures do not establish public availability.
+
 Choose the smallest run that proves what you want to ship. The commands
 below apply after the workflows reach the default branch. Treat each
 publication as a separate authorization.
@@ -70,6 +72,8 @@ to bootstrap CI. Keep the build workflow and reusable catalogue recipe in
 sync with main. Disable the publisher if this isolation cannot be guaranteed.
 
 ## Examples and mobile
+
+The [proposed preparation guide](self-describing-demos.md) describes the PC-15.5 interface for future releases. The current delivery procedure follows.
 
 For a demo-only update, bump the version in the affected demo.json and keep
 the CLI version, installer preview and release retry marker unchanged. For

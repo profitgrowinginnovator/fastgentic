@@ -6,6 +6,8 @@ use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 type Mapping = BTreeMap<String, String>;
 pub type Rows = Vec<Vec<Value>>;
+/// One lookahead row must fit within both providers' query budgets.
+pub const MAX_STABLE_ROWS: usize = 100;
 pub trait Database {
     fn query(&mut self, sql: &str, args: &[Value]) -> Result<Rows>;
     fn postgres(&self) -> bool;
@@ -23,7 +25,17 @@ use Error::*;
 pub type Result<T> = std::result::Result<T, Error>;
 #[derive(Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
+pub struct UniqueKey {
+    columns: BTreeSet<String>,
+    #[serde(default)]
+    active: Option<String>,
+}
+#[derive(Deserialize, Serialize, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
 pub struct Entity {
+    // Empty for older plans. Preserve their signed grant and schema digests.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    unique_keys: BTreeMap<String, UniqueKey>,
     fields: Fields,
     #[serde(default)]
     unique: BTreeSet<String>,
@@ -37,6 +49,10 @@ pub struct Entity {
 #[derive(Deserialize, Serialize, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Schema {
+    // The physical principal column is either a private actor or an
+    // authorized case key for the entire namespace, never a mix.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    shared_cases: bool,
     version: u32,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     backfill: BTreeMap<String, Mapping>,
@@ -71,13 +87,26 @@ pub enum Operation {
         sort: String,
         descending: bool,
         size: u8,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        stable: bool,
     },
     Report {
         entity: String,
         amount: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        group: Option<ReportGroup>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        stable: bool,
         #[serde(default)]
         filters: Mapping,
     },
+}
+#[derive(Deserialize, Serialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct ReportGroup {
+    unit: String,
+    by: String,
+    size: u8,
 }
 #[derive(Deserialize, Serialize, Debug)]
 #[serde(deny_unknown_fields)]
@@ -85,6 +114,9 @@ pub struct Change {
     entity: String,
     id: String,
     revision: Option<String>,
+    // Omit absent guards from the signed representation of pre-existing plans.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    when: Option<String>,
     #[serde(default)]
     values: Mapping,
     #[serde(default)]
@@ -103,6 +135,7 @@ pub struct Contract {
     pub inputs: Fields,
     pub outputs: Fields,
     pub page: Option<u8>,
+    pub stable: bool,
 }
 fn name(s: &str) -> bool {
     (1..=20).contains(&s.len())
@@ -129,6 +162,26 @@ fn rule(source: &str) -> rules::Bindings {
     )]
     .into()
 }
+impl Change {
+    fn predicate<'a>(
+        &self,
+        entity: &Entity,
+        bindings: &'a rules::Bindings,
+    ) -> Result<rules::Plan<'a>> {
+        let mut fields = Fields::from([("record_id".into(), Ty::Text)]);
+        for (name, ty) in &entity.fields {
+            if self.revision.is_some() {
+                fields.insert(format!("before_{name}"), *ty);
+            }
+            if !self.delete {
+                fields.insert(format!("after_{name}"), *ty);
+            }
+        }
+        let known = fields.keys().cloned().collect();
+        fields.insert("valid".into(), Ty::Boolean);
+        rules::prepare(1, bindings, &fields, &known).map_err(|_| Invalid)
+    }
+}
 impl Entity {
     fn ty(&self, col: &str) -> Result<Ty> {
         match col {
@@ -150,6 +203,19 @@ impl Entity {
                 .indexes
                 .union(&self.unique)
                 .any(|c| !self.fields.contains_key(c))
+            || self.unique_keys.len() > 8
+            || self.unique_keys.iter().any(|(label, key)| {
+                !name(label)
+                    || key.columns.is_empty()
+                    || key.columns.len() > 4
+                    || key
+                        .columns
+                        .iter()
+                        .any(|field| !self.fields.contains_key(field))
+                    || key.active.as_ref().is_some_and(|field| {
+                        self.fields.get(field) != Some(&Ty::Boolean) || key.columns.contains(field)
+                    })
+            })
             || self.references.iter().any(|(c, e)| {
                 self.fields.get(c) != Some(&Ty::Text) || !schema.entities.contains_key(e)
             })
@@ -194,6 +260,27 @@ impl Entity {
 impl Plan {
     pub fn grant(&self) -> Result<String> {
         Ok(format!("sql:plan:{}", hash(self)?))
+    }
+    pub fn requires_membership(&self) -> bool {
+        self.history
+            .last()
+            .is_some_and(|schema| schema.shared_cases)
+            && !matches!(self.operation, Operation::Migrate { .. })
+    }
+    /// Bind membership and the exact permitted operation together so
+    /// grants for separate cases cannot be combined to widen a projection.
+    pub fn case_grant(&self, case: &str) -> Result<String> {
+        if !self.latest()?.shared_cases
+            || matches!(self.operation, Operation::Migrate { .. })
+            || case.is_empty()
+            || case.len() > 64
+            || !case
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
+        {
+            return Err(Invalid);
+        }
+        Ok(format!("sql:case:{}", hash(&(self, case))?))
     }
     fn latest(&self) -> Result<&Schema> {
         self.history.last().ok_or(Invalid)
@@ -244,7 +331,12 @@ impl Plan {
             if i > 0 {
                 for (k, old) in &self.history[i - 1].entities {
                     let next = s.entities.get(k).ok_or(Incompatible)?;
-                    if old.unique != next.unique
+                    if s.shared_cases != self.history[i - 1].shared_cases
+                        || old.unique != next.unique
+                        || old
+                            .unique_keys
+                            .iter()
+                            .any(|(k, v)| next.unique_keys.get(k) != Some(v))
                         || old.references != next.references
                         || old.invariant != next.invariant
                         || !old.indexes.is_subset(&next.indexes)
@@ -274,6 +366,9 @@ impl Plan {
                 field(&mut inputs, "request_id", Ty::Text)?;
                 for c in changes {
                     let e = entities.get(&c.entity).ok_or(Invalid)?;
+                    if let Some(source) = &c.when {
+                        c.predicate(e, &rule(source))?;
+                    }
                     field(&mut inputs, &c.id, Ty::Text)?;
                     if let Some(r) = &c.revision {
                         field(&mut inputs, r, Ty::Integer)?
@@ -324,7 +419,29 @@ impl Plan {
                     field(&mut inputs, "id", Ty::Text)?
                 }
             }
-            Operation::Report { entity, amount, .. } => {
+            Operation::Report {
+                entity,
+                amount,
+                group,
+                filters,
+                ..
+            } => {
+                if let Some(g) = group {
+                    let e = entities.get(entity).ok_or(Invalid)?;
+                    if !(1..=8).contains(&g.size)
+                        || g.unit == g.by
+                        || e.fields.get(&g.unit) != Some(&Ty::Text)
+                        || e.fields.get(&g.by) != Some(&Ty::Text)
+                        || filters.values().any(|v| v == "offset")
+                    {
+                        return Err(Invalid);
+                    }
+                    field(&mut inputs, "offset", Ty::Integer)?;
+                    outputs.insert("unit".into(), Ty::Text);
+                    outputs.insert("group".into(), Ty::Text);
+                    outputs.insert("groups".into(), Ty::Integer);
+                    page = Some(g.size);
+                }
                 if entities.get(entity).ok_or(Invalid)?.fields.get(amount) != Some(&Ty::Integer) {
                     return Err(Invalid);
                 }
@@ -332,16 +449,40 @@ impl Plan {
                 outputs.insert("total".into(), Ty::Integer);
             }
         }
+        let mut stable = false;
         if let Operation::List {
-            entity, filters, ..
+            entity,
+            filters,
+            stable: requested,
+            ..
         }
         | Operation::Report {
-            entity, filters, ..
+            entity,
+            filters,
+            stable: requested,
+            ..
         } = &self.operation
         {
+            stable = *requested;
+            if stable {
+                if page.is_none()
+                    || filters
+                        .values()
+                        .any(|v| matches!(v.as_str(), "offset" | "snapshot"))
+                {
+                    return Err(Invalid);
+                }
+                field(&mut inputs, "snapshot", Ty::Text)?;
+            }
             for (col, arg) in filters {
                 field(&mut inputs, arg, entities[entity].ty(col)?)?
             }
+        }
+        if self.latest()?.shared_cases && !matches!(self.operation, Operation::Migrate { .. }) {
+            if inputs.contains_key("case_id") {
+                return Err(Invalid);
+            }
+            field(&mut inputs, "case_id", Ty::Text)?;
         }
         if inputs.len() > 64 {
             return Err(Limit);
@@ -350,6 +491,7 @@ impl Plan {
             inputs,
             outputs,
             page,
+            stable,
         })
     }
     fn prefix(&self) -> String {
@@ -468,6 +610,25 @@ impl Plan {
                     }
                     db.query(&format!("CREATE TABLE {table}({})", defs.join(",")), &[])?;
                 }
+                // Names and columns are validated identifiers. The only
+                // predicate is a typed boolean flag, never caller SQL.
+                for (label, key) in &e.unique_keys {
+                    if old.is_some_and(|prev| prev.unique_keys.contains_key(label)) {
+                        continue;
+                    }
+                    let idx = hash(&(&table, label, key))?;
+                    let fields = key
+                        .columns
+                        .iter()
+                        .map(|k| column(k))
+                        .collect::<Vec<_>>()
+                        .join(",");
+                    let predicate = key
+                        .active
+                        .as_ref()
+                        .map_or_else(String::new, |flag| format!(" WHERE {}=1", column(flag)));
+                    db.query(&format!("CREATE UNIQUE INDEX fg_u_{} ON {table}({identity},{fields}){predicate}",&idx[..40]),&[])?;
+                }
                 for col in &e.indexes {
                     if old.is_some_and(|prev| prev.indexes.contains(col)) {
                         continue;
@@ -493,6 +654,89 @@ impl Plan {
         )
     }
 }
+// A continuation checks the exact ordered, visible result in one read.
+// No cross-request transaction or database-wide change counter is needed.
+struct Page {
+    size: usize,
+    offset: usize,
+    stable: bool,
+}
+impl Page {
+    fn new(args: &Vars, size: u8, stable: bool) -> Result<Self> {
+        let offset = args["offset"]
+            .as_u64()
+            .filter(|n| *n <= 1_000_000)
+            .ok_or(Invalid)? as usize;
+        if stable {
+            let token = args["snapshot"].as_str().ok_or(Invalid)?;
+            if !(offset == 0 && token.is_empty())
+                && (token.len() != 64
+                    || !token
+                        .bytes()
+                        .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)))
+            {
+                return Err(Invalid);
+            }
+        }
+        Ok(Self {
+            size: size.into(),
+            offset,
+            stable,
+        })
+    }
+    fn limit(&self, params: &mut Vec<Value>) -> String {
+        if self.stable {
+            format!("LIMIT {}", MAX_STABLE_ROWS + 1)
+        } else {
+            params.push(json!(self.offset));
+            format!("LIMIT {} OFFSET ${}", self.size + 1, params.len())
+        }
+    }
+    // A completed read can require a new traversal. Keep this known outcome
+    // distinct from failed provider calls whose effects require reconciliation.
+    fn response<T: Serialize>(
+        &self,
+        req: &Request,
+        tenant: &str,
+        actor: &str,
+        mut rows: Vec<T>,
+    ) -> Result<Value> {
+        let mut result = match self.select(req, tenant, actor, &mut rows) {
+            Err(Conflict) if self.stable => return Ok(json!({"restart":"conflict"})),
+            Err(Limit) if self.stable => return Ok(json!({"restart":"limit"})),
+            result => result?,
+        };
+        result["rows"] = json!(rows);
+        Ok(result)
+    }
+    fn select<T: Serialize>(
+        &self,
+        req: &Request,
+        tenant: &str,
+        actor: &str,
+        rows: &mut Vec<T>,
+    ) -> Result<Value> {
+        let total = rows.len();
+        let mut response = json!({"more":total > self.size});
+        if self.stable {
+            if total > MAX_STABLE_ROWS {
+                return Err(Limit);
+            }
+            let mut inputs = req.arguments.clone();
+            let previous = inputs.remove("snapshot").ok_or(Invalid)?;
+            inputs.remove("offset");
+            let token = hash(&(tenant, actor, &req.records, inputs, &*rows))?;
+            if previous != "" && previous != token {
+                return Err(Conflict);
+            }
+            response = json!({"snapshot":token,"total":total,"limit":self.size,
+                "offset":self.offset,"more":total > self.offset + self.size});
+            rows.drain(..self.offset.min(total));
+        }
+        rows.truncate(self.size);
+        Ok(response)
+    }
+}
 impl Request {
     pub fn authorize(&self, scopes: &[String]) -> Result<bool> {
         let contract = self.records.contract()?;
@@ -504,8 +748,23 @@ impl Request {
         {
             return Err(Invalid);
         }
+        if contract.stable {
+            Page::new(&self.arguments, contract.page.ok_or(Invalid)?, true)?;
+        }
         if !scopes.contains(&self.records.grant()?) || !scopes.iter().any(|s| s == "fs:sql") {
             return Err(Denied);
+        }
+        if self.records.latest()?.shared_cases
+            && !matches!(self.records.operation, Operation::Migrate { .. })
+        {
+            let case = self
+                .arguments
+                .get("case_id")
+                .and_then(Value::as_str)
+                .ok_or(Invalid)?;
+            if !scopes.contains(&self.records.case_grant(case)?) {
+                return Err(Denied);
+            }
         }
         Ok(matches!(
             self.records.operation,
@@ -535,14 +794,23 @@ impl Request {
         if rows != vec![vec![json!(expected)]] {
             return Err(Incompatible);
         }
-        let mut args = vec![json!(tenant), json!(actor)];
+        let owner = if schema.shared_cases {
+            self.arguments["case_id"].as_str().ok_or(Invalid)?
+        } else {
+            actor
+        };
+        let mut args = vec![json!(tenant), json!(owner)];
         let mut condition = "tenant=$1 AND principal=$2".to_string();
         let a = &self.arguments;
         if let Operation::Transaction { changes } = &p.operation {
             if a["request_id"].as_str().is_none_or(|s| s.trim().is_empty()) {
                 return Err(Invalid);
             }
-            let pin = hash(self)?;
+            let pin = if schema.shared_cases {
+                hash(&(actor, self))?
+            } else {
+                hash(self)?
+            };
             let mut receipt = args.clone();
             let events: Vec<_> = changes
                 .iter()
@@ -553,7 +821,11 @@ impl Request {
                     })
                 })
                 .collect();
-            let payload = json!({"schema":schema.version,"changes":events});
+            let mut payload = json!({"schema":schema.version,"changes":events});
+            if schema.shared_cases {
+                payload["actor"] = json!(actor);
+                payload["case_id"] = json!(owner);
+            }
             receipt.extend([
                 a["request_id"].clone(),
                 json!(pin),
@@ -583,12 +855,50 @@ impl Request {
                     if let Some(rev) = &c.revision {
                         params.push(a[rev].clone())
                     }
+                    if let Some(source) = &c.when {
+                        let entity = &schema.entities[&c.entity];
+                        let mut vars = Vars::from([("record_id".into(), a[&c.id].clone())]);
+                        if c.revision.is_some() {
+                            // The mutation below repeats this tenant, owner, revision and
+                            // finalization predicate. A concurrent change fails the write.
+                            let cols = entity
+                                .fields
+                                .keys()
+                                .map(|k| column(k))
+                                .collect::<Vec<_>>()
+                                .join(",");
+                            let rows = db.query(
+                                &format!("SELECT {cols} FROM {table} WHERE {guard}"),
+                                &params,
+                            )?;
+                            let [row] = rows.as_slice() else {
+                                return Err(Conflict);
+                            };
+                            if row.len() != entity.fields.len() {
+                                return Err(Incompatible);
+                            }
+                            for ((field, ty), value) in entity.fields.iter().zip(row) {
+                                vars.insert(format!("before_{field}"), decode(value, *ty)?);
+                            }
+                        }
+                        for (field, argument) in &c.values {
+                            vars.insert(format!("after_{field}"), a[argument].clone());
+                        }
+                        let bindings = rule(source);
+                        let outcome = c
+                            .predicate(entity, &bindings)?
+                            .evaluate(&vars, &mut 1)
+                            .map_err(|_| Invalid)?;
+                        if outcome.get("valid") != Some(&Value::Bool(true)) {
+                            return Err(Conflict);
+                        }
+                    }
                     if c.revision.is_none() {
                         db.query(
                             &format!("INSERT INTO {prefix}_ids VALUES($1,$2,$3,$4)"),
                             &[
                                 json!(tenant),
-                                json!(actor),
+                                json!(owner),
                                 json!(c.entity),
                                 a[&c.id].clone(),
                             ],
@@ -638,6 +948,42 @@ impl Request {
                 condition.push_str(&format!(" AND {}=${}", column(col), args.len()));
             }
         }
+        if let Operation::Report {
+            entity,
+            amount,
+            group: Some(g),
+            stable,
+            ..
+        } = &p.operation
+        {
+            let window = Page::new(a, g.size, *stable)?;
+            let limit = window.limit(&mut args);
+            // Unit and dimension are approved text columns. Count the groups in
+            // the same snapshot as the page and never add unlike denominations.
+            let keys = format!("{},{}", column(&g.unit), column(&g.by));
+            let sql = format!(
+                "SELECT {keys},COUNT(*),CAST(SUM({}) AS BIGINT),COUNT(*) OVER () FROM {} WHERE {condition} GROUP BY {keys} ORDER BY {keys} {limit}",
+                column(amount),
+                p.table(entity)
+            );
+            let rows = db.query(&sql, &args)?;
+            let mut page = Vec::new();
+            let visible = if window.stable {
+                rows.len()
+            } else {
+                window.size
+            };
+            for row in rows.iter().take(visible) {
+                let [unit, group, count, total, groups] = row.as_slice() else {
+                    return Err(Incompatible);
+                };
+                page.push(json!({"unit":decode(unit,Ty::Text)?,"group":decode(group,Ty::Text)?,"count":decode(count,Ty::Integer)?,"total":decode(total,Ty::Integer)?,"groups":decode(groups,Ty::Integer)?}));
+            }
+            if !window.stable {
+                return Ok(json!({"rows":page,"more":rows.len()>window.size}));
+            }
+            return window.response(self, tenant, actor, page);
+        }
         if let Operation::Report { entity, amount, .. } = &p.operation {
             let rows = db.query(
                 &format!(
@@ -652,10 +998,10 @@ impl Request {
                 _ => Err(Incompatible),
             };
         }
-        let (entity, projection, suffix) = match &p.operation {
+        let (entity, projection, suffix, window) = match &p.operation {
             Operation::Get { entity, projection } => {
                 args.push(a["id"].clone());
-                (entity, projection, " AND c_id=$3".into())
+                (entity, projection, " AND c_id=$3".into(), None)
             }
             Operation::List {
                 entity,
@@ -664,6 +1010,7 @@ impl Request {
                 descending,
                 size,
                 search,
+                stable,
                 ..
             } => {
                 if let Some(key) = search {
@@ -671,21 +1018,15 @@ impl Request {
                     let func = if db.postgres() { "strpos" } else { "instr" };
                     condition.push_str(&format!(" AND {func}({},${})>0", column(key), args.len()));
                 }
-                if a["offset"].as_u64().is_none_or(|v| v > 1_000_000) {
-                    return Err(Invalid);
-                }
-                args.push(a["offset"].clone());
+                let window = Page::new(a, *size, *stable)?;
+                let limit = window.limit(&mut args);
                 let tie = if sort == "id" { "" } else { ",c_id" };
                 let dir = if *descending { "DESC" } else { "ASC" };
                 (
                     entity,
                     projection,
-                    format!(
-                        " ORDER BY {} {dir}{tie} LIMIT {} OFFSET ${}",
-                        column(sort),
-                        size + 1,
-                        args.len()
-                    ),
+                    format!(" ORDER BY {} {dir}{tie} {limit}", column(sort)),
+                    Some(window),
                 )
             }
             _ => return Err(Invalid),
@@ -713,10 +1054,8 @@ impl Request {
             }
             output.push(item);
         }
-        if let Operation::List { size, .. } = p.operation {
-            let more = output.len() > size as usize;
-            output.truncate(size as usize);
-            Ok(json!({"rows":output,"more":more}))
+        if let Some(window) = window {
+            window.response(self, tenant, actor, output)
         } else {
             output.pop().map(|v| json!(v)).ok_or(Conflict)
         }
@@ -726,6 +1065,160 @@ impl Request {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stable_pages_are_opt_in_and_reserve_their_controls() {
+        let mut plan = json!({"namespace":"tasks","history":[{"version":1,"entities":{
+            "work":{"fields":{"label":"text","weight":"integer"}}}}],
+            "operation":{"op":"list","entity":"work","projection":{"name":"label"},
+                "sort":"label","descending":false,"size":2}});
+        let parse = |v: &Value| serde_json::from_value::<Plan>(v.clone()).unwrap();
+        let old = parse(&plan);
+        assert!(!old.contract().unwrap().inputs.contains_key("snapshot"));
+        plan["operation"]["stable"] = json!(false);
+        assert_eq!(old.grant(), parse(&plan).grant());
+        assert!(
+            serde_json::to_value(&old).unwrap()["operation"]
+                .get("stable")
+                .is_none()
+        );
+        plan["operation"]["stable"] = json!(true);
+        assert_ne!(old.grant(), parse(&plan).grant());
+        assert_eq!(
+            parse(&plan).contract().unwrap().inputs["snapshot"],
+            Ty::Text
+        );
+        for filters in [json!({"label":"snapshot"}), json!({"weight":"offset"})] {
+            plan["operation"]["filters"] = filters;
+            assert_eq!(parse(&plan).contract().unwrap_err(), Invalid);
+        }
+        plan["operation"] = json!({"op":"report","entity":"work","amount":"weight","stable":true});
+        assert_eq!(parse(&plan).contract().unwrap_err(), Invalid);
+    }
+
+    #[test]
+    fn stable_pages_bound_results_and_bind_the_partition() {
+        let mut req: Request = serde_json::from_value(json!({"records":{"namespace":"tasks",
+            "history":[{"version":1,"shared_cases":true,"entities":{"work":{"fields":{"label":"text"}}}}],
+            "operation":{"op":"list","entity":"work","projection":{"name":"label"},
+                "sort":"label","descending":false,"stable":true,"size":2}},
+            "arguments":{"case_id":"one","offset":0,"snapshot":""}})).unwrap();
+        let page = Page::new(&req.arguments, 2, true).unwrap();
+        let select = |r: &Request, tenant: &str, count| {
+            page.select(r, tenant, "actor", &mut vec![vec![json!("x")]; count])
+        };
+        assert_eq!(select(&req, "t", MAX_STABLE_ROWS + 1), Err(Limit));
+        assert_eq!(
+            page.response(&req, "t", "actor", vec![json!("x"); MAX_STABLE_ROWS + 1]),
+            Ok(json!({"restart":"limit"}))
+        );
+        let result = select(&req, "t", MAX_STABLE_ROWS).unwrap();
+        assert_eq!(result["total"], MAX_STABLE_ROWS);
+        req.arguments
+            .insert("snapshot".into(), result["snapshot"].clone());
+        assert_eq!(select(&req, "t", MAX_STABLE_ROWS), Ok(result));
+        assert_eq!(select(&req, "other", MAX_STABLE_ROWS), Err(Conflict));
+        req.arguments.insert("case_id".into(), json!("two"));
+        assert_eq!(select(&req, "t", MAX_STABLE_ROWS), Err(Conflict));
+        req.arguments
+            .insert("snapshot".into(), json!("A".repeat(64)));
+        assert!(matches!(Page::new(&req.arguments, 2, true), Err(Invalid)));
+    }
+
+    #[test]
+    fn grouped_reports_bind_unit_dimension_and_page_size() {
+        let mut plan = json!({"namespace":"ledger","history":[{"version":1,"entities":{"entry":{"fields":{"currency":"text","category":"text","amount":"integer"}}}}],"operation":{"op":"report","entity":"entry","amount":"amount"}});
+        let parse = |v: &Value| serde_json::from_value::<Plan>(v.clone()).unwrap();
+        let original = parse(&plan);
+        assert!(
+            serde_json::to_value(&original).unwrap()["operation"]
+                .get("group")
+                .is_none()
+        );
+        plan["operation"]["group"] = json!({"unit":"currency","by":"category","size":8});
+        let grouped = parse(&plan);
+        assert_ne!(original.grant(), grouped.grant());
+        assert_eq!(grouped.contract().unwrap().page, Some(8));
+        for (key, value) in [
+            ("by", json!("currency")),
+            ("unit", json!("amount")),
+            ("size", json!(9)),
+            ("by", json!("category DESC")),
+        ] {
+            let mut invalid = plan.clone();
+            invalid["operation"]["group"][key] = value;
+            assert!(parse(&invalid).contract().is_err());
+        }
+    }
+
+    #[test]
+    fn conditional_keys_are_bound_and_cannot_be_weakened() {
+        let base = json!({"version":1,"entities":{"item":{"fields":{"scope":"text","number":"integer","open":"boolean"}}}});
+        let plan = |history: Value| {
+            serde_json::from_value::<Plan>(json!({"namespace":"items","history":history,"operation":{"op":"migrate","dry_run":false}})).unwrap()
+        };
+        let old = plan(json!([base]));
+        assert!(
+            serde_json::to_value(&old).unwrap()["history"][0]["entities"]["item"]
+                .get("unique_keys")
+                .is_none()
+        );
+        let mut next = base.clone();
+        next["version"] = json!(2);
+        next["entities"]["item"]["unique_keys"] =
+            json!({"live":{"columns":["number","scope"],"active":"open"}});
+        let valid = plan(json!([base, next]));
+        valid.contract().unwrap();
+        let mut removed = base.clone();
+        removed["version"] = json!(3);
+        assert!(matches!(
+            plan(json!([base, next, removed])).contract(),
+            Err(Incompatible)
+        ));
+        for value in [
+            json!({"columns":[]}),
+            json!({"columns":["missing"]}),
+            json!({"columns":["scope"],"active":"number"}),
+            json!({"columns":["scope"],"active":"open OR true"}),
+        ] {
+            next["entities"]["item"]["unique_keys"]["live"] = value;
+            assert!(plan(json!([base, next])).contract().is_err());
+        }
+    }
+
+    #[test]
+    fn transition_guards_are_typed_and_part_of_the_grant() {
+        let mut spec = json!({
+            "namespace":"prices",
+            "history":[{"version":1,"entities":{"item":{"fields":{"price":"integer"}}}}],
+            "operation":{"op":"transaction","changes":[{
+                "entity":"item","id":"item_id","revision":"revision","values":{"price":"price"}
+            }]}
+        });
+        let parse = |input: &Value| serde_json::from_value::<Plan>(input.clone()).unwrap();
+        let original = parse(&spec);
+        let before = original.grant().unwrap();
+        assert!(
+            serde_json::to_value(original).unwrap()["operation"]["changes"][0]
+                .get("when")
+                .is_none()
+        );
+        spec["operation"]["changes"][0]["when"] = json!("after_price >= before_price");
+        let guarded = parse(&spec);
+        guarded.contract().unwrap();
+        assert_ne!(before, guarded.grant().unwrap());
+        for invalid in ["before_price", "after_unknown > 1", "before_price == true"] {
+            spec["operation"]["changes"][0]["when"] = json!(invalid);
+            assert!(parse(&spec).contract().is_err());
+        }
+        spec["operation"]["changes"][0]["when"] = json!("before_price > 0");
+        spec["operation"]["changes"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("revision");
+        assert!(parse(&spec).contract().is_err());
+    }
+
     #[test]
     fn reject_breaking_or_unbound_definitions() {
         let original =

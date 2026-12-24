@@ -7,47 +7,31 @@ on:
     inputs:
       demo:
         type: string
-        default: ''
-      isolated:
-        type: boolean
-        default: false
+        required: true
 permissions:
   contents: read
   actions: read
   statuses: read
 jobs:
-  house-readiness:
-    if: (inputs.demo == '' && (github.ref != 'refs/heads/main' || vars.FASTGENTIC_RIG_URL == '' || vars.FASTGENTIC_RIG_MODEL == '')) || inputs.isolated
-    permissions:
-      statuses: read
-    uses: ./.github/workflows/isolated-ready.yml
-    with:
-      role: house
   qualify:
     env:
       FASTGENTIC_ONLY_DEMO: ${{ inputs.demo }}
-    needs: house-readiness
-    if: ${{ !cancelled() }}
     permissions:
       contents: read
       actions: read
-    # Only local inference requires the dedicated 16 GiB runner.
-    runs-on: ${{ (inputs.isolated || (inputs.demo == '' && matrix.demo == 'house-buying-assisted' && needs.house-readiness.result != 'skipped')) && (needs.house-readiness.result == 'success' && format('fastgentic-house-{0}', github.run_id) || 'ubuntu-24.04') || 'macos-26' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
-        demo: ${{ fromJSON(inputs.demo != '' && format('[{0}]', toJSON(inputs.demo)) || '["travel","network","explorer","review-desk","house-buying","house-buying-assisted"]') }}
+        demo: ["${{ inputs.demo }}"]
     steps:
-      - name: Block house qualification on an inadequate host
-        if: (inputs.isolated || (inputs.demo == '' && matrix.demo == 'house-buying-assisted' && needs.house-readiness.result != 'skipped')) && needs.house-readiness.result != 'success'
-        run: |
-          echo "::error::The trusted 16 GiB Mac is unavailable. See the house-readiness job."
-          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Install the signed Fastgentic CLI
+        run: bash scripts/demos/install-runtime.sh
       - name: Select the operator's model deployment
         env:
           RIG_TARGET: ${{ matrix.demo }}
@@ -89,17 +73,17 @@ jobs:
           cargo build --locked -p fastgentic-distribution
           ./target/debug/fastgentic-distribution input-fingerprints > "$RUNNER_TEMP/current-inputs.json"
           cmp target/demo-inputs.json "$RUNNER_TEMP/current-inputs.json"
-      - name: Install checksum-pinned model server
+          sha256sum "$FASTGENTIC_BIN" | cut -d' ' -f1 | cmp - target/demo-cli.sha256
+      - name: Verify model requirements
         run: bash scripts/demos/install-tools.sh journey
       - name: Prepare actual browser dependencies
         run: |
           npm ci --prefix sdk
           npm run build --prefix sdk
-          if ! jq -e '.demos[]|select(.id==env.FASTGENTIC_ONLY_DEMO and .builder.script=="scripts/demos/webchat.mjs")' scripts/demos/catalog.json >/dev/null; then
-            npm ci --prefix examples/federation
-            npm ci --prefix examples/travel/mcp
-          fi
-          npm exec --prefix sdk -- playwright install chromium
+          npm exec --prefix sdk -- playwright install --with-deps chromium
+      - name: Check the buyer-firm transaction with the installed CLI
+        if: inputs.demo == 'house-buying'
+        run: node examples/house-buying/buyerfunding/check.mjs
       - name: Verify an existing signed journey against actual source, tools and bytes
         id: prior
         run: |
@@ -123,7 +107,7 @@ jobs:
         if: steps.prior.outputs.qualified != 'true'
         env:
           FASTGENTIC_RIG_SECRET_PROJECT: ${{ steps.rig.outputs.project }}
-        run: ./target/debug/fastgentic-distribution qualify-demos target/demo-packages --demo ${{ matrix.demo }} --receipt-directory target/demo-qualification-records
+        run: ./target/debug/fastgentic-distribution qualify-demos target/demo-packages --cli "$FASTGENTIC_INSTALLED" --demo ${{ matrix.demo }} --receipt-directory target/demo-qualification-records
       - name: Discard the private development project
         if: always() && steps.rig.outputs.project != ''
         env:

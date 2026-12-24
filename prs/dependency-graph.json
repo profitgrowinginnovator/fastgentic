@@ -221,6 +221,14 @@
       ]
     },
     {
+      "id": "PC-15.5",
+      "title": "Self-describing WASM applications and independent demo delivery",
+      "brief": "PRs/PC-15.5-self-describing-applications.md",
+      "depends_on": [
+        "PC-15"
+      ]
+    },
+    {
       "id": "PC-16",
       "title": "Migrate network and travel applications",
       "brief": "PRs/PC-16-network-travel.md",
@@ -229,7 +237,8 @@
         "PC-12",
         "PC-13",
         "PC-14",
-        "PC-15"
+        "PC-15",
+        "PC-15.5"
       ]
     },
     {
@@ -241,7 +250,8 @@
         "PC-12",
         "PC-13",
         "PC-14",
-        "PC-15"
+        "PC-15",
+        "PC-15.5"
       ]
     },
     {
@@ -253,7 +263,8 @@
         "PC-12",
         "PC-13",
         "PC-14",
-        "PC-15"
+        "PC-15",
+        "PC-15.5"
       ]
     },
     {
@@ -266,7 +277,8 @@
         "PC-05",
         "PC-12",
         "PC-13",
-        "PC-14"
+        "PC-14",
+        "PC-15.5"
       ]
     },
     {

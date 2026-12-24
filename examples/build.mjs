@@ -45,7 +45,7 @@ const dev = resolve(
   process.env.P3_DEV_ROOT ?? join(homedir(), ".cache", "fastgentic", "p3-dev"),
 );
 const sdk = resolve(
-  process.env.WASI_SDK_PATH ?? join(dev, "wasi-sdk-34.0-arm64-macos"),
+  process.env.WASI_SDK_PATH ?? join(dev, process.platform === "linux" ? "wasi-sdk-34.0-x86_64-linux" : "wasi-sdk-34.0-arm64-macos"),
 );
 const tool = join(lib, "tools/wasm-tools-1.264.0-aarch64-macos/wasm-tools"),
   wac = join(lib, "tools/wac/bin/wac");
@@ -77,7 +77,7 @@ const run = (program, ...args) =>
 const cargo = (...args) =>
   run(
     "cargo",
-    "+nightly-2026-12-05-aarch64-apple-darwin",
+    "+nightly-2026-12-05",
     "build",
     "--locked",
     "--target",
@@ -199,6 +199,14 @@ if (variant === "webchat-providers") {
     const output = join(dir, name + ".wasm");
     run(tool, "strip", join(cargoDir, "wasm32-wasip3/release", file + ".wasm"), "-o", output);
     run(tool, "validate", "--features", "all", output);
+  }
+  if (process.env.FASTGENTIC_ONLY_DEMO === undefined ||
+      read("scripts/demos/catalog.json").demos.some(entry =>
+        entry.id === process.env.FASTGENTIC_ONLY_DEMO && entry.providers?.includes("workforce"))) {
+    cargo("--release", "-p", "fastgentic-sqlite-provider", "--features", "audited-workforce,execution-history");
+    const file = join(dir, "workforce.wasm");
+    run(tool, "strip", join(cargoDir, "wasm32-wasip3/release/sqlite-provider.wasm"), "-o", file);
+    run(tool, "validate", "--features", "all", file);
   }
 } else if (variant === "demo-runtime") {
   const dir=join(assets,"demo-providers");mkdirSync(dir,{recursive:true});

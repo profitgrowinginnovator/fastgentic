@@ -181,9 +181,14 @@ async fn run(ctx: Context, bytes: &[u8]) -> Result<StepResult, StepResult> {
     Ok(StepResult::Completed(result.to_string().into_bytes()))
 }
 struct Advisory;
+#[path = "../../../../application_description.rs"]
+mod application_description;
 impl exports::fastgentic::runtime::application::Guest for Advisory {
     fn describe() -> Vec<u8> {
-        br#"{"kind":"fastgentic.advisory@1"}"#.to_vec()
+        application_description::describe(
+            br#"{"kind":"fastgentic.advisory@1"}"#,
+            &Self::export_definition(),
+        )
     }
     fn export_definition() -> Vec<u8> {
         definition()

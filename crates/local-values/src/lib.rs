@@ -80,6 +80,56 @@ pub struct LocalSecrets {
     cache: std::sync::Mutex<runtime_cache::Cache>,
 }
 impl LocalSecrets {
+    /// Check an existing scoped credential without opening an administrative
+    /// store or creating directories, locks, ignore files or records.
+    pub fn verify_reference(
+        project: &Path,
+        grant: &RuntimeGrant,
+        actor: &str,
+        name: &str,
+    ) -> Result<(), Error> {
+        grant.authorize(actor, &grant.scope, name)?;
+        grant.scope.validate()?;
+        if grant.scope.environment != "local" {
+            return Err(Error::ProductionForbidden);
+        }
+        #[cfg(unix)]
+        {
+            let scope = grant.scope.clone();
+            let mut directory = private_fs::Directory::project(project)?;
+            for field in [
+                ".fastgentic",
+                "local-values",
+                &scope.project,
+                &scope.environment,
+                &scope.application,
+                &scope.tenant,
+            ] {
+                directory = directory.existing_child(field)?;
+            }
+            let store = Self {
+                directory,
+                scope,
+                ignored: false,
+                cache: Default::default(),
+            };
+            if !store
+                .records()?
+                .get(name)
+                .and_then(|r| r.value.as_deref())
+                .is_some_and(|v| !v.is_empty())
+            {
+                return Err(SecretError::Missing.into());
+            }
+            Ok(())
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = project;
+            Err(Error::UnsupportedPlatform)
+        }
+    }
+
     /// An explicit development choice. No production/default fallback exists.
     pub fn open_development(project: &Path, scope: Scope) -> Result<Self, Error> {
         scope.validate().map_err(|_| Error::Denied)?;

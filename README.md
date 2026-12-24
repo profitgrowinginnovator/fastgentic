@@ -92,7 +92,7 @@ Fastgentic supports macOS, Windows and GNU/Linux on x86-64 and ARM64.
 
 ## Try a demo
 
-The portable demos require Fastgentic 0.5.2 or later and the first successful publication of each example. Each example publishes independently. Preparation checks its signed snapshot and uses your installed Fastgentic runtime.
+The [version 2 descriptors](docs/operations/self-describing-demos.md) in this branch require a runtime with `fastgentic demo describe`. Until the runtime and each package are published, `@published` selects the previous signed version where available. Each example publishes independently. House buying uses the document validator and model adapter available on Apple Silicon macOS and x86-64 Linux. Preparation checks its signed snapshot and uses your installed Fastgentic runtime.
 
 Pick a demo and run its two commands in a private terminal. `prepare` downloads and verifies the package. `run` starts a private case and opens a signed-in browser tab for each participant. Keep the terminal open. Each tab has its own permissions, even in the same browser.
 
@@ -111,13 +111,20 @@ To [see your saved decisions](docs/prototypes/pc15/history/history-restored-1440
 
 ### Shared inbox
 
+After its first signed publication, use the separate team package.
+
+```sh
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/shared-inbox/demo.json
+fastgentic demo run shared-inbox
+```
+
 [Run Shared inbox from source](examples/shared-inbox/README.md#run-from-source) to start five reviewers with two synthetic tasks in Fastgentic webchat. Choose **Open & claim** on Northbank Print in one tab. Switch to another tab to see who owns the invoice, then review Noor Hamid’s address evidence. Only one reviewer can claim each task.
 
 | Shared inbox | Claimed invoice |
 | --- | --- |
-| [![Invoice and onboarding tasks available to the team](docs/prototypes/pc15/team/team-desktop.png)](docs/prototypes/pc15/team/team-desktop.png) | [![Claimed Northbank Print invoice with evidence and decision options](docs/prototypes/pc15/team/team-detail.png)](docs/prototypes/pc15/team/team-detail.png) |
+| [![Invoice and onboarding tasks available to the team](docs/evidence/pc15-5/team-desktop.png)](docs/evidence/pc15-5/team-desktop.png) | [![Claimed Northbank Print invoice with evidence and decision options](docs/evidence/pc15-5/team-detail.png)](docs/evidence/pc15-5/team-detail.png) |
 
-[See the shared inbox on mobile](docs/prototypes/pc15/team/team-mobile.png)
+[See the shared inbox on mobile](docs/evidence/pc15-5/team-mobile.png)
 
 ### House buying
 
@@ -130,7 +137,7 @@ fastgentic demo run house-buying
 
 ### House buying with AI-assisted review
 
-Try the same five roles with two local analysts. Install [Ollama](https://github.com/ollama/ollama/releases/tag/v0.40.21) first. Open the mortgage summary as the buyer’s conveyancer or the fixtures list as the seller’s conveyancer. Check the finding against the document before recording your decision.
+Try the same five roles with two analysts. For local inference, install [Ollama](https://github.com/ollama/ollama/releases/tag/v0.40.21) and select `ollama`. For hosted inference [supply the endpoint and model](docs/operations/self-describing-demos.md#configure-inference). Open the mortgage summary as the buyer’s conveyancer or the fixtures list as the seller’s conveyancer. Check the finding against the document before recording your decision.
 
 ```sh
 fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/house-buying-assisted/demo.json

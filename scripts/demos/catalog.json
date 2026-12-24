@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "build_variants": ["travel", "explorer", "network", "webchat-providers", "demo-runtime"],
+  "build_variants": ["webchat-providers"],
   "demos": [
     {
       "id": "house-buying",
-      "delivery_inputs": ["examples/house-buying/demo.json", "examples/house-buying/webchat.json", "examples/house-buying/portfolio/", "examples/house-buying/signing/", "examples/house-buying/clearance/", "examples/house-buying/receiver.json", "examples/house-buying/buyerlegal/documents/", "sdk/tests/fixtures/house-review/", "sdk/tests/house-session-fixture.cjs", "scripts/demos/webchat"],
+      "delivery_inputs": ["examples/house-buying/demo.json", "examples/house-buying/launch.json", "examples/house-buying/webchat.json", "examples/house-buying/portfolio/", "examples/house-buying/signing/", "examples/house-buying/clearance/", "examples/house-buying/receiver.json", "examples/house-buying/buyerlegal/documents/", "sdk/tests/fixtures/house-review/", "sdk/tests/house-session-fixture.cjs", "scripts/demos/webchat"],
       "manifest": "examples/house-buying/demo.json",
       "build_variants": ["webchat-providers"],
       "builder": {
@@ -21,56 +21,6 @@
       "verify_handoff": true
     },
     {
-      "id": "travel",
-      "build_variants": ["travel", "demo-runtime"],
-      "delivery_inputs": ["examples/travel/", "scripts/demos/travel"],
-      "manifest": "examples/travel/demo.json",
-      "builder": {
-        "script": "scripts/demos/travel-source-package.mjs",
-        "arguments": [
-          "$source",
-          "$output",
-          "$cli",
-          "$worker"
-        ]
-      },
-      "browser": "travel-native-browser.mjs",
-      "extra_browsers": []
-    },
-    {
-      "id": "network",
-      "build_variants": ["network"],
-      "delivery_inputs": ["examples/network/", "examples/onboarding/", "examples/invoice/extensions/", "examples/embedded-react/release/", "examples/federation/", "scripts/demos/network"],
-      "manifest": "examples/network/demo.json",
-      "builder": {
-        "script": "scripts/demos/network.mjs",
-        "arguments": [
-          "$output",
-          "$cli"
-        ]
-      },
-      "browser": "network-browser-check.mjs",
-      "extra_browsers": []
-    },
-    {
-      "id": "explorer",
-      "build_variants": ["network", "explorer", "demo-runtime"],
-      "delivery_inputs": ["examples/explorer/", "examples/house-buying/prepared/", "examples/invoice/", "examples/network/", "examples/federation/", "scripts/demos/explorer"],
-      "manifest": "examples/explorer/demo.json",
-      "builder": {
-        "script": "scripts/demos/explorer.mjs",
-        "arguments": [
-          "$source",
-          "$output",
-          "$cli",
-          "$bun",
-          "$bun_license"
-        ]
-      },
-      "browser": "explorer-native-browser.mjs",
-      "extra_browsers": []
-    },
-    {
       "id": "review-desk",
       "delivery_inputs": ["examples/review-desk/", "examples/invoice/", "sdk/tests/signed-validator.mjs", "docs/prototypes/pc15/", "scripts/demos/webchat"],
       "manifest": "examples/review-desk/demo.json",
@@ -85,6 +35,20 @@
         ]
       },
       "browser": "webchat-browser.mjs",
+      "extra_browsers": [],
+      "verify_handoff": true
+    },
+    {
+      "id": "shared-inbox",
+      "delivery_inputs": ["examples/shared-inbox/", "examples/invoice/review.json", "examples/onboarding/review.json", "docs/prototypes/pc15/review.json", "scripts/demos/webchat", "scripts/demos/inbox-browser.mjs"],
+      "manifest": "examples/shared-inbox/demo.json",
+      "build_variants": ["webchat-providers"],
+      "providers": ["workforce"],
+      "builder": {
+        "script": "scripts/demos/webchat.mjs",
+        "arguments": ["$source", "$output", "$cli", "$manifest"]
+      },
+      "browser": "inbox-browser.mjs",
       "extra_browsers": [],
       "verify_handoff": true
     },

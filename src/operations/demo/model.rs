@@ -121,6 +121,13 @@ pub(super) fn authority(raw: &str) -> Result<String> {
 }
 
 fn deployment(mut cfg: Value, route: &rig::Route) -> Result<Value> {
+    if route
+        .scope
+        .as_ref()
+        .is_some_and(|s| s != &cfg["profile"]["scope"])
+    {
+        return Err("adapter deployment scope mismatch".into());
+    }
     let fields = cfg.as_object_mut().ok_or("invalid adapter deployment")?;
     for forbidden in [
         "credential_file",

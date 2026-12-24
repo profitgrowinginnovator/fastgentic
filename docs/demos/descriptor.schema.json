@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/profitgrowinginnovator/fastgentic/blob/main/docs/demos/descriptor.schema.json",
+  "title": "Fastgentic signed application descriptor v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "version", "application", "launch_sha256"],
+  "properties": {
+    "schema_version": {"const": 2},
+    "id": {"type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"},
+    "version": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$"},
+    "launch_sha256": {"$ref": "#/$defs/digest"},
+    "application": {"$ref": "#/$defs/reference"}
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "sha256"],
+      "properties": {
+        "source": {
+          "type": "string",
+          "pattern": "^(?:\\./|github:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@(?:[0-9a-f]{40}|[0-9a-f]{64}):)?(?:[A-Za-z0-9_+-][A-Za-z0-9_+.~-]*/)*[A-Za-z0-9_+-][A-Za-z0-9_+.~-]*\\.wasm$"
+        },
+        "sha256": {"oneOf": [{"$ref": "#/$defs/digest"}, {"const": "publication"}]}
+      }
+    }
+  }
+}

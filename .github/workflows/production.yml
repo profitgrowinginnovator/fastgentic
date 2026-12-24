@@ -185,3 +185,35 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
           GH_TOKEN: ${{ github.token }}
         run: cargo run --locked -p fastgentic-distribution -- publish ${{ needs.candidate.outputs.version }}
+  first-portable-delivery:
+    needs: [candidate, publish]
+    if: github.ref == 'refs/heads/main' && needs.candidate.outputs.version == '0.5.3'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify the signed stable CLI before requesting independent journeys
+        run: |
+          set -euo pipefail
+          for attempt in {1..8}; do
+            if bash scripts/demos/install-runtime.sh; then exit 0; fi
+            sleep 30
+          done
+          exit 1
+      - name: Deliver the first compatible catalogue from the promoted commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          names=$(jq -ce '[.demos[].id] | select(length > 0 and all(.[]; test("^[a-z][a-z0-9-]{0,63}$")))' scripts/demos/catalog.json)
+          failed=0
+          while read -r demo; do
+            gh workflow run example.yml --repo "$GITHUB_REPOSITORY" --ref main -f demo="$demo" -f source="$GITHUB_SHA" || failed=1
+          done < <(jq -r '.[]' <<<"$names")
+          exit "$failed"

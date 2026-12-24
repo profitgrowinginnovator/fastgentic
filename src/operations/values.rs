@@ -23,6 +23,21 @@ pub(crate) struct ScopeOptions {
     #[arg(long)]
     local_development: bool,
 }
+impl ScopeOptions {
+    pub(super) fn local_demo(root: &Path, scope: &Scope) -> Result<Self> {
+        if scope.environment != "local" {
+            return Err("demo setup requires a local scope".into());
+        }
+        scope.validate()?;
+        Ok(Self {
+            project_root: root.into(),
+            project: scope.project.clone(),
+            application: scope.application.clone(),
+            tenant: scope.tenant.clone(),
+            local_development: true,
+        })
+    }
+}
 #[derive(Subcommand, Serialize)]
 pub(crate) enum SecretAction {
     /// Add an absent secret using a hidden terminal prompt or --stdin.
@@ -229,17 +244,29 @@ fn github_input(read: impl Fn(&str) -> Option<String>) -> Result<String> {
         .ok_or_else(|| "missing or invalid GitHub secret input".into())
 }
 
-async fn input(stdin: bool, github: bool) -> Result<String> {
+pub(super) async fn input(stdin: bool, github: bool) -> Result<String> {
     if github {
         return github_input(|name| std::env::var(name).ok());
     }
-    let mut bytes = if stdin {
+    let bytes = if stdin {
         let mut bytes = Vec::new();
         std::io::stdin().take(4097).read_to_end(&mut bytes)?;
         bytes
     } else {
-        terminal_input().await?
+        terminal_input(None).await?
     };
+    decode_input(bytes)
+}
+
+pub(super) async fn prompt_secret(prompt: &str) -> Result<Option<String>> {
+    let bytes = terminal_input(Some(prompt)).await?;
+    if bytes == b"\n" || bytes == b"\r\n" {
+        return Ok(None);
+    }
+    decode_input(bytes).map(Some)
+}
+
+fn decode_input(mut bytes: Vec<u8>) -> Result<String> {
     if bytes.len() > 4096 {
         return Err("secret exceeds its byte budget".into());
     }
@@ -308,7 +335,7 @@ pub(super) async fn secret(
 }
 
 #[cfg(unix)]
-async fn terminal_input() -> Result<Vec<u8>> {
+async fn terminal_input(prompt: Option<&str>) -> Result<Vec<u8>> {
     use rustix::termios::{
         LocalModes, OptionalActions, QueueSelector, Termios, tcflush, tcgetattr, tcsetattr,
     };
@@ -351,6 +378,10 @@ async fn terminal_input() -> Result<Vec<u8>> {
     let guard = Terminal { file, original };
     tcsetattr(&guard.file, OptionalActions::Now, &hidden)?;
     let terminal = guard;
+    // Keep the field description on the controlling terminal after echo is off.
+    if let Some(prompt) = prompt {
+        writeln!(&terminal.file, "{prompt}")?;
+    }
     (&terminal.file).write_all(b"Secret value: ")?;
     // The pinned Tokio AsyncFd registration requires unsafe I/O invariants.
     // A bounded nonblocking read on a 20 ms tick keeps this human input path
@@ -385,7 +416,7 @@ async fn terminal_input() -> Result<Vec<u8>> {
     }
 }
 #[cfg(not(unix))]
-async fn terminal_input() -> Result<Vec<u8>> {
+async fn terminal_input(_prompt: Option<&str>) -> Result<Vec<u8>> {
     Err("hidden terminal input is not qualified on this platform; use --stdin with a supported backend".into())
 }
 

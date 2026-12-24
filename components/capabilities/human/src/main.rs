@@ -140,9 +140,14 @@ async fn step(
     }))
 }
 struct Human;
+#[path = "../../../application_description.rs"]
+mod application_description;
 impl exports::fastgentic::runtime::application::Guest for Human {
     fn describe() -> Vec<u8> {
-        br#"{"kind":"fastgentic.human@1"}"#.to_vec()
+        application_description::describe(
+            br#"{"kind":"fastgentic.human@1"}"#,
+            &Self::export_definition(),
+        )
     }
     fn export_definition() -> Vec<u8> {
         fastgentic::definition::data::get()

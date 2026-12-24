@@ -5,7 +5,7 @@ use ed25519_dalek::Signer;
 use fastgentic_kernel::{
     FileGrant, Kernel, Limits, ProviderTransport,
     artifact::{Manifest, SignedRelease, TrustRoot, digest},
-    contracts::{ABI, StepResult},
+    contracts::{ABI, ErrorCode, StepResult},
 };
 use fastgentic_records::catalog::Plan;
 use serde_json::{Value, json};
@@ -72,6 +72,12 @@ async fn register_provider(
         "sqlite-provider"
     };
     let mut scopes: Vec<_> = plans.iter().map(|p| grant(p)).collect();
+    for plan in plans {
+        let parsed: Plan = serde_json::from_value((*plan).clone()).unwrap();
+        if let Ok(permission) = parsed.case_grant("shared") {
+            scopes.push(permission);
+        }
+    }
     scopes.push("fs:sql".into());
     let transport = if pg {
         let binding: Value =
@@ -146,6 +152,92 @@ impl Db {
     async fn fails(&self, plan: &Value, args: Value) {
         let r = self.send(plan, args).await;
         assert!(matches!(r, StepResult::Failed(_)), "{r:?}")
+    }
+}
+#[tokio::test]
+#[ignore = "requires the WASI P3 webchat providers"]
+async fn guarded_webchat_transitions() {
+    exercise_guards(false).await
+}
+
+#[tokio::test]
+#[ignore = "requires a fresh PG7 TLS fixture and P3 provider"]
+async fn postgres_guarded_transitions() {
+    exercise_guards(true).await
+}
+
+async fn exercise_guards(pg: bool) {
+    let guest = fs::read(root().join(if pg {
+        "target/pr-10/postgres/fastgentic-postgres-provider.wasm"
+    } else {
+        "target/webchat-providers/sqlite.wasm"
+    }))
+    .unwrap();
+    let base = root().join(format!(
+        "target/record-qualification-{}",
+        std::process::id()
+    ));
+    let base = if pg {
+        PathBuf::from(env::var_os("PG7").unwrap())
+    } else {
+        fs::create_dir(&base).unwrap();
+        base
+    };
+    for (source, mut args, next) in [
+        (
+            include_str!("records/journey-guard.json"),
+            json!({"original_flight":"FG101","preference":"rail","choice":"train-1840","status":"approved","reference":"","train":true,"flight":false}),
+            json!({"status":"booked","reference":"DEMO-case"}),
+        ),
+        (
+            include_str!("records/incident-guard.json"),
+            json!({"node":"leeds","engineer":"alex","link":"edge-a","status":"approved","utilisation":28,"demand":34,"capacity":80}),
+            json!({"status":"rerouted","link":"edge-b"}),
+        ),
+    ] {
+        let saved: Value = serde_json::from_str(source).unwrap();
+        let mut seed = saved.clone();
+        let first = seed["operation"]["changes"][0].as_object_mut().unwrap();
+        for key in ["when", "revision", "finalize"] {
+            first.remove(key);
+        }
+        let get = op(
+            &saved,
+            json!({"op":"get","entity":saved["operation"]["changes"][0]["entity"],
+            "projection":{"revision":"revision","status":"status"}}),
+        );
+        let migrate = op(&saved, json!({"op":"migrate","dry_run":false}));
+        let plans = [&migrate, &seed, &get, &saved];
+        let k = kernel7();
+        let scopes = register_provider(&k, pg, base.clone(), &plans, guest.clone()).await;
+        let db = Db { k, scopes };
+        db.ok(&migrate, json!({})).await;
+        args["request_id"] = json!("open");
+        args["case_id"] = json!("case");
+        db.ok(&seed, args.clone()).await;
+        args["revision"] = json!(1);
+        args["request_id"] = json!("commit");
+        db.fails(&saved, args.clone()).await;
+        let read = json!({"id":"case"});
+        assert_eq!(
+            db.ok(&get, read.clone()).await,
+            json!({"status":"approved","revision":1})
+        );
+        for (key, value) in next.as_object().unwrap() {
+            args[key] = value.clone();
+        }
+        db.ok(&saved, args.clone()).await;
+        drop(db);
+        let k = kernel7();
+        let scopes = register_provider(&k, pg, base.clone(), &[&get, &saved], guest.clone()).await;
+        let resumed = Db { k, scopes };
+        resumed.ok(&saved, args.clone()).await;
+        args["request_id"] = json!("stale");
+        resumed.fails(&saved, args).await;
+        assert_eq!(
+            resumed.ok(&get, read).await,
+            json!({"status":next["status"],"revision":2})
+        );
     }
 }
 #[tokio::test]
@@ -346,6 +438,64 @@ async fn waiting_invoice() {
 async fn installed_waiting_invoice() {
     invoice_upgrade(true).await;
 }
+#[path = "records/lookup.rs"]
+mod lookup;
+#[path = "records/pagination.rs"]
+mod pagination;
+
+fn records_registry(
+    base: &std::path::Path,
+    build: &str,
+    pins: &str,
+    prefix: &str,
+    grant: &str,
+    target: &str,
+) -> PathBuf {
+    use fastgentic_compiler::Tools;
+    let registry = base.join("registry");
+    fs::create_dir_all(&registry).unwrap();
+    let seed = PathBuf::from(env::var_os("REGISTRY").unwrap());
+    for file in [
+        "router.json",
+        "capability-router.wasm",
+        "sor.extension.json",
+        "flow.extension.json",
+    ] {
+        let bytes = fs::read(seed.join(file)).unwrap();
+        assert!(
+            pins.lines()
+                .any(|l| l == format!("{}  {prefix}{file}", digest(&bytes)))
+        );
+        fs::write(registry.join(file), bytes).unwrap();
+    }
+    for kind in ["flow", "sor"] {
+        let path = registry.join(format!("{kind}.extension.json"));
+        let mut ext: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        let permissions = ext["permissions"].as_array_mut().unwrap();
+        permissions.push(json!(grant));
+        let invoke = json!(format!("invoke:{target}"));
+        if kind == "flow" && !permissions.contains(&invoke) {
+            permissions.push(invoke);
+        }
+        for key in ["runtime", "lowering"] {
+            let name = ext[key]["path"].as_str().unwrap();
+            let file = registry.join(name);
+            assert!(
+                std::process::Command::new(Tools::qualified().wasm_tools)
+                    .arg("strip")
+                    .arg(root().join(build).join("wasm32-wasip3/release").join(name))
+                    .arg("-o")
+                    .arg(&file)
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+            ext[key]["sha256"] = json!(digest(&fs::read(file).unwrap()));
+        }
+        fs::write(path, serde_json::to_vec(&ext).unwrap()).unwrap();
+    }
+    registry
+}
 async fn invoice_upgrade(installed: bool) {
     let build = if installed {
         "target/pc15-guests"
@@ -367,22 +517,6 @@ async fn invoice_upgrade(installed: bool) {
         "target/invoice-plan-{installed}-{}",
         std::process::id()
     ));
-    let registry = base.join("registry");
-    fs::create_dir_all(&registry).unwrap();
-    let seed = PathBuf::from(env::var_os("REGISTRY").unwrap());
-    for file in [
-        "router.json",
-        "capability-router.wasm",
-        "sor.extension.json",
-        "flow.extension.json",
-    ] {
-        let bytes = fs::read(seed.join(file)).unwrap();
-        assert!(
-            pins.lines()
-                .any(|l| l == format!("{}  {prefix}{file}", digest(&bytes)))
-        );
-        fs::write(registry.join(file), bytes).unwrap();
-    }
     let save: Value =
         serde_json::from_str(include_str!("../../../examples/invoice/records.json")).unwrap();
     let grant = grant(&save);
@@ -392,30 +526,7 @@ async fn invoice_upgrade(installed: bool) {
         json!({"kind":"fastgentic.sor@1","config":save,"permissions":permissions});
     permissions.push("invoke:save".into());
     app["capabilities"]["intake"]["permissions"] = json!(permissions);
-    for kind in ["flow", "sor"] {
-        let path = registry.join(format!("{kind}.extension.json"));
-        let mut ext: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
-        ext["permissions"]
-            .as_array_mut()
-            .unwrap()
-            .push(json!(grant));
-        for key in ["runtime", "lowering"] {
-            let name = ext[key]["path"].as_str().unwrap();
-            let file = registry.join(name);
-            assert!(
-                std::process::Command::new(Tools::qualified().wasm_tools)
-                    .arg("strip")
-                    .arg(root().join(build).join("wasm32-wasip3/release").join(name))
-                    .arg("-o")
-                    .arg(&file)
-                    .status()
-                    .unwrap()
-                    .success()
-            );
-            ext[key]["sha256"] = json!(digest(&fs::read(file).unwrap()));
-        }
-        fs::write(path, serde_json::to_vec(&ext).unwrap()).unwrap();
-    }
+    let registry = records_registry(&base, build, pins, prefix, &grant, "save");
     let src = base.join("application.json");
     fs::write(&src, serde_json::to_vec(&app).unwrap()).unwrap();
     let product = compile(&src, &registry, &base.join("out"), &Tools::qualified())
@@ -643,4 +754,506 @@ async fn imported_device_projection() {
     input["request_id"] = json!("seed");
     db.ok(&import, input).await;
     assert_eq!(db.ok(&get, json!({"id":"edge-a"})).await, old[0]);
+}
+
+#[tokio::test]
+#[ignore = "requires a freshly built PC-15.5 SQLite WASI P3 component"]
+async fn case_membership_and_active_uniqueness() {
+    exercise_cases(false).await
+}
+
+#[tokio::test]
+#[ignore = "requires a fresh PG7 TLS fixture and signed P3 provider"]
+async fn postgres_case_membership_and_active_uniqueness() {
+    exercise_cases(true).await
+}
+
+async fn exercise_cases(pg: bool) {
+    let path = if pg {
+        PathBuf::from(env::var_os("PG7").unwrap())
+    } else {
+        root().join(format!("target/case-qualification-{}", std::process::id()))
+    };
+    let guest = fs::read(root().join(if pg {
+        "target/pr-10/postgres/fastgentic-postgres-provider.wasm"
+    } else {
+        "target/pc155-guests/wasm32-wasip3/release/sqlite-provider.wasm"
+    }))
+    .unwrap();
+    fn rejected(result: StepResult, expected: ErrorCode) {
+        match result {
+            StepResult::Failed(failure) => assert_eq!(failure.code, expected),
+            other => panic!("expected {expected:?}, received {other:?}"),
+        }
+    }
+    let k = kernel7();
+    let migrate = json!({"namespace":"evidence","history":[{"version":1,"shared_cases":true,"entities":{"item":{"fields":{"subject":"text","edition":"integer","live":"boolean","note":"text","currency":"text","amount":"integer"},"unique_keys":{"current":{"columns":["subject","edition"],"active":"live"}}}}}],"operation":{"op":"migrate","dry_run":false}});
+    let write = op(
+        &migrate,
+        json!({"op":"transaction","changes":[{"entity":"item","id":"item","values":{"subject":"subject","edition":"edition","live":"live","note":"note","currency":"currency","amount":"amount"}}]}),
+    );
+    let read = op(
+        &migrate,
+        json!({"op":"get","entity":"item","projection":{"subject":"subject","rev":"revision"}}),
+    );
+    let report = op(
+        &migrate,
+        json!({"op":"report","entity":"item","amount":"amount","group":{"by":"subject","unit":"currency","size":1}}),
+    );
+    let mut close = write.clone();
+    close["operation"]["changes"][0]["revision"] = json!("expected");
+    let scopes = register_provider(
+        &k,
+        pg,
+        path,
+        &[&migrate, &write, &read, &close, &report],
+        guest,
+    )
+    .await;
+    let db = Db { k, scopes };
+    db.ok(&migrate, json!({})).await;
+    let first = json!({"case_id":"shared","item":"first","subject":"example","edition":2,"live":true,"note":"private","currency":"GBP","amount":101,"request_id":"a"});
+    let mut duplicate = first.clone();
+    duplicate["item"] = json!("second");
+    duplicate["request_id"] = json!("b");
+    let (left, right) = tokio::join!(
+        db.send(&write, first.clone()),
+        db.send(&write, duplicate.clone())
+    );
+    let (winner, waiting) = match (left, right) {
+        (StepResult::Completed(_), StepResult::Failed(f)) if f.code == ErrorCode::Conflict => {
+            (first, duplicate)
+        }
+        (StepResult::Failed(f), StepResult::Completed(_)) if f.code == ErrorCode::Conflict => {
+            (duplicate, first)
+        }
+        pair => panic!("expected one winner: {pair:?}"),
+    };
+    db.ok(&write, winner.clone()).await;
+    rejected(db.send(&write, waiting.clone()).await, ErrorCode::Conflict);
+    let get = json!({"records":read,"arguments":{"case_id":"shared","id":winner["item"]}});
+    let mut reader = actor("sql", &db.scopes);
+    reader.actor = "independent".into();
+    let read_case = serde_json::from_value::<Plan>(read.clone())
+        .unwrap()
+        .case_grant("shared")
+        .unwrap();
+    let read_plan = grant(&read);
+    reader
+        .scopes
+        .retain(|s| !s.starts_with("sql:") || s == &read_case || s == &read_plan);
+    let request = |principal, payload: &Value| {
+        db.k.invoke(
+            principal,
+            "sql".into(),
+            contract("sql"),
+            "read".into(),
+            serde_json::to_vec(payload).unwrap(),
+            Default::default(),
+        )
+    };
+    assert_eq!(
+        value(request(reader.clone(), &get).await),
+        json!({"subject":"example","rev":1})
+    );
+    // A grant for the exact plan without its corresponding case permission
+    // cannot borrow the reader's membership, even when replaying a known write.
+    for (plan, args) in [
+        (&write, winner.clone()),
+        (&report, json!({"case_id":"shared","offset":0})),
+    ] {
+        let payload = json!({"records":plan,"arguments":args});
+        rejected(request(reader.clone(), &payload).await, ErrorCode::Denied);
+        let mut mixed = reader.clone();
+        mixed.scopes.insert(grant(plan));
+        rejected(request(mixed, &payload).await, ErrorCode::Denied);
+    }
+    reader.scopes.remove(&read_case);
+    rejected(request(reader, &get).await, ErrorCode::Denied);
+    rejected(
+        db.send(&read, json!({"case_id":"other","id":winner["item"]}))
+            .await,
+        ErrorCode::Denied,
+    );
+    let mut release = winner.clone();
+    release["expected"] = json!(1);
+    release["live"] = json!(false);
+    release["request_id"] = json!("close");
+    db.ok(&close, release.clone()).await;
+    db.ok(&write, waiting.clone()).await;
+    release["request_id"] = json!("stale");
+    rejected(db.send(&close, release).await, ErrorCode::Conflict);
+    let mut other = waiting.clone();
+    other["item"] = json!("another");
+    other["request_id"] = json!("other");
+    other["edition"] = json!(3);
+    other["currency"] = json!("EUR");
+    other["amount"] = json!(99);
+    db.ok(&write, other).await;
+    for (offset, unit, count, total, more) in [(0, "EUR", 1, 99, true), (1, "GBP", 2, 202, false)] {
+        assert_eq!(
+            db.ok(&report, json!({"case_id":"shared","offset":offset}))
+                .await,
+            json!({"rows":[{"group":"example","unit":unit,"count":count,"total":total,"groups":2}],"more":more})
+        );
+    }
+    rejected(
+        db.send(&report, json!({"case_id":"other","offset":0}))
+            .await,
+        ErrorCode::Denied,
+    );
+    for (item, revision) in [(winner, 2), (waiting, 1)] {
+        assert_eq!(
+            db.ok(&read, json!({"case_id":"shared","id":item["item"]}))
+                .await,
+            json!({"subject":"example","rev":revision})
+        );
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires fresh signed P3 SQLite component"]
+async fn sqlite_migration_recovery() {
+    migration_recovery(false).await;
+}
+
+#[tokio::test]
+#[ignore = "requires fresh PG7 TLS fixture and P3 provider"]
+async fn postgres_migration_recovery() {
+    migration_recovery(true).await;
+}
+
+async fn migration_recovery(pg: bool) {
+    let path = if pg {
+        PathBuf::from(env::var_os("PG7").unwrap())
+    } else {
+        root().join(format!("target/migration-recovery-{}", std::process::id()))
+    };
+    let guest = fs::read(root().join(if pg {
+        "target/pr-10/postgres/fastgentic-postgres-provider.wasm"
+    } else {
+        "target/pc155-guests/wasm32-wasip3/release/sqlite-provider.wasm"
+    }))
+    .unwrap();
+    let original = json!({"namespace":"slots","history":[{"version":1,"entities":{"slot":{"fields":{"resource":"text","active":"boolean"}}}}],"operation":{"op":"migrate","dry_run":false}});
+    let mut first = original.clone();
+    first["namespace"] = json!("independent");
+    let create = op(
+        &original,
+        json!({"op":"transaction","changes":[{"entity":"slot","id":"item","values":{"resource":"resource","active":"active"}}]}),
+    );
+    let mut close = create.clone();
+    close["operation"]["changes"][0]["revision"] = json!("expected");
+    let mut upgrade = original.clone();
+    let mut second = original["history"][0].clone();
+    second["version"] = json!(2);
+    second["entities"]["slot"]["fields"]["snapshot"] = json!("text");
+    second["backfill"] = json!({"slot":{"snapshot":"resource"}});
+    upgrade["history"]
+        .as_array_mut()
+        .unwrap()
+        .push(second.clone());
+    let projection = json!({"op":"get","entity":"slot","projection":{"snapshot":"snapshot","active":"active","revision":"revision"}});
+    let intermediate = op(&upgrade, projection.clone());
+    second["version"] = json!(3);
+    second.as_object_mut().unwrap().remove("backfill");
+    second["entities"]["slot"]["unique_keys"] =
+        json!({"reservation":{"columns":["resource"],"active":"active"}});
+    upgrade["history"].as_array_mut().unwrap().push(second);
+    let read = op(&upgrade, projection);
+    let dry = op(&upgrade, json!({"op":"migrate","dry_run":true}));
+    let mut drift = original.clone();
+    drift["history"][0]["entities"]["slot"]["fields"]["unexpected"] = json!("integer");
+    let open = || async {
+        let k = kernel7();
+        let scopes = register_provider(
+            &k,
+            pg,
+            path.clone(),
+            &[
+                &original,
+                &first,
+                &create,
+                &close,
+                &upgrade,
+                &intermediate,
+                &read,
+                &dry,
+                &drift,
+            ],
+            guest.clone(),
+        )
+        .await;
+        Db { k, scopes }
+    };
+    let failed = |r: StepResult, code| match r {
+        StepResult::Failed(f) => assert_eq!(f.code, code),
+        other => panic!("expected {code:?}, received {other:?}"),
+    };
+    let db = open().await;
+    db.ok(&original, json!({})).await;
+    for id in ["a", "b"] {
+        db.ok(
+            &create,
+            json!({"item":id,"active":true,"resource":"same","request_id":id}),
+        )
+        .await;
+    }
+    // The first namespace commits independently. The second must roll back
+    // the new column and backfill when creating its partial index fails.
+    db.ok(&first, json!({})).await;
+    failed(db.send(&upgrade, json!({})).await, ErrorCode::Conflict);
+    drop(db);
+    let mut db = open().await;
+    assert_eq!(
+        db.ok(&first, json!({})).await,
+        json!({"version":1,"pending":0})
+    );
+    failed(
+        db.send(&intermediate, json!({"id":"a"})).await,
+        ErrorCode::Incompatible,
+    );
+    failed(db.send(&drift, json!({})).await, ErrorCode::Incompatible);
+    let repair =
+        json!({"item":"b","active":false,"resource":"same","request_id":"close","expected":1});
+    db.ok(&close, repair.clone()).await;
+    db.ok(&close, repair).await;
+    let permission = grant(&upgrade);
+    db.scopes.retain(|s| s != &permission);
+    failed(db.send(&upgrade, json!({})).await, ErrorCode::Denied);
+    db.scopes.push(permission);
+    assert_eq!(
+        db.ok(&dry, json!({})).await,
+        json!({"version":3,"pending":2})
+    );
+    failed(
+        db.send(&intermediate, json!({"id":"a"})).await,
+        ErrorCode::Incompatible,
+    );
+    for _ in 0..2 {
+        assert_eq!(
+            db.ok(&upgrade, json!({})).await,
+            json!({"version":3,"pending":0})
+        );
+    }
+    for (id, active, revision) in [("a", true, 1), ("b", false, 2)] {
+        assert_eq!(
+            db.ok(&read, json!({"id":id})).await,
+            json!({"snapshot":"same","active":active,"revision":revision})
+        );
+    }
+    failed(db.send(&original, json!({})).await, ErrorCode::Incompatible);
+}
+
+#[tokio::test]
+#[ignore = "requires signed P3 SQLite guest"]
+async fn sqlite_reservation_and_history() {
+    reservation_and_history(false).await
+}
+
+#[tokio::test]
+#[ignore = "requires signed P3 PostgreSQL guest and fresh TLS binding"]
+async fn postgres_reservation_and_history() {
+    reservation_and_history(true).await
+}
+
+async fn reservation_and_history(pg: bool) {
+    let path = if pg {
+        PathBuf::from(env::var_os("PG7").unwrap())
+    } else {
+        root().join(format!("target/reservation-{}", std::process::id()))
+    };
+    let guest = fs::read(root().join(if pg {
+        "target/pr-10/postgres/fastgentic-postgres-provider.wasm"
+    } else {
+        "target/pc155-guests/wasm32-wasip3/release/sqlite-provider.wasm"
+    }))
+    .unwrap();
+    let schema = json!({"namespace":"holds","history":[{"version":1,"shared_cases":true,"entities":{
+        "hold":{"fields":{"seat":"text","day":"integer","active":"boolean","state":"text","pin":"text"},
+            "unique_keys":{"occupied":{"columns":["seat","day"],"active":"active"}}},
+        "booking":{"fields":{"hold":"text","pin":"text"},"references":{"hold":"hold"},"unique":["hold"]},
+        "part":{"fields":{"owner":"text","position":"integer","body":"text","pin":"text","signature":"text"},
+            "unique_keys":{"ordered":{"columns":["pin","position"]}}}
+    }}],"operation":{"op":"migrate","dry_run":false}});
+    let base = json!({"entity":"hold","id":"hold","values":{"seat":"seat","day":"day","active":"active","state":"state","pin":"pin"}});
+    let tx = |changes: Value| op(&schema, json!({"op":"transaction","changes":changes}));
+    let mut create = base.clone();
+    create["when"] = json!("after_active && after_state == \"held\"");
+    let reserve = tx(json!([create]));
+    let transition = |condition: &str| {
+        let mut change = base.clone();
+        change["revision"] = json!("expected");
+        change["finalize"] = json!(true);
+        change["when"] = json!(format!(
+            "before_state == \"held\" && before_active && before_seat == after_seat && before_day == after_day && before_pin == after_pin && {condition}"
+        ));
+        change
+    };
+    let expire = tx(json!([transition(
+        "!after_active && after_state == \"expired\""
+    )]));
+    let confirm = tx(
+        json!([transition("after_active && after_state == \"booked\""),
+        {"entity":"booking","id":"order","finalize":true,"values":{"hold":"hold","pin":"pin"}}]),
+    );
+    let lookup = op(
+        &schema,
+        json!({"op":"get","entity":"hold","projection":{"state":"state","revision":"revision","locked":"finalized","pin":"pin"}}),
+    );
+    let receipt = op(
+        &schema,
+        json!({"op":"get","entity":"booking","projection":{"hold":"hold","locked":"finalized","pin":"pin"}}),
+    );
+    let append = tx(
+        json!([{"entity":"part","id":"part","finalize":true,"values":{"position":"position","body":"body","owner":"owner","pin":"pin","signature":"signature"}}]),
+    );
+    let export = op(
+        &schema,
+        json!({"op":"list","entity":"part","projection":{"position":"position","body":"body","owner":"owner","locked":"finalized","signature":"signature"},"filters":{"pin":"pin"},"sort":"position","descending":false,"size":2}),
+    );
+    let k = kernel7();
+    let scopes = register_provider(
+        &k,
+        pg,
+        path,
+        &[
+            &schema, &reserve, &expire, &confirm, &lookup, &receipt, &append, &export,
+        ],
+        guest,
+    )
+    .await;
+    let db = Db { k, scopes };
+    db.ok(&schema, json!({})).await;
+    // Ordered, immutable, bounded fragments, deliberately inserted out of order.
+    let chunks = [
+        "α".repeat(200),
+        "£".repeat(250),
+        "旅".repeat(150),
+        "line\n".repeat(96),
+    ];
+    let original = chunks.concat();
+    let pin = digest(original.as_bytes());
+    // An independent client's original signature stays opaque to the record provider.
+    let owner = ed25519_dalek::SigningKey::from_bytes(&[37; 32]);
+    let statement = |name: &str, body: &str| {
+        serde_json::to_vec(&("history-v1", "acme", "shared", name, body)).unwrap()
+    };
+    let signature = hex::encode(owner.sign(&statement("alice", &original)).to_bytes());
+    for position in [2, 0, 3, 1] {
+        let part = format!("part{position}");
+        let args = json!({"request_id":part,"part":part,"case_id":"shared","owner":"alice","position":position,"body":chunks[position],"pin":pin,"signature":signature});
+        db.ok(&append, args.clone()).await;
+        db.ok(&append, args).await;
+    }
+    let mut reader = actor("sql", &db.scopes);
+    reader.actor = "auditor".into();
+    let allowed = grant(&export);
+    let membership = serde_json::from_value::<Plan>(export.clone())
+        .unwrap()
+        .case_grant("shared")
+        .unwrap();
+    reader
+        .scopes
+        .retain(|g| !g.starts_with("sql:") || g == &allowed || g == &membership);
+    let page = |principal, offset| {
+        db.k.invoke(principal,"sql".into(),contract("sql"),"history".into(),
+        serde_json::to_vec(&json!({"records":export,"arguments":{"case_id":"shared","pin":pin,"offset":offset}})).unwrap(),Default::default())
+    };
+    let mut restored = String::new();
+    let mut proof = None;
+    for offset in [0, 2] {
+        let result = value(page(reader.clone(), offset).await);
+        assert_eq!(result["more"], offset == 0);
+        for (n, row) in result["rows"].as_array().unwrap().iter().enumerate() {
+            assert_eq!(row["owner"], "alice");
+            let encoded = row["signature"].as_str().unwrap();
+            assert_eq!(encoded, signature);
+            proof =
+                Some(ed25519_dalek::Signature::from_slice(&hex::decode(encoded).unwrap()).unwrap());
+            assert_eq!(row["locked"], true);
+            assert_eq!(row["position"], offset + n);
+            restored.push_str(row["body"].as_str().unwrap());
+        }
+    }
+    assert_eq!(restored, original);
+    let proof = proof.unwrap();
+    let verifier = owner.verifying_key();
+    verifier
+        .verify_strict(&statement("alice", &restored), &proof)
+        .unwrap();
+    assert!(
+        verifier
+            .verify_strict(&statement("other", &restored), &proof)
+            .is_err()
+    );
+    assert!(
+        verifier
+            .verify_strict(&statement("alice", restored.trim_end()), &proof)
+            .is_err()
+    );
+    reader.scopes.remove(&membership);
+    assert!(matches!(page(reader,2).await,StepResult::Failed(e) if e.code==ErrorCode::Denied));
+    let held = |id: &str, day| json!({"hold":id,"request_id":id,"case_id":"shared","seat":"A","day":day,"active":true,"state":"held","pin":pin});
+    let winner = |pair| match pair {
+        (StepResult::Completed(_), StepResult::Failed(f)) if f.code == ErrorCode::Conflict => true,
+        (StepResult::Failed(f), StepResult::Completed(_)) if f.code == ErrorCode::Conflict => false,
+        other => panic!("expected exactly one committed revision: {other:?}"),
+    };
+    let left = winner(tokio::join!(
+        db.send(&reserve, held("left", 1)),
+        db.send(&reserve, held("right", 1))
+    ));
+    let id = if left { "left" } else { "right" };
+    let booking = |mut args: Value, request: &str, order: &str| {
+        args["request_id"] = json!(request);
+        args["state"] = json!("booked");
+        args["order"] = json!(order);
+        args["expected"] = json!(1);
+        args
+    };
+    let read = |id: &str| json!({"id":id,"case_id":"shared"});
+    let mut wrong = booking(held(id, 1), "wrong", "first");
+    wrong["pin"] = json!("different");
+    db.fails(&confirm, wrong).await;
+    let first = booking(held(id, 1), "confirmed", "first");
+    db.ok(&confirm, first.clone()).await;
+    db.ok(&confirm, first).await;
+    assert_eq!(
+        db.ok(&receipt, read("first")).await,
+        json!({"locked":true,"hold":id,"pin":pin})
+    );
+    db.ok(&reserve, held("second", 2)).await;
+    // Booking ID collision in the second change must roll back the first change.
+    db.fails(&confirm, booking(held("second", 2), "collision", "first"))
+        .await;
+    assert_eq!(
+        db.ok(&lookup, read("second")).await,
+        json!({"locked":false,"revision":1,"state":"held","pin":pin})
+    );
+    let mut expiry = held("second", 2);
+    expiry["state"] = json!("expired");
+    expiry["active"] = json!(false);
+    expiry["expected"] = json!(1);
+    expiry["request_id"] = json!("expires");
+    let book = booking(held("second", 2), "confirmed2", "secondorder");
+    let booked = winner(tokio::join!(
+        db.send(&confirm, book.clone()),
+        db.send(&expire, expiry.clone())
+    ));
+    let state = if booked { "booked" } else { "expired" };
+    assert_eq!(
+        db.ok(&lookup, read("second")).await,
+        json!({"locked":true,"revision":2,"state":state,"pin":pin})
+    );
+    if booked {
+        db.ok(&confirm, book).await;
+        assert_eq!(
+            db.ok(&receipt, read("secondorder")).await,
+            json!({"locked":true,"hold":"second","pin":pin})
+        );
+    } else {
+        db.ok(&expire, expiry).await;
+        db.fails(&receipt, read("secondorder")).await;
+    }
 }

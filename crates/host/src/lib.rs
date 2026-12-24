@@ -667,6 +667,11 @@ impl ResidentHost {
         };
         let command = self.execute(operation, store, principal);
         if let Some(expiry) = actor_expiry.into_iter().chain(service_expiry).min() {
+            // A ready future can win timeout_at even after expiry. Check again
+            // after loading the registry and authenticating the store.
+            if tokio::time::Instant::now() >= expiry {
+                return Err("identity grant expired".into());
+            }
             tokio::time::timeout_at(expiry, command)
                 .await
                 .map_err(|_| "identity grant expired")?
@@ -1848,6 +1853,23 @@ fn worker_id() -> String {
     )
 }
 
+fn grant_deadline(expires_unix_ms: u64) -> Result<tokio::time::Instant, String> {
+    let admitted = tokio::time::Instant::now();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| "invalid clock")?
+        .as_millis();
+    let ttl = u128::from(expires_unix_ms)
+        .checked_sub(now)
+        .filter(|n| *n > 0)
+        .ok_or("identity grant expired")?;
+    admitted
+        .checked_add(std::time::Duration::from_millis(
+            ttl.try_into().map_err(|_| "invalid identity expiry")?,
+        ))
+        .ok_or_else(|| "invalid identity expiry".into())
+}
+
 async fn authenticate(
     kernel: &Kernel,
     identity: &Identity,
@@ -1856,13 +1878,14 @@ async fn authenticate(
     if identity.revoked {
         return Err("identity revoked".into());
     }
-    let mut principal = Principal {
+    let expiry = identity.expires_unix_ms.map(grant_deadline).transpose()?;
+    let principal = Principal {
         tenant: identity.tenant.clone(),
         actor: identity.actor.clone(),
         scopes: identity.scopes.clone(),
     };
     let Some(auth) = &identity.authorization else {
-        return Ok((principal, None));
+        return Ok((principal, expiry));
     };
     let verifier = Principal {
         tenant: principal.tenant.clone(),
@@ -1888,8 +1911,16 @@ async fn authenticate(
     let StepResult::Completed(bytes) = reply else {
         return Err("identity verification denied".into());
     };
+    project_grant(principal, expiry, &bytes)
+}
+
+fn project_grant(
+    mut principal: Principal,
+    expiry: Option<tokio::time::Instant>,
+    bytes: &[u8],
+) -> Result<(Principal, Option<tokio::time::Instant>), String> {
     let grant: GrantDecision =
-        serde_json::from_slice(&bytes).map_err(|_| "incompatible identity response")?;
+        serde_json::from_slice(bytes).map_err(|_| "incompatible identity response")?;
     if grant.contract_version != 1
         || grant.tenant != principal.tenant
         || grant.actor != principal.actor
@@ -1897,25 +1928,13 @@ async fn authenticate(
     {
         return Err("invalid identity grant".into());
     }
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_err(|_| "invalid clock")?
-        .as_millis();
-    let ttl = u128::from(grant.expires_unix_ms)
-        .checked_sub(now)
-        .filter(|n| *n > 0)
-        .ok_or("identity grant expired")?;
+    let granted = grant_deadline(grant.expires_unix_ms)?;
+    let deadline = expiry.map_or(granted, |local| local.min(granted));
+    if deadline <= tokio::time::Instant::now() {
+        return Err("identity grant expired".into());
+    }
     principal.scopes = grant.scopes;
-    Ok((
-        principal,
-        Some(
-            tokio::time::Instant::now()
-                .checked_add(std::time::Duration::from_millis(
-                    ttl.try_into().map_err(|_| "invalid identity expiry")?,
-                ))
-                .ok_or("invalid identity expiry")?,
-        ),
-    ))
+    Ok((principal, Some(deadline)))
 }
 
 #[cfg(test)]
@@ -2081,6 +2100,56 @@ mod tests {
         identity.expires_unix_ms = Some(u64::MAX);
         identity.revoked = true;
         assert!(host(identity).bearer_binding(token, None).is_err());
+    }
+
+    #[tokio::test]
+    async fn case_grants_are_reprojected_and_cannot_outlive_the_identity() {
+        let case = format!("sql:case:{}", "a".repeat(64));
+        let mut identity = Identity {
+            tenant: "acme".into(),
+            actor: "alice".into(),
+            scopes: [case.clone(), "invoke:sql".into()].into(),
+            authorization: None,
+            bearer_sha256: None,
+            expires_unix_ms: Some(0),
+            revoked: false,
+        };
+        let h = host(identity.clone());
+        assert_eq!(
+            h.dispatch(
+                "user",
+                HostOperation::Status {
+                    execution: "fixture".into()
+                }
+            )
+            .await
+            .unwrap_err(),
+            "identity grant expired"
+        );
+        assert_eq!(
+            h.discover_as("user", &BTreeMap::new()).await.unwrap_err(),
+            "identity grant expired"
+        );
+        identity.expires_unix_ms = None;
+        let (principal, _) = authenticate(&h.kernel, &identity, None).await.unwrap();
+        let local = tokio::time::Instant::now() + std::time::Duration::from_secs(60);
+        let check = |scopes: Vec<&str>, expiry: u64, tenant: &str| {
+            let response = json!({"contract_version":1,"tenant":tenant,"actor":"alice","scopes":scopes,"expires_unix_ms":expiry});
+            project_grant(
+                principal.clone(),
+                Some(local),
+                &serde_json::to_vec(&response).unwrap(),
+            )
+        };
+        let (reader, end) = check(vec![&case, "invoke:sql"], u64::MAX, "acme").unwrap();
+        assert_eq!(end, Some(local));
+        assert!(reader.scopes.contains(&case));
+        let (restricted, _) = check(vec!["invoke:sql"], u64::MAX, "acme").unwrap();
+        assert!(!restricted.scopes.contains(&case));
+        assert!(restricted.scopes.contains("invoke:sql"));
+        assert!(check(vec![&case], 0, "acme").is_err());
+        assert!(check(vec![&case], u64::MAX, "other").is_err());
+        assert!(check(vec!["sql:case:other"], u64::MAX, "acme").is_err());
     }
 
     #[tokio::test]

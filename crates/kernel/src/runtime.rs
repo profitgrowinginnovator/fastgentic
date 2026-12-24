@@ -1,3 +1,5 @@
+mod discovery;
+pub use discovery::inspect_application;
 mod prepared;
 mod telemetry;
 use crate::resources::{Admission, Meter, ResourcePolicy};

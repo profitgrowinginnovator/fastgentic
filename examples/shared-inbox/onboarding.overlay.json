@@ -1,0 +1,11 @@
+{
+  "capabilities": {
+    "review": {
+      "permissions": [
+        "fs:workforce",
+        "workforce:start:f91523258274a359276f885b157e599bc8d8e9e883c0404f01701f93eaff69f6",
+        "invoke:workforce"
+      ]
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "id": "house-buying",
+  "version": "0.5.4",
+  "description": "Five people negotiating, sharing documents and signing a simulated property sale.",
+  "platforms": [
+    "portable"
+  ],
+  "publication": "demo-publications",
+  "services": [
+    {
+      "id": "factory",
+      "kind": "installed",
+      "artifact": "fastgentic",
+      "config": "services/factory.json",
+      "depends_on": [],
+      "readiness_seconds": 600,
+      "frontend": false
+    },
+    {
+      "id": "receiver",
+      "kind": "installed",
+      "artifact": "fastgentic",
+      "config": "services/receiver.json",
+      "depends_on": [
+        "factory"
+      ],
+      "readiness_seconds": 600,
+      "frontend": false
+    },
+    {
+      "id": "website",
+      "kind": "installed",
+      "artifact": "fastgentic",
+      "config": "services/website.json",
+      "depends_on": [
+        "factory",
+        "receiver"
+      ],
+      "readiness_seconds": 600,
+      "frontend": true
+    }
+  ],
+  "models": [],
+  "private_ports": [],
+  "actions": []
+}

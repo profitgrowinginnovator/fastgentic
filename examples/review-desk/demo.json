@@ -1,34 +1,10 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "id": "review-desk",
-  "version": "0.5.3",
-  "description": "Review invoices and customer onboarding with two independent identities and durable decisions.",
-  "platforms": [
-    "macos-aarch64"
-  ],
-  "publication": "demo-publications",
-  "services": [
-    {
-      "id": "factory",
-      "kind": "native-worker",
-      "artifact": "bin/fastgentic",
-      "config": "services/factory.json",
-      "depends_on": [],
-      "readiness_seconds": 600,
-      "frontend": false
-    },
-    {
-      "id": "website",
-      "kind": "native-worker",
-      "artifact": "bin/fastgentic",
-      "config": "services/website.json",
-      "depends_on": [
-        "factory"
-      ],
-      "readiness_seconds": 600,
-      "frontend": true
-    }
-  ],
-  "models": [],
-  "private_ports": []
+  "version": "0.5.4",
+  "launch_sha256": "cfb68bee7238684ab6cde8668411f2e18ec94af8120b072bdbbeb3254122a62e",
+  "application": {
+    "source": "./application.wasm",
+    "sha256": "publication"
+  }
 }

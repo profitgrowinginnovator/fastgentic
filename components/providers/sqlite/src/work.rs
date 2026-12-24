@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::time::{SystemTime, UNIX_EPOCH};
+#[path = "work_directory.rs"]
+mod directory;
 #[path = "work_screen.rs"]
 mod screen;
 type Result<T> = std::result::Result<T, E>;
@@ -33,6 +35,12 @@ fn grant(ctx: &Context, key: &str) -> Result<()> {
 #[derive(Deserialize)]
 #[serde(tag = "work", rename_all = "snake_case", deny_unknown_fields)]
 enum Command {
+    Initialize {
+        directory: Value,
+    },
+    DirectoryChange {
+        change: directory::Change,
+    },
     Screen {
         queues: Vec<String>,
         history: bool,
@@ -306,6 +314,8 @@ fn evidence(
 fn run(db: &Connection, c: &Context, cmd: Command, now: i64) -> Result<Value> {
     let tenant = &c.tenant;
     match cmd {
+        Command::Initialize { directory } => directory::initialize(db, c, directory),
+        Command::DirectoryChange { change } => directory::apply(db, c, change, now),
         Command::Screen {
             queues,
             history,
@@ -514,9 +524,14 @@ fn transaction(
 }
 pub fn execute(c: &Context, input: &[u8]) -> Result<Vec<u8>> {
     grant(c, "fs:workforce")?;
-    let mut db =
-        Connection::open_with_flags("/data/workforce.db", OpenFlags::SQLITE_OPEN_READ_WRITE)
-            .map_err(db_error)?;
+    let mut flags = OpenFlags::SQLITE_OPEN_READ_WRITE;
+    if input.len() <= 16384
+        && let Ok(Command::Initialize { directory }) = serde_json::from_slice(input)
+    {
+        directory::authorize(c, &directory)?;
+        flags |= OpenFlags::SQLITE_OPEN_CREATE;
+    }
+    let mut db = Connection::open_with_flags("/data/workforce.db", flags).map_err(db_error)?;
     transaction(&mut db, c, input, || {
         SystemTime::now()
             .duration_since(UNIX_EPOCH)

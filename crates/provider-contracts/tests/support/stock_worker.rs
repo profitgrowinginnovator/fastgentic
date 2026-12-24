@@ -235,6 +235,7 @@ impl Stock {
         scopes.remove(&format!("tool:plan:{}", digest(&self.policy)));
         scopes.remove("invoke:tool-agent");
         scopes.remove("config:key:tools.tool-agent");
+        scopes.insert("tool:cite:stock".into());
         scopes.extend([
             format!("tool:plan:{pin}"),
             "config:key:tools.analyst".into(),
@@ -302,6 +303,34 @@ impl Stock {
             assert_eq!(output, json!({"status":"rejected","code":"denied"}));
             println!("denied missing {revoked}");
         }
+        // Preserve the legacy read projection when the signed worker has
+        // citation authority but the calling principal does not.
+        let mut ordinary = Principal {
+            actor: "alice".into(),
+            tenant: "acme".into(),
+            scopes: scopes.clone(),
+        };
+        assert!(ordinary.scopes.remove("tool:cite:stock"));
+        let legacy = "uncited-review";
+        runtime.start_execution(
+            &store(),&ordinary,legacy.into(),"analyst".into(),contract.into(),
+            json!({"prompt":"Use the stock tool to search for part. Call the stock tool exactly once."}).to_string(),
+            "fixture-policy@1".into(),
+        ).await.unwrap();
+        let row = runtime
+            .drive_step(
+                &store(),
+                ordinary,
+                legacy.into(),
+                "driver".into(),
+                Default::default(),
+            )
+            .await
+            .unwrap();
+        let output: Value = serde_json::from_str(&row.output_json.unwrap()).unwrap();
+        assert_eq!(output["status"], "approval-required");
+        assert_eq!(output["value"], true);
+        assert!(output.get("citation").is_none());
         scopes.insert("invoke:checkstock".into());
         let caller = Principal {
             actor: "alice".into(),
@@ -388,9 +417,40 @@ impl Stock {
                 }
                 if let Some(output) = row.output_json {
                     assert!(reviewed);
+                    // Independently retrieve the same bounded projection from
+                    // the signed provider with only the exact list plan.
+                    // The nested infrastructure call needs an effect journal.
+                    let reader = Principal {
+                        tenant: caller.tenant.clone(),
+                        actor: caller.actor.clone(),
+                        scopes: serde_json::from_value(self.plans[3]["permissions"].clone())
+                            .unwrap(),
+                    };
+                    assert!(reader.scopes.is_subset(&caller.scopes));
+                    let read = runtime
+                        .invoke(
+                            reader,
+                            "sql".into(),
+                            "local.sql@1".into(),
+                            format!("verify-{query}"),
+                            json!({"records":self.plans[3]["config"],"arguments":{"offset":0,"vendor":"s","search":query}})
+                                .to_string()
+                                .into_bytes(),
+                            Default::default(),
+                        )
+                        .await;
+                    let StepResult::Completed(bytes) = read else {
+                        panic!("independent read failed: {read:?}")
+                    };
+                    let result: Value = serde_json::from_slice(&bytes).unwrap();
+                    assert_eq!(result["more"], more);
+                    assert!(!result.to_string().contains("part2-private"));
+                    let citation = digest(
+                        &json!(["review-read-v1","acme","alice",pin,"stock",{"query":query},result]),
+                    );
                     assert_eq!(
                         serde_json::from_str::<Value>(&output).unwrap(),
-                        json!({"decision":choice,"query":query,"more":more,"model":"llama3.2:1b","plan":pin})
+                        json!({"decision":choice,"query":query,"more":more,"model":"llama3.2:1b","plan":pin,"citation":citation})
                     );
                     break;
                 }

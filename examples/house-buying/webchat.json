@@ -11,5 +11,19 @@
     "examples/house-buying/signing/documents/reviewed.pmd",
     "examples/house-buying/buyerlegal/documents/reviewed.docx"
   ],
-  "receiver": "examples/house-buying/receiver.json"
+  "receiver": "examples/house-buying/receiver.json",
+  "root": "portfolio",
+  "deployment": {
+    "schema_version": 2,
+    "scope": {
+      "project": "demo",
+      "environment": "local",
+      "application": "house-buying",
+      "tenant": "local"
+    },
+    "requirements": {
+      "config": {},
+      "secrets": {}
+    }
+  }
 }

@@ -294,6 +294,30 @@ impl Context {
             .current_dir(&self.cwd);
         command
     }
+    fn prepare(&self, demo: &str, source: &str) -> Result<Value> {
+        let mut args = vec!["prepare", source, "--yes", "--non-interactive"];
+        let settings;
+        let route;
+        if crate::rig::selected(demo) {
+            route = crate::rig::Route::load()?;
+            settings = tempfile::NamedTempFile::new_in(&self.home)?;
+            let mut input = json!({"config":{"inference":"hosted","model_endpoint":route.url,"model_name":route.model,"authenticated":route.project.is_some()},"secrets":{}});
+            if let Some(project) = &route.project {
+                input["secrets"]["api_key"] = json!({"ref":"api_key"});
+                args.extend([
+                    "--secret-project",
+                    project.to_str().ok_or("invalid credential path")?,
+                ]);
+            }
+            serde_json::to_writer(settings.as_file(), &input)?;
+            args.extend([
+                "--settings",
+                settings.path().to_str().ok_or("invalid settings path")?,
+            ]);
+        }
+        self.cli(&args)
+    }
+
     fn cli(&self, arguments: &[&str]) -> Result<Value> {
         for attempt in 0..3 {
             match self.cli_once(arguments) {
@@ -550,12 +574,6 @@ fn separate(a: &Value, b: &Value) -> Result<bool> {
 }
 
 pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
-    if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
-        return Err(
-            "public website acceptance is currently qualified only on native Apple Silicon macOS"
-                .into(),
-        );
-    }
     let root = std::env::current_dir()?.canonicalize()?;
     let expected = std::env::var("GITHUB_SHA")
         .map_err(|_| "public acceptance requires an exact GITHUB_SHA")?;
@@ -572,7 +590,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
     let entries = catalog["demos"]
         .as_array()
         .ok_or("missing public catalog")?;
-    if catalog["schema_version"] != 1 || entries.len() != if aggregate { 7 } else { 1 } {
+    if catalog["schema_version"] != 1 || entries.len() != if aggregate { 5 } else { 1 } {
         return Err("unexpected public demo catalog".into());
     }
     let home = tempfile::Builder::new()
@@ -644,7 +662,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
             let source = format!("github:{REPO}@{expected}:{manifest}");
             let mut prepared = None;
             for attempt in 0..4 {
-                match context.cli(&["prepare", &source, "--yes"]) {
+                match context.prepare(demo, &source) {
                     Ok(value) => {
                         prepared = Some(value);
                         break;
@@ -665,8 +683,12 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
             if prepared["commit"] != expected {
                 return Err("prepared snapshot differs from the reviewed source commit".into());
             }
-            let repeated = context.cli(&["prepare", &source, "--yes"])?;
-            if repeated["cache"] != "verified" || repeated["version"] != prepared["version"] {
+            let published = format!("github:{REPO}@published:{manifest}");
+            let repeated = context.prepare(demo, &published)?;
+            if repeated["commit"] != expected
+                || repeated["cache"] != "verified"
+                || repeated["version"] != prepared["version"]
+            {
                 return Err(
                     "repeat public prepare did not verify the original installation".into(),
                 );
@@ -689,12 +711,12 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
                 house = Some((child, entry, session, record));
                 continue;
             }
-            if aggregate && demo == "travel" {
+            if aggregate && demo == "network" {
                 let (peer, peer_entry, peer_session, peer_record) = house
                     .take()
-                    .ok_or("House Buying must be active before Travel")?;
+                    .ok_or("House Buying must be active before Network")?;
                 if !context.alive(peer)? || !separate(&peer_record, &record)? {
-                    return Err("concurrent House Buying/Travel lost native isolation".into());
+                    return Err("concurrent House Buying/Network lost native isolation".into());
                 }
                 context.stop(peer)?;
                 let (restarted, retained, restored) =
@@ -708,7 +730,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
                 context.stop(restarted)?;
                 println!(
                     "{}",
-                    json!({"demo":"house-buying","passed":true,"concurrent_with_travel":true,"original_pin_resume":true})
+                    json!({"demo":"house-buying","passed":true,"concurrent_with_network":true,"original_pin_resume":true})
                 );
             }
             context.stop(child)?;
@@ -932,18 +954,12 @@ mod tests {
     fn resumed_readiness_requires_fresh_owned_service_files() {
         let session = tempfile::tempdir().unwrap();
         let services = vec![json!({"id":"website"})];
-        let launched = SystemTime::now();
-        assert!(!ready(session.path(), &services, launched).unwrap());
-        fs::write(session.path().join("website.ready.json"), b"{}").unwrap();
+        assert!(!ready(session.path(), &services, SystemTime::now()).unwrap());
+        let path = session.path().join("website.ready.json");
+        fs::write(&path, b"{}").unwrap();
+        let launched = fs::metadata(path).unwrap().modified().unwrap();
         assert!(ready(session.path(), &services, launched).unwrap());
-        assert!(
-            !ready(
-                session.path(),
-                &services,
-                SystemTime::now() + Duration::from_secs(1)
-            )
-            .unwrap()
-        );
+        assert!(!ready(session.path(), &services, launched + Duration::from_secs(1)).unwrap());
         assert!(ready(session.path(), &[json!({"id":"../outside"})], launched).is_err());
     }
     #[test]

@@ -13,7 +13,9 @@ pub(crate) const FIELDS: [&str; 5] = [
     "FASTGENTIC_RIG_SECRET_PROJECT",
 ];
 
+pub(crate) const SCOPE: &str = "FASTGENTIC_RIG_DEPLOYMENT_SCOPE";
 pub(crate) struct Route {
+    pub scope: Option<Value>,
     pub server: String,
     pub url: String,
     pub model: String,
@@ -54,6 +56,12 @@ impl Route {
             return Err("invalid Rig deployment settings");
         }
         Ok(Self {
+            scope: env::var_os(SCOPE)
+                .map(|raw| {
+                    serde_json::from_str(raw.to_str().ok_or("invalid deployment scope")?)
+                        .map_err(|_| "invalid deployment scope")
+                })
+                .transpose()?,
             server,
             url,
             model,
@@ -88,6 +96,22 @@ impl Route {
                 }
                 servers += 1;
             } else if cfg["kind"] == "model-adapter" && cfg["server"] == self.server {
+                if let Some(expected) = &self.scope {
+                    let path = cfg["settings"].as_str().ok_or("missing adapter settings")?;
+                    if path.is_empty()
+                        || path.contains(['\\', ':'])
+                        || path.split('/').any(|s| matches!(s, "" | "." | ".."))
+                    {
+                        return Err("invalid adapter path");
+                    }
+                    let bytes = std::fs::read(assets.join("templates").join(path))
+                        .map_err(|_| "missing adapter template")?;
+                    let adapter: Value =
+                        serde_json::from_slice(&bytes).map_err(|_| "invalid adapter template")?;
+                    if &adapter["profile"]["scope"] != expected {
+                        return Err("adapter deployment scope mismatch");
+                    }
+                }
                 adapters += 1;
             } else if cfg["kind"] == "model-adapter" || cfg["kind"] == "ollama" {
                 return Err("ambiguous model deployment");
@@ -109,7 +133,8 @@ pub(crate) fn settings() -> impl Iterator<Item = (&'static str, std::ffi::OsStri
 #[test]
 fn only_replace_a_dedicated_server_with_real_adapters() {
     let root = tempfile::tempdir().unwrap();
-    let route = Route {
+    let mut route = Route {
+        scope: None,
         server: "inference".into(),
         model: "example".into(),
         url: "https://example.org/v1".into(),
@@ -123,6 +148,24 @@ fn only_replace_a_dedicated_server_with_real_adapters() {
     )
     .unwrap();
     route.validate_services(root.path(), &services).unwrap();
+    route.scope = Some(json!({"tenant":"a"}));
+    std::fs::create_dir(root.path().join("templates")).unwrap();
+    std::fs::write(
+        root.path().join("two"),
+        r#"{"kind":"model-adapter","server":"inference","settings":"adapter.json"}"#,
+    )
+    .unwrap();
+    for tenant in ["a", "b"] {
+        std::fs::write(
+            root.path().join("templates/adapter.json"),
+            json!({"profile":{"scope":{"tenant":tenant}}}).to_string(),
+        )
+        .unwrap();
+        assert_eq!(
+            route.validate_services(root.path(), &services).is_ok(),
+            tenant == "a"
+        );
+    }
     std::fs::write(root.path().join("one"), r#"{"kind":"workspace-factory"}"#).unwrap();
     assert!(route.validate_services(root.path(), &services).is_err());
 }

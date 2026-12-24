@@ -1,91 +1,10 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "id": "house-buying-assisted",
-  "version": "0.5.2",
-  "description": "Five people reviewing a property sale with two local evidence analysts. Human confirmation required.",
-  "platforms": [
-    "macos-aarch64"
-  ],
-  "publication": "demo-publications",
-  "services": [
-    {
-      "id": "factory",
-      "kind": "native-worker",
-      "artifact": "bin/fastgentic",
-      "config": "services/factory.json",
-      "depends_on": [],
-      "readiness_seconds": 600,
-      "frontend": false
-    },
-    {
-      "id": "receiver",
-      "kind": "native-worker",
-      "artifact": "bin/fastgentic",
-      "config": "services/receiver.json",
-      "depends_on": [
-        "factory"
-      ],
-      "readiness_seconds": 600,
-      "frontend": false
-    },
-    {
-      "id": "models",
-      "kind": "native-worker",
-      "artifact": "bin/fastgentic",
-      "config": "services/models.json",
-      "depends_on": [
-        "factory"
-      ],
-      "readiness_seconds": 600,
-      "frontend": false
-    },
-    {
-      "id": "buyer-advisor",
-      "kind": "native-worker",
-      "artifact": "bin/fastgentic",
-      "config": "services/buyer-advisor.json",
-      "depends_on": [
-        "models"
-      ],
-      "readiness_seconds": 600,
-      "frontend": false
-    },
-    {
-      "id": "seller-advisor",
-      "kind": "native-worker",
-      "artifact": "bin/fastgentic",
-      "config": "services/seller-advisor.json",
-      "depends_on": [
-        "models"
-      ],
-      "readiness_seconds": 600,
-      "frontend": false
-    },
-    {
-      "id": "website",
-      "kind": "native-worker",
-      "artifact": "bin/fastgentic",
-      "config": "services/website.json",
-      "depends_on": [
-        "factory",
-        "receiver",
-        "models",
-        "buyer-advisor",
-        "seller-advisor"
-      ],
-      "readiness_seconds": 600,
-      "frontend": true
-    }
-  ],
-  "models": [
-    {
-      "name": "gemma3:latest",
-      "sha256": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
-      "bytes": 3338802660,
-      "licence": "Gemma terms: https://ai.google.dev/gemma/terms",
-      "prerequisite": "ollama",
-      "manifest": "models/gemma3-latest.manifest"
-    }
-  ],
-  "private_ports": []
+  "version": "0.5.4",
+  "launch_sha256": "a6d5a87d4abfb83719cebed773aba66d680c7d7454a9edcab75f06a8329c027a",
+  "application": {
+    "source": "./application.wasm",
+    "sha256": "publication"
+  }
 }

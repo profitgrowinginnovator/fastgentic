@@ -5,7 +5,8 @@ set -euo pipefail
 entry=$(jq -ce --arg id "${RIG_TARGET:-}" '[.demos[] | select(.rig and ($id == "" or .id == $id))] |
   if length > 1 then error("ambiguous Rig selection") else .[0] // {} end' scripts/demos/catalog.json)
 [[ "$entry" != '{}' ]] || exit 0
-[[ -n "$RIG_URL" || -n "$RIG_MODEL" || "$RIG_REQUIRE_KEY" == true ]] || exit 0
+# Hosted inference is mandatory for a selected model deployment on Actions.
+# A missing operator configuration must never fall back to a local model.
 url_pattern='^https://[a-zA-Z0-9.-]+(:[0-9]+)?(/[a-zA-Z0-9._/-]*)?$'
 [[ "$RIG_URL" =~ $url_pattern && "$RIG_MODEL" =~ ^[a-zA-Z0-9._:/-]+$ && ${#RIG_MODEL} -le 256 ]] || {
   echo "::error::Configure a credential-free HTTPS FASTGENTIC_RIG_URL and FASTGENTIC_RIG_MODEL together"

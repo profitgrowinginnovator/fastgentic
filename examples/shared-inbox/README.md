@@ -2,13 +2,13 @@
 
 Five reviewers share two tasks. Claiming one reserves it for you. Another reviewer can work on the other task.
 
-[![The two review tasks in Fastgentic webchat](../../docs/prototypes/pc15/team/team-desktop.png)](../../docs/prototypes/pc15/team/team-desktop.png)
+[![The two review tasks in Fastgentic webchat](../../docs/evidence/pc15-5/team-desktop.png)](../../docs/evidence/pc15-5/team-desktop.png)
 
 1. Open **Northbank Print** with **Open & claim**. Switch to another reviewer tab and check the assignment. Return to the first tab to compare order 7184 and the delivery evidence.
 2. Choose **Approve**. In another tab open **Noor Hamid**, check the address discrepancy and choose **Reject** with an explanation.
 3. Return to the inbox and open **Work history**. Those two outcomes also match the restart test.
 
-[Phone layout](../../docs/prototypes/pc15/team/team-mobile.png) · [Claimed invoice](../../docs/prototypes/pc15/team/team-detail.png) · [Individual practice cases](../review-desk/README.md)
+[Phone layout](../../docs/evidence/pc15-5/team-mobile.png) · [Claimed invoice](../../docs/evidence/pc15-5/team-detail.png) · [Individual practice cases](../review-desk/README.md)
 
 ## Run from source
 
@@ -36,3 +36,12 @@ The CLI opens five tabs. Leave the server running for at least 40 seconds after 
 The [workspace](workspace.json) selects the invoice and onboarding queues. The [invoice policy](../invoice/review.json) and [onboarding policy](../onboarding/review.json) run as signed WASI P3 applications. The shared workforce provider checks eligibility, ownership and revisions. Webchat uses the signed entry and the JSON-render catalogue. Changing a queue name in the workspace grants no access.
 
 This is a local qualification example with synthetic people and records. The browser test provisions temporary trust and credentials. The resident workspace resumes the signed flows automatically. A separate recovery test checks the saved results after shutdown. There is no published shared-inbox package yet.
+
+## Version 2 candidate
+
+The [descriptor](demo.json) selects a separate signed application. This example has no operator settings or model credentials. See [prepare and verify](../../docs/operations/self-describing-demos.md) for offline use and recovery. After publication, run the following commands.
+
+```sh
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/shared-inbox/demo.json
+fastgentic demo run shared-inbox
+```

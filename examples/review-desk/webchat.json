@@ -10,5 +10,19 @@
   "participants": [
     "alex_morgan",
     "mina_lee"
-  ]
+  ],
+  "root": "review",
+  "deployment": {
+    "schema_version": 2,
+    "scope": {
+      "project": "demo",
+      "environment": "local",
+      "application": "review-desk",
+      "tenant": "local"
+    },
+    "requirements": {
+      "config": {},
+      "secrets": {}
+    }
+  }
 }

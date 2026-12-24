@@ -20,10 +20,11 @@ The explicit AND-dependencies below determine readiness; the numeric order is a 
 | [PC-13](done/PC-13-lifecycle.md) | Clean install, compile, sign, deploy and edit | PC-12, PC-03, PC-04, PC-05, PC-08, PC-10 |
 | [PC-14](done/PC-14-performance.md) | Performance, scale and resource efficiency | PC-13, PC-02 |
 | [PC-15](done/PC-15-small-examples.md) | Migrate small, technical and embedded examples | PC-11, PC-12, PC-13, PC-14 |
-| [PC-16](PRs/PC-16-network-travel.md) | Migrate network and travel applications | PC-11, PC-12, PC-13, PC-14, PC-15 |
-| [PC-17](PRs/PC-17-house-buying.md) | Complete home-buying migration and integrated proof | PC-11, PC-12, PC-13, PC-14, PC-15 |
-| [PC-18](PRs/PC-18-generic-cpq.md) | Generic Configure Price Quote and order example | PC-11, PC-12, PC-13, PC-14, PC-15 |
-| [PC-19](PRs/PC-19-operations-centre.md) | Shared Operations Centre and Explorer migration | PC-02, PC-03, PC-05, PC-12, PC-13, PC-14 |
+| [PC-15.5](PRs/PC-15.5-self-describing-applications.md) | Self-describing WASM applications and independent demo delivery | PC-15 |
+| [PC-16](PRs/PC-16-network-travel.md) | Migrate network and travel applications | PC-11, PC-12, PC-13, PC-14, PC-15, PC-15.5 |
+| [PC-17](PRs/PC-17-house-buying.md) | Complete home-buying migration and integrated proof | PC-11, PC-12, PC-13, PC-14, PC-15, PC-15.5 |
+| [PC-18](PRs/PC-18-generic-cpq.md) | Generic Configure Price Quote and order example | PC-11, PC-12, PC-13, PC-14, PC-15, PC-15.5 |
+| [PC-19](PRs/PC-19-operations-centre.md) | Shared Operations Centre and Explorer migration | PC-02, PC-03, PC-05, PC-12, PC-13, PC-14, PC-15.5 |
 | [PC-20](PRs/PC-20-cutover.md) | Final deletion, migration, deployment and release challenges | PC-15, PC-16, PC-17, PC-18, PC-19 |
 
 ## Suggested execution waves (readiness still checked individually)
@@ -34,7 +35,7 @@ The explicit AND-dependencies below determine readiness; the numeric order is a 
 - After PC-02: business events PC-03, identity PC-04, deterministic PC-06 can be isolated if lockfiles/contracts have a single owner; PC-05 after identity.
 - Core record and workforce: PC-07 after event/policy/flow; PC-08 and PC-09 after record capability; PC-10 after agent.
 - Conformance/UI: PC-11 and PC-12 once eligible; PC-13 lifecycle then PC-14 performance. Coordinate shared engine ownership.
-- Migration: PC-15 small examples, SDK and legacy SQL first; PC-16, PC-17 and PC-18 may run independently after accepted PC-15, provided they change separate example directories and route generic gaps back to owning platform briefs. PC-19 may be eligible earlier, but coordinate Explorer edits and shared admin contracts.
+- After PC-15, PC-15.5 establishes the common preparation contract and retrofits prior examples. PC-16 through PC-19 require its independent acceptance. They may then proceed independently with their other prerequisites and owner approvals. Coordinate edits to shared contracts and Explorer.
 - Final integration PC-20 only once every migration and Operations Centre has accepted evidence.
 
 The trusted controller may dispatch eligible work using approved permissions. If not available, use sequential owner-approved worktrees; do not treat a coordinator-only completion as a worker result. Lock shared contracts, compiler, native host, lockfiles and release assets to one writer or sequence them. Never bypass protected branch rules. Stop at unresolved policy/schema/permission blockers.
@@ -58,4 +59,4 @@ includes the live evidence review and satisfies the knowledge prerequisite for P
 
 [PC-14 local qualification](../docs/evidence/PR-PC-14.md#local-decision) satisfies the local prerequisite. [PC-17](PRs/PC-17-house-buying.md#mandatory-integrated-performance-qualification) retains the browser and container performance gates.
 
-[PC-15 local acceptance](../docs/evidence/PR-PC-15.md#local-acceptance) satisfies the examples prerequisite for PC-16, PC-17 and PC-18. Each requires separate owner approval to start.
+[PC-15 local acceptance](../docs/evidence/PR-PC-15.md#local-acceptance) satisfies the prerequisite for PC-15.5. The new platform requirement remains open.

@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/profitgrowinginnovator/fastgentic/blob/main/docs/demos/deployment.schema.json",
+  "title": "Fastgentic WASM deployment declaration v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version"],
+  "dependentRequired": {"launch": ["scope"], "record_migrations": ["launch"]},
+  "properties": {
+    "schema_version": {"const": 2},
+    "scope": {
+      "type": "object",
+      "required": ["project", "application", "environment", "tenant"],
+      "additionalProperties": false,
+      "properties": {
+        "project": {"$ref": "#/$defs/id"},
+        "application": {"$ref": "#/$defs/id"},
+        "tenant": {"$ref": "#/$defs/id"},
+        "environment": {"const": "local"}
+      }
+    },
+    "launch": {
+      "$ref": "manifest.schema.json",
+      "properties": {"platforms": {"const": ["portable"]}}
+    },
+    "dependencies": {
+      "type": "array", "maxItems": 16,
+      "items": {"$ref": "descriptor.schema.json#/$defs/reference"}
+    },
+    "record_migrations": {
+      "type": "array", "minItems": 1, "maxItems": 8,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["namespace", "history", "operation"],
+        "properties": {
+          "namespace": {"type": "string", "pattern": "^[a-z0-9_]{1,20}$"},
+          "history": {"type": "array", "minItems": 1, "maxItems": 8, "items": {"type": "object", "required": ["version", "entities"]}},
+          "operation": {"const": {"op": "migrate", "dry_run": false}}
+        }
+      }
+    },
+    "requirements": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "config": {
+          "type": "object", "maxProperties": 128, "propertyNames": {"$ref": "#/$defs/id"},
+          "properties": {"model_endpoint": {"not": {"required": ["default"]}}},
+          "patternProperties": {".": {"$ref": "#/$defs/field"}}
+        },
+        "secrets": {
+          "type": "object", "maxProperties": 128, "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {"$ref": "#/$defs/secret"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"},
+    "scalar": {"type": ["string", "integer", "boolean"], "minLength": 1, "maxLength": 4096},
+    "condition": {
+      "type": "object", "maxProperties": 8, "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"$ref": "#/$defs/scalar"}
+    },
+    "field": {
+      "type": "object", "additionalProperties": false, "required": ["type"],
+      "properties": {
+        "type": {"enum": ["boolean", "integer", "string"]},
+        "required": {"type": "boolean"},
+        "required_when": {"$ref": "#/$defs/condition"},
+        "description": {"type": "string", "maxLength": 512},
+        "default": {"$ref": "#/$defs/scalar"},
+        "choices": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/scalar"}}
+      }
+    },
+    "secret": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "required": {"type": "boolean"},
+        "required_when": {"$ref": "#/$defs/condition"},
+        "description": {"type": "string", "maxLength": 512}
+      }
+    }
+  }
+}

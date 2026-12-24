@@ -37,6 +37,26 @@ A structured event looks like this.
 
 Use named internal identities without bearer credentials. Grant events:consume:NAME and invoke:ROUTE to the plan consumer plus the existing signed application's required permissions. Grant events:emit:NAME or events:schedule:NAME to the configured emitter actor's identity. Supply due_ms as an absolute Unix millisecond for scheduling. For webhook use body and signature with the webhook operation, pin webhook_public_key in the signed plan and sign the unmodified body with the separate fastgentic.webhook.v1 domain followed by a zero byte. No verified HTTP webhook integration existed here. The adapter verifies detached Ed25519 signatures itself. A network endpoint must bound request bytes and call Journal::webhook directly. No public HTTP listener is installed.
 
+### Inspect local deliveries
+
+A trusted operator can inspect a single subscription using its existing `events:inspect:NAME` grant. Use a local profile without a broker when disconnected. The following batch reads admissions on 1 January 2026 UTC.
+
+```json
+[{"op":"deliveries","from_ms":1767225600000,"until_ms":1767312000000}]
+```
+
+Choose a half-open window of at most 14 days in Unix milliseconds. Each page contains up to 32 rows ordered by admission time and receipt. For the next page keep the window fixed and set `after` to the last receipt. For a reproducible walk use an upper bound in the past. State and failure counts are current at each read. The operator can correlate a receipt with dead letters or emissions, measure waiting time from creation, and distinguish pending, retrying and terminal work. Due time is a delivery deadline or lease time, not an application SLA. Do not treat page totals as fleet metrics.
+
+Rows contain only receipt, subscription pin, creation and due times, state and failure count. A cursor outside the selected subscription or time window is invalid. Each read rechecks access. Successful inspections and authorization failures for schedule controls and replay leave hashed request references in the journal audit. No event body, ordering key or credential appears in these audit entries.
+
+For a consistent count across pages, use the same grant and time window with a single summary query.
+
+```json
+[{"op":"delivery_summary","from_ms":1767225600000,"until_ms":1767312000000}]
+```
+
+The result includes `observed_ms`, `pending`, `done`, `dead`, `retrying` and `oldest_pending_age_ms`. Pending includes all nonterminal states, even scheduled deliveries. Retrying counts the subset with a recorded failure. Age measures time since admission, clamped to zero for clock skew. Age is null when no pending work exists. The query reads a single snapshot and rejects more than 4,096 admissions. Narrow the interval or inspect individual pages if that happens. These counters cover one subscription and the specified admission interval. They cannot establish a human workflow SLA.
+
 Use dead or emissions with after set to zero initially, then the last returned sequence. Pages have up to 32 entries. Grant events:inspect:NAME for inspection, including emission by id. Grant events:replay:NAME separately for replay by id. Only exhausted availability failures are eligible. Check grant, release, policy, storage and effect state first. A terminal execution or bad projection needs explicit reconciliation. To forward an emission run forward with origin and id on the target journal handle. Its plan must use urn:fastgentic:ORIGIN, and its emitter needs events:forward:TARGET and events:inspect:ORIGIN. Persist the cursor only after durable acceptance or a deliberate filter decision. Redelivery returns the same key.
 
 ## Optional JetStream
@@ -80,3 +100,35 @@ Set `runner` to the operator-bound service identity for local automatic delivery
 
 
 The shared embedded workspace reads `"schedules": true` from its JSON bindings. Omit the flag to hide the board. The JavaScript bundle stays identical. Visibility grants no authority over the journal. The service profile still controls the allowed schedules and identities. With a local runner configured, a failed workspace load stops startup before the service advertises a URL.
+
+### Health, freshness and service levels
+
+Give each producer a dedicated signed subscription with the schema
+`urn:fastgentic:observation:1`. Use one of `release.health`, `worker.health`,
+`evaluation.result`, `index.refresh` and `sla.result` for its event type.
+Pin the producer, consumer, tenant and release through the standard plan.
+Admit events through authenticated emission or the signed webhook.
+Declare exactly these data fields.
+
+| Field | Type | Meaning |
+|---|---|---|
+| resource_sha256 | text | Lowercase digest of the measured release, worker, evaluation, index snapshot or service policy |
+| successful | boolean | Result supplied by the authorized producer |
+| measured_ms | integer | Positive measurement time in UTC milliseconds, no later than journal admission |
+
+Use `events:inspect:<subscription>` for each page, with a freshness budget
+between one millisecond and 14 days. Use the last delivery receipt as
+`after` with the same admission window. The query rechecks the pinned plan
+and returns up to 32 results with age, stale flag, subscription digest,
+delivery status, resource digest and a tenant-specific hash of the
+correlation ID. It omits the original subject, correlation and event body.
+
+```json
+[{"op":"health","from_ms":1767225600000,"until_ms":1767312000000,"max_age_ms":60000}]
+```
+
+A stale success or an empty page provides no evidence of current health.
+Compare the oldest pending age in `delivery_summary` to the queue's service
+level separately. These observations describe what the producer reported.
+Platform counters and process-wide access stay separate. Recovery uses
+the local journal during a telemetry outage.

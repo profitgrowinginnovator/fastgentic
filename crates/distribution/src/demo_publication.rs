@@ -54,24 +54,15 @@ fn transfer(
     let mut buffer = [0u8; 65536];
     let mut carry = Vec::new();
     let mut total = 0u64;
-    let mut executable = false;
+    let executable = false;
     loop {
         cancel.check("public artifact scan")?;
         let n = input.read(&mut buffer)?;
         if n == 0 {
             break;
         }
-        if total == 0 {
-            executable = buffer[..n].starts_with(b"MZ")
-                || [
-                    b"\xcf\xfa\xed\xfe",
-                    b"\xfe\xed\xfa\xcf",
-                    b"\xca\xfe\xba\xbe",
-                    b"\xbe\xba\xfe\xca",
-                    b"\x7fELF",
-                ]
-                .iter()
-                .any(|magic| buffer[..n].starts_with(*magic));
+        if total == 0 && payload::native(&buffer[..n]) {
+            return Err("native executable or script in portable demo".into());
         }
         total = total
             .checked_add(n as u64)
@@ -130,6 +121,9 @@ fn walk(
             .ok_or("artifact path must be UTF-8")?
             .replace('\\', "/");
         safe(&path)?;
+        if !payload::data_path(&path) {
+            return Err("forbidden portable demo path".into());
+        }
         if path
             .split('/')
             .any(|p| p == "credentials" || p == "development.pem" || p.ends_with(".pk8"))
@@ -254,7 +248,7 @@ fn snapshot(
     if catalog["schema_version"] != 1 {
         return Err("unsupported public demo catalog".into());
     }
-    let platform = format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH);
+    let platform = "portable";
     let entries = catalog["demos"]
         .as_array()
         .ok_or("missing public demo catalog")?;
@@ -284,7 +278,7 @@ fn snapshot(
             return Err("unsupported public demo manifest".into());
         }
         let bytes = fs::read(&manifest_path)?;
-        let spec: Value = serde_json::from_slice(&bytes)?;
+        let spec = build_provenance::launch(&manifest_path)?;
         if spec["schema_version"] != 1
             || spec["id"] != name
             || !spec["platforms"]
@@ -305,6 +299,21 @@ fn snapshot(
             &mut inventory,
             cancel,
         )?;
+        let descriptor: Value = serde_json::from_slice(&bytes)?;
+        if descriptor["schema_version"] == 2 {
+            let app = &descriptor["application"];
+            if inventory.iter().any(|a| a["executable"] != false)
+                || !inventory.iter().any(|a| {
+                    a["path"].as_str().is_some_and(|path| {
+                        app["source"] == format!("./{path}")
+                            && path.ends_with(".wasm")
+                            && (app["sha256"] == "publication" || app["sha256"] == a["sha256"])
+                    })
+                })
+            {
+                return Err("missing application or native portable artifact".into());
+            }
+        }
         if inventory.is_empty() {
             return Err("empty public snapshot".into());
         }
@@ -344,6 +353,10 @@ fn snapshot(
         write(
             destination.join(format!("{platform}.json")),
             &json!({"metadata":String::from_utf8(metadata)?,"signature":fs::read_to_string(signature)?}),
+        )?;
+        copy(
+            destination.join(format!("{platform}.json")),
+            stage.join("latest").join(manifest),
         )?;
         println!(
             "{}",
@@ -450,8 +463,9 @@ pub(super) fn publish(packages: &Path) -> Result<()> {
     }
     copy(stage.join("objects"), checkout.join("objects"))?;
     copy(stage.join(&commit), checkout.join(&commit))?;
+    copy(stage.join("latest"), checkout.join("latest"))?;
     execute(
-        &mut authenticated(&["add", "objects", &commit]),
+        &mut authenticated(&["add", "objects", "latest", &commit]),
         "stage-publication-objects",
     )?;
     execute(
@@ -726,7 +740,7 @@ mod tests {
             &json!({"schema_version":1,"demos":[{"id":"fixture","manifest":"examples/demo.json"}]}),
         )
         .unwrap();
-        let platform = format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH);
+        let platform = "portable";
         write(
             repository.join("examples/demo.json"),
             &json!({"schema_version":1,"id":"fixture","platforms":[platform]}),
@@ -753,11 +767,7 @@ mod tests {
             &json!({"schema_version":1,"source_inputs_sha256":source}),
         )
         .unwrap();
-        fs::write(
-            packages.join("fixture/runtime"),
-            b"\x7fELF fixture executable",
-        )
-        .unwrap();
+        fs::write(packages.join("fixture/runtime"), b"\0asm fixture component").unwrap();
         let key = temporary.path().join("key");
         let public = temporary.path().join("public");
         assert!(
@@ -796,7 +806,7 @@ mod tests {
         assert_eq!(metadata["schema_version"], 1);
         assert_eq!(metadata["commit"], commit);
         assert_eq!(metadata["source_inputs_sha256"], source);
-        assert_eq!(metadata["artifacts"][0]["executable"], true);
+        assert_eq!(metadata["artifacts"][0]["executable"], false);
         let signature = STANDARD
             .decode(
                 envelope["signature"]
@@ -868,6 +878,17 @@ mod tests {
         fs::create_dir(&objects).unwrap();
         fs::write(root.join("large"), vec![b'a'; (16 << 20) + 1]).unwrap();
         fs::write(root.join("small"), b"\x7fELFexample").unwrap();
+        assert!(
+            collect(
+                &root,
+                &root,
+                &objects,
+                &mut Vec::new(),
+                &Cancellation::fixture()
+            )
+            .is_err()
+        );
+        fs::write(root.join("small"), b"\0asm example").unwrap();
         let mut inventory = Vec::new();
         let cancel = Cancellation::fixture();
         collect(&root, &root, &objects, &mut inventory, &cancel).unwrap();
@@ -881,7 +902,7 @@ mod tests {
             hex::encode(Sha256::digest(&restored)),
             inventory[0]["sha256"]
         );
-        assert_eq!(inventory[1]["executable"], true);
+        assert_eq!(inventory[1]["executable"], false);
         let mut secret = vec![b'x'; 65520];
         secret.extend_from_slice(b"MINISIGN_SECRET_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
         fs::write(root.join("secret"), secret).unwrap();

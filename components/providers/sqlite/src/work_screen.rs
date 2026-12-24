@@ -273,11 +273,20 @@ fn build(db: &Connection, c: &Context, page: &Page, now: i64) -> Result<(View, S
         } else {
             nodes.push(v.node("Grid", json!({"columns":2}), cards))
         }
+        // Rebuilding an offer after a concurrent insert must not silently
+        // apply the old offset to a different set of eligible tasks.
+        let navigate = |index: u32| {
+            let visible: Vec<_> = items
+                .iter()
+                .map(|item| (&item.task, item.revision))
+                .collect();
+            json!({"page":index,"from":page.page,"source_history":page.history,"queues":page.queues,"visible":visible,"total":counts[0]})
+        };
         if page.page > 0 {
-            nodes.push(v.button("Previous page", json!({"page":page.page-1}), true, None)?)
+            nodes.push(v.button("Previous page", navigate(page.page - 1), true, None)?)
         }
         if counts[0] > offset + 8 {
-            nodes.push(v.button("Next page", json!({"page":page.page+1}), true, None)?)
+            nodes.push(v.button("Next page", navigate(page.page + 1), true, None)?)
         }
         nodes.push(v.button(
             if page.history {
@@ -300,6 +309,24 @@ pub(super) fn render(
     submit: Option<Submit>,
     now: i64,
 ) -> Result<Value> {
+    // Resolve names on every request, including submissions. The selector
+    // is never a grant. Eligibility, clearance and current item checks still
+    // run inside the signed provider transaction.
+    let discover = page.queues == ["@authorized"];
+    if discover {
+        page.queues = c
+            .scopes
+            .iter()
+            .filter_map(|s| s.strip_prefix("workforce:review:"))
+            .filter(|q| identifier(q))
+            .map(str::to_owned)
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        if page.queues.is_empty() {
+            return Err(E::Denied);
+        }
+    }
     if page.queues.is_empty() || page.queues.len() > 8 || page.page > 1_000_000 {
         return Err(E::InvalidInput);
     }
@@ -344,6 +371,9 @@ pub(super) fn render(
             page.task = Some(task)
         }
         (view, root) = build(db, c, &page, now)?;
+    }
+    if discover {
+        page.queues = vec!["@authorized".into()];
     }
     Ok(
         json!({"spec":{"catalogue":"fastgentic.presentation@1","root":root,"elements":view.elements},"actions":view.actions,"page":page}),

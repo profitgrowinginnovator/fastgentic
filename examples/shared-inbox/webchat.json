@@ -1,0 +1,43 @@
+{
+  "fixture": "workspace",
+  "workspace": "examples/shared-inbox/workspace.json",
+  "applications": {
+    "review": "docs/prototypes/pc15/review.json",
+    "invoice": "examples/invoice/review.json",
+    "onboarding": "examples/onboarding/review.json"
+  },
+  "bindings": "examples/shared-inbox/bindings.json",
+  "participants": [
+    "bob",
+    "carol",
+    "dani",
+    "erin",
+    "fran"
+  ],
+  "root": "review",
+  "deployment": {
+    "schema_version": 2,
+    "scope": {
+      "project": "demo",
+      "environment": "local",
+      "application": "shared-inbox",
+      "tenant": "local"
+    },
+    "requirements": {
+      "config": {},
+      "secrets": {}
+    }
+  },
+  "overlays": {
+    "invoice": "examples/shared-inbox/invoice.overlay.json",
+    "onboarding": "examples/shared-inbox/onboarding.overlay.json"
+  },
+  "rename": {
+    "invoice": {
+      "review": "invoice_review"
+    },
+    "onboarding": {
+      "review": "onboarding_review"
+    }
+  }
+}

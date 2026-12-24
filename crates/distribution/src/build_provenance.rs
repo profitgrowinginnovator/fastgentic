@@ -102,6 +102,27 @@ pub(super) struct DemoTools {
     pub bun: bool,
 }
 
+/// Publisher inputs only. The installed CLI reads this plan from authenticated WASM.
+pub(super) fn launch(path: &Path) -> Result<Value> {
+    let descriptor: Value = json_file(path)?;
+    if descriptor["schema_version"] != 2 {
+        return Ok(descriptor);
+    }
+    let source = path.with_file_name("launch.json");
+    if !source.symlink_metadata()?.is_file() {
+        return Err("expected a launch definition".into());
+    }
+    let plan: Value = json_file(&source)?;
+    if plan["schema_version"] != 1
+        || plan["platforms"] != json!(["portable"])
+        || plan["id"] != descriptor["id"]
+        || plan["version"] != descriptor["version"]
+    {
+        return Err("incompatible descriptor and launch definition".into());
+    }
+    Ok(plan)
+}
+
 /// The aggregate gate keeps the union of all declared tool dependencies.
 /// A missing or malformed declaration cannot silently disable a tool check.
 pub(super) fn demo_tools(repository: &Path) -> Result<DemoTools> {
@@ -111,7 +132,7 @@ pub(super) fn demo_tools(repository: &Path) -> Result<DemoTools> {
     for entry in entries["demos"].as_array().ok_or("missing catalogue")? {
         let id = entry["id"].as_str().ok_or("invalid demo ID")?;
         let manifest: Value =
-            json_file(&repository.join(manifests.get(id).ok_or("undeclared demo")?))?;
+            launch(&repository.join(manifests.get(id).ok_or("undeclared demo")?))?;
         tools.models |= !crate::rig::selected(id)
             && !manifest["models"]
                 .as_array()

@@ -89,6 +89,19 @@ fn validate(input: &[u8]) -> Option<Vec<u8>> {
                     serde_json::from_value(v["config"].clone()).ok()?;
                 let contract = plan.contract().ok()?;
                 let grants = v["permissions"].as_array()?;
+                if plan.requires_membership()
+                    && !grants
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .filter_map(|s| s.strip_prefix("sql:case:"))
+                        .any(|h| {
+                            h.len() == 64
+                                && h.bytes()
+                                    .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+                        })
+                {
+                    return None;
+                }
                 for scope in [
                     "invoke:sql".to_owned(),
                     "fs:sql".to_owned(),
@@ -109,6 +122,25 @@ fn validate(input: &[u8]) -> Option<Vec<u8>> {
                 } else {
                     row
                 };
+                if contract.stable {
+                    v["input_schema"]["properties"]["snapshot"] = serde_json::json!({
+                        "type":"string","maxLength":64,"pattern":"^([0-9a-f]{64})?$",
+                        "description":"Start at offset zero with an empty string. Reuse the returned snapshot for all later pages. Restart on conflict."
+                    });
+                    let output = &mut v["output_schema"];
+                    output["properties"]["snapshot"] = serde_json::json!({"type":"string","pattern":"^[0-9a-f]{64}$","maxLength":64});
+                    output["properties"]["total"] = serde_json::json!({"type":"integer","minimum":0,"maximum":fastgentic_records::catalog::MAX_STABLE_ROWS});
+                    output["properties"]["offset"] =
+                        serde_json::json!({"type":"integer","minimum":0,"maximum":1000000});
+                    output["properties"]["limit"] = serde_json::json!({"type":"integer","minimum":contract.page?,"maximum":contract.page?});
+                    output["required"] =
+                        serde_json::json!(["rows", "more", "snapshot", "total", "offset", "limit"]);
+                    let page = output.take();
+                    *output = serde_json::json!({"oneOf":[page,{
+                        "type":"object","properties":{"restart":{"type":"string","enum":["conflict","limit"]}},
+                        "required":["restart"],"additionalProperties":false
+                    }]});
+                }
                 return serde_json::to_vec(&v).ok();
             }
             let s: Sor = serde_json::from_value(v["config"].clone()).ok()?;
@@ -154,6 +186,18 @@ fn main() {}
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn shared_access_needs_membership_in_the_signed_ceiling() {
+        let plan = json!({"namespace":"review","history":[{"shared_cases":true,"version":1,"entities":{"item":{"fields":{"state":"text"}}}}],"operation":{"op":"get","entity":"item","projection":{"state":"state"}}});
+        let p: fastgentic_records::catalog::Plan = serde_json::from_value(plan.clone()).unwrap();
+        let mut input = json!({"kind":"fastgentic.sor@1","config":plan,"permissions":["invoke:sql","fs:sql",p.grant().unwrap()]});
+        assert!(validate(&serde_json::to_vec(&input).unwrap()).is_none());
+        input["permissions"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!(p.case_grant("first").unwrap()));
+        assert!(validate(&serde_json::to_vec(&input).unwrap()).is_some());
+    }
     #[test]
     fn portable_limits_only_apply_to_plans() {
         let mut plan: Value = serde_json::from_str(include_str!(

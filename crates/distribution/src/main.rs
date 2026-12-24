@@ -19,9 +19,14 @@ mod fingerprints;
 mod inspect;
 mod installation_check;
 mod isolated_runner;
+#[path = "../../../src/operations/demo/payload.rs"]
+mod payload;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod production_image;
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[cfg(any(
+    all(target_os = "macos", target_arch = "aarch64"),
+    all(target_os = "linux", target_arch = "x86_64")
+))]
 mod public_smoke;
 mod publish;
 mod qualification;
@@ -520,16 +525,19 @@ fn main() -> Result<()> {
         Action::InspectDemoPackages { packages, target } => {
             demo_publication::inspect_packages(&packages, &target.platform())
         }
-        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        #[cfg(any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(target_os = "linux", target_arch = "x86_64")
+        ))]
         Action::PublicSmoke {
             cli,
             disable_checkout,
         } => public_smoke::qualify(&cli, disable_checkout),
-        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
-        Action::PublicSmoke { .. } => Err(
-            "public website acceptance is currently qualified only on native Apple Silicon macOS"
-                .into(),
-        ),
+        #[cfg(not(any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(target_os = "linux", target_arch = "x86_64")
+        )))]
+        Action::PublicSmoke { .. } => Err("unsupported native website acceptance platform".into()),
         Action::PublishDemos { packages } => demo_publication::publish(&packages),
         Action::InstallP3 { directory } => source_build::install(&directory),
         Action::BootstrapSource { output, offline } => source_build::bootstrap(&output, offline),

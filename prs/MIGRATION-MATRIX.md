@@ -168,6 +168,8 @@ removed. [PC-14 local timings](../docs/evidence/PR-PC-14.md#local-decision) were
 
 [PC-13](done/PC-13-lifecycle.md) owns the verified local and installer lifecycle. [PC-20](PRs/PC-20-cutover.md#mandatory-private-deployment-exercise) owns live operator verification before production. Retain previous releases and operator policy state through recovery.
 
+[PC-15.5](PRs/PC-15.5-self-describing-applications.md) owns WASM discovery, JSON settings, scoped secrets, signed startup migrations and independent delivery for existing examples. PC-16 through PC-19 require its acceptance and retain their domain migration and retirement responsibilities.
+
 ### PC-15 local qualification, 24 December 2026
 
 The [local evidence](../docs/evidence/PR-PC-15.md#interrupted-worker-exercise)
@@ -178,3 +180,7 @@ derives its v1 statements from JSON. The SDK and network packages share a
 typed JSON seed. The original six SQL inputs are compatibility fixtures
 at their frozen source paths. Existing installed recipes stay pinned. PC-16 owns
 the network reader. [PC-15 local acceptance](../docs/evidence/PR-PC-15.md#local-acceptance) covers the six retained compatibility inputs. PC-16 and PC-17 retain their domain migrations.
+
+## PC-15.5 candidate
+
+The [preparation guide](../docs/operations/self-describing-demos.md) covers four portable catalogue entries. Keep legacy signed installations and test fixtures available until parity and recovery pass. Network, travel and explorer still require compatible portable releases. No downstream milestone is accepted by this candidate.

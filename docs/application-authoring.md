@@ -46,6 +46,12 @@ The hello example uses a typed flow with a branch that rejects an empty message.
 
 The [invoice](../examples/invoice/application-ai.json) demonstrates agent policy, permissioned retrieval, typed records and deterministic evaluation. [Conveyancing](../examples/house-buying/application.json) shows versioned human tasks, signed workspaces and reviewer-owned research. [Network operations](../examples/network/application.json) combines system-of-record data, a playbook and a read-only external tool. UI actions and immutable document references are validated on the server. The [contract reference](../CONTRACTS.md) and [human work contract](../HUMAN_WORK.md) specify their boundaries.
 
+## Make a release discoverable
+
+For the version 2 candidate, put the [deployment declaration](demos/deployment.schema.json) in the application JSON before compilation. The [webchat builder](../scripts/demos/webchat.mjs) embeds the launch plan. Scope each setting to its component, specify required and optional values, and declare conditions for provider-specific credentials. Supply only public defaults. Use [the assisted sale](../examples/house-buying-assisted/webchat.json) as a working example of provider selection.
+
+Publish the [descriptor](demos/descriptor.schema.json), compiled WASM and authenticated inventory together. The descriptor selects the application. The operator discovers its settings through the verified WASM. Neither the descriptor nor a client should copy a list of required keys. Follow the [publisher instructions](operations/self-describing-demos.md#publish-independently) and [validate a generated template](operations/self-describing-demos.md#inspect-before-preparing) with a clean installation. Validate both the active and inactive branches of each condition before promotion.
+
 ## Test a signed application with its deployment
 
 For an operator-prepared fixture, run:

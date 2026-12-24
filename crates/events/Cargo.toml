@@ -26,6 +26,7 @@ async-nats = { version = "=0.53.0", default-features = false, features = ["ring"
 futures-util = {workspace=true,optional=true}
 
 [dev-dependencies]
+fastgentic-records.workspace = true
 jsonschema.workspace=true
 getrandom.workspace=true
 tempfile.workspace = true

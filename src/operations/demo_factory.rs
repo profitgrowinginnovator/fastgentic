@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Recipe {
+pub(super) struct Recipe {
     schema_version: u32,
     validity_seconds: u64,
     keys: Vec<Key>,
@@ -105,6 +105,13 @@ fn relative(s: &str) -> Result<&Path> {
 fn parent(path: &Path) -> Result<()> {
     demo::private_dir(path.parent().ok_or("invalid recipe output")?)
 }
+// The staging directory is private. Let the filesystem resolve aliases
+// before writing, including case folding and Unicode normalization.
+fn reserve_output(path: &Path) -> Result<()> {
+    parent(path)?;
+    fs::File::create_new(path)?;
+    Ok(())
+}
 fn render(value: &mut Value, replacements: &BTreeMap<String, Value>) -> Result<()> {
     match value {
         Value::String(s) => {
@@ -151,31 +158,50 @@ fn render(value: &mut Value, replacements: &BTreeMap<String, Value>) -> Result<(
     }
     Ok(())
 }
+impl Recipe {
+    pub(super) fn parse(bytes: &[u8]) -> Result<Self> {
+        if bytes.len() > 4 * 1024 * 1024 {
+            return Err("session recipe exceeds size budget".into());
+        }
+        let recipe: Recipe = serde_json::from_slice(bytes)?;
+        if recipe.schema_version != 1
+            || !(600..=14400).contains(&recipe.validity_seconds)
+            || recipe.initial_rows.len() > 32
+            || recipe.keys.len() > 128
+            || recipe.secrets.len() > 256
+            || recipe.files.len() > 4096
+            || recipe.directories.len() > 4096
+            || recipe.signatures.len() > 2048
+            || recipe.compositions.len() > 64
+            || recipe.applications.len() > 64
+            || recipe.inspections.len() > 64
+        {
+            return Err("unsupported or oversized private session recipe".into());
+        }
+        Ok(recipe)
+    }
+
+    pub(super) fn profile_source(&self, path: &str) -> Result<&str> {
+        let mut candidates = self.files.iter().filter(|file| file.path == path);
+        let file = candidates
+            .next()
+            .ok_or("missing workspace profile template")?;
+        if candidates.next().is_some() || !matches!(file.format, Format::Json) {
+            return Err("ambiguous workspace profile template".into());
+        }
+        Ok(&file.source)
+    }
+}
+
 pub(super) async fn materialize(
     assets: &Path,
     source: &Path,
     session: &Path,
     ports: &BTreeMap<String, u16>,
+    configuration: &BTreeMap<String, Value>,
 ) -> Result<PathBuf> {
     let bytes = fs::read(source)?;
-    if bytes.len() > 4 * 1024 * 1024 {
-        return Err("session recipe exceeds size budget".into());
-    }
-    let recipe: Recipe = serde_json::from_slice(&bytes)?;
-    if recipe.schema_version != 1
-        || !(600..=14400).contains(&recipe.validity_seconds)
-        || recipe.initial_rows.len() > 32
-        || recipe.keys.len() > 128
-        || recipe.secrets.len() > 256
-        || recipe.files.len() > 4096
-        || recipe.directories.len() > 4096
-        || recipe.signatures.len() > 2048
-        || recipe.compositions.len() > 64
-        || recipe.applications.len() > 64
-        || recipe.inspections.len() > 64
-    {
-        return Err("unsupported or oversized private session recipe".into());
-    }
+    let recipe = Recipe::parse(&bytes)?;
     let output = session.join("workspace");
     let marker = output.join("factory.json");
     let recipe_digest = fastgentic_kernel::artifact::digest(&bytes);
@@ -207,6 +233,15 @@ pub(super) async fn materialize(
         demo::private_dir(&work.join(relative(path)?))?;
     }
     let mut replacements = BTreeMap::new();
+    for (name, value) in configuration {
+        id(name)?;
+        if !matches!(value, Value::Bool(_) | Value::Number(_) | Value::String(_))
+            || value.as_str().is_some_and(|s| s.contains("{{"))
+        {
+            return Err("invalid config placeholder".into());
+        }
+        replacements.insert(format!("{{{{config:{name}}}}}"), value.clone());
+    }
     replacements.insert("{{session}}".into(), json!(output));
     replacements.insert("{{assets}}".into(), json!(assets));
     let validator = tool(&installed_lib()?, "pmd");
@@ -254,7 +289,7 @@ pub(super) async fn materialize(
                 return Err("duplicate key output".into());
             }
             let path = work.join(relative(&output.path)?);
-            parent(&path)?;
+            reserve_output(&path)?;
             match output.format {
                 KeyFormat::Pkcs8Der | KeyFormat::Pkcs8Pem => {
                     // Browser WebCrypto accepts RFC 8410's PKCS#8 v0 encoding;
@@ -355,7 +390,7 @@ pub(super) async fn materialize(
                 return Err("duplicate composition output".into());
             }
             let path = work.join(relative(output)?);
-            parent(&path)?;
+            reserve_output(&path)?;
             fs::copy(&component, path)?;
         }
         compositions.push(json!({"source_component_sha256":composition.id,"definition_sha256":digest(&source)?,"local_sha256":digest(&local)?,"sqlite_sha256":digest(&sqlite)?,"composed_sha256":sha,"outputs":composition.outputs}));
@@ -426,7 +461,7 @@ pub(super) async fn materialize(
                 return Err("duplicate application output".into());
             }
             let path = work.join(relative(output)?);
-            parent(&path)?;
+            reserve_output(&path)?;
             fs::copy(&component, path)?;
         }
         compositions.push(json!({"source_component_sha256":application.id,"definition_sha256":digest(&source)?,"application_sha256":sha,"outputs":application.outputs,"registered_guests":"authenticated prebuilt WASM; compiler digest checks retained"}));
@@ -440,7 +475,7 @@ pub(super) async fn materialize(
             return Err("duplicate session output".into());
         }
         let path = work.join(relative(&file.path)?);
-        parent(&path)?;
+        reserve_output(&path)?;
         let source = assets.join(relative(&file.source)?).canonicalize()?;
         if !source.starts_with(assets.canonicalize()?) || !source.is_file() {
             return Err("session template escapes authenticated assets".into());
@@ -567,12 +602,24 @@ mod tests {
         let second = root.path().join("second");
         demo::private_dir(&first).unwrap();
         demo::private_dir(&second).unwrap();
-        let a = materialize(&assets, &assets.join("recipe.json"), &first, &ports)
-            .await
-            .unwrap();
-        let b = materialize(&assets, &assets.join("recipe.json"), &second, &ports)
-            .await
-            .unwrap();
+        let a = materialize(
+            &assets,
+            &assets.join("recipe.json"),
+            &first,
+            &ports,
+            &BTreeMap::new(),
+        )
+        .await
+        .unwrap();
+        let b = materialize(
+            &assets,
+            &assets.join("recipe.json"),
+            &second,
+            &ports,
+            &BTreeMap::new(),
+        )
+        .await
+        .unwrap();
         let a_config = read(a.join("config.json")).unwrap();
         let b_config = read(b.join("config.json")).unwrap();
         assert_eq!(a_config["port"], 12345);
@@ -594,9 +641,15 @@ mod tests {
             )
         );
         fs::write(a.join("durable-case"), b"approved-by-owner").unwrap();
-        materialize(&assets, &assets.join("recipe.json"), &first, &ports)
-            .await
-            .unwrap();
+        materialize(
+            &assets,
+            &assets.join("recipe.json"),
+            &first,
+            &ports,
+            &BTreeMap::new(),
+        )
+        .await
+        .unwrap();
         assert_eq!(
             fs::read(a.join("durable-case")).unwrap(),
             b"approved-by-owner"
@@ -606,14 +659,32 @@ mod tests {
         changed["validity_seconds"] = json!(7200);
         write(assets.join("recipe.json"), &changed).unwrap();
         assert!(
-            materialize(&assets, &assets.join("recipe.json"), &first, &ports)
-                .await
-                .is_err()
+            materialize(
+                &assets,
+                &assets.join("recipe.json"),
+                &first,
+                &ports,
+                &BTreeMap::new()
+            )
+            .await
+            .is_err()
         );
         assert_eq!(
             fs::read(a.join("durable-case")).unwrap(),
             b"approved-by-owner"
         );
+    }
+    #[test]
+    fn existing_output_is_never_overwritten() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("Profile.json");
+        fs::write(&path, b"original").unwrap();
+        assert!(reserve_output(&path).is_err());
+        let alias = dir.path().join("profile.json");
+        if alias.exists() {
+            assert!(reserve_output(&alias).is_err());
+        }
+        assert_eq!(fs::read(path).unwrap(), b"original");
     }
     #[test]
     fn factory_rejects_path_aliases_and_escape() {

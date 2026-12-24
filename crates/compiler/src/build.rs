@@ -141,6 +141,62 @@ fn local(root: &Path, path: &Path) -> Result<PathBuf, Error> {
     }
     Ok(resolved)
 }
+// A deployment can request a handle named "api_key". Only the names at
+// this exact schema location are declarations. Scan their bodies as usual.
+fn check_application_inputs(definition: &Value) -> Result<(), Error> {
+    if let Some(deployment) = definition.get("deployment") {
+        // Bundle the referenced schemas so compilation never follows a URL.
+        let mut document: Value =
+            serde_json::from_str(include_str!("../../../docs/demos/deployment.schema.json"))
+                .map_err(|_| Error::Schema)?;
+        for (name, bytes) in [
+            (
+                "launch",
+                include_str!("../../../docs/demos/manifest.schema.json"),
+            ),
+            (
+                "descriptor",
+                include_str!("../../../docs/demos/descriptor.schema.json"),
+            ),
+        ] {
+            document["$defs"][name] = serde_json::from_str(bytes).map_err(|_| Error::Schema)?;
+        }
+        let validator = jsonschema::options()
+            .with_draft(jsonschema::Draft::Draft202012)
+            .build(&document)
+            .map_err(|_| Error::Schema)?;
+        let needs_migration = deployment.pointer("/launch/requires/0").is_some();
+        if !validator.is_valid(deployment)
+            || needs_migration != deployment.get("record_migrations").is_some()
+        {
+            return Err(Error::Invalid("invalid deployment declaration"));
+        }
+    }
+    let path = "/deployment/requirements/secrets";
+    if definition.pointer(path).is_none() {
+        return no_remote_or_secrets(definition);
+    }
+    let mut checked = definition.clone();
+    let declarations = checked
+        .pointer_mut(path)
+        .and_then(Value::as_object_mut)
+        .ok_or(Error::Invalid("expected secret declarations"))?;
+    for declaration in declarations.values() {
+        let fields = declaration
+            .as_object()
+            .ok_or(Error::Invalid("expected secret declaration"))?;
+        if fields
+            .keys()
+            .any(|key| !matches!(key.as_str(), "description" | "required" | "required_when"))
+        {
+            return Err(Error::Invalid("unsupported secret declaration field"));
+        }
+        no_remote_or_secrets(declaration)?;
+    }
+    declarations.clear();
+    no_remote_or_secrets(&checked)
+}
+
 fn no_remote_or_secrets(value: &Value) -> Result<(), Error> {
     match value {
         Value::Object(map) => {
@@ -794,7 +850,7 @@ pub async fn compile(
         &mut BTreeMap::new(),
     )?
     .definition;
-    no_remote_or_secrets(&definition)?;
+    check_application_inputs(&definition)?;
     validate_application(&definition)?;
     let caps = definition["capabilities"]
         .as_object()
@@ -805,6 +861,9 @@ pub async fn compile(
     let mut roots: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut authored_caps = serde_json::Map::new();
     let mut lowered_caps = serde_json::Map::new();
+    // Reuse one compiled validator within this build. Each invocation still
+    // instantiates a fresh, metered store. Do not retain an unbounded registry.
+    let mut last_validator: Option<(&str, sandbox::Lowerer)> = None;
     for (capability, raw) in caps {
         if capability.is_empty() || capability.len() > 128 {
             return Err(Error::Invalid("capability ID"));
@@ -843,7 +902,13 @@ pub async fn compile(
             }
             let bytes = artifact(&registry_path, lowering)?;
             let input = json::canonical(&cap)?;
-            let lowerer = sandbox::Lowerer::new(&bytes)?;
+            if last_validator
+                .as_ref()
+                .is_none_or(|(sha, _)| *sha != lowering.sha256)
+            {
+                last_validator = Some((&lowering.sha256, sandbox::Lowerer::new(&bytes)?));
+            }
+            let (_, lowerer) = last_validator.as_ref().ok_or(Error::Lowering)?;
             let first = lowerer.lower(input.clone()).await?;
             let second = lowerer.lower(input).await?;
             if first != second {
@@ -1098,4 +1163,78 @@ let branch{index} = new fastgentic:router {{left: {left}["{ABI}"], right: {right
         capability,
         permissions,
     })
+}
+
+#[cfg(test)]
+mod deployment_tests {
+    use super::*;
+
+    #[test]
+    fn deployment_schema_accepts_the_catalogue_and_rejects_unsafe_inputs() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+        for name in [
+            "shared-inbox",
+            "review-desk",
+            "house-buying",
+            "house-buying-assisted",
+        ] {
+            let read = |file: &str| {
+                serde_json::from_slice::<Value>(&std::fs::read(root.join(name).join(file)).unwrap())
+                    .unwrap()
+            };
+            let mut declaration = read("webchat.json")["deployment"].clone();
+            declaration["launch"] = read("launch.json");
+            let app = value!({"deployment":declaration});
+            check_application_inputs(&app).unwrap();
+        }
+        for invalid in [
+            value!({"schema_version":3}),
+            value!({"schema_version":2,"dependencies":[{"source":"../guest.wasm","sha256":"publication"}]}),
+            value!({"schema_version":2,"requirements":{"config":{"model_endpoint":{"type":"string","default":"https://example.com"}}}}),
+        ] {
+            assert!(check_application_inputs(&value!({"deployment":invalid})).is_err());
+        }
+    }
+
+    #[test]
+    fn migration_declaration_survives_both_application_validators() {
+        let mut app: Value = serde_json::from_str(include_str!(
+            "../../../examples/onboarding/application.json"
+        ))
+        .unwrap();
+        let mut declaration: Value = serde_json::from_str::<Value>(include_str!(
+            "../../../examples/review-desk/webchat.json"
+        ))
+        .unwrap()["deployment"]
+            .clone();
+        declaration["launch"] =
+            serde_json::from_str(include_str!("../../../examples/review-desk/launch.json"))
+                .unwrap();
+        app["deployment"] = declaration;
+        app["deployment"]["record_migrations"] = value!([{"namespace":"items","history":[{"version":1,"entities":{"item":{"fields":{"name":"text"}}}}],"operation":{"op":"migrate","dry_run":false}}]);
+        assert!(check_application_inputs(&app).is_err());
+        app["deployment"]["launch"]["requires"] = value!(["record-migrations"]);
+        check_application_inputs(&app).unwrap();
+        validate_application(&app).unwrap();
+        app["deployment"]
+            .as_object_mut()
+            .unwrap()
+            .remove("record_migrations");
+        assert!(check_application_inputs(&app).is_err());
+    }
+
+    #[test]
+    fn credential_handle_is_only_allowed_in_declarations() {
+        let mut app = value!({"deployment":{"schema_version":2,"requirements":{"secrets":{"api_key":{"required":true}}}}});
+        assert!(check_application_inputs(&app).is_ok());
+        for invalid in [
+            value!("raw"),
+            value!({"default":"raw"}),
+            value!({"required_when":{"password":"raw"}}),
+        ] {
+            app["deployment"]["requirements"]["secrets"]["api_key"] = invalid;
+            assert!(check_application_inputs(&app).is_err());
+        }
+        assert!(check_application_inputs(&value!({"capabilities":{"api_key":"raw"}})).is_err());
+    }
 }

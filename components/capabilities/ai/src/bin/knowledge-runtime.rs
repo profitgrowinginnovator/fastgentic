@@ -123,9 +123,14 @@ async fn run(ctx: Context, input: &[u8]) -> Result<StepResult, StepResult> {
     Ok(StepResult::Completed(result.to_string().into_bytes()))
 }
 struct Rag;
+#[path = "../../../../application_description.rs"]
+mod application_description;
 impl exports::fastgentic::runtime::application::Guest for Rag {
     fn describe() -> Vec<u8> {
-        br#"{"kind":"fastgentic.knowledge@1"}"#.to_vec()
+        application_description::describe(
+            br#"{"kind":"fastgentic.knowledge@1"}"#,
+            &Self::export_definition(),
+        )
     }
     fn export_definition() -> Vec<u8> {
         definition()

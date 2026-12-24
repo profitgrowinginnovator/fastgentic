@@ -11,7 +11,9 @@ const inv = JSON.parse(read(process.argv[2]));
 const graph = JSON.parse(read("prs/dependency-graph.json"));
 assert.equal(inv.commit, graph.baseline);
 const items = new Map(graph.items.map((row) => [row.id, row]));
-assert.equal(items.size, 21);
+assert.equal(items.size, graph.items.length, "duplicate milestone ID");
+assert.equal(items.size, 22);
+assert(items.has("PC-15.5"));
 const visited = new Set();
 function visit(id, stack = new Set()) {
   assert(!stack.has(id), "cycle at " + id);
@@ -22,7 +24,7 @@ function visit(id, stack = new Set()) {
   const declared = brief
     .split("\n")
     .find((line) => line.startsWith("**Depends on:"));
-  assert.deepEqual(declared.match(/PC-\d\d/g) ?? [], row.depends_on);
+  assert.deepEqual(declared.match(/PC-\d\d(?:\.\d+)?/g) ?? [], row.depends_on);
   for (const dep of row.depends_on) visit(dep, new Set([...stack, id]));
   visited.add(id);
 }

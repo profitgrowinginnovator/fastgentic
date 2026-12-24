@@ -488,3 +488,358 @@ fn collection_matches_the_committed_event_to_state_and_audit() {
         assert!(call(&mut db, &requester, read.clone(), 5).is_err());
     }
 }
+
+#[test]
+fn discover_eligible_work_on_refresh_and_recheck_grants() {
+    for name in ["discount", "sale"] {
+        let p = policy(name);
+        let mut db = Connection::open_in_memory().unwrap();
+        setup(&db, &p);
+        let mut reader = ctx("bob", &p);
+        let mut page = json!({"work":"screen","queues":["@authorized"],"history":false,"page":0});
+        let before = call(&mut db, &reader, page.clone(), 1).unwrap();
+        start(&mut db, &p);
+        let after = call(&mut db, &reader, page.clone(), 2).unwrap();
+        assert_ne!(before["spec"], after["spec"]);
+        assert_eq!(after["page"]["queues"], json!(["@authorized"]));
+        let mut unrelated = ctx("bob", &p);
+        unrelated.tenant = "elsewhere".into();
+        let hidden = call(&mut db, &unrelated, page.clone(), 2).unwrap();
+        assert_eq!(before["spec"], hidden["spec"]);
+        page["submit"] = json!({"reference":offered(&after,"Open & claim")});
+        reader
+            .scopes
+            .retain(|s| !s.starts_with("workforce:review:"));
+        assert!(call(&mut db, &reader, page.clone(), 3).is_err());
+        let mut restored = ctx("bob", &p);
+        restored.scopes.push("workforce:review:unrelated".into());
+        db.execute("DELETE FROM clearance WHERE actor='bob'", [])
+            .unwrap();
+        assert!(call(&mut db, &restored, page, 4).is_err());
+    }
+}
+
+#[test]
+fn directory_seed_is_bound_atomic_and_never_restores_revoked_access() {
+    let mut db = Connection::open_in_memory().unwrap();
+    let mut context = ctx("admin", &policy("sale"));
+    let mut data = json!({"workers":[{"actor":"bob","firm":"local","capacity":1,"roles":["reviewer"],"qualifications":[["GB","credit"]],"clearance":["case"]}],"evidence":[{"subject":"case","title":"Evidence","preview":""}]});
+    let apply = |db: &mut Connection, c: &Context, d: &Value| {
+        transaction(
+            db,
+            c,
+            &serde_json::to_vec(&json!({"work":"initialize","directory":d})).unwrap(),
+            || Ok(1),
+        )
+    };
+    assert!(matches!(apply(&mut db, &context, &data), Err(E::Denied)));
+    context
+        .scopes
+        .push(format!("workforce:initialize:{}", digest(&data).unwrap()));
+    assert!(matches!(
+        apply(&mut db, &context, &data),
+        Err(E::InvalidInput)
+    ));
+    data["evidence"][0]["preview"] = json!("verified");
+    assert!(matches!(apply(&mut db, &context, &data), Err(E::Denied)));
+    context
+        .scopes
+        .push(format!("workforce:initialize:{}", digest(&data).unwrap()));
+    let receipt = apply(&mut db, &context, &data).unwrap();
+    db.execute("DELETE FROM clearance", []).unwrap();
+    assert_eq!(apply(&mut db, &context, &data).unwrap(), receipt);
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM clearance", [], |r| r.get::<_, u32>(0))
+            .unwrap(),
+        0
+    );
+    context.tenant = "other".into();
+    assert!(matches!(apply(&mut db, &context, &data), Err(E::Conflict)));
+}
+
+#[test]
+fn navigation_rechecks_the_visible_page_after_another_connection_writes() {
+    for queue in ["sale", "discount"] {
+        let uri = format!("file:inbox-{queue}?mode=memory&cache=shared");
+        let mut db = Connection::open(&uri).unwrap();
+        let p = policy(queue);
+        setup(&db, &p);
+        start(&mut db, &p);
+        let writer = Connection::open(&uri).unwrap();
+        let insert = |task: &str| {
+            writer.execute("INSERT INTO work_item SELECT tenant,?1,queue,requester,revision,assignee,due,expiry,terminal,json_set(state,'$.task',?1) FROM work_item WHERE task='parent.0'",[task]).unwrap();
+        };
+        for index in 1..=8 {
+            insert(&format!("task{index}"));
+        }
+        let reader = ctx("bob", &p);
+        let page = json!({"work":"screen","queues":["@authorized"],"history":false,"page":0});
+        let before = call(&mut db, &reader, page.clone(), 2).unwrap();
+        let mut next = page.clone();
+        next["submit"] = json!({"reference":offered(&before,"Next page")});
+        insert("ahead");
+        assert!(matches!(
+            call(&mut db, &reader, next.clone(), 3),
+            Err(E::Conflict)
+        ));
+        drop(db);
+        let mut db = Connection::open(&uri).unwrap();
+        let fresh = call(&mut db, &reader, page, 4).unwrap();
+        next["submit"] = json!({"reference":offered(&fresh,"Next page")});
+        let second = call(&mut db, &reader, next, 5).unwrap();
+        assert_eq!(second["page"]["page"], 1);
+        let offers = |v: &Value| {
+            v["actions"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|a| a["label"] == "Open & claim")
+                .map(|a| a["reference"].clone())
+                .collect::<Vec<_>>()
+        };
+        let first = offers(&fresh);
+        let last = offers(&second);
+        assert_eq!((first.len(), last.len()), (8, 2));
+        assert!(last.iter().all(|r| !first.contains(r)));
+    }
+}
+
+fn directory_command(actor: &str, p: &Policy, change: Value) -> (Context, Value) {
+    let mut service = ctx(actor, p);
+    let pin = digest(&json!([service.tenant, actor, change])).unwrap();
+    service.scopes = vec!["fs:workforce".into(), format!("workforce:change:{pin}")];
+    (service, json!({"work":"directory_change","change":change}))
+}
+
+#[test]
+fn directory_changes_drop_pending_votes_and_roll_back_on_failure() {
+    let p = policy("sale");
+    let mut db = Connection::open_in_memory().unwrap();
+    setup(&db, &p);
+    let first = start(&mut db, &p);
+    let bob = ctx("bob", &p);
+    let claimed = call(&mut db, &bob, claim(&first), 2).unwrap();
+    let voted = call(&mut db, &bob, approve(&claimed), 3).unwrap();
+    assert_eq!(voted["votes"], 1);
+    let (mut admin, revoke) = directory_command(
+        "directory",
+        &p,
+        json!({"op":"revoke","worker":"bob","subject":"record"}),
+    );
+    assert!(matches!(
+        call(&mut db, &bob, revoke.clone(), 4),
+        Err(E::Denied)
+    ));
+    admin.tenant = "other".into();
+    assert!(matches!(
+        call(&mut db, &admin, revoke.clone(), 4),
+        Err(E::Denied)
+    ));
+    admin.tenant = "acme".into();
+    admin.actor = "other".into();
+    assert!(matches!(
+        call(&mut db, &admin, revoke.clone(), 4),
+        Err(E::Denied)
+    ));
+    admin.actor = "directory".into();
+    db.execute_batch("CREATE TRIGGER stop_receipt BEFORE INSERT ON review_receipt BEGIN SELECT RAISE(ABORT,'interrupt'); END;").unwrap();
+    assert!(matches!(
+        call(&mut db, &admin, revoke.clone(), 4),
+        Err(E::Unavailable)
+    ));
+    let read = |db: &Connection| load(db, "acme", "parent.0").unwrap().unwrap();
+    let prior = read(&db);
+    assert!(prior.allowed(&db, "acme", "bob", false, 5).unwrap());
+    assert_eq!(prior.view().unwrap(), voted);
+    db.execute_batch("DROP TRIGGER stop_receipt").unwrap();
+    let receipt = call(&mut db, &admin, revoke.clone(), 6).unwrap();
+    assert_eq!(receipt["affected"], 1);
+    assert_eq!(call(&mut db, &admin, revoke, 7).unwrap(), receipt);
+    assert_eq!(read(&db).revision, prior.revision + 1);
+    assert!(read(&db).votes.is_empty());
+    assert!(matches!(
+        call(&mut db, &ctx("drew", &p), claim(&voted), 8),
+        Err(E::Conflict)
+    ));
+    let previous = first["proposal"]["document"].clone();
+    for (doc, preview) in [
+        (previous.clone(), "Verified version"),
+        (json!("0".repeat(64)), "other"),
+    ] {
+        let (publisher, command) = directory_command(
+            "publisher",
+            &p,
+            json!({"op":"supersede","subject":"record","previous":doc,"title":"new","preview":preview}),
+        );
+        assert!(matches!(
+            call(&mut db, &publisher, command, 9),
+            Err(E::Conflict)
+        ));
+        assert_eq!(
+            evidence(&db, "acme", &prior.proposal, true).unwrap().1,
+            "Verified version"
+        );
+    }
+}
+
+#[test]
+fn authorized_inbox_rechecks_reassignment_and_revised_evidence_after_reconnect() {
+    for queue in ["sale", "discount"] {
+        let uri = format!("file:revision-{queue}?mode=memory&cache=shared");
+        let mut operator = Connection::open(&uri).unwrap();
+        let mut client = Connection::open(&uri).unwrap();
+        let p = policy(queue);
+        setup(&operator, &p);
+        let bob = ctx("bob", &p);
+        let chris = ctx("chris", &p);
+        let page = json!({"work":"screen","queues":["@authorized"],"history":false,"page":0});
+        let submit = |screen: &Value, label: &str| {
+            let mut command = screen["page"].clone();
+            command["work"] = json!("screen");
+            command["submit"] = json!({"reference":offered(screen,label)});
+            command
+        };
+        let empty = call(&mut client, &chris, page.clone(), 1).unwrap();
+        let item = start(&mut operator, &p);
+        let list = call(&mut client, &bob, page.clone(), 2).unwrap();
+        let held = call(&mut client, &bob, submit(&list, "Open & claim"), 3).unwrap();
+        let mut transfer = submit(&held, "Reassign");
+        transfer["submit"]["text"] = json!("chris");
+        call(&mut client, &bob, transfer, 4).unwrap();
+        assert!(matches!(
+            call(&mut client, &bob, submit(&held, "Approve"), 5),
+            Err(E::Conflict)
+        ));
+        drop(client);
+        let mut client = Connection::open(&uri).unwrap();
+        let list = call(&mut client, &chris, page.clone(), 6).unwrap();
+        let moved = call(&mut client, &chris, submit(&list, "Review request"), 7).unwrap();
+        assert!(moved["spec"].to_string().contains("Verified version"));
+        let stale = submit(&moved, "Approve");
+        let (admin, revoke) = directory_command(
+            "directory",
+            &p,
+            json!({"op":"revoke","worker":"chris","subject":"record"}),
+        );
+        assert_eq!(
+            call(&mut operator, &admin, revoke, 8).unwrap()["affected"],
+            1
+        );
+        let hidden = call(&mut client, &chris, page.clone(), 8).unwrap();
+        assert_eq!(hidden["spec"], empty["spec"]);
+        assert_eq!(hidden["actions"], empty["actions"]);
+        assert!(matches!(
+            call(&mut client, &chris, stale.clone(), 9),
+            Err(E::Denied)
+        ));
+        let drew = ctx("drew", &p);
+        let list = call(&mut client, &drew, page.clone(), 9).unwrap();
+        let reclaimed = call(&mut client, &drew, submit(&list, "Open & claim"), 9).unwrap();
+        let stale = submit(&reclaimed, "Approve");
+        let (publisher, replace) = directory_command(
+            "publisher",
+            &p,
+            json!({"op":"supersede","subject":"record",
+            "previous":item["proposal"]["document"],"title":"Revision","preview":"Revised text"}),
+        );
+        let receipt = call(&mut operator, &publisher, replace.clone(), 9).unwrap();
+        assert_eq!(receipt["affected"], 1);
+        assert_eq!(
+            call(&mut operator, &publisher, replace, 9).unwrap(),
+            receipt
+        );
+        assert_eq!(call(&mut client, &drew, page.clone(), 9).unwrap(), empty);
+        assert!(matches!(
+            call(&mut client, &drew, stale.clone(), 9),
+            Err(E::Conflict)
+        ));
+        let digest = hex::encode(Sha256::digest("Revised text"));
+        let current = load(&operator, "acme", item["task"].as_str().unwrap())
+            .unwrap()
+            .unwrap()
+            .view()
+            .unwrap();
+        let mut proposal = item["proposal"].clone();
+        proposal["document"] = json!(digest);
+        let cancelled = call(
+            &mut operator,
+            &ctx("alice", &p),
+            act(&current, json!({"op":"replace","proposal":proposal})),
+            10,
+        )
+        .unwrap();
+        assert_eq!(cancelled["outcome"], "cancelled");
+        assert!(matches!(
+            call(&mut client, &drew, stale, 11),
+            Err(E::Conflict)
+        ));
+        assert_eq!(
+            call(&mut client, &chris, page.clone(), 12).unwrap()["spec"],
+            empty["spec"]
+        );
+        // A new execution, with its own evidence binding, is required after replacement.
+        let mut requester = ctx("alice", &p);
+        requester.execution = "replacement".into();
+        call(
+            &mut operator,
+            &requester,
+            json!({"work":"start","step":0,"policy":p,"proposal":proposal}),
+            13,
+        )
+        .unwrap();
+        assert_eq!(call(&mut client, &chris, page.clone(), 14).unwrap(), empty);
+        let list = call(&mut client, &drew, page, 14).unwrap();
+        let fresh = call(&mut client, &drew, submit(&list, "Open & claim"), 15).unwrap();
+        let shown = fresh["spec"].to_string();
+        assert!(shown.contains("Revised text") && !shown.contains("Verified version"));
+        assert_ne!(offered(&fresh, "Approve"), offered(&moved, "Approve"));
+    }
+}
+
+#[test]
+fn changed_authority_after_decision_requires_a_fresh_parent() {
+    let p = policy("discount");
+    let original = hex::encode(Sha256::digest("Verified version"));
+    for (change, current) in [
+        (
+            json!({"op":"revoke","worker":"bob","subject":"record"}),
+            original.clone(),
+        ),
+        (
+            json!({"op":"supersede","subject":"record","previous":original,"title":"Updated","preview":"New terms"}),
+            hex::encode(Sha256::digest("New terms")),
+        ),
+    ] {
+        let mut db = Connection::open_in_memory().unwrap();
+        setup(&db, &p);
+        let item = start(&mut db, &p);
+        let bob = ctx("bob", &p);
+        let held = call(&mut db, &bob, claim(&item), 2).unwrap();
+        call(&mut db, &bob, approve(&held), 3).unwrap();
+        let (admin, command) = directory_command("operator", &p, change);
+        assert_eq!(call(&mut db, &admin, command, 4).unwrap()["affected"], 0);
+        let read = json!({"work":"collect","step":0,"policy_digest":p.digest()});
+        let mut requester = ctx("alice", &p);
+        for t in [5, 6] {
+            assert!(call(&mut db, &requester, read.clone(), t).is_err());
+        }
+        // Only a new execution can request a fresh decision. No cancellation
+        // or retry can rewrite the signed parent's original terminal event.
+        requester.execution = "replacement".into();
+        let new = call(&mut db, &requester, json!({"work":"start","step":0,"policy":p,"proposal":{"subject":"record","document":current,"effect":"c".repeat(64),"facts":{"percentage":18}}}),7).unwrap();
+        assert_ne!(new["task"], item["task"]);
+        assert_eq!(
+            db.query_row("SELECT count(*) FROM work_event", [], |r| r
+                .get::<_, u32>(0))
+                .unwrap(),
+            1
+        );
+        let chris = ctx("chris", &p);
+        let held = call(&mut db, &chris, claim(&new), 8).unwrap();
+        call(&mut db, &chris, approve(&held), 9).unwrap();
+        let receipt = call(&mut db, &requester, read.clone(), 10).unwrap();
+        assert_eq!(receipt["approvals"], json!(["chris"]));
+        assert_eq!(receipt["proposal"]["document"], current);
+        assert!(call(&mut db, &ctx("alice", &p), read, 11).is_err());
+    }
+}

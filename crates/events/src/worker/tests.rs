@@ -339,7 +339,7 @@ async fn active_policy_controls_emission_and_replay() {
     install(&mut journal, &plan()).unwrap();
     let path = dir.path().join("deployment.json");
     std::fs::write(&path,json!({"trust_roots":{},"routes":{},"authorization_required":true,
-      "identities":{"actor":{"tenant":"t","actor":"supplier","scopes":["events:emit:stock","events:replay:stock"]}}
+      "identities":{"actor":{"tenant":"t","actor":"supplier","scopes":["events:emit:stock","events:replay:stock","events:inspect:stock"]}}
     }).to_string()).unwrap();
     let mut secret = [0; 32];
     getrandom::fill(&mut secret).unwrap();
@@ -347,7 +347,7 @@ async fn active_policy_controls_emission_and_replay() {
     let profile = |revision: u64, allowed: bool| {
         let document=json!({"schema":1,"revision":revision,"expires":4102444800u64,
           "actors":[{"id":"supplier","tenant":"t","kind":"service","roles":["publish"]}],
-          "resources":(["events:emit:stock","events:replay:stock"]).map(|target|json!({"operation":"event","tenant":"t","target":target,"class":"stock","owner":"supplier"})),
+          "resources":(["events:emit:stock","events:replay:stock","events:inspect:stock"]).map(|target|json!({"operation":"event","tenant":"t","target":target,"class":"stock","owner":"supplier"})),
           "policies":[if allowed{"permit(principal, action, resource);"}else{"forbid(principal, action, resource);"}]
         }).to_string();
         let signature = hex::encode(signing.sign(&signing_message(&document)).to_bytes());
@@ -390,13 +390,35 @@ async fn active_policy_controls_emission_and_replay() {
             [],
         )
         .unwrap();
+    let until = now().unwrap() + 1;
+    let from = until - 60_000;
+    let page = journal
+        .deliveries(&host, "actor", from, until, None)
+        .await
+        .unwrap();
+    assert_eq!(page[0].receipt, id);
+    assert_eq!(page[0].state, "dead");
+    let cursor = Some(page[0].receipt.as_str());
     engine.activate(&profile(3, false)).unwrap();
     assert!(matches!(
         journal.replay(&host, "actor", &id).await,
         Err(Error::Denied)
     ));
+    assert!(matches!(
+        journal
+            .deliveries(&host, "actor", from, until, cursor)
+            .await,
+        Err(Error::Denied)
+    ));
     engine.activate(&profile(4, true)).unwrap();
     journal.replay(&host, "actor", &id).await.unwrap();
+    let resumed = journal
+        .deliveries(&host, "actor", from, until, None)
+        .await
+        .unwrap();
+    assert_eq!(resumed[0].receipt, id);
+    assert_eq!(resumed[0].subscription_pin, page[0].subscription_pin);
+    assert_eq!(resumed[0].state, "ready");
 }
 
 fn scheduled() -> Value {

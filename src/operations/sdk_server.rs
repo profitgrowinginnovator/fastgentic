@@ -383,6 +383,109 @@ fn completed_output(bytes: &[u8]) -> Option<Value> {
     serde_json::from_str(result["output_json"].as_str()?).ok()
 }
 
+pub(super) fn demo_migrations(profile: &Value) -> Result<Vec<(&Value, u64)>> {
+    let Some(value) = profile.get("record_migrations") else {
+        return Ok(Vec::new());
+    };
+    let plans = value
+        .as_array()
+        .filter(|v| (1..=8).contains(&v.len()))
+        .ok_or("invalid demo record migrations")?;
+    let mut validated = Vec::with_capacity(plans.len());
+    let mut namespaces = std::collections::BTreeSet::new();
+    for plan in plans {
+        if !namespaces.insert(string(plan, "namespace")?) {
+            return Err("duplicate record migration namespace".into());
+        }
+        if plan["operation"] != json!({"op":"migrate","dry_run":false}) {
+            return Err("only record schema migrations are permitted at startup".into());
+        }
+        let version = plan["history"]
+            .as_array()
+            .filter(|h| (1..=8).contains(&h.len()))
+            .filter(|h| {
+                h.iter()
+                    .enumerate()
+                    .all(|(i, s)| s["version"].as_u64() == Some(i as u64 + 1))
+            })
+            .map(|h| h.len() as u64)
+            .ok_or("invalid demo record history")?;
+        validated.push((plan, version));
+    }
+    Ok(validated)
+}
+
+pub(super) fn migration_pin(profile: &Value) -> Result<String> {
+    let plans = demo_migrations(profile)?;
+    Ok(hex::encode(<sha2::Sha256 as sha2::Digest>::digest(
+        serde_json::to_vec(&plans)?,
+    )))
+}
+
+// Only the operator of a signed, local demo can initialize record namespaces.
+// The provider independently verifies the whole history and exact plan grant.
+async fn initialize_demo_records(server: &Server) -> Result<()> {
+    let plans = demo_migrations(&server.profile)?;
+    if let Some(directory) = server.profile.get("workforce_directory") {
+        let actor = string(&server.profile, "actor")?;
+        let route = &server.profile["workforce_review"];
+        if route[0] != "workforce" || route[2] != "fs:workforce" {
+            return Err("missing scoped workforce directory route".into());
+        }
+        let host = server
+            .resident_host("workspace", &server.workspace_host)
+            .await?;
+        let output = host
+            .dispatch_provider(
+                actor,
+                HostOperation::Run {
+                    route: "workforce".into(),
+                    contract: route[1]
+                        .as_str()
+                        .ok_or("missing workforce contract")?
+                        .into(),
+                    input: serde_json::to_vec(&json!({"work":"initialize","directory":directory}))?,
+                    idempotency_key: None,
+                },
+                "fs:workforce",
+            )
+            .await
+            .map_err(|_| "workforce initialization denied or failed")?;
+        let expected = hex::encode(<sha2::Sha256 as sha2::Digest>::digest(serde_json::to_vec(
+            directory,
+        )?));
+        if serde_json::from_slice::<Value>(&output)? != json!({"initialized":expected}) {
+            return Err("workforce initialization digest mismatch".into());
+        }
+    }
+    if plans.is_empty() {
+        return Ok(());
+    }
+    let actor = string(&server.profile, "actor")?;
+    let host = server
+        .resident_host("workspace", &server.workspace_host)
+        .await?;
+    for (plan, version) in plans {
+        let request = HostOperation::Run {
+            route: "sql".into(),
+            contract: "local.sql@1".into(),
+            input: json_file_bytes(&json!({"records":plan,"arguments":{}}))?,
+            idempotency_key: None,
+        };
+        let output = host
+            .dispatch_provider(actor, request, "fs:sql")
+            .await
+            .map_err(|_| "demo record migration denied or failed")?;
+        // Direct provider dispatch returns the payload bytes, without a durable execution receipt.
+        if serde_json::from_slice::<Value>(&output).ok()
+            != Some(json!({"version":version,"pending":0}))
+        {
+            return Err("demo record migration did not commit the expected version".into());
+        }
+    }
+    Ok(())
+}
+
 // The deployment opts a route into one execution per actor and immutable
 // assignment. Aliases share the same route. Host authorization, canonical
 // input comparison and current release checks apply to both paths.
@@ -998,7 +1101,7 @@ impl Server {
                     if index > 0 {
                         tokio::time::sleep(Duration::from_millis(400)).await;
                         if !session.as_deref().is_none_or(Session::active) {
-                            return Err(io::Error::other("journal session expired"));
+                            return Ok(());
                         }
                         page = tokio::time::timeout(
                             Duration::from_secs(10),
@@ -1012,7 +1115,7 @@ impl Server {
                         break;
                     };
                     if !session.as_deref().is_none_or(Session::active) {
-                        return Err(io::Error::other("journal session expired"));
+                        return Ok(());
                     }
                     query.after = page["cursor"].as_str().map(str::to_owned);
                     let terminal = page["more"] == false
@@ -1042,24 +1145,35 @@ impl Server {
                 }
             }
         });
+        Ok(Response::builder()
+            .status(200)
+            .header("content-type", "application/x-ndjson")
+            .header("cache-control", "no-store")
+            .body(Self::journal_body(receiver, output_session, deadline))?)
+    }
+
+    fn journal_body(
+        receiver: tokio::sync::mpsc::Receiver<io::Result<Frame<Bytes>>>,
+        output_session: Option<Arc<Session>>,
+        deadline: tokio::time::Instant,
+    ) -> Body {
         let frames = stream::unfold(Some(receiver), move |receiver| {
             let session = output_session.clone();
             async move {
                 let mut receiver = receiver?;
                 let frame = receiver.recv().await?;
-                if tokio::time::Instant::now() >= deadline
-                    || !session.as_deref().is_none_or(Session::active)
-                {
-                    return Some((Err(io::Error::other("journal authorization expired")), None));
+                // A logout or expiry can race a queued frame. Discard it and
+                // finish the HTTP body cleanly. A reconnect must authenticate.
+                if !session.as_deref().is_none_or(Session::active) {
+                    return None;
+                }
+                if tokio::time::Instant::now() >= deadline {
+                    return Some((Err(io::Error::other("journal window expired")), None));
                 }
                 Some((frame, Some(receiver)))
             }
         });
-        Ok(Response::builder()
-            .status(200)
-            .header("content-type", "application/x-ndjson")
-            .header("cache-control", "no-store")
-            .body(StreamBody::new(frames).boxed_unsync())?)
+        StreamBody::new(frames).boxed_unsync()
     }
 
     async fn handle(self: Rc<Self>, req: Request<Incoming>) -> Result<Response<Body>> {
@@ -1868,8 +1982,15 @@ async fn shutdown_waits_for_detached_handlers_after_disconnect() {
 pub(super) enum Startup {
     Standalone,
     Parent,
-    LocalDemo { show: bool, no_open: bool },
-    InstalledDemo { credentials: PathBuf, tabs: PathBuf },
+    LocalDemo {
+        show: bool,
+        no_open: bool,
+    },
+    InstalledDemo {
+        credentials: PathBuf,
+        tabs: PathBuf,
+        migration_pin: Option<String>,
+    },
 }
 
 pub(super) async fn serve(
@@ -1890,6 +2011,14 @@ pub(super) async fn serve(
         authority.clone(),
         principal_digests,
     )?);
+    if let Startup::InstalledDemo {
+        migration_pin: Some(expected),
+        ..
+    } = &startup
+        && migration_pin(&server.profile)? != *expected
+    {
+        return Err("materialized workspace migrations differ from authenticated plans".into());
+    }
     let mut opts = fs::OpenOptions::new();
     opts.create_new(true).write(true);
     #[cfg(unix)]
@@ -1932,13 +2061,28 @@ pub(super) async fn serve(
                 .map_err(|_| "workspace startup timed out")?
                 .map_err(|_| "workspace initialization failed")?;
             }
-            if server.continuations.is_some() {
+            if interactive {
+                tokio::time::timeout(Duration::from_secs(120), initialize_demo_records(&server))
+                    .await
+                    .map_err(|_| "demo record migration timed out")??;
+            }
+            if let Some(set) = &server.continuations {
+                let host = server
+                    .workspace_host
+                    .get()
+                    .ok_or("missing continuation host")?;
+                let executions = tokio::time::timeout(
+                    Duration::from_secs(120),
+                    set.initialize(host, interactive),
+                )
+                .await
+                .map_err(|_| "initial execution timeout")??;
                 let owner = server.clone();
                 tokio::task::spawn_local(async move {
                     if let (Some(set), Some(host)) =
                         (&owner.continuations, owner.workspace_host.get())
                     {
-                        set.run(host).await;
+                        set.run(host, executions).await;
                     }
                 });
             }
@@ -1975,9 +2119,9 @@ pub(super) async fn serve(
                         super::demo::open_participants(&url, &people, &links, no_open).await;
                     });
                 }
-                Startup::InstalledDemo { credentials, tabs }
-                    if super::demo::validate_private_dir(&tabs).is_ok() =>
-                {
+                Startup::InstalledDemo {
+                    credentials, tabs, ..
+                } if super::demo::validate_private_dir(&tabs).is_ok() => {
                     let people = participants(&credentials, false);
                     let links = server.launches.create(&people)?;
                     super::demo::atomic(&tabs.join("links.json"), &serde_json::to_vec(&links)?)?;
@@ -2052,6 +2196,73 @@ pub(super) async fn serve(
 #[cfg(test)]
 mod inspection_tests {
     use super::*;
+
+    #[tokio::test]
+    async fn logout_discards_queued_journal_frame_and_closes_body() {
+        let session = Arc::new(Session {
+            renewal: None,
+            actor: "observer".into(),
+            expires: std::time::Instant::now() + Duration::from_secs(60),
+            revoked: AtomicBool::new(false),
+        });
+        let (sender, receiver) = tokio::sync::mpsc::channel(1);
+        let mut body = Server::journal_body(
+            receiver,
+            Some(session.clone()),
+            tokio::time::Instant::now() + Duration::from_secs(12),
+        );
+        sender
+            .try_send(Ok(Frame::data(Bytes::from_static(b"first"))))
+            .unwrap();
+        let first = body.frame().await.unwrap().unwrap().into_data().unwrap();
+        assert_eq!(first, "first");
+        sender
+            .try_send(Ok(Frame::data(Bytes::from_static(b"private"))))
+            .unwrap();
+        session.revoked.store(true, Ordering::Release);
+        assert!(body.frame().await.is_none());
+        assert!(sender.is_closed());
+    }
+
+    #[test]
+    fn demo_startup_accepts_only_bounded_unique_schema_migrations() {
+        assert!(demo_migrations(&json!({})).unwrap().is_empty());
+        let plan = json!({"namespace":"files","history":[{"version":1}],
+            "operation":{"op":"migrate","dry_run":false}});
+        let profile = json!({"record_migrations":[plan]});
+        assert_eq!(demo_migrations(&profile).unwrap()[0].1, 1);
+        assert_ne!(
+            migration_pin(&profile).unwrap(),
+            migration_pin(&json!({})).unwrap()
+        );
+        let mut changed = profile.clone();
+        changed["record_migrations"][0]["namespace"] = json!("redirect");
+        assert_ne!(
+            migration_pin(&profile).unwrap(),
+            migration_pin(&changed).unwrap()
+        );
+        for invalid in [json!([]), json!([plan, plan]), json!(vec![plan.clone(); 9])] {
+            assert!(demo_migrations(&json!({"record_migrations":invalid})).is_err());
+        }
+        for history in [
+            json!([{"version":2}]),
+            json!([{"version":1},{"version":1}]),
+            json!([{},{"version":2}]),
+        ] {
+            let mut bad = profile.clone();
+            bad["record_migrations"][0]["history"] = history;
+            assert!(demo_migrations(&bad).is_err());
+        }
+        for op in [
+            json!({"op":"transaction","changes":[]}),
+            json!({"op":"migrate","dry_run":true}),
+            json!({"op":"migrate","dry_run":false,"sql":"unexpected"}),
+        ] {
+            let mut bad = profile.clone();
+            bad["record_migrations"][0]["operation"] = op;
+            assert!(demo_migrations(&bad).is_err());
+        }
+    }
 
     #[test]
     fn streaming_requires_identical_policy_and_shared_routes() {
@@ -2223,5 +2434,101 @@ mod assignment_tests {
         }
         profile["assignment_keys"] = json!({"missing":"field"});
         assert!(validate_assignments(&profile).is_err());
+    }
+}
+
+#[cfg(test)]
+mod migration_startup {
+    use super::*;
+
+    #[tokio::test(flavor = "current_thread")]
+    #[ignore = "requires the audited P3 SQLite guest and loopback"]
+    async fn installed_gateway_withholds_invitations_until_migrations_commit() {
+        let tmp = tempfile::tempdir().unwrap();
+        let base = tmp.path().canonicalize().unwrap();
+        let tabs = base.join("tabs");
+        let credentials = base.join("credentials");
+        let data = base.join("data");
+        for dir in [&tabs, &credentials, &data] {
+            super::super::demo::private_dir(dir).unwrap();
+        }
+        let code = "b".repeat(64);
+        super::super::demo::atomic(&credentials.join("reader"), code.as_bytes()).unwrap();
+        let principal = base.join("users.json");
+        write(
+            &principal,
+            &json!({"reader":hex::encode(Sha256::digest(format!("Bearer {code}")))}),
+        )
+        .unwrap();
+        // Fixed canonical plan bytes also check compatibility with old grants.
+        let canonical = r#"{"namespace":"items","history":[{"version":1,"entities":{"item":{"fields":{"name":"text"},"unique":[],"indexes":[],"references":{},"invariant":null}}}],"operation":{"op":"migrate","dry_run":false}}"#;
+        let grant = format!("sql:plan:{}", hex::encode(Sha256::digest(canonical)));
+        let plan: Value = serde_json::from_str(canonical).unwrap();
+        let profile = json!({"actor":"operator","workspace_deployment":"deployment.json","record_migrations":[plan]});
+        let pin = migration_pin(&profile).unwrap();
+        write(base.join("profile.json"), &profile).unwrap();
+        let guest = Path::new("target/pc155-guests/wasm32-wasip3/release/sqlite-provider.wasm")
+            .canonicalize()
+            .unwrap();
+        let digest = hex::encode(Sha256::digest(fs::read(&guest).unwrap()));
+        assert_eq!(
+            digest,
+            "a8e7f74d599377f00b7a69651d115b0572b0c77991bc18bda2b1fc7381c17189"
+        );
+        let key = SigningKey::from_bytes(&[63; 32]);
+        let expires = 4102444800000u64;
+        let release = base.join("sql.release");
+        let manifest=json!({"schema":1,"abi":"fastgentic:runtime/application@0.1.0","sha256":digest,"tenant":"acme","capability":"sql","contract":"local.sql@1","max_grants":["fs:sql",grant],"valid_until_unix_ms":expires}).to_string();
+        write(&release,&json!({"key_id":"test","signature":hex::encode(key.sign(manifest.as_bytes()).to_bytes()),"manifest":manifest})).unwrap();
+        let mut deployment = json!({
+           "trust_roots":{"test":{"public_key":hex::encode(key.verifying_key().as_bytes()),"valid_until_unix_ms":expires,"revoked":false}},
+           "identities":{"operator":{"tenant":"acme","actor":"operator","scopes":["invoke:sql","fs:sql"]},
+              "reader":{"tenant":"acme","actor":"reader","scopes":[]}},
+           "routes":{"sql":{"component":guest,"release":release,"infrastructure":true,"files":[{"scope":"fs:sql","guest_path":"/data","path":data,"read_only":false}]}}
+        });
+        let token = base.join("token");
+        let links = tabs.join("links.json");
+        let start = |expected| {
+            serve(
+                &base,
+                0,
+                &token,
+                None,
+                None,
+                Some(&principal),
+                Startup::InstalledDemo {
+                    credentials: credentials.clone(),
+                    tabs: tabs.clone(),
+                    migration_pin: Some(expected),
+                },
+            )
+        };
+        write(base.join("deployment.json"), &deployment).unwrap();
+        let mismatch = start("0".repeat(64)).await.unwrap_err();
+        assert!(
+            mismatch
+                .to_string()
+                .contains("differ from authenticated plans")
+        );
+        assert!(!links.exists() && !token.exists());
+        let denied = start(pin.clone()).await.unwrap_err();
+        assert!(denied.to_string().contains("migration denied"), "{denied}");
+        assert!(!links.exists() && !token.exists());
+        deployment["identities"]["operator"]["scopes"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!(grant));
+        write(base.join("deployment.json"), &deployment).unwrap();
+        tokio::select! {
+            result=start(pin) => panic!("gateway exited before handoff: {result:?}"),
+            _=async {while !links.exists() {tokio::time::sleep(Duration::from_millis(10)).await;}} => {
+                let invitations=read(&links).unwrap();
+                assert!(invitations["reader"].is_string());
+                assert!(invitations.get("operator").is_none());
+                let db=rusqlite::Connection::open_with_flags(data.join("business.sqlite"),rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+                assert_eq!(db.query_row("SELECT version FROM fg5items_schema", [],|row|row.get::<_,i64>(0)).unwrap(),1);
+            }
+            _=tokio::time::sleep(Duration::from_secs(730))=>panic!("gateway handoff timeout")
+        }
     }
 }
