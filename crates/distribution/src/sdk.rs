@@ -31,7 +31,8 @@ pub(super) fn package(manifest: &Path, archive: &Path) -> Result<()> {
             }
             fs::create_dir_all(dst.parent().ok_or("missing destination parent")?)?;
             if kind == "databases" {
-                rusqlite::Connection::open(dst)?.execute_batch(&fs::read_to_string(src)?)?;
+                let seed = serde_json::from_slice(&fs::read(src)?)?;
+                crate::record_seed::create(&seed, &dst)?;
             } else {
                 copy(src, dst)?;
             }
@@ -159,6 +160,47 @@ fn rebind(profile: &mut Value, bindings: &BTreeMap<String, String>) -> Result<()
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn packaged_seed_survives_reopen_and_never_executes_sql_input() -> Result<()> {
+        let tmp = tempfile::tempdir_in(".")?;
+        let base = tmp.path().canonicalize()?;
+        let relative = base.strip_prefix(fs::canonicalize(".")?)?;
+        write(base.join("profile.json"), &json!({"profiles":{}}))?;
+        fs::write(
+            base.join("seed.json"),
+            include_bytes!("../../../examples/embedded-react/release/seed.json"),
+        )?;
+        let manifest = base.join("bundle.json");
+        write(
+            &manifest,
+            &json!({"files":{"profile.json":relative.join("profile.json")},
+            "databases":{"seed/sql/business.sqlite":relative.join("seed.json")}}),
+        )?;
+        let archive = base.join("sdk.tar.gz");
+        package(&manifest, &archive)?;
+        tar::Archive::new(flate2::read::GzDecoder::new(fs::File::open(&archive)?)).unpack(&base)?;
+        for _ in 0..2 {
+            let db = rusqlite::Connection::open_with_flags(
+                base.join("fastgentic-sdk/seed/sql/business.sqlite"),
+                rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+            )?;
+            let row: (String, String, String) = db.query_row(
+                include_str!("../../../examples/network/read_node.sql"),
+                ["edge-a"],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )?;
+            assert_eq!(row, ("edge-a".into(), "down".into(), "field-tech".into()));
+        }
+        fs::write(
+            base.join("seed.json"),
+            include_bytes!("../../../examples/embedded-react/release/seed.sql"),
+        )?;
+        let before = hash(&archive)?;
+        assert!(package(&manifest, &archive).is_err());
+        assert_eq!(hash(&archive)?, before);
+        Ok(())
+    }
+
     #[test]
     fn candidate_preserves_grants_and_rejects_mismatched_template() -> Result<()> {
         let old = "a".repeat(64);

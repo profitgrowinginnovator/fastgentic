@@ -1,4 +1,5 @@
 {
+  "statement_source": "bindings-v1",
   "public": ["validate","intake"],
   "local_records": {
     "capability": "save",

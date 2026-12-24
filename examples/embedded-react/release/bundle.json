@@ -1,6 +1,6 @@
 {
   "databases": {
-    "seed/sql/business.sqlite": "examples/embedded-react/release/seed.sql"
+    "seed/sql/business.sqlite": "examples/embedded-react/release/seed.json"
   },
   "files": {
     "LICENSE": "LICENSE",

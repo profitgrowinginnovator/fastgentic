@@ -1,7 +1,7 @@
 //! Build a new local example database inside init's private staging directory.
 //! Only typed record definitions are accepted. Data never becomes SQL text.
 use super::*;
-use rusqlite::{Connection, params_from_iter, types::Value as Sql};
+use rusqlite::Connection;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(serde::Deserialize)]
@@ -11,24 +11,62 @@ struct Seed {
     rows: BTreeMap<String, Vec<BTreeMap<String, Value>>>,
 }
 
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Entity {
-    key: String,
-    fields: BTreeMap<String, String>,
-    relations: Vec<Relation>,
-}
+use crate::record_seed::Entity;
 
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Relation {
-    field: String,
-    entity: String,
-    key: String,
-}
-
-fn quoted(name: &str) -> Result<String> {
-    Ok(format!("\"{}\"", id(name)?))
+/// Lower only explicit insert and primary-key lookup bindings for v1 templates.
+/// Existing site recipes continue to carry the exact statement bytes they signed.
+fn statement_sql(entities: &BTreeMap<String, Entity>, stmt: &Value) -> Result<String> {
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Binding {
+        id: String,
+        entity: String,
+        mode: String,
+        parameters: Vec<(String, String)>,
+        columns: Vec<String>,
+    }
+    let b: Binding = serde_json::from_value(stmt.clone())?;
+    id(&b.id)?;
+    let entity = entities.get(&b.entity).ok_or("unknown entity")?;
+    let valid = |s: &str| {
+        id(s).is_ok()
+            && !s.contains('-')
+            && !matches!(
+                s.to_ascii_lowercase().as_str(),
+                "current_timestamp" | "current_date" | "current_time"
+            )
+    };
+    let fields: Vec<_> = b.parameters.iter().map(|(col, _)| col.as_str()).collect();
+    let unique = |names: &[&str]| {
+        names.len() <= 32
+            && names.iter().copied().collect::<BTreeSet<_>>().len() == names.len()
+            && names
+                .iter()
+                .all(|n| valid(n) && entity.fields.contains_key(*n))
+    };
+    let columns: Vec<_> = b.columns.iter().map(String::as_str).collect();
+    if !valid(&b.entity) || !unique(&fields) || !unique(&columns) {
+        return Err("invalid record identifiers".into());
+    }
+    match b.mode.as_str() {
+        "write"
+            if columns.is_empty() && fields.len() == entity.fields.len() && !fields.is_empty() =>
+        {
+            Ok(format!(
+                "INSERT INTO {} ({}) VALUES ({})\n",
+                b.entity,
+                fields.join(", "),
+                vec!["?"; fields.len()].join(", ")
+            ))
+        }
+        "read" if fields == [entity.key.as_str()] && !columns.is_empty() => Ok(format!(
+            "SELECT {} FROM {} WHERE {} = ?\n",
+            columns.join(", "),
+            b.entity,
+            entity.key
+        )),
+        _ => Err("unsupported record binding".into()),
+    }
 }
 
 pub(super) fn initialize(
@@ -37,91 +75,30 @@ pub(super) fn initialize(
     app: &Value,
     data: Value,
 ) -> Result<Vec<String>> {
+    let descriptor = template.join("example.json");
+    let generate = if descriptor.is_file() {
+        match read(&descriptor)?.get("statement_source") {
+            None => false,
+            Some(v) if v == "bindings-v1" => true,
+            _ => return Err("invalid statement source".into()),
+        }
+    } else {
+        false
+    };
     let seed: Seed = serde_json::from_value(data)?;
     let cap = &app["capabilities"][id(&seed.capability)?];
     let cfg = &cap["config"];
-    let version = cfg["schema_version"]
-        .as_u64()
-        .filter(|v| (1..=2147483647).contains(v))
-        .ok_or("invalid record schema version")?;
-    let entities: BTreeMap<String, Entity> = serde_json::from_value(cfg["entities"].clone())?;
-    if cap["kind"] != "fastgentic.sor@1"
-        || entities.is_empty()
-        || entities.len() > 64
-        || seed.rows.keys().any(|k| !entities.contains_key(k))
-        || seed.rows.values().map(Vec::len).sum::<usize>() > 10000
-    {
+    if cap["kind"] != "fastgentic.sor@1" {
         return Err("invalid local record seed".into());
     }
-    let mut db = Connection::open(root.join(".fastgentic/seed.sqlite"))?;
-    db.pragma_update(None, "foreign_keys", true)?;
-    let tx = db.transaction()?;
-    for (name, entity) in &entities {
-        if !entity.fields.contains_key(&entity.key) || entity.fields.len() > 128 {
-            return Err("invalid record key or fields".into());
-        }
-        let mut columns = Vec::new();
-        for (field, kind) in &entity.fields {
-            let ty = match kind.as_str() {
-                "text" => "TEXT",
-                "integer" => "INTEGER",
-                _ => return Err("unsupported local record type".into()),
-            };
-            columns.push(format!("{} {ty} NOT NULL", quoted(field)?));
-        }
-        columns.push(format!("PRIMARY KEY ({})", quoted(&entity.key)?));
-        for rel in &entity.relations {
-            let parent = entities.get(&rel.entity).ok_or("unknown record relation")?;
-            if rel.key != parent.key
-                || !entity.fields.contains_key(&rel.field)
-                || entity.fields.get(&rel.field) != parent.fields.get(&rel.key)
-            {
-                return Err("incompatible record relation".into());
-            }
-            columns.push(format!(
-                "FOREIGN KEY ({}) REFERENCES {}({}) DEFERRABLE INITIALLY DEFERRED",
-                quoted(&rel.field)?,
-                quoted(&rel.entity)?,
-                quoted(&rel.key)?
-            ));
-        }
-        tx.execute(
-            &format!(
-                "CREATE TABLE {} ({}) STRICT",
-                quoted(name)?,
-                columns.join(",")
-            ),
-            [],
-        )?;
-    }
-    for (name, rows) in seed.rows {
-        let fields = &entities[&name].fields;
-        let placeholders = vec!["?"; fields.len()].join(",");
-        let mut insert = tx.prepare(&format!(
-            "INSERT INTO {} VALUES ({placeholders})",
-            quoted(&name)?
-        ))?;
-        for row in rows {
-            if row.keys().ne(fields.keys()) {
-                return Err("seed row does not match record fields".into());
-            }
-            let values = fields
-                .iter()
-                .map(|(key, kind)| -> Result<Sql> {
-                    match (kind.as_str(), &row[key]) {
-                        ("text", Value::String(v)) => Ok(Sql::Text(v.clone())),
-                        ("integer", v) if v.is_i64() => {
-                            Ok(Sql::Integer(v.as_i64().ok_or("invalid integer")?))
-                        }
-                        _ => Err("wrong seed field type".into()),
-                    }
-                })
-                .collect::<Result<Vec<_>>>()?;
-            insert.execute(params_from_iter(values))?;
-        }
-    }
-    tx.pragma_update(None, "user_version", version)?;
-    tx.commit()?;
+    let records = crate::record_seed::Seed {
+        schema_version: serde_json::from_value(cfg["schema_version"].clone())?,
+        entities: serde_json::from_value(cfg["entities"].clone())?,
+        rows: seed.rows,
+    };
+    let database = root.join(".fastgentic/seed.sqlite");
+    crate::record_seed::create(&records, &database)?;
+    let db = Connection::open(database)?;
     let mut names = BTreeSet::new();
     let dest = root.join("statements");
     fs::create_dir(&dest)?;
@@ -138,6 +115,12 @@ pub(super) fn initialize(
             return Err("undeclared or repeated statement".into());
         }
         let file = format!("{name}.sql");
+        if generate {
+            let sql = statement_sql(&records.entities, stmt)?;
+            db.prepare(&sql)?;
+            fs::write(dest.join(file), sql)?;
+            continue;
+        }
         let path = template.join("statements").join(&file);
         if !fs::symlink_metadata(&path)?.is_file() {
             return Err("expected statement file".into());
@@ -156,6 +139,13 @@ pub(super) fn contract(app: &Value, capability: &str) -> Result<Value> {
         return Err("missing record capability".into());
     }
     let cfg = &cap["config"];
+    if cfg.get("history").is_some() {
+        let mut permissions: Vec<String> = serde_json::from_value(cap["permissions"].clone())?;
+        permissions.sort();
+        return Ok(
+            json!({"application":string(app,"application_id")?,"capability":capability,"plan":cfg,"permissions":permissions}),
+        );
+    }
     Ok(
         json!({"application":string(app,"application_id")?,"capability":capability,
         "version":cfg["schema_version"],"entities":cfg["entities"],"statements":cfg["statements"]}),
@@ -346,6 +336,47 @@ mod tests {
         Ok(temp)
     }
     #[test]
+    fn bindings_support_unrelated_stock_and_reject_unsafe_shapes() -> Result<()> {
+        let entities = serde_json::from_value(
+            json!({"stock":{"key":"sku","fields":{"sku":"text","units":"integer"},"relations":[]}}),
+        )?;
+        let read = json!({"id":"lookup","entity":"stock","mode":"read","parameters":[["sku","code"]],"columns":["units"]});
+        let write = json!({"id":"insert","entity":"stock","mode":"write","parameters":[["units","amount"],["sku","code"]],"columns":[]});
+        let db = Connection::open_in_memory()?;
+        db.execute(
+            "CREATE TABLE stock(sku TEXT PRIMARY KEY, units INTEGER NOT NULL)",
+            [],
+        )?;
+        let code = "test' OR 1=1 --";
+        db.execute(&statement_sql(&entities, &write)?, (42, code))?;
+        assert_eq!(
+            db.query_row(&statement_sql(&entities, &read)?, [code], |row| row
+                .get::<_, i64>(0))?,
+            42
+        );
+        for (mut stmt, field, value) in [
+            (read.clone(), "columns", json!(["units FROM stock --"])),
+            (read.clone(), "parameters", json!([["units", "amount"]])),
+            (read, "columns", json!(["units", "units"])),
+            (write, "parameters", json!([["sku", "code"]])),
+        ] {
+            stmt[field] = value;
+            assert!(statement_sql(&entities, &stmt).is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn sqlite_clock_names_cannot_override_projected_values() -> Result<()> {
+        let entities = serde_json::from_value(
+            json!({"stock":{"key":"sku","fields":{"sku":"text","Current_Timestamp":"text"},"relations":[]}}),
+        )?;
+        let read = json!({"id":"lookup","entity":"stock","mode":"read","parameters":[["sku","code"]],"columns":["Current_Timestamp"]});
+        assert!(statement_sql(&entities, &read).is_err());
+        Ok(())
+    }
+
+    #[test]
     fn portable_records_bind_values_and_validate_relations() {
         let app = read("examples/invoice/application.json").unwrap();
         let mut data = read("examples/invoice/example.json").unwrap()["local_records"].clone();
@@ -362,6 +393,12 @@ mod tests {
             "Acme"
         );
         assert!(!temp.path().join("statements/create_invoice.sql").exists());
+        for name in ["find_invoice.sql", "save_invoice.sql"] {
+            assert_eq!(
+                fs::read(temp.path().join("statements").join(name)).unwrap(),
+                fs::read(Path::new("examples/invoice/statements").join(name)).unwrap()
+            );
+        }
         data["rows"]["invoice"] = json!([{"id":"other","total":7,"supplier":"missing"}]);
         assert!(stage(&app, data.clone()).is_err());
         data["rows"]["invoice"][0]["supplier"] = json!("Acme");

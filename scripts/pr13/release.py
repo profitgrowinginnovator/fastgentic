@@ -99,7 +99,7 @@ for path, name in (
     copy(path, lib / "sdk" / name)
 for example in ("onboarding", "invoice"):
     statements = ROOT / "examples" / example / "statements"
-    if statements.is_dir():
+    if statements.is_dir() and json.loads((statements.parent / "example.json").read_bytes()).get("statement_source") != "bindings-v1":
         shutil.copytree(statements, lib / "examples" / example / "statements")
     for name in ("application.json", "input.json", "example.json"):
         source = ROOT / "examples" / example / name

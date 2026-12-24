@@ -71,24 +71,8 @@
       "extra_browsers": []
     },
     {
-      "id": "invoice",
-      "build_variants": ["explorer", "demo-runtime"],
-      "delivery_inputs": ["examples/invoice/", "examples/explorer/fixture.mjs", "scripts/demos/invoice"],
-      "manifest": "examples/invoice/demo.json",
-      "builder": {
-        "script": "scripts/demos/invoice.mjs",
-        "arguments": [
-          "$source",
-          "$output",
-          "$cli"
-        ]
-      },
-      "browser": "invoice-native-browser.mjs",
-      "extra_browsers": []
-    },
-    {
       "id": "review-desk",
-      "delivery_inputs": ["examples/review-desk/", "docs/prototypes/pc15/", "scripts/demos/webchat"],
+      "delivery_inputs": ["examples/review-desk/", "examples/invoice/", "sdk/tests/signed-validator.mjs", "docs/prototypes/pc15/", "scripts/demos/webchat"],
       "manifest": "examples/review-desk/demo.json",
       "build_variants": ["webchat-providers"],
       "builder": {

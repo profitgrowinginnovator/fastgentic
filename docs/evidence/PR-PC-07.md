@@ -135,7 +135,7 @@ and 133 possible embedded SQL or setup callers using tracked sources
 and PC-00 reference data. No old runtime was removed. Private actor
 scoping cannot substitute for shared matters, conditional uniqueness
 or status-audit triggers. Historical principal mappings require review
-before import. Existing examples remain pinned until [PC-15](../../prs/PRs/PC-15-small-examples.md)
+before import. Existing examples remain pinned until [PC-15](../../prs/done/PC-15-small-examples.md)
 proves parity, data preservation and rollback for the legacy migration.
 Only the owner column changed in the ledger after independent review.
 PC-08 and PC-09 meet their prerequisites and require separate start approval.

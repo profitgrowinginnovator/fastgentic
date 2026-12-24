@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0",
+  "application_id": "warehouse",
+  "version": "1.0.0",
+  "exports": {
+    "inspection": {
+      "protocols": []
+    }
+  },
+  "capabilities": {
+    "stock": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "quantity": "integer",
+          "total": "integer"
+        },
+        "inputs": [
+          "quantity"
+        ],
+        "steps": [
+          {
+            "op": "add",
+            "into": "total",
+            "left": "quantity",
+            "right": "quantity"
+          }
+        ],
+        "outputs": {
+          "total": "total"
+        }
+      }
+    },
+    "pack": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "quantity": "integer",
+          "total": "integer"
+        },
+        "inputs": [
+          "quantity"
+        ],
+        "steps": [
+          {
+            "op": "add",
+            "into": "total",
+            "left": "quantity",
+            "right": "quantity"
+          }
+        ],
+        "outputs": {
+          "total": "total"
+        }
+      }
+    },
+    "inspection": {
+      "kind": "fastgentic.parallel@1",
+      "permissions": [
+        "delegate:pack",
+        "delegate:stock",
+        "invoke:pack",
+        "invoke:stock"
+      ],
+      "config": {
+        "branches": [
+          {
+            "name": "stock",
+            "target": "stock",
+            "contract": "warehouse.stock@1",
+            "scopes": [],
+            "inputs": {
+              "quantity": "quantity"
+            }
+          },
+          {
+            "name": "pack",
+            "target": "pack",
+            "contract": "warehouse.pack@1",
+            "scopes": [],
+            "inputs": {
+              "quantity": "quantity"
+            }
+          }
+        ],
+        "timeout_ms": 180000
+      }
+    }
+  }
+}

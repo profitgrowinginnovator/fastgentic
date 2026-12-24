@@ -2629,7 +2629,7 @@ mod recovery_tests {
     fn snapshot_binding_rejects_commit_and_manifest_mismatch() {
         let source = Source::parse("github:owner/repo@main:demo.json").unwrap();
         let before = include_bytes!("../../examples/network/demo.json");
-        let after = include_bytes!("../../examples/invoice/demo.json");
+        let after = include_bytes!("../../tests/fixtures/invoice-v1/demo.json");
         let mut publication = Publication {
             schema_version: 1,
             repository: source.repository.clone(),
@@ -2680,7 +2680,7 @@ mod recovery_tests {
             include_str!("../../examples/house-buying/demo.json"),
             include_str!("../../examples/travel/demo.json"),
             include_str!("../../examples/explorer/demo.json"),
-            include_str!("../../examples/invoice/demo.json"),
+            include_str!("../../tests/fixtures/invoice-v1/demo.json"),
             include_str!("../../docs/demos/manifest.template.json"),
         ] {
             serde_json::from_str::<Manifest>(real)

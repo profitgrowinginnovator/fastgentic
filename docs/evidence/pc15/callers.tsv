@@ -1,0 +1,60 @@
+path	sha256	owner	kind	evidence
+crates/distribution/src/installation_check.rs	3327891368448cf7a133abcc92e7d5f97ae65f53038d161f22258a4f702e9979	PC-15	probe	Inspect installed execution status in the shared state store
+crates/distribution/tests/review_deadline.rs	7bbd65cc176429cb28974ea7ce8f58550fe0b9e672da297f52e3a497d5b058a7	PC-15	probe	Compare execution effects and workforce offer deadlines
+examples/embedded-react/release/bundle.json	9d3561b4d1bcdc6826a772e734a1f3b0f0e08d6542afd7469e1fcbd5dd051792	PC-15	packaging	Typed JSON seed builds business.sqlite. PC-16 owns the retained network read_node binding.
+examples/explorer/check.mjs	7449988cce8b026af282d065fd7c5e173ddee4e510978119feeb26663ca94cf1	PC-19	probe	Explorer inspects execution records
+examples/explorer/metadata-check.mjs	713e622261f158b1cef55afdc18dc9fa2403b399a49d0db96d9440413fc3c43b	PC-19	probe	Explorer validates effect metadata
+examples/explorer/restore-check.mjs	441d386a4fbc84096e4a32bf8aeba1e90f71d3e086b7bbcd9e879d8a88b246ee	PC-19	probe	Explorer restores a backup and compares executions
+examples/explorer/retention-check.mjs	5522954c60df4f91031d57fa03471d9ebd60021b859cc0b1d79eb4f79f639585	PC-19	probe	Retention mutates a disposable audit copy and inspects outbox state
+examples/federation/client-catalogue.mjs	d665fdfe75cf691832700599c6a6167e3195e875e468b648a03ac8e80a46c7c0	PC-17	migrate	Federated catalogue selects accepted offer price and revision from sale data
+examples/federation/lost-reservation-check.mjs	47e8b216dc46ad30ee3b1c7a9fb811e854af3476fce0bcd878e01521b338a526	PC-17	probe	Simulate lost calendar reservations and inspect calendar state
+examples/federation/owned-evidence-review.mjs	c02ecc8e0df970727258694c603f498f6ef3df0765dcb14b51738e810f561e1d	PC-17	migrate	Evidence delivery reads the originating signed review execution
+examples/federation/package-lock.json	e9ad9c6933f3bd79252aceaed13f45a2eb09128a9bed9e5547620b72c5217f11	PC-15	metadata	Optional better-sqlite3 dependency in npm lockfile
+examples/federation/signed-services-check.mjs	35d717f6e4e5e67ee9f7b561df964116a99760db7150bd28fdfdd675b9f26602	PC-15	probe	Inspect signed service execution state
+examples/federation/task-control-check.mjs	da4093cdcdee8abe31882eb7c4d433071f5f06b3da7c912d607b34fc8a6f0c3f	PC-15	probe	Inspect cancellation against durable execution state
+examples/federation/visitor-check.mjs	7a4222d5edf00b4f19dc58f28e0b7d3a7d5b0d2d65cc937beaf22403faca6f69	PC-17	probe	Visitor checks estate and seller business records and executions
+examples/house-buying/coordinator/withdraw.mjs	0857c8bea152f471af31b9e6281f8b058a5b19dbd9f52057b00d2443b7340f2b	PC-17	migrate	Withdrawal reads originating execution before sending
+examples/house-buying/knowledge/advice-check.mjs	9987158e5eb95a0e9f3992c5f381dd5ea5a3e9ea1efac039cbd0386af18a0718	PC-17	probe	Advice checks inspect execution storage
+examples/house-buying/portal/advice-browser-check.mjs	a919e9ce614ef1807c45fc240404f2340a2ebab5a3189a4bf051aad186c792e7	PC-17	probe	Browser advice fixture discovers executions
+examples/house-buying/portal/claim-race-check.mjs	ee5679a8aae9bfe344aa763533dbbc47bc65c1724f65fb41e7a94b07e325f142	PC-17	probe	Competing claims inspect workforce offer and review history
+examples/house-buying/portal/enquiry-delivery.mjs	70b908801e5040174d7f8c97d59192941daa6b60c3f30a7926727e13c092c832	PC-17	migrate	Enquiry handoff observes execution state
+examples/house-buying/portal/legal-browser-check.mjs	86c6ec4d9f2e578ac46e7b320dfcea4316d03f796d6480cef3a3079f082e6d67	PC-17	probe	Legal browser checks compare offer, review, document and execution evidence
+examples/house-buying/portal/portfolio-browser-check.mjs	0d7e6b5582c5944ba0262e86199adfe670e4ade97482a251e9445ce3625a39de	PC-17	probe	Portfolio browser checks read durable executions
+examples/house-buying/portal/registered-case-check.mjs	6add2c59d4a06b3f4b6b085a803670f5b1e0bc38395274a1278c71aad13c98e8	PC-17	probe	Registered case checks read durable executions
+examples/house-buying/restart-check.mjs	b2a1e5d2779e42e1b47208e6506203503b24867fa6db512e112cc6cb1cf60fb0	PC-17	probe	Restart qualification reads retained execution state
+examples/parallel/advice/warehouse.json	fa8e61cca350b880dd5726b32069c4d8946263266a0fb648e42d3d0f72c171de	PC-15	metadata	Select is ordinary language in warehouse handling instructions
+examples/scenarios/check.mjs	5829db053da10a6e783cbf1e5fc168244c6e92302032ea5f4488bef7631de18a	PC-15	probe	Count actual authenticated executions for each scenario
+examples/travel/centre/recovery-check.mjs	cfeec45fee38b8e8faabef034cf1b68f1e408d5288f2fce38b1ad2797b08477b	PC-16	probe	Compare booking and execution counts across recovery
+examples/travel/mcp/check.mjs	19acd5ec8b70ce7caff15d8bbe582de2bce33e05b6be6cfaab5ccb6a0280ec66	PC-16	probe	Inspect bookings after MCP actions
+scripts/demos/export-factory.mjs	b2501bdb83b630d4d534a7f7b26f04795a2889b629e24ea101da86f3d385e477	PC-15	packaging	Inspect and exclude execution databases from exported session templates
+scripts/evaluation/src/work.rs	1c0eef33bc0dd25b38d3d907460bbbb760f9899e55fec1c8c355090d9ac2b6d8	PC-15	probe	Independent outcome scorer reads execution and workforce receipts
+scripts/pr09/check-cancellation.py	070681d6d7eb470faadeb7d870f63d56236955c005e9cdb82db2689c0e1a57eb	PC-15	probe	Verify cancelled execution state
+scripts/pr09/claim.py	13cb08d84f331f416017d4b0ed217289df2905880e972e3bcc3449fb881265d3	PC-15	probe	Workforce schema and claim predicate test seeds synthetic workers and offers
+scripts/pr09/durable_review.py	d533be90bfad03da094cdfd6cd288761bddb0d4f6e9f5e9201ab8af23a608795	PC-15	probe	Seed durable workforce assignments and compare review state
+scripts/pr09/reviewer_audit.py	1e06c5d8cbc329da95d8b4117fe9a2454aaafec3188e1486cddb84b049d2b9dc	PC-15	probe	Inspect protected executions and outbox
+scripts/pr09/signed_claim.py	407e577ab4043d52fb5a818005d84dc519fba3e4837afd8f788f12c69a2e2085	PC-15	probe	Signed workforce claim fixture installs schema and synthetic evidence
+scripts/pr10/broker-profile.py	4db00df1a5646cc3a7b46c4bfce8289d0758807a451b1e32a74701417ef2c750	PC-15	probe	Broker checks PostgreSQL state receipts
+scripts/pr10/identity-profile.py	2d20b9c762e6cb855157042b17ac22eaf27ceef7743b900d8761e1187ff45b15	PC-15	probe	Identity check verifies PostgreSQL state
+scripts/pr10/pool-profile.py	5adcde9f1af159edc838b3abfe5deaf7d75ea6cfb269cea0463dec7d82cd57c0	PC-15	probe	Check PostgreSQL connection pooling through pg_stat_activity
+scripts/pr10/review-profile.py	45dcca9482197245f4b6391a9ffa551eae5d276fe610cbbf4898f883a8c4965f	PC-15	probe	Inspect PostgreSQL history after human review
+scripts/pr11/private_postgres.py	ef468d14859353968d8646e6f4d7dff450d217fba9f7dd7fd6fe13f0327e566b	PC-15	probe	Private PostgreSQL qualification inspects signed state
+scripts/pr11/qualify.py	092a5946681b9cc8a13edc0d80b2cd281f8c96db5023837b013cfd4652fd931e	PC-15	probe	Check readiness table in local SQLite schema
+scripts/pr12/executions.py	39e41ce5e5e2f0c7257b7681b9b40e980d8cb30456ea7ea135b445e2265bba4d	PC-15	probe	Inspect execution history for signed profile
+scripts/pr12/fixture.py	3b195746631d40970650b09ea8445f58fa1ce185c53f1b29e2d3fb46a06ff9e5	PC-15	probe	Frozen Wasmtime protocol test only. Runs the historical embedded-v1 seed fixture for the pinned PC-16 network reader.
+scripts/pr13/acceptance.py	ce077bc9b83f3c87af1dbbad8ba364b82bac436c6db61d72fe4f5ea58a30b0b5	PC-15	probe	Read CLI execution store after deployment
+scripts/pr13/image-test.py	a2c87e575752566b25cec8f8f2e9af41daba8082da9497a02e0cb8a501037b6e	PC-15	probe	Load dispatcher readiness SQL for the production image test
+scripts/pr13/record_template.py	7903c50a41a8147999a708d545ecab0af25514c0cb5e71f631f7b9744ac6f276	PC-15	packaging	Materialize operator statement templates and seed.sqlite from schema.sql
+scripts/pr13/references.py	22727439403276f09245b775b14109483b138d8719e55ce191fd16cd85b87df6	PC-16	probe	Inspect network CLI state and scoped topology grants
+scripts/pr14/hosted/recovery.py	9d346e00af01aef7caec64fb9f1d593505ec95baff4c06fa3743b6cfa3fd09de	PC-15	probe	Read mobile execution and effect snapshots across restart
+scripts/pr14/human-work.py	bb4ba42f5fc8aabe928bce8d0a0701a087b12d4a2a47ec487dd9dc9ae01fe9c0	PC-15	probe	Seed and inspect synthetic workforce review history and receipts
+scripts/pr14/reviewer-research.py	bc3a60cee6c8df0f3e88762258183bd34621f7b3fd28c2000f80d615b79fdd38	PC-15	probe	Inspect reviewer research execution
+scripts/probe-durable-crash.py	bbcf6ccd346e679cff4b643c5a346d226e8a002b4e6018af4abc1e4a3ad23c26	PC-15	probe	Compare effects and outbox across crash recovery
+scripts/reference-examples/travel/centre/check.py	967761906c09e8ec67995dc118dfff5eb297fe29edb58746c6dc13f07aa3c2f4	PC-16	probe	Reference journey inspects booking state
+scripts/reference-examples/travel/centre/inspect_check.py	24d6815484a6cd560c54d42539ee95ef45db114a5a1ee16a1e343a03acd6adf9	PC-16	probe	Reference inspector reads execution state
+scripts/reference-examples/travel/centre/restart_check.py	2dd9d3fcf1ab0445e72f1fbf55f3496f24e289356e10686efe79fcaeafb76c4d	PC-16	probe	Reference restart compares retained bookings
+scripts/reference-examples/travel/mcp/check.py	601eb690391fad63ef064294fefaa73715f75a791ee94adc8a77cef3191149f6	PC-16	probe	Reference MCP checks read bookings
+scripts/verify-invoice-ai.py	0b91d6e278789803968ad0b1fc73f41348fca0a843b981b7b18e94cc6ddafed9	PC-15	probe	Verify invoice model effect receipts independently of model output
+src/bin/fastgentic-travel-demo.rs	f806084b87eb03d808c7cc49e417ec3333896012147e33c4a0019b71e16d068d	PC-16	migrate	Native travel demo creates and updates the booking database
+src/operations/local.rs	44521eeebe6ed7848f68ff3939aa0b7b21e3c4c20f436c1abff1498c9ffd3fd9	PC-15	platform	Local deployment selects the signed plan provider or the legacy statement database, never both.
+src/operations/seed.rs	74d9ad77e97eeecddd36992d4098986bfbb4ebd1e0aa2d2b22ba51a79ff99e86	PC-15	platform	The template contract pins the plan and all grants. Legacy statement validation remains for existing projects.
+src/operations/site.rs	fb7bdd933faf13a9754deda4b3dc7f16604ee5fbbd4dbc5e2e7d29f10ea39821	PC-15	platform	Site activation manages database objects and validates historical statement digests

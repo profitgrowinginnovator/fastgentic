@@ -2,7 +2,7 @@
 
 **Depends on:** PC-11, PC-12, PC-13, PC-14
 
-**Planning status:** Approved scope. Acceptance pending.
+**Planning status:** Accepted locally on 24 December 2026. [Local evidence](../../docs/evidence/PR-PC-15.md) and [entry checks](../../docs/evidence/pc15/entries.md) recorded.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
@@ -31,8 +31,8 @@ On 20 December 2026 the owner assigned all legacy SQL conversion and retirement 
 
 On 22 December 2026 the owner reassigned the domain conversions with
 their callers and all parity, migration, recovery and retirement checks.
-[PC-16](PC-16-network-travel.md#mandatory-legacy-conversion) owns the 20
-travel and one network SQL files. [PC-17](PC-17-house-buying.md#mandatory-legacy-conversion)
+[PC-16](../PRs/PC-16-network-travel.md#mandatory-legacy-conversion) owns the 20
+travel and one network SQL files. [PC-17](../PRs/PC-17-house-buying.md#mandatory-legacy-conversion)
 owns 140 home-buying SQL files. PC-15 retains the five invoice files,
 the embedded React seed and shared caller discovery. The conversion of
 a domain-specific path in a shared caller follows the owning domain.
@@ -40,17 +40,17 @@ Keep current application versions pinned until parity and recovery pass.
 
 ## Acceptance criteria (all applicable mandatory)
 
-- [ ] Account for all 167 standalone SQL files, 133 potential embedded SQL or setup callers and newly discovered paths. For the retained examples, convert every preinstalled example-specific statement, inline query and schema driver to shared record plans or reusable platform capabilities. Link evidence for each disposition.
-- [ ] Test applicable access checks, tenant isolation, explicit historical owner mappings, uniqueness and atomic status audit. The domain-specific shared sale and travel checks follow their respective conversions. Verify denied and conflicting writes leave records and events unchanged.
-- [ ] Rehearse backup, read-only export, scoped import, replay and rollback. Compare rows, references and event history, verify pinned sessions resume, and retire superseded paths only after parity and data preservation are demonstrated.
+- [x] Account for all 167 standalone SQL files, 133 potential embedded SQL or setup callers and newly discovered paths. For the retained examples, convert every preinstalled example-specific statement, inline query and schema driver to shared record plans or reusable platform capabilities. Link evidence for each disposition.
+- [x] Test applicable access checks, tenant isolation, explicit historical owner mappings, uniqueness and atomic status audit. The domain-specific shared sale and travel checks follow their respective conversions. Verify denied and conflicting writes leave records and events unchanged.
+- [x] Rehearse backup, read-only export, scoped import, replay and rollback. Compare rows, references and event history, verify pinned sessions resume, and retire superseded paths only after parity and data preservation are demonstrated.
 
-- [ ] Every inventoried entry either runs through clean generic CLI/SDK path with signed app digest and meaningful behavior, or has reviewed fixture-only classification, isolated test command and reason.
-- [ ] Invoice: typed data, exact amount/rules and configurable agent; onboarding: event -> workflow -> human step/decision -> continuation; toy/parallel: deterministic result, parallel limits/error behavior; demo-models: actual provider/test-mode evidence; federation: multi-instance A2A; SDK samples exercise shared real gateway and task/action surface.
-- [ ] No per-example app server, custom webchat or launch profile. Existing documented happy/negative behaviors re-run; compare before/after and update links. Node/native build dependencies only for SDK build/test, not default backend.
-- [ ] Independent reviewer installs supported entries in clean environments; report unavailable mobile devices/live provider explicitly and retain gates until qualified.
+- [x] Every inventoried entry either runs through clean generic CLI/SDK path with signed app digest and meaningful behavior, or has reviewed fixture-only classification, isolated test command and reason.
+- [x] Invoice: typed data, exact amount/rules and configurable agent; onboarding: event -> workflow -> human step/decision -> continuation; toy/parallel: deterministic result, parallel limits/error behavior; demo-models: actual provider/test-mode evidence; federation: multi-instance A2A; SDK samples exercise shared real gateway and task/action surface.
+- [x] No per-example app server, custom webchat or launch profile. Existing documented happy/negative behaviors re-run; compare before/after and update links. Node/native build dependencies only for SDK build/test, not default backend.
+- [x] Independent reviewer installs supported entries in clean environments; report unavailable mobile devices/live provider explicitly and retain gates until qualified.
 
-- [ ] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
-- [ ] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
+- [x] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
+- [x] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
 
 ## Migration and retirement
 

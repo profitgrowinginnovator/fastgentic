@@ -1,8 +1,11 @@
 // Serve with the public SDK gateway using the releases signed by fastgentic build.
-import { mkdirSync, readFileSync, copyFileSync, writeFileSync } from "node:fs";
-import { join, resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { createRequire } from "node:module";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { FastgenticClient } from "@fastgentic/client";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import assert from "node:assert/strict";
+
 const [source, destination] = process.argv.slice(2);
 if (!source || !destination)
   throw Error("Supply the built invoice project and a new workspace directory");
@@ -83,15 +86,63 @@ save("profile.json", {
   public: { "invoice.validate": ["validate", policy.contract] },
   components: ["TaskActions@1", "ExecutionStatus@1"],
 });
-const here = dirname(fileURLToPath(import.meta.url)),
-  sdk = createRequire(new URL("../../sdk/package.json", import.meta.url));
-await sdk("esbuild").build({
-  entryPoints: [join(here, "approval.jsx")],
-  bundle: true,
-  minify: true,
-  format: "esm",
-  outfile: join(work, "web/app.js"),
-  nodePaths: [dirname(dirname(sdk.resolve("react/package.json")))],
-  define: { "process.env.NODE_ENV": '"production"' },
-});
-copyFileSync(join(here, "approval.html"), join(work, "web/index.html"));
+
+// Test-only compatibility client. The signed validator owns both outcomes.
+const token = join(work, "operator.token");
+const server = spawn(
+  process.env.FASTGENTIC_TEST_CLI || "fastgentic",
+  ["sdk", "serve", work, "--port", "0", "--token-file", token],
+  { stdio: ["ignore", "pipe", "inherit"] },
+);
+const exited = once(server, "exit");
+try {
+  const url = await Promise.race([
+    once(server.stdout, "data", { signal: AbortSignal.timeout(120000) }).then(
+      ([data]) => data.toString().trim(),
+    ),
+    exited.then(() => {
+      throw Error("Gateway exited before readiness");
+    }),
+  ]);
+  const endpoint = new URL(url);
+  assert.equal(endpoint.hostname, "127.0.0.1");
+  const denied = await fetch(new URL("/session", endpoint), {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer wrong",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ protocol: 1, components: [] }),
+    signal: AbortSignal.timeout(15000),
+  });
+  assert.equal(denied.status, 401);
+  const client = new FastgenticClient({
+    endpoint: url,
+    allowLocalHttp: true,
+    getAccessToken: async () => readFileSync(token, "utf8").trim(),
+  });
+  const executions = new Set();
+  for (const approved of [false, true]) {
+    const signal = AbortSignal.timeout(180000);
+    let result = await client.invoke(
+      { application: "invoice", capability: "validate", input: { approved } },
+      signal,
+    );
+    for (let step = 0; result.status === "runnable" && step < 4; step++) {
+      result = await client.resume(result.execution, signal, result.revision);
+    }
+    assert.equal(result.status, approved ? "completed" : "failed");
+    executions.add(result.execution);
+    console.log(
+      JSON.stringify({
+        approved,
+        status: result.status,
+        revision: result.revision,
+      }),
+    );
+  }
+  assert.equal(executions.size, 2);
+} finally {
+  server.kill("SIGTERM");
+  await exited;
+}

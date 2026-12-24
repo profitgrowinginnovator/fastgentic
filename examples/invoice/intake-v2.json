@@ -1,0 +1,152 @@
+{
+  "application_id": "invoice",
+  "capabilities": {
+    "intake": {
+      "config": {
+        "fields": {
+          "decision": "text",
+          "id": "text",
+          "request_id": "text",
+          "saved": "boolean",
+          "supplier": "text",
+          "total": "integer",
+          "line": "integer",
+          "lines": "integers"
+        },
+        "inputs": [
+          "id",
+          "supplier",
+          "lines",
+          "request_id"
+        ],
+        "outputs": {
+          "id": "id",
+          "total": "total",
+          "saved": "saved"
+        },
+        "steps": [
+          {
+            "op": "set",
+            "into": "total",
+            "value": 0
+          },
+          {
+            "op": "for_each",
+            "items": "lines",
+            "item": "line",
+            "limit": 32,
+            "body": [
+              {
+                "op": "add",
+                "into": "total",
+                "left": "total",
+                "right": "line"
+              }
+            ]
+          },
+          {
+            "assignee": "reviewer",
+            "choices": [
+              "approve",
+              "reject"
+            ],
+            "independent": true,
+            "into": "decision",
+            "op": "human_choice",
+            "subscription": "review",
+            "timeout_ms": 600000
+          },
+          {
+            "equals": "approve",
+            "field": "decision",
+            "no": [
+              {
+                "op": "reject"
+              }
+            ],
+            "op": "branch",
+            "yes": []
+          },
+          {
+            "contract": "invoice.save@1",
+            "input": {
+              "id": "id",
+              "request_id": "request_id",
+              "supplier": "supplier",
+              "total": "total"
+            },
+            "op": "call",
+            "output": {
+              "committed": "saved"
+            },
+            "target": "save"
+          }
+        ]
+      },
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "invoke:sql",
+        "fs:sql",
+        "sql:plan:4b04efaf6b100acfd87d120f42eefb0ca6edb6eb836da49a7c1fd5cd513fe544",
+        "invoke:save"
+      ]
+    },
+    "save": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "invoice": {
+                "fields": {
+                  "supplier": "text",
+                  "total": "integer"
+                },
+                "indexes": [
+                  "supplier"
+                ],
+                "invariant": "total >= 0",
+                "references": {
+                  "supplier": "supplier"
+                }
+              },
+              "supplier": {
+                "fields": {
+                  "label": "text"
+                }
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "invoices",
+        "operation": {
+          "changes": [
+            {
+              "entity": "invoice",
+              "finalize": true,
+              "id": "id",
+              "values": {
+                "supplier": "supplier",
+                "total": "total"
+              }
+            }
+          ],
+          "op": "transaction"
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "invoke:sql",
+        "fs:sql",
+        "sql:plan:4b04efaf6b100acfd87d120f42eefb0ca6edb6eb836da49a7c1fd5cd513fe544"
+      ]
+    }
+  },
+  "exports": {
+    "intake": {
+      "protocols": []
+    }
+  },
+  "schema_version": "1.0",
+  "version": "2.0.0"
+}

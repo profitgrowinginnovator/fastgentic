@@ -1,4 +1,5 @@
 mod operations;
+mod record_seed;
 use clap::{CommandFactory, Parser, Subcommand};
 use fastgentic_kernel::{
     Kernel, Limits, Principal,
@@ -305,6 +306,11 @@ enum SdkAction {
         parent_stdio: bool,
         #[arg(long)]
         state_dir: Option<PathBuf>,
+    },
+    /// Create a fresh sample database from a typed JSON record declaration.
+    Seed {
+        definition: PathBuf,
+        output: PathBuf,
     },
     /// Copy a React or React Native starter and the local SDK release tarballs.
     Init {

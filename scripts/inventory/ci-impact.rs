@@ -517,7 +517,7 @@ mod tests {
                 "fastgentic-ai-capabilities",
             ),
             (
-                "examples/embedded-react/release/seed.sql",
+                "examples/embedded-react/release/seed.json",
                 "fastgentic-compiler",
             ),
         ] {

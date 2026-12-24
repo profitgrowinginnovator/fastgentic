@@ -316,21 +316,8 @@ fn assemble(
     ] {
         copy(src, lib.join("sdk").join(dest))?;
     }
-    for example in ["onboarding", "invoice", "workers", "knowledge"] {
-        let statements = Path::new("examples").join(example).join("statements");
-        if statements.is_dir() {
-            copy(
-                statements,
-                lib.join("examples").join(example).join("statements"),
-            )?;
-        }
-        for name in ["application.json", "input.json", "example.json"] {
-            let path = Path::new("examples").join(example).join(name);
-            if path.is_file() {
-                copy(path, lib.join("examples").join(example).join(name))?;
-            }
-        }
-    }
+    build::starter_templates(&lib, Path::new("examples"))?;
+    build::record_templates(&lib, Path::new("examples"))?;
     for source in [
         Path::new("examples/travel"),
         Path::new("examples/house-buying/buyerfunding"),
@@ -654,4 +641,114 @@ mod catalogue_tests {
         assert!(catalogue_digest(root).is_err());
         Ok(())
     }
+}
+
+/// Record templates carry only reviewed JSON. Installed projects derive their
+/// private compiler registry from the pinned catalogue at initialization.
+pub(super) fn record_templates(lib: &Path, examples: &Path) -> Result<()> {
+    let templates = read(examples.join("record-templates.json"))?;
+    for (name, entry) in templates.as_object().ok_or("missing record templates")? {
+        let app = Path::new(entry["application"].as_str().ok_or("missing application")?);
+        if name.is_empty()
+            || !name.bytes().all(|c| c.is_ascii_alphanumeric())
+            || !app
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)))
+            || app.extension().is_none_or(|ext| ext != "json")
+            || !entry["example"]["local_plan"].is_object()
+            || !entry["input"].is_object()
+        {
+            return Err("invalid record template".into());
+        }
+        let dest = lib.join("examples").join(name);
+        fs::create_dir(&dest)?;
+        copy(examples.join(app), dest.join("application.json"))?;
+        for file in ["example", "input"] {
+            write(dest.join(format!("{file}.json")), &entry[file])?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn package_record_templates() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    fs::create_dir(dir.path().join("examples"))?;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    record_templates(dir.path(), &root)?;
+    for name in ["invoicev2", "devices"] {
+        let out = dir.path().join("examples").join(name);
+        assert_eq!(fs::read_dir(&out)?.count(), 3);
+        let spec = read(out.join("example.json"))?;
+        let data = &spec["local_plan"];
+        let app = read(out.join("application.json"))?;
+        let cap = &app["capabilities"][data["capability"].as_str().unwrap()];
+        assert_eq!(
+            cap["permissions"][2],
+            format!("sql:plan:{}", data["digest"].as_str().unwrap())
+        );
+        assert!(read(out.join("input.json"))?.is_object());
+    }
+    assert!(record_templates(dir.path(), &root).is_err());
+    Ok(())
+}
+
+/// Legacy projects still need their declared reads and writes. Typed setup
+/// already belongs to init, so test-only schema scripts stay out of releases.
+pub(super) fn starter_templates(lib: &Path, examples: &Path) -> Result<()> {
+    for name in ["onboarding", "invoice", "workers", "knowledge"] {
+        let source = examples.join(name);
+        let dest = lib.join("examples").join(name);
+        for file in ["application.json", "input.json", "example.json"] {
+            if source.join(file).is_file() {
+                copy(source.join(file), dest.join(file))?;
+            }
+        }
+        if !source.join("statements").is_dir() {
+            continue;
+        }
+        let descriptor = read(source.join("example.json"))?;
+        if descriptor["statement_source"] == "bindings-v1" {
+            continue;
+        }
+        let capability = descriptor["local_records"]["capability"]
+            .as_str()
+            .ok_or("missing local record capability")?;
+        let app = read(source.join("application.json"))?;
+        let record = &app["capabilities"][capability];
+        let statements = record["config"]["statements"]
+            .as_array()
+            .filter(|v| !v.is_empty())
+            .ok_or("missing record statements")?;
+        for statement in statements {
+            let id = statement["id"]
+                .as_str()
+                .ok_or("missing record statement id")?;
+            if id.is_empty()
+                || !id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+                || !record["permissions"]
+                    .as_array()
+                    .is_some_and(|p| p.contains(&json!(format!("sql:{id}"))))
+            {
+                return Err("invalid record statement permission".into());
+            }
+            let file = format!("statements/{id}.sql");
+            copy(source.join(&file), dest.join(file))?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn starter_omits_legacy_setup() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    starter_templates(dir.path(), &root)?;
+    let dest = dir.path().join("examples/invoice/statements");
+    assert!(!dest.exists());
+    assert_eq!(
+        read(dir.path().join("examples/invoice/example.json"))?["statement_source"],
+        "bindings-v1"
+    );
+    Ok(())
 }

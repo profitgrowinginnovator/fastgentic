@@ -37,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        demo: ${{ fromJSON(inputs.demo != '' && format('[{0}]', toJSON(inputs.demo)) || '["travel","network","explorer","invoice","review-desk","house-buying","house-buying-assisted"]') }}
+        demo: ${{ fromJSON(inputs.demo != '' && format('[{0}]', toJSON(inputs.demo)) || '["travel","network","explorer","review-desk","house-buying","house-buying-assisted"]') }}
     steps:
       - name: Block house qualification on an inadequate host
         if: (inputs.isolated || (inputs.demo == '' && matrix.demo == 'house-buying-assisted' && needs.house-readiness.result != 'skipped')) && needs.house-readiness.result != 'success'

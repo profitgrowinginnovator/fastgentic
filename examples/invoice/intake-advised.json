@@ -1,0 +1,134 @@
+{
+  "application_id": "invoice",
+  "capabilities": {
+    "intake": {
+      "config": {
+        "fields": {
+          "decision": "text",
+          "id": "text",
+          "request_id": "text",
+          "saved": "boolean",
+          "supplier": "text",
+          "total": "integer",
+          "line": "integer",
+          "lines": "integers",
+          "evidence": "text",
+          "flag": "boolean",
+          "abstained": "boolean",
+          "plan": "text"
+        },
+        "inputs": [
+          "id",
+          "supplier",
+          "lines",
+          "request_id",
+          "evidence"
+        ],
+        "outputs": {
+          "id": "id",
+          "total": "total",
+          "saved": "saved",
+          "flag": "flag",
+          "abstained": "abstained",
+          "plan": "plan"
+        },
+        "steps": [
+          {
+            "op": "set",
+            "into": "total",
+            "value": 0
+          },
+          {
+            "op": "for_each",
+            "items": "lines",
+            "item": "line",
+            "limit": 32,
+            "body": [
+              {
+                "op": "add",
+                "into": "total",
+                "left": "total",
+                "right": "line"
+              }
+            ]
+          },
+          {
+            "op": "call",
+            "target": "judgment",
+            "contract": "local.decision@1",
+            "input": {
+              "evidence": "evidence"
+            },
+            "output": {
+              "statement": "flag",
+              "abstained": "abstained",
+              "plan_digest": "plan"
+            }
+          },
+          {
+            "assignee": "reviewer",
+            "choices": [
+              "approve",
+              "reject"
+            ],
+            "independent": true,
+            "into": "decision",
+            "op": "human_choice",
+            "subscription": "review",
+            "timeout_ms": 600000
+          },
+          {
+            "equals": "approve",
+            "field": "decision",
+            "no": [
+              {
+                "op": "reject"
+              }
+            ],
+            "op": "branch",
+            "yes": []
+          },
+          {
+            "contract": "local.save@1",
+            "input": {
+              "id": "id",
+              "request_id": "request_id",
+              "supplier": "supplier",
+              "total": "total"
+            },
+            "op": "call",
+            "output": {
+              "committed": "saved"
+            },
+            "target": "save"
+          }
+        ]
+      },
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "invoke:sql",
+        "fs:sql",
+        "sql:plan:4b04efaf6b100acfd87d120f42eefb0ca6edb6eb836da49a7c1fd5cd513fe544",
+        "invoke:save",
+        "invoke:judgment",
+        "invoke:config",
+        "invoke:model",
+        "fs:config",
+        "fs:config-values",
+        "fs:model",
+        "config:runtime:get",
+        "config:key:decision.judgment",
+        "model:structured",
+        "model:schema:risk",
+        "model:profile:review"
+      ]
+    }
+  },
+  "exports": {
+    "intake": {
+      "protocols": []
+    }
+  },
+  "schema_version": "1.0",
+  "version": "2.1.0"
+}

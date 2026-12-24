@@ -135,6 +135,19 @@ jobs:
             npm ci --prefix examples/federation
             npm ci --prefix examples/travel/mcp
           fi
+      - name: Verify the v1 signed validator through the shared SDK gateway
+        if: steps.cached-build.outputs.valid != 'true' && (inputs.demo == '' || inputs.demo == 'review-desk')
+        run: |
+          set -eu
+          umask 077
+          work=$(mktemp -d "$RUNNER_TEMP/validator.XXXXXXXX")
+          fastgentic init "$work/project" --example invoice
+          (
+            cd "$work/project"
+            fastgentic build application.json -o application.wasm
+            fastgentic build infrastructure.json -o infrastructure.wasm
+          )
+          node sdk/tests/signed-validator.mjs "$work/project" "$work/gateway"
       - name: Build fresh public artifacts and record explicit inputs
         if: steps.cached-build.outputs.valid != 'true'
         run: |

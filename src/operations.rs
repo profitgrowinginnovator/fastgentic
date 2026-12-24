@@ -5,6 +5,7 @@ pub(crate) mod demo;
 mod demo_factory;
 mod image;
 mod local;
+mod plans;
 mod profile;
 mod sdk;
 mod sdk_server;
@@ -240,6 +241,24 @@ fn init(lib: &Path, path: &Path, example: Option<&str>) -> Result<Value> {
             config["registry"] = json!(".fastgentic/registry");
         }
         if descriptor.is_file()
+            && let Some(plan) = read(&descriptor)?.get("local_plan")
+        {
+            if t.join("seed.sqlite").exists()
+                || t.join("statements").exists()
+                || read(&descriptor)?.get("local_records").is_some()
+            {
+                return Err("ambiguous record template".into());
+            }
+            plans::configure(
+                lib,
+                root,
+                example.ok_or("missing template")?,
+                &app,
+                plan,
+                &mut config,
+                &mut scopes,
+            )?;
+        } else if descriptor.is_file()
             && let Some(data) = read(&descriptor)?.get("local_records")
         {
             if t.join("seed.sqlite").exists() {
@@ -821,6 +840,13 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
             )
             .await?;
             Value::Null
+        }
+        Action::Sdk {
+            action: crate::SdkAction::Seed { definition, output },
+        } => {
+            let seed = serde_json::from_slice(&fs::read(definition)?)?;
+            crate::record_seed::create(&seed, output)?;
+            json!({"created":true})
         }
         Action::Sdk {
             action:

@@ -47,9 +47,8 @@ class Site:
             (work / name).mkdir()
         shutil.copyfile(example / "read_node.sql", work / "statements/read_node.sql")
         with sqlite3.connect(work / "sql/business.sqlite") as db:
-            db.executescript(
-                "CREATE TABLE device(node TEXT PRIMARY KEY, link TEXT NOT NULL, engineer TEXT NOT NULL); INSERT INTO device VALUES('edge-a','down','field-tech'); PRAGMA user_version=1"
-            )
+            # The frozen protocol host must exercise its historical reader and seed.
+            db.executescript((root / "examples/embedded-react/release/seed.sql").read_text())
         write(
             work / "peer/connection.json",
             dict(address=peer_addr, bearer=self.peer_token),

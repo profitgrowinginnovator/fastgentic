@@ -679,21 +679,8 @@ fn assemble_source(out: &Path, native: &Path, tools: &Path, version: &str) -> Re
     ] {
         copy(source, lib.join("sdk").join(name))?;
     }
-    for example in ["onboarding", "invoice", "workers", "knowledge"] {
-        let statements = Path::new("examples").join(example).join("statements");
-        if statements.is_dir() {
-            copy(
-                statements,
-                lib.join("examples").join(example).join("statements"),
-            )?;
-        }
-        for name in ["application.json", "input.json", "example.json"] {
-            let path = Path::new("examples").join(example).join(name);
-            if path.is_file() {
-                copy(path, lib.join("examples").join(example).join(name))?;
-            }
-        }
-    }
+    build::starter_templates(&lib, Path::new("examples"))?;
+    build::record_templates(&lib, Path::new("examples"))?;
     for source in [
         Path::new("examples/travel"),
         Path::new("examples/house-buying/buyerfunding"),

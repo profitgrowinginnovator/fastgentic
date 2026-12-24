@@ -121,10 +121,29 @@ final class SignedSession: XCTestCase {
         try authorize(app)
         app.buttons["Read topology record"].tap()
         let choose = app.buttons["Choose document photo"]
-        XCTAssertTrue(choose.waitForExistence(timeout: 150))
-        choose.tap()
+        guard choose.waitForExistence(timeout: 150) else {
+            return XCTFail("No document action after topology lookup")
+        }
         let cancel = app.buttons["Cancel"].firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 30))
+        // Both taps reauthorize the execution before presenting the system sheet.
+        // Wait for an actionable control or a definite failure. Never repeat a tap.
+        func openPicker(_ phase: String) -> Bool {
+            choose.tap()
+            let errors = ["Document preview unavailable", "Could not open photo", "Camera permission denied"]
+            let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                (cancel.exists && cancel.isHittable) || errors.contains { app.staticTexts[$0].exists }
+            }, object: nil)
+            let result = XCTWaiter.wait(for: [ready], timeout: 150)
+            if result == .completed && cancel.exists && cancel.isHittable { return true }
+            let message = errors.first { app.staticTexts[$0].exists } ?? "No hittable Cancel button"
+            let receipt = XCTAttachment(screenshot: app.screenshot())
+            receipt.name = "picker-ios-\(phase)-failure"
+            receipt.lifetime = .keepAlways
+            self.add(receipt)
+            XCTFail("Photo picker \(phase) failed: \(message), action enabled: \(choose.isEnabled)")
+            return false
+        }
+        guard openPicker("initial") else { return }
         cancel.tap()
         XCTAssertTrue(app.staticTexts["Selection cancelled"].waitForExistence(timeout: 30))
         // UIKit may still be dismissing the sheet when the callback fires.
@@ -134,11 +153,7 @@ final class SignedSession: XCTestCase {
         guard XCTWaiter.wait(for: [dismissed], timeout: 30) == .completed else {
             return XCTFail("The first picker did not dismiss cleanly")
         }
-        choose.tap()
-        // Each selection first reauthorizes the execution with the gateway.
-        guard cancel.waitForExistence(timeout: 150) else {
-            return XCTFail("The photo picker did not reopen after cancellation")
-        }
+        guard openPicker("reopen") else { return }
         // The system sheet also contains an image in its privacy banner. Its
         // square photo tiles are separate accessibility elements in the grid.
         // The system picker updates its hierarchy as it loads thumbnails.
