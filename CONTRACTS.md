@@ -218,3 +218,7 @@ See [model tools](docs/demos/model-tools.md) and the
 The [version 1 schedule schema](schemas/schedule.schema.json) is embedded in a signed event subscription. See the [operator contract](crates/events/README.md) for the four target declarations, calendar rules, release pin and service permissions. The submitting identity must still have authority when queued work starts. Resuming an existing execution preserves its pin. A business event uses a flow consumer. An agentic worker needs an explicit completed outcome before the event journal can publish a success follow-up.
 
 The shared SDK accepts authenticated list and control requests at `POST /schedules`. The inspector sees a bounded projection of authorised schedules. A control includes the ID, signed revision and observed generation. A stale request requires a fresh read. A connection failure after submission is an unknown outcome. Read back the journal before considering another change. The operator signs plan changes outside the browser.
+
+## Application deployment discovery
+
+A signed version 2 descriptor binds an installed-runtime launch plan and the exact root component through its authenticated publication. Discovery reads only bounded WASI P3 exports. If both exports declare deployment metadata they must agree. Scoped input requirements cannot grant access. See [ADR 0070](docs/adr/0070-application-discovery.md).

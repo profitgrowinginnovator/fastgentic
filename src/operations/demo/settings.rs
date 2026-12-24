@@ -144,10 +144,10 @@ impl Requirements {
                 || conditions.len() > 8
                 || conditions.iter().any(|(k, v)| {
                     k == name
-                        || !self
-                            .config
-                            .get(k)
-                            .is_some_and(|f| f.required_when.is_empty() && f.accepts(v))
+                        || !self.config.get(k).is_some_and(|f| {
+                            (self.secrets.contains_key(name) || f.required_when.is_empty())
+                                && f.accepts(v)
+                        })
                 })
             {
                 return Err("unsafe description or invalid deployment condition".into());
@@ -169,6 +169,68 @@ impl Requirements {
             check(k, &f.description, &f.required_when)?;
         }
         Ok(())
+    }
+    pub fn schema(&self) -> Value {
+        let mut config = json!({});
+        let mut secrets = json!({});
+        let mut required_config = Vec::new();
+        let mut required_secrets = Vec::new();
+        let mut rules = Vec::new();
+        for (key, f) in &self.config {
+            let mut schema = json!({"type":f.kind,"description":f.description});
+            match f.kind {
+                Kind::String => {
+                    schema["minLength"] = json!(1);
+                    schema["maxLength"] = json!(4096);
+                }
+                Kind::Integer => {
+                    schema["minimum"] = json!(i64::MIN);
+                    schema["maximum"] = json!(i64::MAX);
+                }
+                Kind::Boolean => {}
+            }
+            if !f.choices.is_empty() {
+                schema["enum"] = json!(f.choices);
+            }
+            if let Some(default) = &f.default {
+                schema["default"] = default.clone();
+            }
+            config[key] = schema;
+            if f.required && f.default.is_none() {
+                required_config.push(key);
+            }
+        }
+        for (key, f) in &self.secrets {
+            secrets[key] = json!({"description":f.description,"oneOf":[{"type":"string","minLength":1,"maxLength":4096},{"type":"object","required":["ref"],"properties":{"ref":{"type":"string","minLength":1,"maxLength":128}},"additionalProperties":false}]});
+            if f.required {
+                required_secrets.push(key);
+            }
+        }
+        for (group, key, when) in self
+            .config
+            .iter()
+            .map(|(k, f)| ("config", k, &f.required_when))
+            .chain(
+                self.secrets
+                    .iter()
+                    .map(|(k, f)| ("secrets", k, &f.required_when)),
+            )
+        {
+            if when.is_empty() {
+                continue;
+            }
+            let mut props = json!({});
+            for (k, v) in when {
+                props[k] = json!({"const":v});
+            }
+            rules.push(json!({"if":{"properties":{"config":{"properties":props,"required":when.keys().collect::<Vec<_>>()}}},"then":{"properties":{(group):{"required":[key]}}}}));
+        }
+        // This schema applies after null removal and default expansion.
+        let mut schema = json!({"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["config","secrets"],"properties":{"config":{"type":"object","properties":config,"additionalProperties":false,"required":required_config},"secrets":{"type":"object","properties":secrets,"additionalProperties":false,"required":required_secrets}}});
+        if !rules.is_empty() {
+            schema["allOf"] = json!(rules);
+        }
+        schema
     }
     pub fn template(&self) -> Value {
         let config: Map = self

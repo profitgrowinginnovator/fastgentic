@@ -11,7 +11,7 @@ For the new prepared demos, [try the webchat walkthrough](webchat.md). It shows 
 
 ## Author a consumer
 
-Start with [manifest.template.json](manifest.template.json), the [schema](manifest.schema.json) and [README template](README.template.md). Add ordinary authenticated artifacts, a publisher recipe and a row in `scripts/demos/catalog.json`. The catalog drives building, browser qualification and signing; private sources live outside the cached public package tree. Network Desk uses the native SDK HTTP worker; House Buying and the read-only explorer use a standalone domain executable; travel uses an ordinary Rust executable. None requires a demo-specific CLI or kernel branch.
+For new demos start with the [version 2 descriptor schema](descriptor.schema.json), [review desk build inputs](../../examples/review-desk/webchat.json) and [publishing guide](../operations/self-describing-demos.md#publish-independently). Add the affected paths, builder and browser journey to scripts/demos/catalog.json. The [version 1 schema](manifest.schema.json) remains relevant for the embedded launch plan and historical manifests.
 
 Use the `portable` platform and declare each service with kind `installed` and artifact `fastgentic`. The installed runtime reads the authenticated JSON service configuration. Order services by their dependencies. The signed data package may contain WASM, web assets, fixtures and notices. Native executables, interpreter entrypoints and executable actions are prohibited. The loader still recognizes historical signed packages for recovery.
 

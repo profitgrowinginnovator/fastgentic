@@ -15,7 +15,7 @@ Fastgentic supports macOS, Windows and GNU/Linux on x86-64 and ARM64.
 
 ## Try a demo
 
-The portable demos require Fastgentic 0.5.2 or later and the first successful publication of each example. Each example publishes independently. Preparation checks its signed snapshot and uses your installed Fastgentic runtime.
+The [version 2 candidate](../operations/self-describing-demos.md) needs an installed runtime with `demo describe` and a signed publication for each example. Each example publishes independently. Preparation checks its signed snapshot and uses your installed Fastgentic runtime.
 
 Pick a demo and run its two commands in a private terminal. `prepare` downloads and verifies the package. `run` starts a private case and opens a signed-in browser tab for each participant. Keep the terminal open. Each tab has its own permissions, even in the same browser.
 
@@ -26,6 +26,15 @@ Start here for a quick tour without a model download. Open Northbank Print and c
 ```sh
 fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/review-desk/demo.json
 fastgentic demo run review-desk
+```
+
+### Shared inbox
+
+The [five-person inbox](../../examples/shared-inbox/README.md) has a separate package for the same two review subjects. After publication use the following commands.
+
+```sh
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/shared-inbox/demo.json
+fastgentic demo run shared-inbox
 ```
 
 ### House buying
@@ -61,4 +70,4 @@ fastgentic demo run house-buying --resume SESSION_ID
 
 Replace `house-buying` with any demo name. A fresh run creates a separate case. A resumed case keeps its original runtime and application. Practice credentials expire after 58 minutes and 20 seconds for a sale and four hours for the desk. Start a fresh session after expiry.
 
-If preparation reports an unavailable snapshot, check that the release and its signed demo packages are published. If the CLI is older than 0.5.2, check the version available through Cargo Binstall before retrying.
+If preparation reports an unavailable snapshot, check that the release and its signed demo packages are published. If the CLI lacks `demo describe`, check the version available through Cargo Binstall before retrying.

@@ -294,6 +294,30 @@ impl Context {
             .current_dir(&self.cwd);
         command
     }
+    fn prepare(&self, demo: &str, source: &str) -> Result<Value> {
+        let mut args = vec!["prepare", source, "--yes", "--non-interactive"];
+        let settings;
+        let route;
+        if crate::rig::selected(demo) {
+            route = crate::rig::Route::load()?;
+            settings = tempfile::NamedTempFile::new_in(&self.home)?;
+            let mut input = json!({"config":{"inference":"hosted","model_endpoint":route.url,"model_name":route.model,"authenticated":route.project.is_some()},"secrets":{}});
+            if let Some(project) = &route.project {
+                input["secrets"]["api_key"] = json!({"ref":"api_key"});
+                args.extend([
+                    "--secret-project",
+                    project.to_str().ok_or("invalid credential path")?,
+                ]);
+            }
+            serde_json::to_writer(settings.as_file(), &input)?;
+            args.extend([
+                "--settings",
+                settings.path().to_str().ok_or("invalid settings path")?,
+            ]);
+        }
+        self.cli(&args)
+    }
+
     fn cli(&self, arguments: &[&str]) -> Result<Value> {
         for attempt in 0..3 {
             match self.cli_once(arguments) {
@@ -638,7 +662,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
             let source = format!("github:{REPO}@{expected}:{manifest}");
             let mut prepared = None;
             for attempt in 0..4 {
-                match context.cli(&["prepare", &source, "--yes"]) {
+                match context.prepare(demo, &source) {
                     Ok(value) => {
                         prepared = Some(value);
                         break;
@@ -660,7 +684,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
                 return Err("prepared snapshot differs from the reviewed source commit".into());
             }
             let published = format!("github:{REPO}@published:{manifest}");
-            let repeated = context.cli(&["prepare", &published, "--yes"])?;
+            let repeated = context.prepare(demo, &published)?;
             if repeated["commit"] != expected
                 || repeated["cache"] != "verified"
                 || repeated["version"] != prepared["version"]

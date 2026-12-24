@@ -1,89 +1,69 @@
 # Preparing self-describing demos
 
-**Proposed interface for [PC-15.5](../../prs/PRs/PC-15.5-self-describing-applications.md).** These examples define expected behavior for implementation and tests. For currently available commands see the [demo guide](../../README.md#try-a-demo).
+This guide covers the local PC-15.5 candidate. Version 2 requires a runtime with `fastgentic demo describe`. The new packages have not been published. Existing signed version 1 installations keep their original manifest reader and pins. They cannot generate version 2 settings.
 
 ## Choose a source
 
-Start with one JSON descriptor. This example assumes the signed application is beside the file. Replace the digest placeholder with the published SHA-256. The trusted publisher must authenticate the binding between the descriptor and artifact.
+Choose one [descriptor](../demos/descriptor.schema.json). The [review desk](../../examples/review-desk/demo.json) uses a relative WASM path. A publisher can provide a fixed SHA-256 or use `"sha256":"publication"` to resolve the digest from the authenticated inventory. The signed envelope must bind the exact descriptor bytes, immutable source commit, repository, platform, artifact paths, sizes and digests. A digest alone grants no trust.
 
-```json
-{
-  "schema_version": 2,
-  "id": "travel",
-  "version": "1.0.0",
-  "application": {
-    "source": "./travel.wasm",
-    "sha256": "<digest>"
-  }
-}
-```
-
-For a downloadable component, use a source such as `github:organisation/apps@v1.0.0:travel/travel.wasm`. A relative path in a GitHub descriptor resolves within the same pinned repository revision. A local descriptor can also reference a remote release. Only the operator can select an authorized local replacement matching the verified digest.
+For local use, place the signed envelope in `demo.json.publication.json` beside `demo.json` and unpack the authenticated artifacts under that directory using their original relative paths. A source checkout alone is insufficient. Paths cannot traverse symlinks. For GitHub, use a commit, a branch or the signed `published` index. A relative reference uses the selected publication. An explicit GitHub component reference must name the same repository and resolved commit. Cross-origin downloads and unverified local overrides are unsupported.
 
 ## Inspect before preparing
 
 ```sh
 fastgentic demo describe ./demo.json --json
-fastgentic demo describe github:organisation/apps@v1.0.0:travel/demo.json --json
 fastgentic demo prepare ./demo.json --write-template settings.json
-```
-
-Inspect the resolved versions, capabilities, settings schema and missing requirements. Templates contain safe defaults and empty placeholders, never stored values. Refuse to overwrite an existing file by default. For an application with no inputs, emit empty config and secrets objects and skip prompts.
-
-For example, a selected Rig provider might describe these fields inside its WASM response. The keys are illustrative and belong to that provider.
-
-```json
-{
-  "schema_version": 2,
-  "config": {
-    "model_endpoint": {"type": "string", "required": true},
-    "model_name": {"type": "string", "required": true},
-    "authenticated": {"type": "boolean", "required": true},
-    "language": {"type": "string", "required": false, "default": "en"}
-  },
-  "secrets": {
-    "model_api_key": {"required_when": {"authenticated": true}}
-  }
-}
-```
-
-The corresponding fillable settings file would look like this.
-
-```json
-{
-  "config": {
-    "model_endpoint": null,
-    "model_name": null,
-    "authenticated": null,
-    "language": "en"
-  },
-  "secrets": {
-    "model_api_key": null
-  }
-}
-```
-
-Use a configured Ollama endpoint and installed model locally when selected. For a hosted route supply the operator-approved endpoint and model, and use a scoped reference such as `{"ref":"inference/api-key"}` when required. An authentication setting cannot override a provider or operator requirement. Keep raw credentials out of files under version control. Prefer a protected input stream for one-time imports.
-
-## Validate and run
-
-```sh
 fastgentic demo prepare ./demo.json --settings settings.json --validate-only
-fastgentic demo prepare ./demo.json --settings settings.json --non-interactive
-fastgentic demo run travel
+fastgentic demo prepare ./demo.json --settings settings.json --non-interactive --yes
 ```
 
-Interactive preparation uses `fastgentic demo prepare ./demo.json` and asks for unresolved mandatory values. Offer optional inputs with a skip choice. A null placeholder is unset. Explicit false and zero are values. Validate empty strings against the field constraints. Apply valid explicit inputs before compatible saved settings and declared defaults, subject to operator policy. Never silently replace an invalid explicit input.
+Description returns the signed scope, requirements, model prerequisites, installation digest and a JSON Schema for normalized settings. Inspection uses the application exports without invoking business steps. Templates are new owner-only files. They contain public defaults and null placeholders. No values are read from stored credentials. A demo with no settings emits `{"config":{},"secrets":{}}`. Validation checks inputs and scoped references without installing or starting a service. It cannot establish endpoint reachability or prove a model works.
 
-For automation, inject a protected JSON stream through standard input. A CI secret file supplied by the runner is one possible source.
+Without a settings file, use a private terminal to answer prompts. Null and omission leave a field unset. Explicit false and zero are values. Empty strings, duplicate keys and unknown fields fail validation. Supply settings again on reprepare. This candidate does not silently reuse previously supplied keys. Use `--yes` only after reviewing download sizes and model licences.
+
+## Configure inference
+
+For the assisted sale, choose local Ollama explicitly with `{"config":{"inference":"ollama"},"secrets":{}}`. The pinned model needs a working Ollama installation. Use hosted inference on GitHub. Set the approved endpoint and model explicitly. A hosted example using a scoped credential reference is shown below.
+
+```json
+{
+  "config": {
+    "inference": "hosted",
+    "model_endpoint": "https://models.example.org/v1",
+    "model_name": "approved-model",
+    "authenticated": true
+  },
+  "secrets": {"api_key": {"ref": "api_key"}}
+}
+```
+
+The project must already contain a matching local development secret in the scope shown by `describe`. The adapter must use that same scope. An unauthenticated endpoint requires explicit false and no key. A reference is rechecked at launch. Avoid putting raw keys in files, command arguments, shell history, URLs or source control.
+
+After publication a runner can inject a protected JSON document through stdin. The project option applies to references. Omit it for a one-time private import where the secret value is a string. Never print the document.
 
 ```sh
-fastgentic demo prepare github:organisation/apps@v1.0.0:travel/demo.json \
-  --settings - --non-interactive < "$PROTECTED_SETTINGS_FILE"
+source=github:profitgrowinginnovator/fastgentic@published:examples/house-buying-assisted/demo.json
+fastgentic demo describe "$source" --json
+fastgentic demo prepare "$source" --settings - --non-interactive --yes \
+  --secret-project "$PRIVATE_PROJECT" < "$PROTECTED_SETTINGS_FILE"
+fastgentic demo run house-buying-assisted
 ```
 
-Expect a nonzero exit and redacted field diagnostics on invalid input. Correct the settings or provider grant and validate again. If verification fails, check the trusted publisher and pinned revision. Preserve the previous prepared version and its data until recovery succeeds. Never disable verification or repeat an uncertain business effect.
+## Cache and recovery
+
+Use `fastgentic demo versions review-desk` to find the installation digest. For an unexpired publication, recheck the installed artifacts and prepare without contacting GitHub.
+
+```sh
+fastgentic demo prepare "cache:review-desk@$INSTALLATION_DIGEST" --non-interactive --yes
+fastgentic demo run review-desk --version "$INSTALLATION_DIGEST"
+```
+
+Run and doctor recheck installed bytes. A running session pins its release and private settings generation. Use `demo sessions` and `demo run ID --resume SESSION_ID` for unfinished cases. Reverting the selection does not undo record migrations or external effects. Restore compatible data from a verified backup if required. Never replay an effect with an unknown outcome. If verification fails, check the original signed source, expiration, file permissions, grants and model cache before retrying. Preserve the last working installation.
 
 ## Publish independently
 
-Change the application source JSON, rebuild and sign its WASM when necessary, then publish the updated descriptor and immutable artifacts. Verify the install with the supported released runtime. Follow [independent delivery](independent-delivery.md) for versioning and qualification. New native capabilities require their own runtime qualification. Compatible application updates leave the CLI version and release triggers alone.
+A publisher supplies the application definition, its deployment metadata and an installed-runtime launch plan. In this repository the [webchat builder](../../scripts/demos/webchat.mjs) takes the root and deployment from webchat.json and embeds launch.json into that root before compilation. The descriptor binds the SHA-256 of the compact serialized launch plan. Keep the field order and explicit empty actions and private ports of the [example plan](../../examples/review-desk/launch.json). Build-time inputs never substitute for WASM discovery at preparation.
+
+A third-party repository can use the same publication layout under its own GitHub origin. It needs a signature from an already trusted publisher. The production CLI currently uses the packaged public key. This candidate does not enroll arbitrary third-party signing keys. Use an independently trusted test signer only in isolated tests.
+
+Follow [independent delivery](independent-delivery.md) for signing, qualification and promotion. An application-only change selects affected catalogue entries and uses the installed CLI. A new native capability requires a separately qualified runtime release. Do not publish a version 2 descriptor until the compatible runtime has shipped.

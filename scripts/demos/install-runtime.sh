@@ -10,10 +10,14 @@ cargo binstall --no-confirm --only-signed --strategies crate-meta-data --install
 version=$(XDG_CACHE_HOME="$base/cache" "$base/fastgentic" --version)
 echo "$version"
 if [[ ! "$version" =~ ^fastgentic\ ([0-9]+\.[0-9]+\.[0-9]+)$ ]] ||
-   [[ $(printf '%s\n' 0.5.2 "${BASH_REMATCH[1]}" | sort -V | head -n1) != 0.5.2 ]]; then
-  echo "Portable examples require stable fastgentic 0.5.2 or later." >&2
+   [[ $(printf '%s\n' 0.5.3 "${BASH_REMATCH[1]}" | sort -V | head -n1) != 0.5.3 ]]; then
+  echo "Portable examples require stable fastgentic 0.5.3 or later." >&2
   exit 1
 fi
+"$base/fastgentic" demo describe --help >/dev/null || {
+  echo "The installed release lacks WASM deployment discovery." >&2
+  exit 1
+}
 shopt -s nullglob
 roots=("$base"/cache/fastgentic/*/libexec/fastgentic)
 [[ ${#roots[@]} == 1 ]]

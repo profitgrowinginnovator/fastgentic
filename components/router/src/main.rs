@@ -5,9 +5,14 @@ use fastgentic::{
 };
 use std::collections::BTreeMap;
 struct Router;
+#[path = "../../application_description.rs"]
+mod application_description;
 impl exports::fastgentic::runtime::application::Guest for Router {
     fn describe() -> Vec<u8> {
-        br#"{"abi":"0.1.0","routing":"capability"}"#.to_vec()
+        application_description::describe(
+            br#"{"abi":"0.1.0","routing":"capability"}"#,
+            &Self::export_definition(),
+        )
     }
     fn export_definition() -> Vec<u8> {
         data::get()

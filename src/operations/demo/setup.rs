@@ -14,6 +14,14 @@ pub(super) struct ModelSetup {
     server: String,
     scope: Scope,
 }
+impl Manifest {
+    pub(super) fn permits_scope(&self, scope: &Scope) -> bool {
+        self.setup.as_ref().map_or_else(
+            || scope.application == self.id,
+            |setup| &setup.scope == scope,
+        )
+    }
+}
 impl ModelSetup {
     pub(super) fn validate(&self, manifest: &Manifest) -> Result<()> {
         id(&self.server)?;
@@ -351,7 +359,7 @@ mod tests {
     use super::*;
     fn configured_manifest() -> Manifest {
         let mut manifest: Manifest = serde_json::from_str(include_str!(
-            "../../../examples/house-buying-assisted/demo.json"
+            "../../../examples/house-buying-assisted/launch.json"
         ))
         .unwrap();
         manifest.setup = Some(serde_json::from_value(json!({

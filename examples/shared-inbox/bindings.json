@@ -1,0 +1,401 @@
+{
+  "deployment": {
+    "identities": {
+      "operator": {
+        "actor": "operator",
+        "tenant": "local",
+        "scopes": [
+          "invoke:workforce",
+          "fs:workforce",
+          "workforce:initialize:0db7b58a2550c9590f64464ac8907cfc492f068e6299cb9cc003342d58c27647"
+        ]
+      },
+      "store": {
+        "actor": "store",
+        "tenant": "local",
+        "scopes": [
+          "invoke:execution-store",
+          "execution-store.manage",
+          "fs:execution-store"
+        ]
+      },
+      "runner": {
+        "actor": "alice",
+        "tenant": "local",
+        "scopes": [
+          "invoke:workforce",
+          "fs:workforce",
+          "workforce:start:65309e2f9c83ceaa0777b21cdae1d248aa695ca4e9d17edca03e00e288264180",
+          "workforce:start:f91523258274a359276f885b157e599bc8d8e9e883c0404f01701f93eaff69f6",
+          "invoke:invoice_review",
+          "invoke:onboarding_review"
+        ]
+      },
+      "bob": {
+        "actor": "bob",
+        "tenant": "local",
+        "scopes": [
+          "invoke:entry",
+          "invoke:workforce",
+          "fs:workforce",
+          "workforce:review:invoice",
+          "workforce:review:onboarding"
+        ]
+      },
+      "carol": {
+        "actor": "carol",
+        "tenant": "local",
+        "scopes": [
+          "invoke:entry",
+          "invoke:workforce",
+          "fs:workforce",
+          "workforce:review:invoice",
+          "workforce:review:onboarding"
+        ]
+      },
+      "dani": {
+        "actor": "dani",
+        "tenant": "local",
+        "scopes": [
+          "invoke:entry",
+          "invoke:workforce",
+          "fs:workforce",
+          "workforce:review:invoice",
+          "workforce:review:onboarding"
+        ]
+      },
+      "erin": {
+        "actor": "erin",
+        "tenant": "local",
+        "scopes": [
+          "invoke:entry",
+          "invoke:workforce",
+          "fs:workforce",
+          "workforce:review:invoice",
+          "workforce:review:onboarding"
+        ]
+      },
+      "fran": {
+        "actor": "fran",
+        "tenant": "local",
+        "scopes": [
+          "invoke:entry",
+          "invoke:workforce",
+          "fs:workforce",
+          "workforce:review:invoice",
+          "workforce:review:onboarding"
+        ]
+      }
+    },
+    "routes": {
+      "entry": {
+        "component": "{{session}}/project/review.wasm",
+        "release": "{{session}}/project/entry.signed.json"
+      },
+      "execution-store": {
+        "component": "{{session}}/project/workforce.wasm",
+        "release": "{{session}}/project/execution-store.signed.json",
+        "infrastructure": true,
+        "files": [
+          {
+            "scope": "fs:execution-store",
+            "path": "{{session}}/project/execution-store",
+            "guest_path": "/data",
+            "read_only": false
+          }
+        ]
+      },
+      "workforce": {
+        "component": "{{session}}/project/workforce.wasm",
+        "release": "{{session}}/project/workforce.signed.json",
+        "infrastructure": true,
+        "files": [
+          {
+            "scope": "fs:workforce",
+            "path": "{{session}}/project/workforce",
+            "guest_path": "/data",
+            "read_only": false
+          }
+        ]
+      },
+      "invoice_review": {
+        "component": "{{session}}/project/invoice.wasm",
+        "release": "{{session}}/project/invoice_review.signed.json"
+      },
+      "onboarding_review": {
+        "component": "{{session}}/project/onboarding.wasm",
+        "release": "{{session}}/project/onboarding_review.signed.json"
+      }
+    },
+    "trust_roots": {
+      "development": {
+        "public_key": "{{key:publisher:public-hex}}",
+        "valid_until_unix_ms": "{{expires_unix_ms}}",
+        "revoked": false
+      }
+    },
+    "resource_policy": {
+      "host": {
+        "stores": 12,
+        "memory_bytes": 1207959552,
+        "table_elements": 1536000
+      },
+      "application": {
+        "store": {
+          "memories": 128,
+          "tables": 256,
+          "instances": 512,
+          "memory_bytes": 8388608,
+          "total_memory_bytes": 134217728,
+          "table_elements": 10000,
+          "total_table_elements": 128000,
+          "component_instances": 512
+        },
+        "budget": {
+          "stores": 8,
+          "memory_bytes": 1073741824,
+          "table_elements": 1024000
+        },
+        "tenant_reservations": {
+          "synthetic": {
+            "stores": 2,
+            "memory_bytes": 268435456,
+            "table_elements": 256000
+          }
+        }
+      },
+      "infrastructure": {
+        "store": {
+          "memories": 128,
+          "tables": 256,
+          "instances": 512,
+          "memory_bytes": 8388608,
+          "total_memory_bytes": 33554432,
+          "table_elements": 10000,
+          "total_table_elements": 128000,
+          "component_instances": 512
+        },
+        "budget": {
+          "stores": 4,
+          "memory_bytes": 134217728,
+          "table_elements": 512000
+        }
+      },
+      "infrastructure_routes": [
+        "execution-store",
+        "queue",
+        "artifacts",
+        "secrets",
+        "sql",
+        "http",
+        "workforce"
+      ]
+    },
+    "execution_limits": {
+      "deadline_ms": 60000,
+      "fuel": 200000000,
+      "dispatch_depth": 8
+    },
+    "execution_store": {
+      "identity": "store",
+      "route": "execution-store",
+      "contract": "fastgentic.execution-store@1",
+      "policy_ref": "policy@1"
+    },
+    "infrastructure_fuel": {
+      "workforce": 600000000
+    }
+  },
+  "profile": {
+    "actor": "operator",
+    "workspace_deployment": "deployment.json",
+    "public": {
+      "review.entry": [
+        "entry",
+        "review.entry@1"
+      ]
+    },
+    "workforce_review": [
+      "workforce",
+      "local.workforce@1",
+      "fs:workforce"
+    ],
+    "workforce_directory": {
+      "evidence": [
+        {
+          "preview": "Delivery confirmed. Order 7184 matches the invoice for GBP 820.00.",
+          "subject": "Northbank Print",
+          "title": "Order 7184"
+        },
+        {
+          "preview": "The address on the statement differs from the application.",
+          "subject": "Noor Hamid",
+          "title": "Address check"
+        }
+      ],
+      "workers": [
+        {
+          "actor": "bob",
+          "capacity": 2,
+          "clearance": [
+            "Northbank Print",
+            "Noor Hamid"
+          ],
+          "firm": "office",
+          "qualifications": [
+            [
+              "GB",
+              "payables"
+            ],
+            [
+              "GB",
+              "identity"
+            ]
+          ],
+          "roles": [
+            "reviewer"
+          ]
+        },
+        {
+          "actor": "carol",
+          "capacity": 2,
+          "clearance": [
+            "Northbank Print",
+            "Noor Hamid"
+          ],
+          "firm": "office",
+          "qualifications": [
+            [
+              "GB",
+              "payables"
+            ],
+            [
+              "GB",
+              "identity"
+            ]
+          ],
+          "roles": [
+            "reviewer"
+          ]
+        },
+        {
+          "actor": "dani",
+          "capacity": 2,
+          "clearance": [
+            "Northbank Print",
+            "Noor Hamid"
+          ],
+          "firm": "office",
+          "qualifications": [
+            [
+              "GB",
+              "payables"
+            ],
+            [
+              "GB",
+              "identity"
+            ]
+          ],
+          "roles": [
+            "reviewer"
+          ]
+        },
+        {
+          "actor": "erin",
+          "capacity": 2,
+          "clearance": [
+            "Northbank Print",
+            "Noor Hamid"
+          ],
+          "firm": "office",
+          "qualifications": [
+            [
+              "GB",
+              "payables"
+            ],
+            [
+              "GB",
+              "identity"
+            ]
+          ],
+          "roles": [
+            "reviewer"
+          ]
+        },
+        {
+          "actor": "fran",
+          "capacity": 2,
+          "clearance": [
+            "Northbank Print",
+            "Noor Hamid"
+          ],
+          "firm": "office",
+          "qualifications": [
+            [
+              "GB",
+              "payables"
+            ],
+            [
+              "GB",
+              "identity"
+            ]
+          ],
+          "roles": [
+            "reviewer"
+          ]
+        }
+      ]
+    },
+    "continuations": {
+      "runner": "runner",
+      "dedicated_timer_store": "execution-store",
+      "executions": [],
+      "starts": [
+        {
+          "route": "invoice_review",
+          "contract": "invoice.invoice_review@1",
+          "key": "invoice",
+          "input": {
+            "subject": "Northbank Print",
+            "document": "57398384e23a78464b7999a89f70b08bfe0483be26a8a66f6be0b0e924925d4b",
+            "effect": "52d6e3de4fa0dcc29946695f93940c3e7f26f30e1e39f4b1a49ad98839112786",
+            "total": 82000
+          }
+        },
+        {
+          "route": "onboarding_review",
+          "contract": "onboarding.onboarding_review@1",
+          "key": "onboarding",
+          "input": {
+            "subject": "Noor Hamid",
+            "document": "0dd3b76536b66d4ee532751af51789dd313b4d18a07e6b149900a4fe1b17e09b",
+            "effect": "a4963c49961afb237b424cf89f69899c335dd77ec4681e9402c0040cd05b17c0",
+            "documents": 2
+          }
+        }
+      ]
+    }
+  },
+  "providers": {
+    "execution-store": {
+      "guest": "workforce.wasm",
+      "contract": "fastgentic.execution-store@1",
+      "permissions": [
+        "execution-store.manage",
+        "fs:execution-store"
+      ]
+    },
+    "workforce": {
+      "guest": "workforce.wasm",
+      "contract": "local.workforce@1",
+      "permissions": [
+        "fs:workforce",
+        "workforce:initialize:0db7b58a2550c9590f64464ac8907cfc492f068e6299cb9cc003342d58c27647",
+        "workforce:review:invoice",
+        "workforce:review:onboarding",
+        "workforce:start:65309e2f9c83ceaa0777b21cdae1d248aa695ca4e9d17edca03e00e288264180",
+        "workforce:start:f91523258274a359276f885b157e599bc8d8e9e883c0404f01701f93eaff69f6"
+      ]
+    }
+  }
+}

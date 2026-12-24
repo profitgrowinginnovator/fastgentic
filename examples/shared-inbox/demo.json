@@ -1,0 +1,10 @@
+{
+  "schema_version": 2,
+  "id": "shared-inbox",
+  "version": "0.5.4",
+  "launch_sha256": "6fc3f799c54e22a8ce5fef92c84e171b6df0b9b1552d395c081f3f3d7dcf293c",
+  "application": {
+    "source": "./application.wasm",
+    "sha256": "publication"
+  }
+}

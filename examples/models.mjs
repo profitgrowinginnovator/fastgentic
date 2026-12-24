@@ -62,7 +62,10 @@ export function declaredModels(manifests) {
   if (!manifests.length) throw new Error("Supply at least one demo manifest");
   const names = new Set();
   for (const file of manifests) {
-    const { models } = JSON.parse(readFileSync(file, "utf8"));
+    const descriptor = JSON.parse(readFileSync(file, "utf8"));
+    const { models } = descriptor.schema_version === 2
+      ? JSON.parse(readFileSync(join(dirname(file), "launch.json"), "utf8"))
+      : descriptor;
     if (!Array.isArray(models)) throw new Error("Missing model declarations");
     for (const model of models) {
       const name = model.name.replace(":", "/");

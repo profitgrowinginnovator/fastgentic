@@ -17,5 +17,57 @@
     "portfolio": "docs/prototypes/pc17/firm-review/overlay.json"
   },
   "access": "docs/prototypes/pc17/firm-review/access.json",
-  "adapter": "examples/house-buying-assisted/adapter.json"
+  "adapter": "examples/house-buying-assisted/adapter.json",
+  "root": "workers",
+  "deployment": {
+    "schema_version": 2,
+    "scope": {
+      "project": "purchase",
+      "environment": "local",
+      "application": "firm_advice",
+      "tenant": "local"
+    },
+    "requirements": {
+      "config": {
+        "inference": {
+          "type": "string",
+          "choices": [
+            "ollama",
+            "hosted"
+          ],
+          "required": true,
+          "description": "Choose ollama locally or hosted for an OpenAI-compatible endpoint"
+        },
+        "model_endpoint": {
+          "type": "string",
+          "required_when": {
+            "inference": "hosted"
+          },
+          "description": "Operator-approved HTTPS base URL"
+        },
+        "model_name": {
+          "type": "string",
+          "required_when": {
+            "inference": "hosted"
+          },
+          "description": "Hosted model identifier"
+        },
+        "authenticated": {
+          "type": "boolean",
+          "required_when": {
+            "inference": "hosted"
+          },
+          "description": "Does the endpoint require an API key?"
+        }
+      },
+      "secrets": {
+        "api_key": {
+          "required_when": {
+            "authenticated": true
+          },
+          "description": "Hosted inference credential"
+        }
+      }
+    }
+  }
 }

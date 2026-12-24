@@ -45,9 +45,14 @@ mod tools {
     }
 }
 struct Worker;
+#[path = "../../../../application_description.rs"]
+mod application_description;
 impl exports::fastgentic::runtime::application::Guest for Worker {
     fn describe() -> Vec<u8> {
-        br#"{"kind":"fastgentic.worker@1"}"#.to_vec()
+        application_description::describe(
+            br#"{"kind":"fastgentic.worker@1"}"#,
+            &Self::export_definition(),
+        )
     }
     fn export_definition() -> Vec<u8> {
         definition()

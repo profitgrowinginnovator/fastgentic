@@ -381,7 +381,7 @@ pub(super) fn qualify(
     for entry in entries {
         cancellation.check("demo startup")?;
         let demo = text(entry, "id")?;
-        let manifest = read(root.join(text(entry, "manifest")?))?;
+        let manifest = crate::build_provenance::launch(&root.join(text(entry, "manifest")?))?;
         let route = crate::rig::Route::for_demo(demo)?;
         if let Some(route) = &route {
             route.validate_services(&packages.join(demo), &manifest["services"])?;

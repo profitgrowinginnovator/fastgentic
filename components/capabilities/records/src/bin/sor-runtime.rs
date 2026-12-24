@@ -92,9 +92,14 @@ async fn run(ctx: Context, input: &[u8]) -> Result<StepResult, ErrorCode> {
     Ok(StepResult::Completed(serde_json::to_vec(&out).unwrap()))
 }
 struct Records;
+#[path = "../../../../application_description.rs"]
+mod application_description;
 impl exports::fastgentic::runtime::application::Guest for Records {
     fn describe() -> Vec<u8> {
-        br#"{"kind":"fastgentic.sor@1"}"#.to_vec()
+        application_description::describe(
+            br#"{"kind":"fastgentic.sor@1"}"#,
+            &Self::export_definition(),
+        )
     }
     fn export_definition() -> Vec<u8> {
         fastgentic::definition::data::get()

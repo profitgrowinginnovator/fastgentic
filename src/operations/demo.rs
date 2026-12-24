@@ -29,7 +29,7 @@ pub(crate) enum DemoAction {
     CheckManifest { manifest: PathBuf },
     /// Inspect deployment requirements from authenticated application WASM.
     Describe { source: String },
-    /// Resolve a local mirror or GitHub and atomically prepare a verified snapshot.
+    /// Prepare a signed local mirror, GitHub source or cache:ID@INSTALLATION_DIGEST.
     Prepare {
         source: String,
         #[arg(long)]
@@ -492,7 +492,7 @@ fn verify(envelope: &Envelope, key: &str) -> Result<Publication> {
     }
     Ok(publication)
 }
-fn home() -> Result<PathBuf> {
+fn home_path() -> Result<PathBuf> {
     let root = std::env::var_os("HOME")
         .or_else(|| std::env::var_os("USERPROFILE"))
         .ok_or("cannot locate private user home")?;
@@ -501,8 +501,11 @@ fn home() -> Result<PathBuf> {
     } else {
         ".fastgentic"
     });
-    private_dir(&parent)?;
-    let root = parent.join("demos");
+    Ok(parent.join("demos"))
+}
+fn home() -> Result<PathBuf> {
+    let root = home_path()?;
+    private_dir(root.parent().ok_or("invalid home")?)?;
     private_dir(&root)?;
     Ok(root)
 }
@@ -777,8 +780,41 @@ async fn prepare_using(
     let client = &transport.client;
     let mut canonical = None;
     let mut local = None;
-    let (source, commit, manifest_bytes, envelope_bytes) = if !source_text.starts_with("github:")
-        && !source_text.starts_with("https://github.com/")
+    let offline = source_text.strip_prefix("cache:");
+    let (source, commit, manifest_bytes, envelope_bytes) = if let Some(pin_text) = offline {
+        let (name, version) = pin_text
+            .split_once('@')
+            .ok_or("expected cache:ID@INSTALLATION_DIGEST")?;
+        id(name)?;
+        if !pin(version) || version.len() != 64 {
+            return Err("expected pinned cache version".into());
+        }
+        let demo = root.join(name);
+        let tree = demo.join("versions").join(version);
+        let installed: Installation = serde_json::from_slice(&discovery::local_bytes(
+            &tree,
+            "installation.json",
+            8 * METADATA_LIMIT,
+        )?)?;
+        check_identity(&demo, version, &installed)?;
+        validate_tree_with(&tree, &installed, transport.key)?;
+        if discovery::descriptor(installed.manifest_bytes.as_bytes())?.is_none() {
+            return Err("offline prepare requires a version 2 application".into());
+        }
+        let text = format!(
+            "github:{}@{}:{}",
+            installed.publication.repository, installed.commit, installed.publication.manifest_path
+        );
+        let source = Source::parse(&text)?;
+        canonical = Some(text);
+        local = Some(tree.join("files"));
+        (
+            source,
+            installed.commit,
+            installed.manifest_bytes.into_bytes(),
+            serde_json::to_vec(&installed.envelope)?,
+        )
+    } else if !source_text.starts_with("github:") && !source_text.starts_with("https://github.com/")
     {
         let file = Path::new(source_text);
         let base = file
@@ -903,7 +939,7 @@ async fn prepare_using(
     }
     if options.describe {
         return Ok(
-            json!({"schema_version":2,"application":manifest.id,"version":manifest.version,"commit":commit,"requirements":requirements,"scope":scope,"requires":manifest.requires}),
+            json!({"schema_version":2,"application":manifest.id,"version":manifest.version,"commit":commit,"requirements":requirements,"settings_schema":requirements.schema(),"scope":scope,"requires":manifest.requires,"installation":hash(envelope.metadata.as_bytes()),"models":manifest.models}),
         );
     }
     if let Some(path) = &options.write_template {
@@ -985,7 +1021,11 @@ async fn prepare_using(
             serde_json::from_slice(&fs::read(destination.join("installation.json"))?)?;
         check_identity(&demo, &version, &installed)?;
         validate_tree_with(&destination, &installed, transport.key)?;
-        prepare_models(root, local_models, Some(&destination.join("files"))).await?;
+        if offline.is_some() {
+            model_collection(root, local_models)?;
+        } else {
+            prepare_models(root, local_models, Some(&destination.join("files"))).await?;
+        }
         plan.finish(&manifest, &destination.join("files")).await?;
         if !pin(&source.reference) {
             advance_sequence(&high_water, publication.sequence)?;
@@ -1001,6 +1041,9 @@ async fn prepare_using(
         return Ok(
             json!({"demo":manifest.id,"commit":commit,"version":version,"cache":"verified","next":format!("fastgentic demo run {}",manifest.id)}),
         );
+    }
+    if offline.is_some() {
+        return Err("pinned offline installation disappeared".into());
     }
     let total: u64 = publication.artifacts.iter().map(|a| a.bytes).sum();
     let models: u64 = local_models.iter().map(|m| m.bytes).sum();
@@ -1794,6 +1837,9 @@ fn check_manifest(path: &Path) -> Result<Value> {
     if bytes.len() as u64 > METADATA_LIMIT {
         return Err("demo manifest exceeds metadata limit".into());
     }
+    if let Some(d) = discovery::descriptor(&bytes)? {
+        return Ok(json!({"demo":d.id,"schema_version":2,"requires_inspection":true}));
+    }
     let manifest: Manifest = serde_json::from_slice(&bytes)?;
     manifest.validate_for_host()?;
     Ok(json!({"demo":manifest.id,"compatible":true}))
@@ -1838,7 +1884,7 @@ pub(super) async fn operate(action: &DemoAction, human_output: bool) -> Result<V
     }
     if let DemoAction::Describe { source } = action {
         return prepare(
-            Path::new(""),
+            &home_path()?,
             source,
             false,
             false,
@@ -1852,7 +1898,7 @@ pub(super) async fn operate(action: &DemoAction, human_output: bool) -> Result<V
     }
     let root = if matches!(action,DemoAction::Prepare{options,..} if options.validate_only || options.write_template.is_some())
     {
-        PathBuf::new()
+        home_path()?
     } else {
         home()?
     };
@@ -2948,7 +2994,7 @@ mod recovery_tests {
         );
         assert!(serde_json::from_str::<Manifest>(&unknown).is_err());
         for real in [
-            include_str!("../../examples/house-buying/demo.json"),
+            include_str!("../../examples/house-buying/launch.json"),
             include_str!("../../examples/travel/demo.json"),
             include_str!("../../examples/explorer/demo.json"),
             include_str!("../../tests/fixtures/invoice-v1/demo.json"),
@@ -3307,24 +3353,14 @@ mod snapshot_protocol_tests {
         }
     }
 
-    #[tokio::test]
-    async fn github_snapshot_cache_real_source_update_and_failed_upgrade_are_atomic() {
-        tls();
-        let key = SigningKey::from_bytes(&[91; 32]);
-        let mut packet = b"Ed12345678".to_vec();
-        packet.extend(key.verifying_key().as_bytes());
-        let root_key = format!("untrusted comment: fixture\n{}", STANDARD.encode(packet));
-        let source = tempfile::tempdir().unwrap();
-        let source_file = source.path().join("app.js");
-        fs::write(&source_file, "document.title = 'first real source';").unwrap();
-        let first = "a".repeat(64);
-        let second = "b".repeat(64);
-        let missing = "c".repeat(64);
-        let mut publisher = Publisher {
-            key,
-            files: BTreeMap::new(),
-        };
-        publisher.snapshot(&first, &fs::read(&source_file).unwrap(), 1);
+    async fn serve_snapshot(
+        publisher: Publisher,
+    ) -> (
+        Arc<Mutex<Publisher>>,
+        Arc<Mutex<Vec<String>>>,
+        String,
+        tokio::task::JoinHandle<()>,
+    ) {
         let state = Arc::new(Mutex::new(publisher));
         let requests = Arc::new(Mutex::new(Vec::<String>::new()));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -3364,6 +3400,56 @@ mod snapshot_protocol_tests {
                 stream.write_all(&body).await.unwrap();
             }
         });
+        (state, requests, base, server)
+    }
+    pub(super) async fn serve_mirror(
+        base: &Path,
+        p: &Publication,
+        envelope: &Envelope,
+    ) -> (String, tokio::task::JoinHandle<()>) {
+        let mut files = BTreeMap::new();
+        let repo = &p.repository;
+        files.insert(
+            format!("/{repo}/demo-publications/latest/{}", p.manifest_path),
+            serde_json::to_vec(envelope).unwrap(),
+        );
+        files.insert(
+            format!("/{repo}/{}/{}", p.commit, p.manifest_path),
+            fs::read(base.join(&p.manifest_path)).unwrap(),
+        );
+        for a in &p.artifacts {
+            files.insert(
+                format!("/{repo}/demo-publications/objects/{}", a.sha256),
+                fs::read(base.join(&a.path)).unwrap(),
+            );
+        }
+        let (_, _, url, server) = serve_snapshot(Publisher {
+            key: SigningKey::from_bytes(&[12; 32]),
+            files,
+        })
+        .await;
+        (url, server)
+    }
+
+    #[tokio::test]
+    async fn github_snapshot_cache_real_source_update_and_failed_upgrade_are_atomic() {
+        tls();
+        let key = SigningKey::from_bytes(&[91; 32]);
+        let mut packet = b"Ed12345678".to_vec();
+        packet.extend(key.verifying_key().as_bytes());
+        let root_key = format!("untrusted comment: fixture\n{}", STANDARD.encode(packet));
+        let source = tempfile::tempdir().unwrap();
+        let source_file = source.path().join("app.js");
+        fs::write(&source_file, "document.title = 'first real source';").unwrap();
+        let first = "a".repeat(64);
+        let second = "b".repeat(64);
+        let missing = "c".repeat(64);
+        let mut publisher = Publisher {
+            key,
+            files: BTreeMap::new(),
+        };
+        publisher.snapshot(&first, &fs::read(&source_file).unwrap(), 1);
+        let (state, requests, base, server) = serve_snapshot(publisher).await;
         let transport = SnapshotTransport {
             interactive: false,
             client: reqwest::Client::builder().no_proxy().build().unwrap(),

@@ -1,5 +1,7 @@
 # Running independent deliveries
 
+For the version 2 candidate, follow [the application publishing guide](self-describing-demos.md#publish-independently). Verify the installed runtime supports discovery before publishing. Local protocol fixtures do not establish public availability.
+
 Choose the smallest run that proves what you want to ship. The commands
 below apply after the workflows reach the default branch. Treat each
 publication as a separate authorization.

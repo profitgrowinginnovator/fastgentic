@@ -75,3 +75,12 @@ The bootstrap reuses the existing PR-13 source packaging workflow, builds the ba
 The five primary role credentials live in the current session's private directories. For **Sale and dates**, use `sale/credentials/buyer`, `seller`, `buyer_firm`, `seller_firm` or `estate_agent`. A different workspace has a different audience: use its own `credentials` directory, for example `funding/credentials/buyer` or `seller/credentials/seller`. Never reuse a firm's credential at another firm. Contract review uses `legal/credentials/reviewer` and a separate `legal/credentials/peer`; the presenter can open the original review with the serving `legal/operator.token`. Keep those contexts separate so independent review remains independent.
 
 Manual client instructions use each client's own `sale/credentials/ROLE.pk8` file in the signing form. Save the resulting `ROLE-instruction.json` into the session's `instructions` directory; the launcher verifies and delivers it. Financial and legal authorities similarly use the explicitly signed handoffs described in the [operation contracts](contracts.md#operation-and-event-contracts). Do not edit a database or forge an acknowledgement. Manual launch starts a bounded approved-message carrier. It delivers completed review enquiries, price proposals, estate circulations, explicit client price/date instructions, signed readiness and completed lifecycle milestones through the same independent A2A clients and signed receivers. It also collects existing reviewed evidence for human funding decisions. It never circulates, accepts, clears or signs on behalf of a person. The private `transport-audit.jsonl` records delivery intent and verified receipts; unconfirmed delivery is visible and bounded to three attempts with the same recipient idempotency key. Diagnostic details remain in the private session directory. The carrier stops after four hours or 128 delivery attempts; resume the session to continue. Full autoplay uses its separately qualified explicit clients. These are local per-request workers, not an always-on public A2A gateway.
+
+## Version 2 candidate
+
+The [descriptor](demo.json) selects a separate signed application. This example has no operator settings or model credentials. See [prepare and verify](../../docs/operations/self-describing-demos.md) for offline use and recovery. After publication, run the following commands.
+
+```sh
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/house-buying/demo.json
+fastgentic demo run house-buying
+```

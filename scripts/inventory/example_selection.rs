@@ -126,10 +126,14 @@ mod tests {
         );
         assert!(list("README.md\0sdk/packages/react-native/src/view.tsx\0").is_empty());
         assert!(list("examples/embedded-react-native/App.tsx\0").is_empty());
-        assert!(list("examples/network/profile.json\0examples/invoice/extensions/worker.json\0examples/explorer/demo.json\0examples/travel/demo.json\0").is_empty());
+        assert_eq!(
+            list("examples/invoice/extensions/worker.json\0"),
+            ["review-desk"]
+        );
+        assert!(list("examples/network/profile.json\0examples/explorer/demo.json\0examples/travel/demo.json\0").is_empty());
         assert!(list("examples/house-buying/legacy/demo.json\0scripts/demos/conveyancing-full-check.mjs\0").is_empty());
         assert!(!list("Cargo.toml\0").contains(&"house-buying-legacy".to_owned()));
-        assert_eq!(list("scripts/demos/catalog.json\0").len(), 3);
+        assert_eq!(list("scripts/demos/catalog.json\0").len(), 4);
         assert_eq!(
             list("Cargo.toml\0examples/review-desk/demo.json\0"),
             ["review-desk"]
@@ -143,10 +147,16 @@ mod tests {
             ["review-desk"]
         );
         assert!(list(".github/release-retry\0Cargo.toml\0").is_empty());
-        assert_eq!(list("examples/travel/runtime.mjs\0").len(), 3);
+        assert_eq!(list("examples/travel/runtime.mjs\0").len(), 4);
         assert_eq!(
             list("sdk/tests/house-session-fixture.cjs\0"),
             ["house-buying", "house-buying-assisted"]
+        );
+        assert_eq!(list("examples/shared-inbox/demo.json\0"), ["shared-inbox"]);
+        assert_eq!(list("examples/onboarding/review.json\0"), ["shared-inbox"]);
+        assert_eq!(
+            list("docs/prototypes/pc15/review.json\0"),
+            ["review-desk", "shared-inbox"]
         );
         assert!(affected("bad").is_err());
         assert!(affected("../not-a-path\0").is_err());

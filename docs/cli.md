@@ -4,6 +4,10 @@ Commands return 0 on success, 1 on operational failure and 2 for invalid CLI syn
 
 This reference follows the CLI built from this source tree. For an installed release, run `fastgentic --help` or `fastgentic COMMAND --help`. See [configuration and secrets](configuration-and-secrets.md) for scope, precedence and migration.
 
+## Describe a signed application
+
+Use `fastgentic demo describe SOURCE --json` to inspect a local mirror or a GitHub application. See the [settings, templates and offline preparation guide](operations/self-describing-demos.md). For version 2, check-manifest reports that full compatibility requires inspection.
+
 ## Check a prepared demo before downloading it
 
 Run `fastgentic demo check-manifest path/to/demo.json` to check the local
@@ -135,7 +139,9 @@ Prepare and supervise immutable, publisher-authenticated local demos
 Usage: fastgentic demo [OPTIONS] <COMMAND>
 
 Commands:
-  prepare      Resolve GitHub once and atomically prepare a verified snapshot
+  check-manifest  Check the syntax of a local manifest
+  describe     Inspect deployment requirements from authenticated application WASM
+  prepare      Prepare a signed local mirror, GitHub source or cache:ID@INSTALLATION_DIGEST
   run          Launch an installed demo or a private local webchat profile
   doctor       Inspect prepared versions and prerequisite status without network access
   versions     List installed immutable versions without checking GitHub

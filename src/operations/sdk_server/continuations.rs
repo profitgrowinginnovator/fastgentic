@@ -1,4 +1,4 @@
-//! Operator-selected existing executions only. No browser input or event synthesis.
+//! Operator-selected executions and idempotent local demo starts. No browser input.
 use super::*;
 use serde::Deserialize;
 use std::collections::BTreeSet;
@@ -10,6 +10,17 @@ pub(super) struct Continuations {
     // Explicit opt-in to waking every due timer in this dedicated tenant store.
     dedicated_timer_store: String,
     executions: Vec<String>,
+    #[serde(default)]
+    starts: Vec<Start>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Start {
+    route: String,
+    contract: String,
+    key: String,
+    input: Value,
 }
 
 impl Continuations {
@@ -40,13 +51,31 @@ impl Continuations {
                 .map(String::as_str)
                 .chain([string(profile, "actor")?])
                 .any(|key| identities[key]["actor"] == runner["actor"])
-            || !(1..=32).contains(&set.executions.len())
+            || !(1..=32).contains(&(set.executions.len() + set.starts.len()))
             || set.executions.iter().collect::<BTreeSet<_>>().len() != set.executions.len()
         {
             return Err("invalid continuation authority or execution set".into());
         }
         for execution in &set.executions {
             id(execution)?;
+        }
+        let mut keys = BTreeSet::new();
+        for start in &set.starts {
+            id(&start.route)?;
+            id(&start.key)?;
+            if !keys.insert(&start.key)
+                || start.contract.is_empty()
+                || start.contract.len() > 128
+                || !start.input.is_object()
+                || serde_json::to_vec(&start.input)?.len() > 12000
+                || !workspace["routes"][&start.route].is_object()
+                || workspace["routes"][&start.route]["infrastructure"] == true
+                || !runner["scopes"]
+                    .as_array()
+                    .is_some_and(|v| v.contains(&json!(format!("invoke:{}", start.route))))
+            {
+                return Err("invalid initial execution binding".into());
+            }
         }
         Ok(Some(set))
     }
@@ -92,8 +121,40 @@ impl Continuations {
         }
     }
 
-    pub(super) async fn run(&self, host: &ResidentHost) {
-        let mut pending: BTreeSet<_> = self.executions.iter().collect();
+    // Only a local demo may opt into running synthetic inputs at startup.
+    // A stable key returns the original execution and never repeats a completed effect.
+    pub(super) async fn initialize(&self, host: &ResidentHost, demo: bool) -> Result<Vec<String>> {
+        if !demo && !self.starts.is_empty() {
+            return Err("initial executions require a demo workspace".into());
+        }
+        let mut executions = self.executions.clone();
+        for start in &self.starts {
+            let answer = host
+                .dispatch(
+                    &self.runner,
+                    HostOperation::Run {
+                        route: start.route.clone(),
+                        contract: start.contract.clone(),
+                        input: serde_json::to_vec(&start.input)?,
+                        idempotency_key: Some(start.key.clone()),
+                    },
+                )
+                .await
+                .map_err(|_| "initial execution denied or unavailable")?;
+            let receipt: Value = serde_json::from_slice(&answer)?;
+            if !matches!(
+                string(&receipt, "status")?,
+                "runnable" | "running" | "waiting" | "completed" | "cancelled"
+            ) {
+                return Err("initial execution needs operator review".into());
+            }
+            executions.push(string(&receipt, "execution")?.into());
+        }
+        Ok(executions)
+    }
+
+    pub(super) async fn run(&self, host: &ResidentHost, executions: Vec<String>) {
+        let mut pending: BTreeSet<_> = executions.iter().collect();
         let mut timer = tokio::time::interval(Duration::from_secs(2));
         timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         while !pending.is_empty() {

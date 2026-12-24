@@ -40,6 +40,28 @@ pub(super) fn descriptor(raw: &[u8]) -> Result<Option<Descriptor>> {
     if d.schema_version != 2 || !pin(&d.launch_sha256) || d.launch_sha256.len() != 64 {
         return Err("invalid launch digest".into());
     }
+    if d.version.is_empty()
+        || d.version.len() > 64
+        || !d
+            .version
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b".-_".contains(&b))
+        || (d.application.sha256 != "publication"
+            && (d.application.sha256.len() != 64 || !pin(&d.application.sha256)))
+        || !d.application.source.ends_with(".wasm")
+    {
+        return Err("invalid application descriptor".into());
+    }
+    if d.application.source.starts_with("github:") {
+        Source::parse(&d.application.source)?;
+    } else {
+        safe_path(
+            d.application
+                .source
+                .strip_prefix("./")
+                .unwrap_or(&d.application.source),
+        )?;
+    }
     Ok(Some(d))
 }
 impl Descriptor {
@@ -105,7 +127,10 @@ impl Reference {
         safe_path(path)?;
         if !path.ends_with(".wasm")
             || !p.artifacts.iter().any(|a| {
-                a.path == path && !a.executable && a.sha256 == self.sha256 && a.bytes <= 64 << 20
+                a.path == path
+                    && !a.executable
+                    && (self.sha256 == "publication" || a.sha256 == self.sha256)
+                    && a.bytes <= 64 << 20
             })
         {
             return Err("component absent from authenticated inventory".into());
@@ -133,21 +158,21 @@ pub(super) async fn inspect(
     let mut inputs = Requirements::default();
     let mut remaining = budget.min(128 << 20);
     while let Some((reference, mut chain)) = tasks.pop() {
-        if !chain.insert(reference.sha256.clone()) || chain.len() > 8 {
-            return Err("cyclic or too deep deployment graph".into());
-        }
         let path = reference.path(p)?;
-        if !seen.insert(reference.sha256.clone()) {
-            continue;
-        }
-        if seen.len() > 32 {
-            return Err("too many deployment components".into());
-        }
         let artifact = p
             .artifacts
             .iter()
             .find(|a| a.path == path)
             .ok_or("missing component")?;
+        if !chain.insert(artifact.sha256.clone()) || chain.len() > 8 {
+            return Err("cyclic or too deep deployment graph".into());
+        }
+        if !seen.insert(artifact.sha256.clone()) {
+            continue;
+        }
+        if seen.len() > 32 {
+            return Err("too many deployment components".into());
+        }
         remaining = remaining
             .checked_sub(artifact.bytes)
             .ok_or("discovery budget exceeded")?;
@@ -163,7 +188,7 @@ pub(super) async fn inspect(
             return Err("unexpected WASM length".into());
         }
         let (description, definition) =
-            fastgentic_kernel::inspect_application(wasm, &reference.sha256)
+            fastgentic_kernel::inspect_application(wasm, &artifact.sha256)
                 .await
                 .map_err(|_| "authenticated WASM inspection failed")?;
         let deployment = metadata(&description, &definition)?;
@@ -200,20 +225,51 @@ pub(super) async fn inspect(
         );
     }
     inputs.check()?;
+    let launch = resolved.ok_or("no launch plan")?;
     if let Some(s) = &scope {
         s.validate()?;
-        if s.environment != "local" || s.application != d.id {
+        if s.environment != "local" || !launch.permits_scope(s) {
             return Err("invalid development scope".into());
         }
     } else {
         return Err("application requires a deployment scope".into());
     }
-    Ok((resolved.ok_or("no launch plan")?, inputs, scope))
+    Ok((launch, inputs, scope))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn published_descriptors_match_compiler_inputs() {
+        for name in [
+            "house-buying",
+            "house-buying-assisted",
+            "review-desk",
+            "shared-inbox",
+        ] {
+            let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("examples")
+                .join(name);
+            let d = descriptor(&fs::read(root.join("demo.json")).unwrap())
+                .unwrap()
+                .unwrap();
+            let config: Value =
+                serde_json::from_slice(&fs::read(root.join("webchat.json")).unwrap()).unwrap();
+            let mut value = config["deployment"].clone();
+            value["launch"] =
+                serde_json::from_slice(&fs::read(root.join("launch.json")).unwrap()).unwrap();
+            let deployment = metadata(
+                b"{}",
+                &serde_json::to_vec(&json!({"deployment":value})).unwrap(),
+            )
+            .unwrap();
+            let m = deployment.launch.unwrap();
+            m.validate_for_host().unwrap();
+            assert!(m.permits_scope(&deployment.scope.unwrap()));
+            assert!(d.matches(&m).unwrap(), "{name} launch digest mismatch");
+        }
+    }
     #[test]
     fn declarations_must_agree_and_cannot_set_secret_defaults() {
         let simple = br#"{"deployment":{"schema_version":2}}"#;
@@ -232,6 +288,119 @@ mod tests {
             assert!(local_bytes(dir.path(), "other/app.wasm", 32).is_err());
         }
     }
+    fn test_signature(publication: &Publication) -> (String, Envelope) {
+        let metadata = serde_json::to_string(&publication).unwrap();
+        let signer = SigningKey::from_bytes(&[88; 32]);
+        let mut packet = b"Ed12345678".to_vec();
+        packet.extend(signer.verifying_key().as_bytes());
+        let key = format!("test\n{}", STANDARD.encode(packet));
+        let mut sig = b"Ed12345678".to_vec();
+        sig.extend(signer.sign(metadata.as_bytes()).to_bytes());
+        let envelope = Envelope {
+            metadata,
+            signature: format!("test\n{}", STANDARD.encode(sig)),
+        };
+        (key, envelope)
+    }
+
+    #[tokio::test]
+    #[ignore = "requires FASTGENTIC_PACKAGE pointing to a fresh local webchat package and FASTGENTIC_DESCRIPTOR"]
+    async fn prepare_built_portable_package() {
+        fn collect(root: &Path, dir: &Path, out: &mut Vec<Artifact>) {
+            for item in fs::read_dir(dir).unwrap() {
+                let file = item.unwrap().path();
+                let meta = file.symlink_metadata().unwrap();
+                if meta.is_dir() {
+                    collect(root, &file, out);
+                    continue;
+                }
+                assert!(meta.is_file());
+                out.push(Artifact {
+                    path: file
+                        .strip_prefix(root)
+                        .unwrap()
+                        .to_str()
+                        .unwrap()
+                        .replace('\\', "/"),
+                    sha256: digest(&file).unwrap(),
+                    bytes: meta.len(),
+                    executable: false,
+                    transport: None,
+                });
+            }
+        }
+        let package = PathBuf::from(std::env::var_os("FASTGENTIC_PACKAGE").unwrap());
+        let raw = fs::read(std::env::var_os("FASTGENTIC_DESCRIPTOR").unwrap()).unwrap();
+        let d = descriptor(&raw).unwrap().unwrap();
+        let temp = tempfile::tempdir().unwrap();
+        let mirror = temp.path().join("mirror");
+        let mut artifacts = Vec::new();
+        collect(&package, &package, &mut artifacts);
+        artifacts.sort_by(|a, b| a.path.cmp(&b.path));
+        for a in &artifacts {
+            let dest = mirror.join(&a.path);
+            fs::create_dir_all(dest.parent().unwrap()).unwrap();
+            fs::copy(package.join(&a.path), dest).unwrap();
+        }
+        let publication = Publication {
+            schema_version: 1,
+            repository: "other/publisher".into(),
+            commit: "d".repeat(40),
+            manifest_path: "demo.json".into(),
+            manifest_sha256: hash(&raw),
+            platform: "portable".into(),
+            sequence: 1,
+            expires_unix: now().unwrap() + 3600,
+            artifacts,
+            provenance: None,
+            source_inputs_sha256: "e".repeat(64),
+        };
+        let (key, envelope) = test_signature(&publication);
+        let file = mirror.join("demo.json");
+        fs::write(&file, raw).unwrap();
+        fs::write(
+            mirror.join("demo.json.publication.json"),
+            serde_json::to_vec(&envelope).unwrap(),
+        )
+        .unwrap();
+        let transport = SnapshotTransport {
+            interactive: false,
+            client: client().unwrap(),
+            api: "",
+            raw: "",
+            key: &key,
+        };
+        let root = temp.path().join("demos");
+        private_dir(&root).unwrap();
+        let mut opts = settings::Options::default();
+        if let Some(settings) = std::env::var_os("FASTGENTIC_TEST_SETTINGS") {
+            opts.settings = Some(settings.into());
+        }
+        let result = prepare_using(
+            &root,
+            file.to_str().unwrap(),
+            true,
+            LIMIT,
+            &transport,
+            &opts,
+        )
+        .await
+        .unwrap();
+        let version = result["version"].as_str().unwrap();
+        let demo = root.join(d.id);
+        let tree = demo.join("versions").join(version);
+        let install: Installation =
+            serde_json::from_slice(&fs::read(tree.join("installation.json")).unwrap()).unwrap();
+        validate_tree_with(&tree, &install, &key).unwrap();
+        let inputs = bindings::resolve(&install, &demo, version, None).unwrap();
+        assert_eq!(inputs.route.is_some(), install.manifest.setup.is_some());
+        eprintln!(
+            "{} verified {} files",
+            install.manifest.id,
+            publication.artifacts.len()
+        );
+    }
+
     #[tokio::test]
     #[ignore = "requires a built fastgentic-compiler, P3_DEV_ROOT and FASTGENTIC_TEST_REGISTRY"]
     async fn signed_wasm_prepares_from_mirror() {
@@ -292,17 +461,7 @@ mod tests {
             provenance: None,
             source_inputs_sha256: "c".repeat(64),
         };
-        let metadata = serde_json::to_string(&publication).unwrap();
-        let signer = SigningKey::from_bytes(&[88; 32]);
-        let mut packet = b"Ed12345678".to_vec();
-        packet.extend(signer.verifying_key().as_bytes());
-        let key = format!("test\n{}", STANDARD.encode(packet));
-        let mut sig = b"Ed12345678".to_vec();
-        sig.extend(signer.sign(metadata.as_bytes()).to_bytes());
-        let envelope = Envelope {
-            metadata,
-            signature: format!("test\n{}", STANDARD.encode(sig)),
-        };
+        let (key, envelope) = test_signature(&publication);
         fs::write(
             base.join("demo.json.publication.json"),
             serde_json::to_vec(&envelope).unwrap(),
@@ -350,8 +509,44 @@ mod tests {
             .await
             .unwrap();
         assert!(!installed.to_string().contains("private-test-value"));
+        let (url, server) =
+            snapshot_protocol_tests::serve_mirror(base, &publication, &envelope).await;
+        let remote = SnapshotTransport {
+            interactive: false,
+            client: reqwest::Client::builder().no_proxy().build().unwrap(),
+            api: &url,
+            raw: &url,
+            key: &key,
+        };
+        let clean = base.join("remote");
+        private_dir(&clean).unwrap();
+        let remote_install = prepare_using(
+            &clean,
+            "github:test/example@published:demo.json",
+            true,
+            LIMIT,
+            &remote,
+            &opts,
+        )
+        .await
+        .unwrap();
+        assert_eq!(installed["version"], remote_install["version"]);
+        assert_eq!(installed["commit"], remote_install["commit"]);
+        server.abort();
         let active = root.join("onboarding/active");
         let version = fs::read_to_string(&active).unwrap();
+        let offline = prepare_using(
+            &root,
+            &format!("cache:onboarding@{version}"),
+            true,
+            LIMIT,
+            &remote,
+            &opts,
+        )
+        .await
+        .unwrap();
+        assert_eq!(offline["cache"], "verified");
+        assert_eq!(offline["version"], version);
         let record = fs::read_to_string(
             root.join("onboarding/versions")
                 .join(&version)

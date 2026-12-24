@@ -180,3 +180,7 @@ derives its v1 statements from JSON. The SDK and network packages share a
 typed JSON seed. The original six SQL inputs are compatibility fixtures
 at their frozen source paths. Existing installed recipes stay pinned. PC-16 owns
 the network reader. [PC-15 local acceptance](../docs/evidence/PR-PC-15.md#local-acceptance) covers the six retained compatibility inputs. PC-16 and PC-17 retain their domain migrations.
+
+## PC-15.5 candidate
+
+The [preparation guide](../docs/operations/self-describing-demos.md) covers four portable catalogue entries. Keep legacy signed installations and test fixtures available until parity and recovery pass. Network, travel and explorer still require compatible portable releases. No downstream milestone is accepted by this candidate.

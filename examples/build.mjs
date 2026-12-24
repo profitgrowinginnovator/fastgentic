@@ -200,6 +200,14 @@ if (variant === "webchat-providers") {
     run(tool, "strip", join(cargoDir, "wasm32-wasip3/release", file + ".wasm"), "-o", output);
     run(tool, "validate", "--features", "all", output);
   }
+  if (process.env.FASTGENTIC_ONLY_DEMO === undefined ||
+      read("scripts/demos/catalog.json").demos.some(entry =>
+        entry.id === process.env.FASTGENTIC_ONLY_DEMO && entry.providers?.includes("workforce"))) {
+    cargo("--release", "-p", "fastgentic-sqlite-provider", "--features", "audited-workforce,execution-history");
+    const file = join(dir, "workforce.wasm");
+    run(tool, "strip", join(cargoDir, "wasm32-wasip3/release/sqlite-provider.wasm"), "-o", file);
+    run(tool, "validate", "--features", "all", file);
+  }
 } else if (variant === "demo-runtime") {
   const dir=join(assets,"demo-providers");mkdirSync(dir,{recursive:true});
   buildInfra(["invoice-ai","protocol-adapters","workforce"],["audited-workforce","execution-history"]);

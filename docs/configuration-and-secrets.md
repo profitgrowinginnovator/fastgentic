@@ -1,5 +1,7 @@
 # Local configuration and secrets
 
+For a signed demo, [generate the settings template](operations/self-describing-demos.md#inspect-before-preparing) from its verified WASM. Keep credential references bound to the displayed project, environment, tenant and application. A hosted Rig endpoint must be explicitly supplied by the operator.
+
 Give each application a named model profile and a scoped credential reference.
 Keep ordinary settings easy to inspect and credential values out of commands,
 application definitions and execution history.

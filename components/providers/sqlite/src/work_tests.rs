@@ -518,3 +518,41 @@ fn discover_eligible_work_on_refresh_and_recheck_grants() {
         assert!(call(&mut db, &restored, page, 4).is_err());
     }
 }
+
+#[test]
+fn directory_seed_is_bound_atomic_and_never_restores_revoked_access() {
+    let mut db = Connection::open_in_memory().unwrap();
+    let mut context = ctx("admin", &policy("sale"));
+    let mut data = json!({"workers":[{"actor":"bob","firm":"local","capacity":1,"roles":["reviewer"],"qualifications":[["GB","credit"]],"clearance":["case"]}],"evidence":[{"subject":"case","title":"Evidence","preview":""}]});
+    let apply = |db: &mut Connection, c: &Context, d: &Value| {
+        transaction(
+            db,
+            c,
+            &serde_json::to_vec(&json!({"work":"initialize","directory":d})).unwrap(),
+            || Ok(1),
+        )
+    };
+    assert!(matches!(apply(&mut db, &context, &data), Err(E::Denied)));
+    context
+        .scopes
+        .push(format!("workforce:initialize:{}", digest(&data).unwrap()));
+    assert!(matches!(
+        apply(&mut db, &context, &data),
+        Err(E::InvalidInput)
+    ));
+    data["evidence"][0]["preview"] = json!("verified");
+    assert!(matches!(apply(&mut db, &context, &data), Err(E::Denied)));
+    context
+        .scopes
+        .push(format!("workforce:initialize:{}", digest(&data).unwrap()));
+    let receipt = apply(&mut db, &context, &data).unwrap();
+    db.execute("DELETE FROM clearance", []).unwrap();
+    assert_eq!(apply(&mut db, &context, &data).unwrap(), receipt);
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM clearance", [], |r| r.get::<_, u32>(0))
+            .unwrap(),
+        0
+    );
+    context.tenant = "other".into();
+    assert!(matches!(apply(&mut db, &context, &data), Err(E::Conflict)));
+}

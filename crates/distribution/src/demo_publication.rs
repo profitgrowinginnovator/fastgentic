@@ -278,7 +278,7 @@ fn snapshot(
             return Err("unsupported public demo manifest".into());
         }
         let bytes = fs::read(&manifest_path)?;
-        let spec: Value = serde_json::from_slice(&bytes)?;
+        let spec = build_provenance::launch(&manifest_path)?;
         if spec["schema_version"] != 1
             || spec["id"] != name
             || !spec["platforms"]
@@ -299,6 +299,21 @@ fn snapshot(
             &mut inventory,
             cancel,
         )?;
+        let descriptor: Value = serde_json::from_slice(&bytes)?;
+        if descriptor["schema_version"] == 2 {
+            let app = &descriptor["application"];
+            if inventory.iter().any(|a| a["executable"] != false)
+                || !inventory.iter().any(|a| {
+                    a["path"].as_str().is_some_and(|path| {
+                        app["source"] == format!("./{path}")
+                            && path.ends_with(".wasm")
+                            && (app["sha256"] == "publication" || app["sha256"] == a["sha256"])
+                    })
+                })
+            {
+                return Err("missing application or native portable artifact".into());
+            }
+        }
         if inventory.is_empty() {
             return Err("empty public snapshot".into());
         }

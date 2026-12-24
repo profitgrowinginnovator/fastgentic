@@ -18,7 +18,7 @@ if(manifest.startsWith("..") || manifest.includes("\\")) throw Error("Manifest m
 const sha=(bytes)=>createHash("sha256").update(bytes).digest("hex");
 const manifestBytes=readFileSync(resolve(manifestPath));
 const spec=JSON.parse(manifestBytes);
-if(spec.schema_version!==1 || !/^[a-z][a-z0-9-]{0,63}$/.test(spec.id)) throw Error("Invalid demo manifest");
+if(![1,2].includes(spec.schema_version) || !/^[a-z][a-z0-9-]{0,63}$/.test(spec.id)) throw Error("Invalid demo manifest");
 const sequence=Number(sequenceText);
 if(!Number.isSafeInteger(sequence)||sequence<1) throw Error("Positive monotonic publication sequence required");
 const artifacts=resolve(artifactsPath), output=resolve(outputPath);
@@ -42,8 +42,9 @@ function collect(dir){for(const entry of readdirSync(dir,{withFileTypes:true}).s
 }}
 collect(artifacts);
 if(inventory.length===0 || inventory.length>4096)throw Error("Invalid artifact inventory size");
-const platform=`${process.platform==='darwin'?'macos':process.platform==='win32'?'windows':process.platform}-${process.arch==='arm64'?'aarch64':process.arch==='x64'?'x86_64':process.arch}`;
-if(!spec.platforms.includes(platform))throw Error("Build platform absent from demo manifest");
+const platform=spec.schema_version===2?"portable":`${process.platform==='darwin'?'macos':process.platform==='win32'?'windows':process.platform}-${process.arch==='arm64'?'aarch64':process.arch==='x64'?'x86_64':process.arch}`;
+if(spec.schema_version===2 && (!inventory.some(a => "./"+a.path===spec.application.source && (spec.application.sha256==="publication" || spec.application.sha256===a.sha256)) || inventory.some(a=>a.executable)))throw Error("Invalid portable inventory");
+if(spec.schema_version===1 && !spec.platforms.includes(platform))throw Error("Build platform absent from demo manifest");
 const origin=execFileSync("git",["remote","get-url","origin"],{cwd:root,encoding:"utf8"}).trim();
 const repository=origin.replace(/^https:\/\/github\.com\//,"").replace(/^git@github\.com:/,"").replace(/\.git$/,"");
 if(!/^[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+$/.test(repository))throw Error("Expected a GitHub origin repository");

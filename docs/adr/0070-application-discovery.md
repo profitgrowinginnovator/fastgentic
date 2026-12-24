@@ -10,7 +10,7 @@ supply the deployment directly. Require agreement if both declare one.
 Never call step, admission callbacks, a provider or a business service
 during inspection. Require explicit version negotiation and fail closed.
 
-The operator selects the trust root. A downloaded descriptor never adds
+The installed CLI pins the trusted publisher key. A downloaded descriptor never adds
 keys or grants. A local mirror retains the signed publication and its
 original repository identity. Resolve artifacts only beneath the selected
 directory or from the verified publication. Recheck the manifest binding
@@ -20,3 +20,17 @@ Keep version 1 manifests on their existing path. Preserve historical
 component bytes, release digests and execution pins. On rollback select
 the previous compatible installation and restore its corresponding data
 and settings. An old client must reject an unknown descriptor version.
+
+The version 2 descriptor binds a portable launch digest and root path. A
+publisher can defer the component digest to the corresponding signed inventory
+entry, avoiding an application hash in source before compilation. Stored
+plans are checked against that descriptor before use. Explicit cache pins
+reinspect the installed bytes. Version 2 clients retain the version 1 reader.
+
+The operator supplies any authenticated Rig endpoint. Reject endpoint
+defaults. Check every adapter template and the rendered adapter against
+the exact deployment scope. Startup grants for a synthetic workforce
+directory bind its complete canonical JSON digest. Only an empty provider
+mount can accept it. Replaying that digest leaves the current directory
+untouched, including revoked clearances. Demo starts use a separate runner
+and durable invocation keys. Normal gateways cannot opt into these starts.

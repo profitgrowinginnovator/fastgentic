@@ -62,7 +62,7 @@ pub(super) fn resolve(
     )?)?;
     let scope = &binding.scope;
     scope.validate()?;
-    if scope.application != manifest.id || scope.environment != "local" {
+    if !manifest.permits_scope(scope) || scope.environment != "local" {
         return Err("incompatible deployment scope".into());
     }
     let mut config = BTreeMap::new();

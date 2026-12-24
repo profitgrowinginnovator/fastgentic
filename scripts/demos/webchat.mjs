@@ -21,8 +21,23 @@ const source = resolve(scratch),
   out = resolve(dest),
   cli = resolve(exe);
 const json = (file) => JSON.parse(readFileSync(file, "utf8"));
-const spec = json(manifestPath),
+const descriptor = json(manifestPath),
+  launchPath =
+    descriptor.schema_version === 2
+      ? join(dirname(manifestPath), "launch.json")
+      : manifestPath,
+  spec = json(launchPath),
   config = json(join(dirname(manifestPath), "webchat.json"));
+if (
+  descriptor.schema_version === 2 &&
+  (descriptor.id !== spec.id ||
+    descriptor.version !== spec.version ||
+    descriptor.application.source !== "./application.wasm" ||
+    !Object.hasOwn(config.applications, config.root) ||
+    createHash("sha256").update(JSON.stringify(spec)).digest("hex") !==
+      descriptor.launch_sha256)
+)
+  throw Error("Descriptor and launch definition disagree");
 const digest = (file) =>
   createHash("sha256").update(readFileSync(file)).digest("hex");
 const mkdir = (p) => mkdirSync(p, { recursive: true, mode: 0o700 });
@@ -67,6 +82,21 @@ for (const [id, file] of Object.entries(config.applications)) {
   const definition = config.overlays?.[id]
     ? merge(base, json(config.overlays[id]))
     : base;
+  for (const [from, to] of Object.entries(config.rename?.[id] ?? {})) {
+    if (
+      !Object.hasOwn(definition.capabilities, from) ||
+      Object.hasOwn(definition.capabilities, to) ||
+      !/^[a-z][a-z0-9_]*$/.test(to)
+    )
+      throw Error("Invalid capability rename");
+    definition.capabilities[to] = definition.capabilities[from];
+    delete definition.capabilities[from];
+    if (Object.hasOwn(definition.exports ?? {}, from)) {
+      if (Object.hasOwn(definition.exports, to)) throw Error("Duplicate export");
+      definition.exports[to] = definition.exports[from];
+      delete definition.exports[from];
+    }
+  }
   const reg = join(source, id + "-registry"),
     input = join(source, id + ".json"),
     build = join(source, id + "-build");
@@ -98,6 +128,11 @@ for (const [id, file] of Object.entries(config.applications)) {
       ].sort();
       save(path, extension);
     }
+  }
+  if (descriptor.schema_version === 2 && config.root === id) {
+    if (definition.deployment || config.deployment?.schema_version !== 2)
+      throw Error("Expected one versioned deployment declaration");
+    definition.deployment = { ...config.deployment, launch: spec };
   }
   save(input, definition);
   run(compiler, "build", input, reg, build);
@@ -264,7 +299,7 @@ if (config.fixture === "portfolio") {
       kind: "ollama",
       models: spec.models.map((m) => m.name),
     });
-    modelMetadata(out, manifestPath);
+    modelMetadata(out, launchPath);
     recipe.applications = [];
     for (const id of Object.keys(config.overlays).concat("workers")) {
       const app = apps[id],
@@ -318,24 +353,54 @@ if (config.fixture === "portfolio") {
       bind(join(out, entry.source));
   }
 } else if (config.fixture === "workspace") {
-  const { deployment, profile, permissions, infrastructure } = json(
+  const { deployment, profile, permissions, infrastructure, providers } = json(
     config.bindings,
   );
-  const history = compose(infrastructure);
-  template("project/history.wasm", history, "bytes");
-  release(
-    "project/history.release.json",
-    "publisher",
-    "development",
-    {
-      tenant: "local",
-      capability: "execution-store",
-      contract: "local.execution-store@1",
-      max_grants: permissions,
-    },
-    history,
-  );
-  recipe.directories.push("project/historystate");
+  if (providers) {
+    const guests = new Set();
+    for (const [name, { guest, contract, permissions }] of Object.entries(
+      providers,
+    )) {
+      if (
+        !/^[a-z][a-z-]*$/.test(name) ||
+        !/^[a-z-]+\.wasm$/.test(guest) ||
+        !deployment.routes[name]?.infrastructure
+      )
+        throw Error("Invalid provider declaration");
+      const component = provider(guest);
+      if (!guests.has(guest)) template("project/" + guest, component, "bytes");
+      guests.add(guest);
+      recipe.directories.push("project/" + name);
+      release(
+        "project/" + name + ".signed.json",
+        "publisher",
+        "development",
+        {
+          tenant: deployment.identities[profile.actor].tenant,
+          capability: name,
+          contract,
+          max_grants: permissions.toSorted(),
+        },
+        component,
+      );
+    }
+  } else {
+    const history = compose(infrastructure);
+    template("project/history.wasm", history, "bytes");
+    release(
+      "project/history.release.json",
+      "publisher",
+      "development",
+      {
+        tenant: "local",
+        capability: "execution-store",
+        contract: "local.execution-store@1",
+        max_grants: permissions,
+      },
+      history,
+    );
+    recipe.directories.push("project/historystate");
+  }
   for (const [id, app] of Object.entries(apps)) {
     template("project/" + id + ".wasm", app.component, "bytes");
     for (const [name, cap] of Object.entries(app.definition.capabilities)) {
@@ -381,4 +446,6 @@ cpSync(resolve(lib, "../../notices"), join(out, "notices"), {
   recursive: true,
 });
 npmNotices(out);
+if (descriptor.schema_version === 2)
+  copy(apps[config.root].component, join(out, "application.wasm"));
 copy("LICENSE", join(out, "LICENSE"));

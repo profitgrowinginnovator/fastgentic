@@ -1,6 +1,8 @@
 # Run the examples
 
-**Want to try a website?** [Launch any of the five published demos in two commands](../README.md#try-a-demo). The instructions below are for modifying examples or running them from source.
+See [version 2 demo setup](../docs/operations/self-describing-demos.md) for local mirrors, GitHub descriptors and scoped settings. The practice desk, shared inbox and both house-buying modes have separate build definitions.
+
+**Want to try a website?** [See the demo launch commands in two commands](../README.md#try-a-demo). The instructions below are for modifying examples or running them from source.
 
 Install the public CLI following the [installation instructions](../README.md#install-fastgentic). Check `fastgentic doctor` in each terminal.
 

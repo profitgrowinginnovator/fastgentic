@@ -17,7 +17,31 @@
         "schema_version": {"const": 2},
         "launch": {"type": "object"},
         "scope": {"type": "object"},
-        "requirements": {"type": "object"},
+        "requirements": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "config": {"type": "object", "maxProperties": 128, "additionalProperties": {
+              "type": "object", "additionalProperties": false, "required": ["type"],
+              "properties": {
+                "type": {"enum": ["boolean", "string", "integer"]},
+                "required": {"type": "boolean"},
+                "description": {"type": "string", "maxLength": 512},
+                "choices": {"type": "array", "maxItems": 64, "uniqueItems": true},
+                "default": {"type": ["boolean", "integer", "string"]},
+                "required_when": {"type": "object", "maxProperties": 8}
+              }
+            }},
+            "secrets": {"type": "object", "maxProperties": 128, "additionalProperties": {
+              "type": "object", "additionalProperties": false,
+              "properties": {
+                "required": {"type": "boolean"},
+                "description": {"type": "string", "maxLength": 512},
+                "required_when": {"type": "object", "maxProperties": 8}
+              }
+            }}
+          }
+        },
         "dependencies": {"type": "array", "maxItems": 16}
       }
     },

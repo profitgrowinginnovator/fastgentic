@@ -4,7 +4,7 @@
   "demos": [
     {
       "id": "house-buying",
-      "delivery_inputs": ["examples/house-buying/demo.json", "examples/house-buying/webchat.json", "examples/house-buying/portfolio/", "examples/house-buying/signing/", "examples/house-buying/clearance/", "examples/house-buying/receiver.json", "examples/house-buying/buyerlegal/documents/", "sdk/tests/fixtures/house-review/", "sdk/tests/house-session-fixture.cjs", "scripts/demos/webchat"],
+      "delivery_inputs": ["examples/house-buying/demo.json", "examples/house-buying/launch.json", "examples/house-buying/webchat.json", "examples/house-buying/portfolio/", "examples/house-buying/signing/", "examples/house-buying/clearance/", "examples/house-buying/receiver.json", "examples/house-buying/buyerlegal/documents/", "sdk/tests/fixtures/house-review/", "sdk/tests/house-session-fixture.cjs", "scripts/demos/webchat"],
       "manifest": "examples/house-buying/demo.json",
       "build_variants": ["webchat-providers"],
       "builder": {
@@ -35,6 +35,20 @@
         ]
       },
       "browser": "webchat-browser.mjs",
+      "extra_browsers": [],
+      "verify_handoff": true
+    },
+    {
+      "id": "shared-inbox",
+      "delivery_inputs": ["examples/shared-inbox/", "examples/invoice/review.json", "examples/onboarding/review.json", "docs/prototypes/pc15/review.json", "scripts/demos/webchat", "scripts/demos/inbox-browser.mjs"],
+      "manifest": "examples/shared-inbox/demo.json",
+      "build_variants": ["webchat-providers"],
+      "providers": ["workforce"],
+      "builder": {
+        "script": "scripts/demos/webchat.mjs",
+        "arguments": ["$source", "$output", "$cli", "$manifest"]
+      },
+      "browser": "inbox-browser.mjs",
       "extra_browsers": [],
       "verify_handoff": true
     },

@@ -416,6 +416,38 @@ fn demo_migrations(profile: &Value) -> Result<Vec<(&Value, u64)>> {
 // The provider independently verifies the whole history and exact plan grant.
 async fn initialize_demo_records(server: &Server) -> Result<()> {
     let plans = demo_migrations(&server.profile)?;
+    if let Some(directory) = server.profile.get("workforce_directory") {
+        let actor = string(&server.profile, "actor")?;
+        let route = &server.profile["workforce_review"];
+        if route[0] != "workforce" || route[2] != "fs:workforce" {
+            return Err("missing scoped workforce directory route".into());
+        }
+        let host = server
+            .resident_host("workspace", &server.workspace_host)
+            .await?;
+        let output = host
+            .dispatch_provider(
+                actor,
+                HostOperation::Run {
+                    route: "workforce".into(),
+                    contract: route[1]
+                        .as_str()
+                        .ok_or("missing workforce contract")?
+                        .into(),
+                    input: serde_json::to_vec(&json!({"work":"initialize","directory":directory}))?,
+                    idempotency_key: None,
+                },
+                "fs:workforce",
+            )
+            .await
+            .map_err(|_| "workforce initialization denied or failed")?;
+        let expected = hex::encode(<sha2::Sha256 as sha2::Digest>::digest(serde_json::to_vec(
+            directory,
+        )?));
+        if serde_json::from_slice::<Value>(&output)? != json!({"initialized":expected}) {
+            return Err("workforce initialization digest mismatch".into());
+        }
+    }
     if plans.is_empty() {
         return Ok(());
     }
@@ -1998,13 +2030,23 @@ pub(super) async fn serve(
                     .await
                     .map_err(|_| "demo record migration timed out")??;
             }
-            if server.continuations.is_some() {
+            if let Some(set) = &server.continuations {
+                let host = server
+                    .workspace_host
+                    .get()
+                    .ok_or("missing continuation host")?;
+                let executions = tokio::time::timeout(
+                    Duration::from_secs(120),
+                    set.initialize(host, interactive),
+                )
+                .await
+                .map_err(|_| "initial execution timeout")??;
                 let owner = server.clone();
                 tokio::task::spawn_local(async move {
                     if let (Some(set), Some(host)) =
                         (&owner.continuations, owner.workspace_host.get())
                     {
-                        set.run(host).await;
+                        set.run(host, executions).await;
                     }
                 });
             }

@@ -50,3 +50,7 @@ Enable `schedules` on `FastgenticWebchat` to display a schedule board beside the
 ### Webchat actions after a summary
 
 [ActionSection@1](sdk/embed/README.md#actions-beneath-a-summary) composes TaskActions@1 and FileUpload@1 in the authenticated web workspace. A completed, revision-matched presentation supplies up to twelve task offers and one optional requested upload. The shared webchat binds commands to the active read. Historical presentations and generated content cannot issue workspace commands. The profile is optional. Clients without this workspace feature retain their existing task bindings.
+
+## Portable demo inputs
+
+The [deployment contract](docs/operations/self-describing-demos.md) adds no application-specific renderer. Workforce screens can request the single selector `@authorized` to discover queues from current principal grants. The provider reapplies assignment, clearance and revision checks before returning work.

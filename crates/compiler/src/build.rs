@@ -141,6 +141,34 @@ fn local(root: &Path, path: &Path) -> Result<PathBuf, Error> {
     }
     Ok(resolved)
 }
+// A deployment can request a handle named "api_key". Only the names at
+// this exact schema location are declarations. Scan their bodies as usual.
+fn check_application_inputs(definition: &Value) -> Result<(), Error> {
+    let path = "/deployment/requirements/secrets";
+    if definition.pointer(path).is_none() {
+        return no_remote_or_secrets(definition);
+    }
+    let mut checked = definition.clone();
+    let declarations = checked
+        .pointer_mut(path)
+        .and_then(Value::as_object_mut)
+        .ok_or(Error::Invalid("expected secret declarations"))?;
+    for declaration in declarations.values() {
+        let fields = declaration
+            .as_object()
+            .ok_or(Error::Invalid("expected secret declaration"))?;
+        if fields
+            .keys()
+            .any(|key| !matches!(key.as_str(), "description" | "required" | "required_when"))
+        {
+            return Err(Error::Invalid("unsupported secret declaration field"));
+        }
+        no_remote_or_secrets(declaration)?;
+    }
+    declarations.clear();
+    no_remote_or_secrets(&checked)
+}
+
 fn no_remote_or_secrets(value: &Value) -> Result<(), Error> {
     match value {
         Value::Object(map) => {
@@ -794,7 +822,7 @@ pub async fn compile(
         &mut BTreeMap::new(),
     )?
     .definition;
-    no_remote_or_secrets(&definition)?;
+    check_application_inputs(&definition)?;
     validate_application(&definition)?;
     let caps = definition["capabilities"]
         .as_object()
@@ -805,6 +833,9 @@ pub async fn compile(
     let mut roots: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut authored_caps = serde_json::Map::new();
     let mut lowered_caps = serde_json::Map::new();
+    // Reuse one compiled validator within this build. Each invocation still
+    // instantiates a fresh, metered store. Do not retain an unbounded registry.
+    let mut last_validator: Option<(&str, sandbox::Lowerer)> = None;
     for (capability, raw) in caps {
         if capability.is_empty() || capability.len() > 128 {
             return Err(Error::Invalid("capability ID"));
@@ -843,7 +874,13 @@ pub async fn compile(
             }
             let bytes = artifact(&registry_path, lowering)?;
             let input = json::canonical(&cap)?;
-            let lowerer = sandbox::Lowerer::new(&bytes)?;
+            if last_validator
+                .as_ref()
+                .is_none_or(|(sha, _)| *sha != lowering.sha256)
+            {
+                last_validator = Some((&lowering.sha256, sandbox::Lowerer::new(&bytes)?));
+            }
+            let (_, lowerer) = last_validator.as_ref().ok_or(Error::Lowering)?;
             let first = lowerer.lower(input.clone()).await?;
             let second = lowerer.lower(input).await?;
             if first != second {
@@ -1098,4 +1135,24 @@ let branch{index} = new fastgentic:router {{left: {left}["{ABI}"], right: {right
         capability,
         permissions,
     })
+}
+
+#[cfg(test)]
+mod deployment_tests {
+    use super::*;
+
+    #[test]
+    fn credential_handle_is_only_allowed_in_declarations() {
+        let mut app = value!({"deployment":{"schema_version":2,"requirements":{"secrets":{"api_key":{"required":true}}}}});
+        assert!(check_application_inputs(&app).is_ok());
+        for invalid in [
+            value!("raw"),
+            value!({"default":"raw"}),
+            value!({"required_when":{"password":"raw"}}),
+        ] {
+            app["deployment"]["requirements"]["secrets"]["api_key"] = invalid;
+            assert!(check_application_inputs(&app).is_err());
+        }
+        assert!(check_application_inputs(&value!({"capabilities":{"api_key":"raw"}})).is_err());
+    }
 }
