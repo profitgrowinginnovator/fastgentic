@@ -72,10 +72,33 @@ const detail = await submit(carol, "invoice", moved, "Review request");
 assert.equal(detail.page.task, held.page.task);
 assert.equal(offers(detail, "Approve").length, 1);
 assert.equal(offers(detail, "Reassign").length, 0);
+// A captured delegation reference cannot be reused by another reviewer.
+const transfer = offers(held, "Reassign")[0].reference;
+await assert.rejects(
+  carol.workScreen(["invoice"], detail.page, {
+    reference: transfer,
+    text: "dani",
+  }),
+  { status: 422 },
+);
+const recorded = await submit(carol, "invoice", detail, "Approve");
+assert.equal(offers(recorded, "Approve").length, 0);
+const history = await carol.workScreen(["invoice"], {
+  ...start,
+  history: true,
+});
+assert.equal(offers(history, "View decision").length, 1);
 const next = await former.workScreen(["onboarding"], start);
 const other = await submit(former, "onboarding", next, "Open & claim");
 assert.equal(offers(other, "Reassign").length, 0);
 assert.equal(offers(other, "Approve").length, 1);
+await assert.rejects(
+  former.workScreen(["onboarding"], other.page, {
+    reference: transfer,
+    text: "carol",
+  }),
+  { status: 422 },
+);
 console.log(
   "Delegated invoice retained. Former approval rejected and onboarding isolated.",
 );
