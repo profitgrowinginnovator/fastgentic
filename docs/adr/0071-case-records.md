@@ -29,3 +29,15 @@ rows and inserts from pinned writers are inactive unless explicitly
 backfilled. Do not rely on such a flag to reserve historical resources.
 For an already active population use an existing authoritative field or
 freeze writes and rehearse the reviewed import before enabling the key.
+
+### Delegation lifetime
+
+Use a signed identity verifier for mutable case membership. The resident
+host obtains a fresh projection on every dispatch. The configured identity
+is the maximum authority. A verifier may narrow its scopes or lifetime.
+Removal of a case scope leaves unrelated grants valid. An expired identity
+also denies named dispatch and discovery, including operator access.
+Use the earliest applicable identity, verifier and service deadlines.
+The operator must rotate the underlying identity assertion or active
+session when changing membership. A static fixture without a verifier
+retains its configured grants until expiry, revocation or replacement.
