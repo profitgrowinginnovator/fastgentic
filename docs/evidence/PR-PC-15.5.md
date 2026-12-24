@@ -90,7 +90,7 @@ settings in 70.39 s. The four package tests passed again with profile
 validation in 25.09, 21.25, 37.82 and 44.08 s respectively, using the
 original local package inputs listed above. The signed retrieval test
 passed in 178.49 s with the real Rig adapter, controlled vector responses
-and an authorized reindex. Only the local model advice run used actual
+and an authorized reindex. The advice run and the later signed judgment run used actual
 language model inference.
 
 The compiler accepted the four real deployment declarations against the
@@ -121,24 +121,23 @@ node scripts/orchestration/check-constitution.mjs --documentation
 
 | ID | Evidence and remaining work |
 |---|---|
-| A | Signed mirror and cached reuse passed at `c81a454d` in 129.23 s. The hosted assisted fixture passed in 48.11 s with a synthetic credential and no external inference. Switching to local weights requires consent. Verify full selected-provider dependency coverage, simultaneous preparation, third-party publishing and rollback. |
-| B | Guarded revisions and signed startup migration plans are present. Both stores passed interrupted upgrades and grant drift at the provider boundary. Full gateway invitation ordering still needs an integration check. |
-| C | Signed case grants bind the operation, projection and tenant partition. A read-only principal cannot combine case and operation grants to write or report, and loses access when the case grant is removed. Verify delegated lifecycle, exports and live subscription revocation. |
-| D | Conditional composite keys support one active record per scoped combination. Both stores passed conflict, rollback, replay and outbox checks. Verify status audit and a second independent reservation model. |
-| E | The shared inbox uses server-side eligibility and durable claims. Two queues passed stale page rejection across connections and reconnect. Combine reassignment and revised evidence with live client delivery checks. |
-| F | Event suite passed 13 tests, three ignored. The retained signed replay kit and broker tests need separate qualification. Exercise connector failure and audited recovery across the full signed path. |
-| G | Exact line calculations and grouped two-store reports passed. Prove date selection, authorized bounded lookups and atomic expiry against confirmation. |
+| A | Signed mirror and cached reuse passed at `c81a454d` in 129.23 s. The hosted assisted fixture passed in 48.11 s with a synthetic credential and no external inference. Switching to local weights requires consent. Signed local, simulated GitHub and cached installs agree. Review Desk and House Buying passed concurrent activation and explicit pinned rollback. Verify full provider dependency selection, third-party publishing and upgrades with new application code and retained sessions. |
+| B | Guarded revisions and signed startup migration plans are present. Both stores passed interrupted upgrades and grant drift at the provider boundary. The installed SQLite gateway withheld invitations until the operator migration committed. PostgreSQL recovery was tested at the provider boundary. |
+| C | Signed case grants bind the operation, projection and tenant partition. A read-only principal cannot combine case and operation grants to write or report, and loses access when the case grant is removed. An independent actor exported only the granted history projection and lost access on the next page. Verify delegated lifecycle and live subscription revocation. |
+| D | Conditional composite keys support one active record per scoped combination. Both stores passed conflict, rollback, replay and outbox checks. A second reservation model passed on both databases. Receipts identify the actor, case, affected IDs, finalization and previous revision. The payload does not copy business field values. |
+| E | The shared inbox uses server-side eligibility and durable claims. Two queues passed stale page rejection across connections and reconnect. Both provider transactions rejected stale decisions after reassignment, clearance revocation and evidence replacement. Verify the same transitions with authenticated live clients. |
+| F | Local JetStream redelivery and the current signed timer scenario passed. The original pinned replay kit remains unavailable. Exercise connector failure and audited recovery across the full signed path. |
+| G | Signed travel and funding flows passed tier selection, effective dates and ambiguity rejection. Both databases passed expiry versus confirmation and atomic order rollback. A scoped SQLite lookup pinned the rate revision for in-flight quotes. Prove stable totals over multiple pages during concurrent changes. |
 | H | Real local inference and controlled tool and retrieval tests passed separately. Verify retrieval, tool denial and private escalation in a single signed flow. |
-| I | Prove lossless history transfer, evidence replacement, revocation and recovery around journalling. |
-| J | Prove bounded tenant-level observations, denied controls, redaction and disconnected operation. |
+| I | Both databases preserved a 1,830-byte Unicode history and a detached owner signature across paged, scoped reads. Verify imported pending sessions and evidence delivery around receipt journalling. |
+| J | Local event delivery observations passed isolation, redaction, denied controls, offline paging and bounded backlog summaries. Remaining coverage includes release health, SLA, evaluation and index freshness across the other providers. |
 
 ## Delivery and review
 
 Independent review at `c81a454d6aff4053eaf0be375c27216ace7b5a1c6da34e1c80f8b22a80dfd2b2` confirmed the consent, single-transfer and initial delivery corrections. Local workflow tests substituted a fixture for gh, deferred old and draft releases, rejected malformed pages and selected four journeys after promotion. No hosted dispatch occurred. Keep previous signed versions and historical migration inputs. The four portable packages replace catalogue entries while retirement of domain-specific sources requires parity in the owning briefs. See the [previous entry inventory](pc15/entries.md). Earlier infrastructure, embedded and model samples still require prepared-release qualification.
 
 Independent review at `e3d45021` identified broad failure assertions and
-a missing authorized price lookup. The first is fixed and the second
-remains open. Review of `eacfd89e` found a case-insensitive file alias
+a missing authorized price lookup. The original assertions were tightened. See the later pricing checks for the scope of lookup coverage. Review of `eacfd89e` found a case-insensitive file alias
 could overwrite an authenticated migration profile. Review at
 `8cc21e592d174a196f2be54d33a600a984ceef8ba746507b31a8e9f3af889286`
 confirmed exclusive output creation and the migration check before
@@ -169,7 +168,6 @@ the legacy signature contract. No remote writes were made.
 cargo test --locked -p fastgentic-distribution -- --ignored real_signatures_reject actual_signed_snapshot
 ```
 
-
 ### Recovery and inbox navigation
 
 Independent review of `07a70be4e8300feed70cec0931c6cd50cffb8b3ccefccbd96030900eca785f47` found no blocking regression. The follow-up mirror fixture checks all four authenticated workspace inputs, rejects an undeclared migration and detects local profile replacement. The CLI suite passed 74 tests in 0.75 s with three opt-in tests excluded. Clippy passed for CLI, compiler and the audited SQLite provider.
@@ -178,7 +176,7 @@ Signed P3 tests used SQLite `1c725c07fc26efb9ecd9e6b8da615ee2db81ce1ac4c73f47db9
 
 The SQLite provider suite passed 14 tests in 0.11 s with the browser test run separately. Two connections exercised insertion ahead of an offered page, stale navigation rejection, reconnect and disjoint pages for both queues. The subsequent P3 SQLite build took 29.88 s and produced `3d5ddf09627ced72aa53012d5b7355c32b19320c4701360623c2163c62f6d82a`. The vendored VFS emitted 33 C warnings.
 
-The PC-09 browser regression gate remains **red**. Chrome differed on the empty view. Chromium headless shell 1255 matched the empty views and failed on the populated inbox. A separate diagnostic retained a failing exit code while collecting all comparisons. After one unstable 320 px capture, the repeat completed all interaction and accessibility assertions with 32 of 40 comparisons outside tolerance. Substituting only the reference stylesheet from `c15f425e` in the isolated diagnostic passed all 40 in 7.43 s. The shared stylesheet changed during PC-15. No baseline, product style or threshold was changed. Review the current visual differences before accepting any new reference images.
+The initial comparison against the historical PC-09 baseline failed. Chrome differed on the empty view. Chromium headless shell 1255 matched the empty views and failed on the populated inbox. A separate diagnostic retained a failing exit code while collecting all comparisons. After one unstable 320 px capture, the repeat completed all interaction and accessibility assertions with 32 of 40 comparisons outside tolerance. Substituting only the reference stylesheet from `c15f425e` in the isolated diagnostic passed all 40 in 7.43 s. The shared stylesheet changed during PC-15. This diagnostic left the baseline, product style and threshold unchanged. The owner subsequently approved the new reference as recorded in the [visual review](pc15-5/README.md).
 
 ```sh
 cargo test --offline --locked -p fastgentic-compiler --test records_catalog -- --ignored migration_recovery
@@ -187,3 +185,106 @@ cargo test --offline --locked -p fastgentic --bin fastgentic
 cargo test --offline --locked -p fastgentic-sqlite-provider --features audited-workforce,execution-history
 cargo test --offline --locked -p fastgentic-sqlite-provider --features audited-workforce,execution-history -- --ignored browser_work --nocapture
 ```
+
+### Signed data and scheduling checks
+
+The [approved inbox reference](pc15-5/README.md) landed locally at `e0431a26`. It covers five states, four viewport sizes and two themes. The product styles were unchanged. The approved browser test passed twice in 7.71 s and 19.77 s with all 40 comparisons, keyboard interaction, reconnect and accessibility checks. The historical images and original 40-pixel threshold remain in place.
+
+At `19c38fd8` the signed migration fixture exposed a mismatch between the application and deployment schemas. The outer schema rejected all migrations. The compiler now accepts the bounded array and requires its launch flag. All three deployment schema tests passed. The new test exercises both application validation layers.
+
+At `ea119146` signed SQLite and PostgreSQL tests passed in 96.69 s with eight outbox rows per database. Providers were SQLite `3d5ddf09627ced72aa53012d5b7355c32b19320c4701360623c2163c62f6d82a` and PostgreSQL `ab1c3f440307e980d753d1fa3fca3880cc201727b00dd4b3c003dad3d28702ec`. A collision on the second mutation rolled back the first. Confirmation, an immutable order with its original history digest, and a change receipt committed together. The expiry race accepted only one result for the held revision. Neither a denied digest change nor a retried request introduced an extra receipt. The independent reader reconstructed four immutable fragments in order and was denied after revocation. These tests use signed provider releases and synthetic inputs.
+
+The signed rules test passed in 356.70 s on travel `cef48d4a51bc984e25bb9bd50fd872cac9c26586f1c4e0bf9e20231b9c2301c1` and funding `3f5c04fc38e18e6613f921b4c6bc37402a9e2272a4372dadca33828e42327f01`. The existing JSON rules selected exactly one applicable period, a quantity tier and the rounding convention. Invalid dates, overlap, uncovered dates, excessive prices and mismatched currency failed closed. Rates in this test came from typed inputs. The rerun at `1399242b` passed in 263.02 s with an additional case that overflows signed 64-bit minor units using individually valid inputs.
+
+At `96e0c7a9` the [delivery window](../../crates/events/README.md#inspect-local-deliveries) was exercised with two subscriptions, 35 in-scope admissions, two identities without access, and a disconnected restart. Audit entries hash denied replay and schedule-control requests. The additive index on subscription, creation time and receipt is recorded in the SQL inventory. The regular event suite passed 14 tests. Four optional tests were excluded in that run.
+
+JetStream redelivery passed in 1.44 s against loopback NATS 2.11.7. The historical timer run lacked WORK_PROOF and its pinned PC-09 guests. Its pins are unchanged. A separate timer test used the [current registry inputs](../../crates/events/tests/schedules/current.sha256) and the rebuilt SQLite component. It passed in 376.37 s, covering lost scheduling authority, restart, one pending human review, no synthetic approval and explicit worker rejection without a model. The intake, review and analyst application digests were `cb02555d7f151a0c3c9e7fde89dcb4a082ddb2891a7b7ddb113f639a63e9d651`, `a6bf9d17effddc06a31e5d1b5ed841bae39618ddf484c2cf567b159a1e2bf3fc` and `c8e87b50bbd752c82ff2752b3d7ada308e890d82e2738d7b5c0b2c86b6371064`.
+
+```sh
+cargo test --offline --locked -p fastgentic-compiler --lib deployment_tests
+cargo test --offline --locked -p fastgentic-compiler --test records_catalog -- --ignored reservation_and_history
+cargo test --offline --locked -p fastgentic-compiler --test flow_rules -- --ignored signed_line_amounts
+cargo test --offline --locked -p fastgentic-events
+cargo test --offline --locked -p fastgentic-events --features jetstream --test transport -- --ignored
+cargo test --offline --locked -p fastgentic-events --test schedules -- --ignored --exact current_signed_timer
+```
+
+### Installed gateway, real inference and revocation
+
+The installed gateway test passed in 251.26 s with the signed SQLite component. A mismatched migration digest or a missing operator plan grant left no usable invitation. After granting the plan, the gateway committed schema version 1 and issued a link only to the reader. The operator received no participant link. An initial fixture read the history as an object and was corrected to read the versioned array.
+
+At `1399242b6a15de2defc684598e201a5c16d5834254c851963f137284551c9012` discovery and startup share a typed recipe parser and the same validity, size and cardinality limits. The four test packages in the first table prepared in 36.50, 35.79, 62.33 and 63.92 s respectively. The assisted package used a synthetic hosted credential without inference or model downloads. The packages themselves were retained from the earlier build. Independent review confirmed the parser and the corrected arithmetic and revocation tests.
+
+The signed Fastgentic Rig judgment run passed in 428.65 s with Ollama 0.40.25, Gemma 3 and Llama 3.2 1B. Triage application SHA-256 was `131d5e764ee31ada7d307b87cdf3765f9bba22ff139e1ecd7503ba1aa7b6235b`. One decision routed to accounts. A stricter policy waited for an independent reviewer before completing in support. The bounded tool ran once and returned billing. The model disagreed, so this is evidence of the tool result and policy, not model accuracy. A discretionary proposal abstained and required approval. Fault injection simulated unavailability, denial and loss of a reply. The lost reply stayed in the unknown-effect wait. No hosted inference or paid operation ran.
+
+The two event operator tests passed in 5.67 s. A signed policy change removed access to both the next page and replay for the same identity. Restoring authority permitted a deliberate replay without changing the execution pin. All 12 event library tests passed in 2.41 s. For 128 synthetic deliveries the measured journal age was 622 ms p50 and 810 ms p95 with one worker, 530 ms p50 and 568 ms p95 with four. This is a development measurement. The SDK passed 85 tests in 13.61 s. Rust and Cargo were 1.97.0 and Node was 24.18.0.
+
+```sh
+cargo test --offline --locked -p fastgentic --bin fastgentic -- --ignored installed_gateway_withholds --nocapture
+cargo test --offline --locked -p fastgentic-provider-contracts --test signed_model signed_tools::signed_local_judgments -- --ignored --nocapture
+cargo test --offline --locked -p fastgentic-events --lib -- --nocapture
+cargo test --offline --locked -p fastgentic-events --test operator
+npm test --prefix sdk
+```
+
+### Portable installation and recovery
+
+The signed onboarding mirror run at `1399242b` passed in 582.48 s using root `0b7c0dc4b49f19d33d57c3934df67473b73efe2e98797c89917b1e0b3ca9ad46` and child `c9c6b0a17425da4baa384ab7cd4ab6f0973910ff15954a134c2f51eebe8b6741`. The root declared a migration. Description and template creation were read-only. An input missing its conditional secret and a substituted profile both failed validation. The loopback GitHub mirror and the local publication produced the same installation identity. After the mirror stopped, pinned cache preparation succeeded. The private input was absent from the installation record.
+
+The [concurrent preparation test](../../src/operations/demo/discovery.rs) stages a second authenticated asset under a new signed publication, starts two prepares behind a barrier, checks the installed tree and CLI digest, rejects a moving-source downgrade and selects a verified older digest explicitly. The sequence remains at 2 and both trees verify. The application WASM is unchanged in this exercise. It tests selection and rollback of installed assets. Schema and live application changes need separate recovery checks.
+
+Review Desk passed in 95.22 s. House Buying failed inspection during offline restoration while other WASM workloads were running. A rerun with a sanitized timeout diagnostic identified the 60-second inspection deadline during the initial prepare. With the same deadline in isolation, House Buying passed in 160.36 s. Both tests ran with isolated test publishers. Neither run changed data in an existing installation.
+
+### Authorization, evidence and pricing
+
+At `668312ae` SQLite and PostgreSQL passed the signed history and reservation tests in 179.07 s. Each database had eight committed outbox entries. The owner used a separate synthetic Ed25519 key. A client verified the detached signature over the exact tenant, case, owner and reconstructed Unicode content. Changing the owner or trimming trailing whitespace invalidated the signature. The provider stores opaque evidence. The client checks the original signature.
+
+The audited SQLite suite passed 15 regular tests in 0.14 s. Two independent connections exercised the sale and discount queues through the shared screen contract. A stale owner could no longer approve after reassignment. A reviewer who lost clearance saw exactly the empty state with no extra actions. A replacement cancelled the original item. The new execution displayed only the revised preview and offered a new action reference. This is a provider test. The separate Chromium exercise above covers the shared browser.
+
+The first signed rate lookup passed in 446.18 s on SQLite `3d5ddf09627ced72aa53012d5b7355c32b19320c4701360623c2163c62f6d82a`. Travel `0c7e7b236e1ecb42c39d09fd3cb08b4fce9726af44f67678d22d2c48817d9348` and funding `a184333096dfbdcb0d88e10f52aebca558205dade80dca86cb49fcd1952f558e` both used the authorized page of size one. A write after the read changed the price while the original quote continued at revision 1. A new quote used revision 2. Missing, ambiguous and expired prices failed. Invoking the lookup without the plan grant was denied. The test exercises a bounded lookup. It does not establish a stable total for an arbitrarily paged catalogue.
+
+At `7579c8c3` two offline operator tests passed in 9.24 s. A single SQLite snapshot counted active, completed and dead deliveries, pending retries and the oldest pending age for one subscription. The window returned all 4,096 admissions and rejected 4,097. The CLI rechecked the inspect grant on restart. Mixed worker states and the high-volume boundary used synthetic journal rows. The aggregate contains no payloads or actor labels.
+
+Set REGISTRY to the fixture matching the [registry pins](pc15-5/registry.sha256) and P3_DEV_ROOT to the matching compiler tool directory. For each package race, set FASTGENTIC_PACKAGE and FASTGENTIC_DESCRIPTOR as described above. For the signed history test use fresh PostgreSQL and SQLite stores.
+
+```sh
+cargo test --offline --locked -p fastgentic --bin fastgentic -- --ignored concurrent_portable_upgrade_and_pinned_rollback --nocapture
+cargo test --offline --locked -p fastgentic-compiler --test records_catalog signed_rate_lookup -- --ignored --nocapture
+cargo test --offline --locked -p fastgentic-compiler --test records_catalog -- --ignored --nocapture --test-threads=1 reservation_and_history
+cargo test --offline --locked -p fastgentic-sqlite-provider --features audited-workforce,execution-history
+cargo test --offline --locked -p fastgentic-events --test operator
+cargo clippy --offline --locked -p fastgentic-events -p fastgentic-compiler --all-targets -- -D warnings
+```
+
+### Effective rates and deployment defaults
+
+The expanded [signed rate test](../../crates/compiler/tests/records/lookup.rs) at `d231cf26` passed in 524.92 s. Travel `0edadc391b5f536be9b82d8ab3d0f04a9d1f90e5a673dcf7be698c63bada0b9c` and funding `9ae02b3fc7d6b27bc2874aca72cad3dfcf0ccc252bff7ad0fe9c3d730560790e` each read both periods and a flat quantity tier from a single versioned price sheet. March 31 used the initial period and April 1 used the renewal. Ten units at the bulk rate returned 200 minor units. The read pin, change of revision and denials from the original test still passed. A second sheet for a code is an error even if its dates differ. The test does not support searching an arbitrary set of historical sheets.
+
+At `d52442db`, the generated template kept conditional defaults unset until the operator selected a provider. The selector test changed a default remote provider to local, checked no credential was demanded, then selected remote with explicit false for authentication. The input owner map rejected duplicate and cross-kind declarations. The CLI passed 77 tests with five opt-in checks excluded. Five compiler tests and 14 regular event tests passed. The native allowlist, WIT copies, four security tests, two cache checks, 300 migration ledger rows, five documentation and workflow tests, formatting and local links for 459 documents passed.
+
+Review of `d0c99771` identified a publication claim in the onboarding guide. The guide now distinguishes the local candidate from a published package. Review of `d52442db` found automatic JSON Schema consumers could still populate an inactive default. At `5ca7a3ea59b7fa294151a34154860b8c7ed7c13987a8a764272875a9c5480cdb` the default is inside the applicable conditional branch. The isolated discovery engine also skips optimization of application code that is never run. The normal runtime keeps its original compiler settings. Independent review found no blocking regression. The inspection timeout limits waiting but cannot interrupt an already running blocking compilation. The CLI can therefore take longer to exit than the inspection deadline.
+
+### Crash recovery with local inference
+
+The first parallel run timed out waiting 240 seconds for the initial driver checkpoint. The isolated rerun passed in 479.14 s with the original checkpoint deadlines and signed triage application `4dbee828c94afe39a0b71acefc0aecca1beb5b7493ef47273205bafca01ec517`. The fixture uses the local Rig adapter, Ollama, synthetic inputs and a test-only kernel crash probe. After killing the driver between the model effect and its receipt, recovery waited on `unknown-effect`. After killing the second driver after the judgment receipt, recovery used the journal to complete the accounts route with the adapters stopped. A late driver after cancellation received a conflict. These results establish the two effect journal boundaries for the model test. Supplier delivery and pending imported business cases still need their own proofs.
+
+Use the [signed judgment fixture](../../crates/provider-contracts/tests/support/signed_tools.rs) with the qualified local compiler and registry, audited P3 guest paths, local SQLite configuration store and Rig adapter.
+
+```sh
+PC08_CRASH=1 FASTGENTIC_LOCAL_OLLAMA=1 cargo test --features fastgentic-kernel/crash-probe --offline --locked -j2 -p fastgentic-provider-contracts --test signed_model signed_tools::signed_local_judgments -- --ignored --nocapture
+```
+
+### Final local checks and remaining gates
+
+At `5ca7a3ea` the signed mirror exercise passed in 307.28 s with the same parent and child digests as before. The description attributed the provider selector to the child and the conditional secret to the parent. This and the earlier 582.48 s measurement used development builds with different concurrent loads. With one package test running at a time, the final concurrent upgrade and pinned rollback checks passed for Review Desk in 64.57 s and House Buying in 112.53 s. With CI=true locally, Shared Inbox verified 761 files in 17.14 s and assisted House Buying verified 1,050 files in 36.09 s. The assisted retest used a synthetic hosted setting file, rejected a switch to Ollama and kept the previous settings generation. No hosted inference ran. The kernel passed four regular tests and the CLI passed 77. Clippy with warnings denied passed for the CLI, kernel, compiler and events. The optional quiet-host kernel and CLI watch benchmarks were skipped. The four other opt-in CLI cases have individual results above. The historical PC-09 event replay kit is still unavailable.
+
+```sh
+cargo test --offline --locked -p fastgentic-kernel --lib
+cargo test --offline --locked -p fastgentic --bin fastgentic
+cargo test --offline --locked -p fastgentic --bin fastgentic -- --ignored signed_wasm_prepares_from_mirror
+cargo clippy --offline --locked -p fastgentic -p fastgentic-kernel -p fastgentic-compiler -p fastgentic-events --all-targets -- -D warnings
+```
+
+The signed examples use existing JSON flow, rules, record and provider contracts. No example-specific business code, SQL bootstrap, browser view or new WIT export was added for the rate and history exercises. The preflight path now reuses the typed session recipe parser. The approved visual references replace the old set for current regression tests. Historical screenshots, signed pins and migration fixtures remain available. Live clients must still demonstrate private delivery and revocation end to end. A clean installed runtime must still discover and run the remaining entries in the [matrix](#example-migration-matrix).
+
+The outstanding items in the [capability ledger](#capability-ledger) block acceptance. The [discovery decision](../adr/0070-application-discovery.md) is proposed. The candidate has no new trusted production identities. Independent publication on main, clean installation through GitHub and an external publisher, runtime qualification on six platforms, native mobile checks and protected release approval remain outstanding. No push, workflow dispatch, merge or deployment was performed. PC-16 through PC-19 retain their dependencies.
