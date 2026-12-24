@@ -1,10 +1,19 @@
 // Test-only local credential exchange. The sample receives an access token.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { readWork } from "../../target/pr-14/work.mjs";
 const [root, stage] = process.argv.slice(2);
 assert.ok(["before", "after"].includes(stage));
-const port = JSON.parse(readFileSync(root + "/launch.json")).ports.desk;
+const packaged = existsSync(root + "/website-launch.json");
+const { ports } = JSON.parse(
+  readFileSync(root + (packaged ? "/website-launch.json" : "/launch.json")),
+);
+const port = packaged ? ports.website : ports.desk;
+const invitation =
+  root +
+  (packaged
+    ? "/credentials/website/dani"
+    : "/workspace/profile/invitations/dani");
 assert.ok(Number.isInteger(port) && port > 1024 && port < 65536);
 const endpoint = "http://127.0.0.1:" + port;
 const signal = AbortSignal.timeout(15000);
@@ -15,9 +24,7 @@ const response = await fetch(endpoint + "/local-access-token", {
   body: "{}",
   headers: {
     "Content-Type": "application/json",
-    Authorization:
-      "Bearer " +
-      readFileSync(root + "/workspace/profile/invitations/dani", "utf8").trim(),
+    Authorization: "Bearer " + readFileSync(invitation, "utf8").trim(),
   },
 });
 assert.equal(response.status, 200);
@@ -29,7 +36,7 @@ const history = stage === "after";
 const page = await readWork({
   endpoint,
   getAccessToken: async () => access_token,
-  queues: workQueues,
+  queues: packaged ? ["@authorized"] : workQueues,
   history,
   signal,
 });

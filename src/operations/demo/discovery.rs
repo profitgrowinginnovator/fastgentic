@@ -678,6 +678,67 @@ mod tests {
         exercise_package(true).await
     }
 
+    // Optional installed-runtime browser proof. The test publisher key
+    // lives only inside this fixture. Resolve the session before each boot.
+    async fn retained_case(demo: &Path, id: &str, key: &str, stage: &str) {
+        let Some(runtime) = std::env::var_os("FASTGENTIC_RETAINED_RUNTIME") else {
+            return;
+        };
+        let runtime = PathBuf::from(runtime).canonicalize().unwrap();
+        let (session, dir, tree, install) = select_session(demo, None, Some(id), key).unwrap();
+        let leases = dir.join("leases");
+        private_dir(&leases).unwrap();
+        let mut reserved = Vec::new();
+        let mut ports = session.ports;
+        for service in &install.manifest.services {
+            let (listener, lease) = reserve_loopback(&leases, 0).unwrap();
+            ports.insert(service.id.clone(), listener.local_addr().unwrap().port());
+            reserved.push((listener, lease));
+        }
+        let mut owned = Owned(Vec::new());
+        let mut locks = vec![];
+        for (service, (listener, lease)) in install.manifest.services.iter().zip(reserved) {
+            locks.push(lease);
+            let ready = dir.join(format!("{}-{stage}.ready.json", service.id));
+            let launch = dir.join(format!("{}-{stage}.json", service.id));
+            let config = json!({"schema_version":1,"session":dir,"assets":tree.join("files"),"config":tree.join("files").join(&service.config),"runtime":runtime,"ports":ports,"service":service.id,"ready_file":ready,"models":[]});
+            atomic(&launch, &serde_json::to_vec(&config).unwrap()).unwrap();
+            let mut command = tokio::process::Command::new(&runtime);
+            command
+                .args(["demo-service"])
+                .arg(launch)
+                .current_dir(&dir)
+                .env_clear()
+                .stdin(Stdio::null())
+                .kill_on_drop(true);
+            #[cfg(unix)]
+            command.process_group(0);
+            drop(listener);
+            let child = command.spawn().unwrap();
+            owned.0.push((child.id().unwrap(), child));
+            tokio::time::timeout(Duration::from_secs(600), async {
+                while !ready.exists() {
+                    assert!(owned.0.last_mut().unwrap().1.try_wait().unwrap().is_none());
+                    tokio::time::sleep(Duration::from_millis(200)).await;
+                }
+            })
+            .await
+            .unwrap();
+        }
+        let status = tokio::process::Command::new("node")
+            .arg("sdk/tests/retained-session.mjs")
+            .arg(&dir)
+            .arg(ports["website"].to_string())
+            .arg(stage)
+            .kill_on_drop(true)
+            .status()
+            .await
+            .unwrap();
+        owned.stop().await;
+        owned.0.clear();
+        assert!(status.success());
+    }
+
     async fn exercise_package(upgrade: bool) {
         fn collect(root: &Path, dir: &Path, out: &mut Vec<Artifact>) {
             for item in fs::read_dir(dir).unwrap() {
@@ -847,6 +908,7 @@ mod tests {
             );
         };
         let first_session = retain(version);
+        retained_case(&demo, &first_session.id, &key, "start").await;
         let original = digest(mirror.join(&d.application.source)).unwrap();
         let next_mirror = temp.path().join("next");
         let next_file = next_mirror.join("demo.json");
@@ -904,6 +966,7 @@ mod tests {
         validate_tree_with(&new_tree, &upgraded, &key).unwrap();
         assert_eq!(install.cli_sha256, upgraded.cli_sha256);
         let second_session = retain(&next_version);
+        retained_case(&demo, &first_session.id, &key, "resume").await;
         resume(&first_session, &original);
         assert!(select_session(&demo, Some(&next_version), Some(&first_session.id), &key).is_err());
         let denied = prepare_using(

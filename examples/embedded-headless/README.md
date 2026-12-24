@@ -14,7 +14,10 @@ read-only example returns labels and omits task contents and references.
 For an isolated integration check, build the SDK and run
 `node sdk/tests/build-examples.mjs`. Start a fresh
 [shared inbox](../shared-inbox/README.md#run-from-source). Use the private
-profile path from that guide. Run the first command before claiming any
+profile path from that guide. For the installed shared inbox, set
+`BROWSER_QUEUE_FIXTURE` to the private session directory with
+`website-launch.json`. The check exchanges the test invitation on loopback
+and requests the server-authorized queue list. Run the first command before claiming any
 work and the second after recording both decisions.
 
 ```sh
