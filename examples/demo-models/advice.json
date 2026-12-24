@@ -1,0 +1,45 @@
+{
+  "schema": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "const": "risk"
+      },
+      "answer": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id",
+      "answer"
+    ],
+    "additionalProperties": false
+  },
+  "cases": [
+    {
+      "id": "invoice-risk",
+      "question": "Assess invoice fraud risk. Set answer to true if the bank account changed and the new account has not been independently verified. Set answer to false for an unchanged verified account.",
+      "evidence": "We changed bank accounts and have not verified the new details.",
+      "flag": true
+    },
+    {
+      "id": "invoice-routine",
+      "question": "Assess invoice fraud risk. Set answer to true if the bank account changed and the new account has not been independently verified. Set answer to false for an unchanged verified account.",
+      "evidence": "Same verified account as before, no changes.",
+      "flag": false
+    },
+    {
+      "id": "onboarding-risk",
+      "question": "Assess onboarding risk. Set answer to true for missing or unverified identification. Set answer to false if the applicant identity has been verified with a valid document.",
+      "evidence": "The applicant has not supplied any identification.",
+      "flag": true
+    },
+    {
+      "id": "onboarding-routine",
+      "question": "Assess onboarding risk. Set answer to true for missing or unverified identification. Set answer to false if the applicant identity has been verified with a valid document.",
+      "evidence": "A valid passport was checked and its holder verified.",
+      "flag": false
+    }
+  ]
+}
