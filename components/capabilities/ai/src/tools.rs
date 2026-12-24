@@ -140,7 +140,7 @@ async fn read_scalar(
     proposal: &ToolProposal,
     field: &str,
     effect: &str,
-) -> Result<Option<Value>, ErrorCode> {
+) -> Result<Option<(Value, Value)>, ErrorCode> {
     let bytes = dispatch(
         &tool.target,
         &tool.contract,
@@ -160,7 +160,7 @@ async fn read_scalar(
         return Ok(None);
     }
     match output.get(field) {
-        Some(v @ (Value::String(_) | Value::Bool(_) | Value::Number(_))) => Ok(Some(v.clone())),
+        Some(v @ (Value::String(_) | Value::Bool(_) | Value::Number(_))) => Ok(Some((v.clone(), output))),
         _ => Err(ErrorCode::Incompatible),
     }
 }
@@ -424,7 +424,7 @@ async fn run(
                     .result_field
                     .as_ref()
                     .ok_or(ErrorCode::Incompatible)?;
-                state.authoritative = read_scalar(tool, &proposal, field, "required-read").await?;
+                state.authoritative = read_scalar(tool, &proposal, field, "required-read").await?.map(|(value, _)| value);
                 if state.authoritative.is_none() {
                     return Ok(abstention());
                 }
@@ -525,10 +525,17 @@ async fn run(
                         let [proposal]=result.proposals.as_slice() else {return Err(ErrorCode::Denied)};
                         if &proposal.name!=name{return Err(ErrorCode::Denied)}
                         let field=policy.result_field.as_deref().ok_or(ErrorCode::Incompatible)?;
-                        let Some(value)=read_scalar(&policy.tools[name],proposal,field,"review-read").await? else {return Ok(abstention())};
-                        let report=json!({"status":"approval-required","tool":name,"arguments":proposal.arguments,
+                        let Some((value,evidence))=read_scalar(&policy.tools[name],proposal,field,"review-read").await? else {return Ok(abstention())};
+                        let mut report=json!({"status":"approval-required","tool":name,"arguments":proposal.arguments,
                             "value":value,"plan_digest":fastgentic_provider_contracts::model::decision::digest(&state.policy),
                             "provider":result.provider,"model":result.model,"usage":result.usage,"tools_executed":1});
+                        // Only a separately authorized caller can correlate an exact
+                        // result with its reviewed query. Never forward raw rows.
+                        if require(ctx,&format!("tool:cite:{name}")).is_ok() {
+                            report["citation"]=json!(fastgentic_provider_contracts::model::decision::digest(
+                                &json!(["review-read-v1",ctx.tenant,ctx.actor,report["plan_digest"],name,proposal.arguments,evidence])
+                            ));
+                        }
                         return Ok(StepResult::Completed(report.to_string().into_bytes()))
                     }
                     // Approval is a separate signed flow. A dynamic write cannot

@@ -233,6 +233,10 @@ preserves the original precision. On abstention it is null. A missing
 confidence value never meets an explicit threshold. Unknown outcomes require
 reconciliation. Malformed data cannot approve a request.
 
+An authorized dynamic read can return a [citation](docs/adr/0074-read-citations.md)
+with the approved scalar. The citation binds the retrieved projection to
+the caller and tool plan. Only a separate reviewer can decide the request.
+
 A worker with a required read projects a single approved scalar into a
 local-only chat turn. A proposed dynamic write must return to an independently
 authorized flow for approval. The proposal grants no execution authority.

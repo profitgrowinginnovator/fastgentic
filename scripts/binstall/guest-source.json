@@ -12,7 +12,7 @@
     "components/capabilities/ai/src/guest.rs": "c2772342cd46e4c4c780f461c0beafe72ce51d8afb5ba52563699f7fccf8b04c",
     "components/capabilities/ai/src/lib.rs": "858a3e137f475465cc18f12e05489da04dce0db8ee82312b88154008c980ef7d",
     "components/capabilities/ai/src/review.rs": "85b05b23c344a7bb9f9d17e63fcbefe487b796ab2e6d7dc4d3c9c3169806a2fe",
-    "components/capabilities/ai/src/tools.rs": "02a860da3b25b5e3ddac8f8c27170ecbdb70406ec1ef061293443fdd1ca9cb4a",
+    "components/capabilities/ai/src/tools.rs": "f159c76a9c7b73b754dfb3ea728e98a2a56ec3c2a6cfc14f60e046ed34769d73",
     "components/capabilities/ai/src/viewer.rs": "d24cf188db78194527ba6082bc3b5a2c1fddf077abf36a7ae125eb0c2a35d74e",
     "components/capabilities/ai/wit/deps/definition/definition.wit": "31902639db3b8d3ac64a1615e227cb97390980fbafccab5d72df15faeebdfb03",
     "components/capabilities/ai/wit/deps/runtime/runtime.wit": "082a7e2bd0451c9d3caa1880be837292daf24879787fa22f3d789e899140b7ce",

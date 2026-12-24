@@ -1,13 +1,13 @@
 {
   "schema_version":"1.0","application_id":"inventory-review","version":"1.0.0",
   "capabilities":{"checkstock":{"kind":"fastgentic.flow@1","permissions":[],"config":{
-    "fields":{"prompt":"text","query":"text","more":"boolean","plan":"text","decision":"text","model":"text"},
+    "fields":{"prompt":"text","query":"text","more":"boolean","plan":"text","decision":"text","model":"text","citation":"text"},
     "inputs":["prompt"],
     "steps":[
-      {"op":"call","target":"analyst","contract":"local.tool-agent@1","input":{"prompt":"prompt"},"output":{"/arguments/query":"query","value":"more","plan_digest":"plan","model":"model"}},
+      {"op":"call","target":"analyst","contract":"local.tool-agent@1","input":{"prompt":"prompt"},"output":{"/arguments/query":"query","value":"more","plan_digest":"plan","model":"model","citation":"citation"}},
       {"op":"human_choice","independent":true,"assignee":"reviewer","subscription":"review","choices":["approve","reject"],"into":"decision","timeout_ms":600000}
     ],
-    "outputs":{"decision":"decision","query":"query","more":"more","plan":"plan","model":"model"}
+    "outputs":{"decision":"decision","query":"query","more":"more","plan":"plan","model":"model","citation":"citation"}
   }}},
   "exports":{"checkstock":{"protocols":[]}}
 }

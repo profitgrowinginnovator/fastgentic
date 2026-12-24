@@ -235,6 +235,7 @@ impl Stock {
         scopes.remove(&format!("tool:plan:{}", digest(&self.policy)));
         scopes.remove("invoke:tool-agent");
         scopes.remove("config:key:tools.tool-agent");
+        scopes.insert("tool:cite:stock".into());
         scopes.extend([
             format!("tool:plan:{pin}"),
             "config:key:tools.analyst".into(),
@@ -388,9 +389,32 @@ impl Stock {
                 }
                 if let Some(output) = row.output_json {
                     assert!(reviewed);
+                    // Independently retrieve the same bounded projection from
+                    // the signed read-only route. No raw row reaches the flow.
+                    let read = runtime
+                        .invoke(
+                            caller.clone(),
+                            "inventory".into(),
+                            "local.inventory@1".into(),
+                            format!("verify-{query}"),
+                            json!({"offset":0,"vendor":"s","search":query})
+                                .to_string()
+                                .into_bytes(),
+                            Default::default(),
+                        )
+                        .await;
+                    let StepResult::Completed(bytes) = read else {
+                        panic!("independent read failed: {read:?}")
+                    };
+                    let result: Value = serde_json::from_slice(&bytes).unwrap();
+                    assert_eq!(result["more"], more);
+                    assert!(!result.to_string().contains("part2-private"));
+                    let citation = digest(
+                        &json!(["review-read-v1","acme","alice",pin,"stock",{"query":query},result]),
+                    );
                     assert_eq!(
                         serde_json::from_str::<Value>(&output).unwrap(),
-                        json!({"decision":choice,"query":query,"more":more,"model":"llama3.2:1b","plan":pin})
+                        json!({"decision":choice,"query":query,"more":more,"model":"llama3.2:1b","plan":pin,"citation":citation})
                     );
                     break;
                 }
