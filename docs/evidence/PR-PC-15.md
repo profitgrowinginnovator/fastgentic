@@ -178,11 +178,7 @@ callers, the installed replacement and rollback before deleting these
 paths. Keep the historical signed bundles. The local review desk is not
 the published invoice launcher.
 
-The next platform requirement is a live, revision-bound list of assigned
-work and authorized claim references in the shared webchat. Link the
-record and workforce provider tests to that surface, including competing
-principals, stale decisions, shared queue paging and recovery. Complete the
-remaining technical example, model, federation and SDK installation checks. No proof of installed agent inference, external
+The shared inbox now presents live revision-bound claims from the synthetic workforce store. Qualification still requires the installed record and agent paths, shared queue paging at scale and independent installation. No proof of installed agent inference, external
 SSO business access, mobile device conformance or production migration is
 claimed. Neither the full PC-15 milestone nor PC-17 product implementation
 is cleared by this evidence.
@@ -244,8 +240,7 @@ node sdk/tests/bundle-native.cjs
 Web, headless, Android and iOS bundles built. In Chromium the start stage
 of `sdk/tests/durable-workspace.mjs` required a new login on reload, found
 empty browser storage and restored both stages without opening new work.
-Device operation, multi-instance federation, configurable inference,
-branch-limit qualification and independent installation remain open.
+Device operation, installed agent inference and independent installation remain open. See the compiler boundary and two-receiver checks below.
 Keep the installed invoice release pinned until seed, setup, agent and
 protocol callers can migrate and roll back together. The embedded seed
 also feeds the network reader. Neither data path was removed.
@@ -276,3 +271,116 @@ All 15 responses matched the schema. Nine true positives, five false
 positives and zero false negatives give 64.3% precision and 100% recall.
 The harness also rejected four invalid inputs. This replays recorded
 retrieval results and does not exercise a deployed agent or live retrieval.
+
+## Resident continuation and local qualification, 24 December 2026
+
+The shared inbox now uses a dedicated execution store for the signed
+parents and webchat entry. The trusted profile names the runner, the
+execution IDs and the store. The runner must belong to the store tenant
+and cannot share its actor with a browser credential, the default operator
+or the store service. Its authority includes waking **all due timers in
+that store**. Do not opt in on a shared tenant store. Only the named
+execution IDs are driven. Each step uses the current authorized revision,
+the kernel lease fence, existing effect checks and the saved application
+digest. The runner stops when the set settles. An error suspends the
+affected continuation for operator investigation. Never replay a live
+external operation from a synthetic fixture.
+
+The first integrated run on `71d7e8b6` started two signed waiting parents
+in 256.96 seconds. The [Chromium check](../../sdk/tests/team-queue.mjs)
+used five identities, refused a repeated ticket, rejected an injected
+incompatible layout, allowed one concurrent claimant, and observed both
+decisions after renewal. Desktop, phone and claim screenshots matched
+successive captures with no overflow or axe WCAG A/AA violations in the
+selected rules. A separate process read the completed records in 250.76
+seconds without waking or driving them. The saved decisions were approve
+and release for invoice, reject and withhold for onboarding.
+
+Independent review led to `75aa33f6`. The recovery test moved outside
+the frozen compiler tree, both start grants are pinned, and the operator
+must explicitly name the dedicated timer store. The host can reclaim a
+running execution after lease expiry. The [fixture procedure](../prototypes/pc15/team.md#reproduce-the-signed-browser-test)
+uses the unmodified compiler fixture with a fresh shared test store.
+The original two test stores are offline. Both the requester and the
+proposal must match to reuse a pending synthetic workforce task.
+Local runs used the debug profile with two build jobs. The CLI suite
+passed 55 tests. The quiet-host watch benchmark was ignored.
+
+### Additional CLI and protocol checks
+
+- On a private copy of the 0.5.1 hello project, run
+  `fastgentic run application.wasm --watch application.json` and
+  `fastgentic invoke hello.echo --input input.json` before and after
+  truncating the JSON in the copy. The watcher kept its active release.
+  Both invocations returned hello at revision 2, with the original
+  `f545f319` application digest above. Raw receipt comparison failed
+  because the two executions had distinct IDs. All other fields matched.
+- The [artifact example](../../examples/README.md#sign-and-run-an-infrastructure-profile)
+  used the local infrastructure from the signed hello fixture
+  (`82137d6e97e774198fc1b61eed883cb38bbe0513a7ee7a794c95178847bfa314`).
+  Init and application build alone did not supply the infrastructure
+  release. The test checked the composed digest against the existing
+  release manifest before packaging with a fresh development key.
+  `fastgentic invoke local.artifacts --input input.json` stored two bytes.
+  The returned digest and the independently hashed stored object were
+  `03346f0e7990de2423a3bca5335bf92cdc0bd14bef2206b87c63f18a1e996c52`.
+- The protocol command above now starts two independently signed A2A
+  receivers with distinct keys, tenants and credentials. Both returned
+  the same verified result to the independent SDK client. The second
+  tenant rejected the first credential with HTTP 403. Wrong-tenant and
+  downgrade checks, REST, AG-UI, MCP negotiation and fallback passed.
+  The test uses the read-only parity application, with no durable
+  cross-firm business handoff.
+
+### Installed migration boundary
+
+`target/debug/fastgentic-compiler build examples/invoice/intake-v2.json "$REGISTRY" target/pc15/install-probe`
+against the unmodified installed registry rejected the definition with
+`permission exceeds registered ceiling`. The registered record extension
+grants the old find and save statements. The signed plan tests use a
+private registry. The generic installer still needs a plan-aware
+initialization and activation path, qualified registry and provider
+permissions, and rollback for existing databases. The device seed also
+feeds the PC-16 network reader. Do not remove these paths based on the
+synthetic results. No published artifact, installed authority or live
+database was changed. Android Debug Bridge and the iOS simulator tool
+were unavailable. Native bundle builds do not qualify a device.
+
+### Interrupted worker exercise
+
+On `75aa33f6` the original compiler fixture took 309.67 seconds and the
+application recovery setup took 357.62 seconds. The test abandoned one
+claimed invoice and confirmed that a competing claim failed without
+changing any saved field. The other execution remained runnable. After
+lease expiry the resident host recovered both. The five-tab browser check
+again passed both accessibility and screenshot stability checks. After
+shutdown the stored invoice showed approve with release enabled. Onboarding
+showed reject with release disabled. Their application digests matched
+the originals. The [headless client](../../examples/embedded-headless/README.md)
+saw two claim offers before the browser actions and both history entries
+afterward through the same authenticated gateway. It had no access to the
+parent identity. The browser service was stopped after the test.
+
+The debug CLI digest was
+`1dcadc1da13f9544f9754751ad6208316ce1345acaf9ea1affc5c040335e42aa`.
+The headless work bundle digest was
+`1a4d74916eec9614e74c74df6898815df67913d25c3a9ef72672473205f28eb0`.
+The SDK suite passed 85 tests. The security boundary suite passed four
+tests. The distribution source check passed. Formatting, targeted Clippy,
+the migration inventory, documentation checks and all 147 prototype
+checksums passed. The checksum manifest now reflects the current team
+instructions and the previously changed guide, inventory and qualification
+notes. Historical browser evidence was preserved.
+
+```sh
+cargo fmt --all --check
+cargo clippy --locked -j2 -p fastgentic --bin fastgentic --test signed_inbox -- -D warnings
+cargo test --locked -j2 -p fastgentic --bin fastgentic
+cargo run --locked -j2 -p fastgentic-distribution -- check-sources
+npm test --prefix sdk
+python3 scripts/pr13/test_security_boundaries.py
+node scripts/check-migration-inventory.mjs
+node scripts/orchestration/check-constitution.mjs --documentation
+node scripts/orchestration/readme.mjs
+(cd docs/prototypes/pc15 && shasum -a256 -c checksums.sha256)
+```

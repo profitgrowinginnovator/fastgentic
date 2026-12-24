@@ -167,3 +167,13 @@ removed. [PC-14 local timings](../docs/evidence/PR-PC-14.md#local-decision) were
 ## Installer lifecycle handoff
 
 [PC-13](done/PC-13-lifecycle.md) owns the verified local and installer lifecycle. [PC-20](PRs/PC-20-cutover.md#mandatory-private-deployment-exercise) owns live operator verification before production. Retain previous releases and operator policy state through recovery.
+
+### PC-15 local qualification, 24 December 2026
+
+The [local evidence](../docs/evidence/PR-PC-15.md#interrupted-worker-exercise)
+covers webchat, the headless work client and two signed workflow parents
+using one resident gateway. The shared inbox fixture uses synthetic
+records. The [installed migration boundary](../docs/evidence/PR-PC-15.md#installed-migration-boundary)
+keeps the five invoice statements and embedded seed active until the
+installer, approved registry and dependent readers can migrate and roll
+back together. PC-16 owns the network reader. PC-15 remains open.

@@ -31,8 +31,8 @@ node sdk/tests/team-fixture.mjs "$BROWSER_QUEUE_FIXTURE" target/durable target/w
 target/release/fastgentic demo run "$BROWSER_QUEUE_FIXTURE/workspace/profile" --local-webchat "$BROWSER_QUEUE_FIXTURE/workspace/web"
 ```
 
-The CLI opens five tabs. Leave the server running while the signed workflows process the decisions. Run only one server against the profile at a time. To return to the same session, repeat only the last command with the same directory. After stopping the server, follow the [restart check](../../docs/prototypes/pc15/team.md#reproduce-the-signed-browser-test) if you chose the outcomes above.
+The CLI opens five tabs. Leave the server running for at least 40 seconds after both decisions so the 30-second test lease can expire and the signed workflows can finish. Run only one server against the profile at a time. To return to the same session, repeat only the last command with the same directory. After stopping the server, follow the [restart check](../../docs/prototypes/pc15/team.md#reproduce-the-signed-browser-test) if you chose the outcomes above.
 
 The [workspace](workspace.json) selects the invoice and onboarding queues. The [invoice policy](../invoice/review.json) and [onboarding policy](../onboarding/review.json) run as signed WASI P3 applications. The shared workforce provider checks eligibility, ownership and revisions. Webchat uses the signed entry and the JSON-render catalogue. Changing a queue name in the workspace grants no access.
 
-This is a local qualification example with synthetic people and records. The browser test provisions temporary trust and credentials. A separate recovery test resumes the signed flows after the decisions. There is no published shared-inbox package yet.
+This is a local qualification example with synthetic people and records. The browser test provisions temporary trust and credentials. The resident workspace resumes the signed flows automatically. A separate recovery test checks the saved results after shutdown. There is no published shared-inbox package yet.

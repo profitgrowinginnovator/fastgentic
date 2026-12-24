@@ -151,11 +151,12 @@ try {
     grants,
     infrastructure = false,
     capability = name,
+    signer = { key, tenant, key_id },
   ) {
     const manifest = JSON.stringify({
       schema: 1,
       abi: "fastgentic:runtime/application@0.1.0",
-      tenant,
+      tenant: signer.tenant,
       capability,
       contract,
       sha256: sha(readFileSync(component)),
@@ -166,11 +167,13 @@ try {
       component,
       infrastructure,
       release: write(name + ".release.json", {
-        key_id,
+        key_id: signer.key_id,
         manifest,
-        signature: sign(null, Buffer.from(manifest), key.privateKey).toString(
-          "hex",
-        ),
+        signature: sign(
+          null,
+          Buffer.from(manifest),
+          signer.key.privateKey,
+        ).toString("hex"),
       }),
     };
   }
@@ -257,6 +260,66 @@ try {
     ]);
     return "http://" + addr;
   }
+  // Independent receiver with its own signing authority and bearer credential.
+  // The one-request listener requires a separate process for the negative probe.
+  const peer = {
+    tenant: "partner",
+    key_id: "partner-local",
+    key: generateKeyPairSync("ed25519"),
+  };
+  const peerToken = randomBytes(24).toString("hex");
+  async function partner(suffix) {
+    const addr = "127.0.0.1:" + (await port());
+    const grants = [
+      "tcp:listen:" + addr,
+      "http:token-sha256:" + sha(peerToken),
+      "invoke:check",
+      "delegate:check",
+    ];
+    const config = {
+      execution_limits: deployment().execution_limits,
+      identities: {
+        api: {
+          actor: "api",
+          tenant: peer.tenant,
+          scopes: ["invoke:a2a", ...grants],
+        },
+      },
+      trust_roots: {
+        [peer.key_id]: {
+          public_key: peer.key.publicKey
+            .export({ type: "spki", format: "der" })
+            .subarray(-32)
+            .toString("hex"),
+          valid_until_unix_ms: expiry,
+          revoked: false,
+        },
+      },
+      routes: {
+        check: route(
+          suffix + "-check",
+          app,
+          tool.contract,
+          [],
+          false,
+          "check",
+          peer,
+        ),
+        a2a: route(suffix, infra, "adapter.a2a@1", grants, true, "a2a", peer),
+      },
+    };
+    start(host, [
+      "run",
+      write(suffix + ".json", config),
+      "api",
+      "a2a",
+      "adapter.a2a@1",
+      write(suffix + ".input.json", { listen: addr }),
+    ]);
+    return "http://" + addr;
+  }
+  const partnerUrl = await partner("partner");
+  const crossUrl = await partner("cross-token");
   const a2aUrl = await serve("a2a", "a2a");
   const tenantUrl = await serve("a2a", "wrong-tenant");
   const agUiUrl = await serve("ag-ui", "ag-ui");
@@ -274,38 +337,50 @@ try {
   );
   console.log("REST completed the signed capability.");
 
-  const factory = new JsonRpcTransportFactory({
-    fetchImpl: (url, init) =>
-      retryFetch(url, {
-        ...init,
-        headers: {
-          ...Object.fromEntries(new Headers(init.headers)),
-          Authorization: "Bearer " + token,
+  async function send(a2aUrl, credential) {
+    const factory = new JsonRpcTransportFactory({
+      fetchImpl: (url, init) =>
+        retryFetch(url, {
+          ...init,
+          headers: {
+            ...Object.fromEntries(new Headers(init.headers)),
+            Authorization: "Bearer " + credential,
+          },
+        }),
+    });
+    const a2a = await factory.create(a2aUrl + "/rpc", {
+      supportedInterfaces: [
+        {
+          url: a2aUrl + "/rpc",
+          protocolBinding: "JSONRPC",
+          protocolVersion: "1.0",
+        },
+      ],
+    });
+    const message = await a2a.sendMessage(
+      SendMessageRequest.fromJSON({
+        message: {
+          role: "ROLE_USER",
+          messageId: "parity-1",
+          parts: [{ text: input.invoice }],
         },
       }),
+      { serviceParameters: { "A2A-Version": "1.0" } },
+    );
+    assert.deepEqual(
+      JSON.parse(Message.toJSON(message.message ?? message).parts[0].text),
+      expected,
+    );
+  }
+  await Promise.all([send(a2aUrl, token), send(partnerUrl, peerToken)]);
+  const cross = await retryFetch(crossUrl + "/rpc", {
+    method: "POST",
+    headers: { ...headers(token), "A2A-Version": "1.0" },
+    body: "{}",
   });
-  const a2a = await factory.create(a2aUrl + "/rpc", {
-    supportedInterfaces: [
-      {
-        url: a2aUrl + "/rpc",
-        protocolBinding: "JSONRPC",
-        protocolVersion: "1.0",
-      },
-    ],
-  });
-  const message = await a2a.sendMessage(
-    SendMessageRequest.fromJSON({
-      message: {
-        role: "ROLE_USER",
-        messageId: "parity-1",
-        parts: [{ text: input.invoice }],
-      },
-    }),
-    { serviceParameters: { "A2A-Version": "1.0" } },
-  );
-  assert.deepEqual(
-    JSON.parse(Message.toJSON(message.message ?? message).parts[0].text),
-    expected,
+  assert.equal(cross.status, 403);
+  console.log(
+    "Two signed A2A receivers returned matching results. The partner rejected the other tenant's token.",
   );
   const denied = await retryFetch(tenantUrl + "/rpc", {
     method: "POST",

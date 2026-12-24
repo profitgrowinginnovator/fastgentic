@@ -46,13 +46,15 @@ Use the command under **Try it** for manual review. For automated verification u
 target/release/fastgentic demo-service "$BROWSER_QUEUE_FIXTURE/launch.json"
 ```
 
-Within one minute, run the browser test in a second terminal with the same environment. Leave the service running for at least ten seconds after the browser finishes so the worker can settle, then stop it. Then run the recovery test.
+Within one minute, run the browser test in a second terminal with the same environment. Leave the service running for at least 40 seconds after the browser finishes so the worker can settle, then stop it. Then run the recovery test.
 
 ```sh
 node sdk/tests/team-queue.mjs "$BROWSER_QUEUE_FIXTURE" target/a11y/node_modules/axe-core/axe.min.js
 # After stopping the service
 cargo test --release --offline --locked -p fastgentic --test signed_inbox -- --ignored --exact verify_shared_inbox --nocapture
 ```
+
+The application test restores the two signed inputs into a fresh shared store and abandons a 30-second execution lease to test recovery. Use only the synthetic inputs from this fixture. Never replay live effects this way.
 
 The Rust fixture provisions synthetic worker eligibility and evidence and starts the signed invoice and onboarding flows. The browser fixture creates a temporary test trust root and identities. Webchat requires a signed single-layout entry and uses the existing gateway, workforce review route, versioned presentation and server-issued action references. The team configuration sets `inboxOnly` to avoid exposing a second set of case decisions. The provider records the decisions durably. The source fixture now gives both workflows one execution store. The shared test store is dedicated to this profile. Its operator authorizes waking every due timer in the store. The resident host wakes due timers and resumes eligible work under the original actor. The recovery test reads the saved outcomes and checks both signed application digests. Earlier runs used a separate manual wake. See the [current qualification record](../../evidence/PR-PC-15.md) for scope and acceptance.
 
