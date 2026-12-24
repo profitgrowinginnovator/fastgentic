@@ -71,6 +71,8 @@ sync with main. Disable the publisher if this isolation cannot be guaranteed.
 
 ## Examples and mobile
 
+The [proposed preparation guide](self-describing-demos.md) describes the PC-15.5 interface for future releases. The current delivery procedure follows.
+
 For a demo-only update, bump the version in the affected demo.json and keep
 the CLI version, installer preview and release retry marker unchanged. For
 example, the review desk can ship 0.5.3 on Fastgentic 0.5.2. Run the

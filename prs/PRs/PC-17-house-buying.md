@@ -1,6 +1,6 @@
 # PC-17 — Complete home-buying migration and integrated proof
 
-**Depends on:** PC-11, PC-12, PC-13, PC-14, PC-15
+**Depends on:** PC-11, PC-12, PC-13, PC-14, PC-15, PC-15.5
 
 **Planning status:** Approved scope. Acceptance pending.
 
@@ -55,6 +55,16 @@ and [migration matrix](../MIGRATION-MATRIX.md). These checks block acceptance.
   and retain signed releases and operator bindings. Retire old paths only
   after independently reviewed behavior, data and recovery parity.
 
+## PC-15.5 compatibility
+
+Recheck [shared capability tests](../PC-15.5-CAPABILITIES.md) A through I against the installed runtime and the domain journeys below. Include operator diagnostics from J for the workflows under test.
+
+Apply [PC-15.5](PC-15.5-self-describing-applications.md) to every supported variant. Test local and GitHub sources, generated templates, interactive and unattended settings, validation without mutation and recovery from invalid upgrades. Record exact digests and results in this milestone’s evidence.
+
+- [ ] Supply compatible descriptors for the conventional and digitally assisted purchase. Both discover signed property records, evidence storage, document review, signature, notification, workforce and migration requirements. Prepare one sale and five private invitations per mode through the same gateway. Never store invitations in templates.
+- [ ] Discover Rig, retrieval and delegated worker requirements only for selected capabilities. Test both modes with their minimum settings. Deny unauthorized firm credentials, missing required provider grants and cross-party access. Keep oversight and independent signatures in digital mode.
+- [ ] Rehearse the upgrade from each pinned published walkthrough. Preserve document hashes, pending approvals and seller and buyer histories. Show that a mode-specific compatible update ships without a host or webchat rebuild.
+
 ## Objective
 
 Preserve qualified home-sale semantics while eliminating remaining domain-specific runtime and prepared profiles.
@@ -68,7 +78,7 @@ tracks what runs today. The dependency gates above still apply.
 
 ### One property across five independently authenticated sessions
 
-The next prototype review follows PC-13 through PC-15 closeout. The owner
+The next prototype review follows PC-13 through PC-15.5 closeout. The owner
 selected five independent sessions for one property. The earlier single-user
 previews demonstrate a layout only. Reuse the signed webchat catalogue and
 one authenticated gateway. Issue a distinct invitation to each participant

@@ -1,10 +1,20 @@
 # PC-18 — Generic Configure Price Quote and order example
 
-**Depends on:** PC-11, PC-12, PC-13, PC-14, PC-15
+**Depends on:** PC-11, PC-12, PC-13, PC-14, PC-15, PC-15.5
 
 **Planning status:** Approved scope. Acceptance pending.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
+
+## PC-15.5 compatibility
+
+Recheck [shared capability tests](../PC-15.5-CAPABILITIES.md) A through I against the installed runtime and the domain journeys below. Include operator diagnostics from J for the workflows under test.
+
+Apply [PC-15.5](PC-15.5-self-describing-applications.md) to every supported variant. Test local and GitHub sources, generated templates, interactive and unattended settings, validation without mutation and recovery from invalid upgrades. Record exact digests and results in this milestone’s evidence.
+
+- [ ] Use one signed CPQ application for cloud/AI, telecom, banking and nonclinical healthcare. Each profile selects authenticated catalogue, currency, price book, policy and capacity data through declared bindings. Keep business calculations in the application. Prove dataset-only changes preserve the application digest.
+- [ ] Discover Rig, knowledge and fulfillment requirements from selected WASM providers. Simulated orders require no live fulfillment credentials. Test missing data, expired secret references, unauthorized tenant overrides and conflicting profile settings before any reservation.
+- [ ] Prepare, validate and run all four profiles with the same installed CLI and renderer. Upgrade a catalogue independently and preserve issued quotes, pending approvals and idempotent order receipts on rollback.
 
 ## Objective
 

@@ -1,10 +1,20 @@
 # PC-19 — Shared Operations Centre and Explorer migration
 
-**Depends on:** PC-02, PC-03, PC-05, PC-12, PC-13, PC-14
+**Depends on:** PC-02, PC-03, PC-05, PC-12, PC-13, PC-14, PC-15.5
 
 **Planning status:** Approved scope. Acceptance pending.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
+
+## PC-15.5 compatibility
+
+Recheck [shared capability tests](../PC-15.5-CAPABILITIES.md) A, C, E, F and J against the installed runtime and the domain journeys below. Include operator diagnostics from J for the workflows under test.
+
+Apply [PC-15.5](PC-15.5-self-describing-applications.md) to every supported variant. Test local and GitHub sources, generated templates, interactive and unattended settings, validation without mutation and recovery from invalid upgrades. Record exact digests and results in this milestone’s evidence.
+
+- [ ] Convert Explorer and the Operations Centre to the common descriptor and installed lifecycle. Discover allowed local and GitHub applications through verified descriptions. Browsing and generating a template must never launch an app, apply migrations or request its secret values.
+- [ ] Render mandatory, optional, conditional and unresolved settings from the same schema as the CLI. Show safe status, version, digest and compatibility diagnostics only to authorized operators. Require separate audited grants for prepare, activation, secret binding and rollback. Never return raw secrets to the browser.
+- [ ] Exercise read-only and privileged profiles, an optional OTLP outage, malicious descriptors, revoked access and tenant boundaries. Verify unauthorized launch leaves no state. Upgrade Explorer independently and inspect a migrated workflow without changing its pins or replaying effects.
 
 ## Objective
 

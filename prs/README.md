@@ -23,6 +23,8 @@ for after PC-20. Approval of the plan grants no release or deployment permission
 
 [PC-15](done/PC-15-small-examples.md) passed [local acceptance](../docs/evidence/PR-PC-15.md#local-acceptance) on 24 December 2026.
 
+[PC-15.5](PRs/PC-15.5-self-describing-applications.md) owns WASM discovery, JSON settings, scoped secrets, signed startup migrations and independent delivery for existing examples. PC-16 through PC-19 require its acceptance and retain their domain migration and retirement responsibilities.
+
 ## Objective
 
 Complete the existing v4 redesign, not restart it. Fastgentic must be the small Rust/WASI P3 platform on which powerful business applications are defined by JSON: deterministic flows, agentic workers, human workers, system of record (SoR), knowledge/RAG, business event subscriptions, policy and presentation. A logical application definition compiles into one signed, versioned application component; a deployment may compose multiple applications for independent organisations and trust boundaries. Infrastructure providers and adapters compose separately. Prebuilt capability components and the native host are reused.
