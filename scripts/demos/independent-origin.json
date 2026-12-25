@@ -1,0 +1,19 @@
+{
+  "repository": "profitgrowinginnovator/fastgentic-demo-qualification",
+  "repository_id": 1511176573,
+  "owner_id": 135007742,
+  "commit": "224787dd4a220b3b9e660aa6308a751d8d09351f",
+  "tree": "753e927e2057ca8a6a88d850fc4aa66108d14944",
+  "demo": "review-desk",
+  "manifest": "examples/review-desk/demo.json",
+  "files": {
+    "docs/prototypes/pc15/invoice.json": "300af779757d4d6f79de6633a8da2beb33286c4f616a9de9cae774a42813b1f7",
+    "docs/prototypes/pc15/onboarding.json": "c9275160c93f930734810db5cc09cf962c8790f475d5bfc57244d86aba2799b6",
+    "docs/prototypes/pc15/review.json": "0ea37f49a9d66ec88ec5dae48637529937486fc5fda67848b59e216829af98ed",
+    "docs/prototypes/pc15/workspace.json": "82f24665d9092c43193ddf6d07cac96113d5a10c32a85d7f54a82a44f8974401",
+    "examples/review-desk/bindings.json": "c7d8fe3d75b770c6223b614c16dacb82f9e82d420f6283df788f7dd1a1bd7e9b",
+    "examples/review-desk/demo.json": "b2a21672bebfc84b8bc4371bf90f581b6c57e6b59eb26bd8716b19b8810a2af8",
+    "examples/review-desk/launch.json": "164b62ad7f963b9f8306eec60515a282479aa8fcd2121a903e3f8610aa0ee558",
+    "examples/review-desk/webchat.json": "2fe4d66faea8d7108a59749d26d3f1dd24697b05bfc8376102c86c5f3f2bbe26"
+  }
+}

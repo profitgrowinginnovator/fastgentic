@@ -12,6 +12,8 @@ pub(super) const LIFETIME: u64 = 7 * 86400;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Record {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub independent_origin_sha256: Option<String>,
     pub repository: String,
     pub schema_version: u32,
     pub kind: String,
@@ -52,7 +54,11 @@ pub(super) fn now() -> Result<u64> {
 }
 impl Record {
     pub(super) fn shape(&self, target: &str) -> Result<()> {
-        if self.repository != REPO
+        if self
+            .independent_origin_sha256
+            .as_ref()
+            .is_some_and(|digest| !build_provenance::digest(digest))
+            || self.repository != REPO
             || self.schema_version != 1
             || self.kind != KIND
             || !self.passed
@@ -110,7 +116,8 @@ impl Record {
         let manifest = catalog
             .get(&self.demo)
             .ok_or("qualification names an undeclared demo")?;
-        if self.build_commit != stamp.build_commit
+        if self.independent_origin_sha256 != stamp.independent_origin_sha256
+            || self.build_commit != stamp.build_commit
             || self.build_source_inputs_sha256 != stamp.source_inputs_sha256
             || self.build_inputs_sha256 != stamp.build_inputs_sha256
             || stamp.artifacts.get(&self.demo) != Some(&self.artifact_sha256)
@@ -337,6 +344,7 @@ pub(super) fn record(
     }
     let completed = now()?;
     let record = Record {
+        independent_origin_sha256: stamp.independent_origin_sha256.clone(),
         repository: REPO.to_owned(),
         schema_version: 1,
         kind: KIND.to_owned(),

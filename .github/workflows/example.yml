@@ -7,6 +7,9 @@ on:
         description: Exact entry in scripts/demos/catalog.json
         required: true
         type: string
+      independent_commit:
+        description: Optional reviewed commit from the enrolled independent source
+        type: string
       source:
         description: Expected main commit (set by the change selector)
         type: string
@@ -29,9 +32,14 @@ jobs:
       - id: select
         env:
           DEMO: ${{ inputs.demo }}
+          INDEPENDENT: ${{ inputs.independent_commit }}
           SOURCE: ${{ inputs.source }}
         run: |
           set -euo pipefail
+          if [[ -n "$INDEPENDENT" ]]; then
+            test "$SOURCE" = "$GITHUB_SHA"
+            jq -e --arg demo "$DEMO" --arg pin "$INDEPENDENT" '.demo==$demo and .commit==$pin' scripts/demos/independent-origin.json >/dev/null
+          fi
           [[ -z "$SOURCE" || "$SOURCE" == "$GITHUB_SHA" ]]
           [[ "$DEMO" =~ ^[a-z][a-z0-9-]{0,63}$ ]]
           jq -er '[.demos[] | select(.id==env.DEMO)] | select(length==1) |
@@ -41,6 +49,7 @@ jobs:
     uses: ./.github/workflows/demo-build.yml
     with:
       demo: ${{ needs.select.outputs.demo }}
+      independent_commit: ${{ inputs.independent_commit }}
   demo-qualification:
     if: ${{ !cancelled() && needs.demo-build.result == 'success' }}
     needs: [select, demo-build]
@@ -49,6 +58,7 @@ jobs:
       FASTGENTIC_RIG_API_KEY: ${{ github.ref == 'refs/heads/main' && vars.FASTGENTIC_RIG_URL != '' && vars.FASTGENTIC_RIG_MODEL != '' && needs.select.outputs.rig == 'true' && secrets.FASTGENTIC_RIG_API_KEY || '' }}
     with:
       demo: ${{ needs.select.outputs.demo }}
+      independent_commit: ${{ inputs.independent_commit }}
   demo-receipts:
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' &&
@@ -60,6 +70,7 @@ jobs:
     uses: ./.github/workflows/demo-seal.yml
     with:
       demo: ${{ needs.select.outputs.demo }}
+      independent_commit: ${{ inputs.independent_commit }}
       cache_key: ${{ needs.demo-build.outputs.cache_key }}
   demo-publications:
     if: >-
@@ -77,3 +88,4 @@ jobs:
       FASTGENTIC_RIG_API_KEY: ${{ github.ref == 'refs/heads/main' && vars.FASTGENTIC_RIG_URL != '' && vars.FASTGENTIC_RIG_MODEL != '' && needs.select.outputs.rig == 'true' && secrets.FASTGENTIC_RIG_API_KEY || '' }}
     with:
       demo: ${{ needs.select.outputs.demo }}
+      independent_commit: ${{ inputs.independent_commit }}

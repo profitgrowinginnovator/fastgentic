@@ -661,3 +661,14 @@ Both differ from the [qualified inputs](pr20-add/release-postgres-requalificatio
 No replacement inventory was issued. Recover the original composed component
 matching deployment/profiles.json or follow [ADR 0025](../adr/0025-postgres-release-fixture-requalification.md)
 for a newly qualified release. The preview remains unchanged.
+
+### Independent source preflight
+
+The owner approved the public qualification repository and ADR 0075
+implementation. The live check-independent-origin command in the
+[runbook](../operations/independent-delivery.md) verified all eight JSON
+inputs at [224787dd](https://github.com/profitgrowinginnovator/fastgentic-demo-qualification/tree/224787dd4a220b3b9e660aa6308a751d8d09351f),
+tree 753e927e2057ca8a6a88d850fc4aa66108d14944. The controller builds
+byte-identical reviewed inputs. No external executable content is loaded.
+This is source verification only. Protected signing, publication, installed
+comparisons, recovery and writer revocation remain open.

@@ -1,6 +1,6 @@
 # 0075 · Qualify a demo from an independent GitHub repository
 
-Proposed for review. No change to production authority.
+Owner approved implementation for qualification only. Publication still requires separate approval.
 
 The [discovery contract](0070-application-discovery.md) requires a trusted
 publisher. The CLI authenticates the repository and commit in each
@@ -9,7 +9,7 @@ receipt, signed envelope and publication destination to the Fastgentic
 repository. Copying an existing package and signature to another repository
 would fail origin verification.
 
-## Proposed decision
+## Decision
 
 Keep the production signer and all release credentials in the existing
 protected environment. For the qualification exercise, allow only
