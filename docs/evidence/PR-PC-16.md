@@ -448,3 +448,55 @@ rejected missing content, substitution of the other scenario, version
 mismatch, unauthorized actors, absent document grants and tenant mismatch.
 These checks cover exact lookup and judge calibration separately. They
 leave live retrieval and generated advice inside the signed journeys open.
+
+### Owner visual acceptance on 25 December 2026
+
+The owner accepted the [Network and Travel gallery at 7eafb5f0](https://github.com/profitgrowinginnovator/fastgentic/blob/7eafb5f02d12cc6c34e28d8163ca213d472b91e8bfde9f17eaecb529fa6afd47/docs/demos/network-travel.md)
+for desktop and mobile, light and dark. The review included the four
+Network desktop captures with 38 differing pixels in the page-size
+arrow. Baselines remain unchanged. Acceptance covers the current screens
+only. Delivery, service parity and migration gates remain separate.
+
+### Historical profile controls with the 0.5.4 candidate
+
+On 25 December 2026, the local candidate on Apple Silicon had SHA-256
+`532a5b700f566526c75533af1ece81e70aa920af26de71ccdd505ae2715ae735`.
+Use its bin directory first on PATH and the matched qualified tool
+directory, WASI SDK 34 and Node 24.18.0. Use a fresh example assets
+directory. Both tests need the same loopback ports, so run serially.
+
+```sh
+npm --prefix examples/travel/mcp ci --ignore-scripts --no-audit --no-fund
+npm --prefix examples/travel/mcp test
+node examples/models.mjs both
+node examples/build.mjs network
+node examples/build.mjs travel
+node examples/network/incident.mjs "$new_project"
+node examples/travel/centre/recovery-check.mjs
+```
+
+The Network definition compiled to
+`a95cd86e345f38b6212561bc153b346715188fb560b6dd92e9c3ef529e4eb08c`.
+The first run expected the legacy denial message. The current host
+redacts unavailable assignments. The corrected check required exit 1
+and the exact redacted error, then delivered as the field engineer at
+the original revision and replayed the same receipt. In 67.75 seconds
+the signed incident joined the edge-a device lookup, retrieved optical-link,
+checked the simulated calendar and reported a down link confirmed by
+field-tech. Local Gemma consumed 125 input and 14 output tokens.
+
+The Travel centre definition compiled to
+`d7f035c40ee18d9937db13911ef7100f1c7e1a18e3d17bac20dcde05504ef551`.
+The MCP test covered role restrictions, research, booking, restart,
+replay, conflict and independent database inspection. An initial crash
+rehearsal used 0.5.2 on PATH with the candidate host. The first explicit
+0.5.4 run failed during the A2A loopback connection with EINVAL. In a
+fresh session the 0.5.4 run passed in 596.73 seconds including lease
+expiry. The manager wait survived restart. After a simulated supplier
+commit and worker termination, reconciliation verified the pending
+effects against supplier evidence and completed with one reservation.
+
+Both controls used the pinned MiniLM model and synthetic business data.
+They establish historical behavior for comparison. The portable webchat
+does not yet perform the same model, connector or reconciliation calls.
+Retain the legacy paths until equivalent coverage passes.
