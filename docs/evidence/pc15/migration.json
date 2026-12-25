@@ -64,14 +64,20 @@
     {
       "path": "crates/distribution/src/build.rs",
       "base": "e3819c16f236be79350f8f7aef9f1b1378f3e1cb93ea5c9dd634bdd502ce3dad",
-      "hash": "188489dec4fbb64747438d2044a9c26c40996b2d485bcde7644aad25239c9478",
-      "reason": "Starter ships JSON bindings only for invoice. Legacy templates with file-backed statements retain permission checks."
+      "hash": "24f45efe3bef782dd9b5b96fbd77cddc5f8e44dc98284519f1fe081db997bb64",
+      "reason": "Starter ships JSON bindings only for invoice. Legacy templates with file-backed statements retain permission checks. Version 0.5.4 installs and hashes the catalogue SQLite provider for typed migrations."
     },
     {
       "path": "crates/distribution/src/source_build.rs",
       "base": "1e22fe4798bde2266f3512dc94d13fab7ad33a5a6469a29c4bfd1764c11aca51",
-      "hash": "8134baad228854224585432585fbf9bccdd740b2d0f62ecb8c000768fe8d7f13",
-      "reason": "Packages signed record templates and copies only declared, granted legacy runtime statements. The three test-only setup scripts stay outside the distribution."
+      "hash": "b218a06262a4e43945ada3d9dfad250759e68d9f5651f36da9c5ca538525767f",
+      "reason": "Packages signed record templates and copies only declared, granted legacy runtime statements. The three test-only setup scripts stay outside the distribution. Version 0.5.4 builds the SQLite provider alongside the record plans."
+    },
+    {
+      "path": "crates/distribution/src/production_image.rs",
+      "base": "0d89532fd0e0d9f36d74eb5f2fddda9edb0b8ba856ea843dee1892b279b4aabb",
+      "hash": "25ca7ca28821a50aa919af25b3fd46a669c8881e56ab2f77f52901cab1a619b1",
+      "reason": "Version 0.5.4 adds a test-only isolated PostgreSQL store and image rehearsal on Apple Silicon. The production SQL contract is unchanged."
     }
   ],
   "compatibilityReaders": [
