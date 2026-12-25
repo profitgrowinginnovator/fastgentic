@@ -350,8 +350,6 @@ fn eligibility_precedes_paging() {
 #[test]
 #[ignore = "requires Node, Playwright and axe-core"]
 fn browser_work() {
-    use std::io::{BufRead, BufReader, Write};
-    use std::process::{Command as Process, Stdio};
     let mut db = Connection::open_in_memory().unwrap();
     let sale = policy("sale");
     let discount = policy("discount");
@@ -396,25 +394,7 @@ fn browser_work() {
     }
     db.execute("INSERT INTO worker_role VALUES('acme','bob','manager')", [])
         .unwrap();
-    let mut child = Process::new("node")
-        .current_dir("../../../sdk")
-        .arg("tests/work-browser.mjs")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .unwrap();
-    let mut out = child.stdin.take().unwrap();
-    for line in BufReader::new(child.stdout.take().unwrap())
-        .lines()
-        .take(120)
-    {
-        let request: Value = serde_json::from_str(&line.unwrap()).unwrap();
-        assert_eq!(request["work"], "screen");
-        let answer = call(&mut db, &reviewer, request, now).unwrap();
-        writeln!(out, "{answer}").unwrap();
-    }
-    drop(out);
-    assert!(child.wait().unwrap().success());
+    exercise_browser(&mut db, &reviewer, now, &[]);
     assert_eq!(
         db.query_row("select count(*) from work_event", [], |r| r
             .get::<_, u32>(0))
@@ -919,4 +899,110 @@ fn activation_is_bound_to_one_case_release_and_distinct_live_actors() {
             .unwrap();
         assert!(current.owner.is_none() && current.votes.is_empty() && current.outcome.is_none());
     }
+}
+
+#[test]
+fn controller_screen_revalidates_each_click_and_directory_clearance() {
+    let (mut db, mut operator, init, seed) = activation_fixture();
+    let p = policy("sale");
+    let screen = json!({"work":"screen","queues":["@authorized"],"history":false,"page":0});
+    let submit = |page: &Value, label: &str| {
+        let mut request = screen.clone();
+        request["submit"] = json!({"reference":offered(page,label)});
+        request
+    };
+    let initial = call(&mut db, &operator, screen.clone(), 1).unwrap();
+    let start = submit(&initial, "Start automation");
+    let active = call(&mut db, &operator, start.clone(), 2).unwrap();
+    assert!(matches!(
+        call(&mut db, &operator, start, 2),
+        Err(E::Conflict)
+    ));
+    let pause = submit(&active, "Pause automation");
+    let paused = call(&mut db, &operator, pause, 3).unwrap();
+    let resume = submit(&paused, "Resume automation");
+    let (admin, revoke) = directory_command(
+        "directory",
+        &p,
+        json!({"op":"revoke","worker":"analyst_b","subject":"record"}),
+    );
+    call(&mut db, &admin, revoke, 4).unwrap();
+    call(&mut db, &init, seed, 5).unwrap();
+    assert!(matches!(
+        call(&mut db, &operator, resume, 6),
+        Err(E::Denied)
+    ));
+    let latest = call(&mut db, &operator, screen.clone(), 6).unwrap();
+    assert_eq!(latest["actions"], json!([]));
+    operator.scopes.pop();
+    assert!(matches!(
+        call(&mut db, &operator, screen, 7),
+        Err(E::Denied)
+    ));
+}
+
+fn exercise_browser(db: &mut Connection, reviewer: &Context, now: i64, mode: &[&str]) {
+    use std::io::{BufRead, BufReader, Write};
+    use std::process::{Command as Process, Stdio};
+    let mut child = Process::new("node")
+        .current_dir("../../../sdk")
+        .arg("tests/work-browser.mjs")
+        .args(mode)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut out = child.stdin.take().unwrap();
+    for line in BufReader::new(child.stdout.take().unwrap())
+        .lines()
+        .take(120)
+    {
+        let request: Value = serde_json::from_str(&line.unwrap()).unwrap();
+        assert_eq!(request["work"], "screen");
+        let answer = call(db, reviewer, request, now).unwrap();
+        writeln!(out, "{answer}").unwrap();
+    }
+    drop(out);
+    assert!(child.wait().unwrap().success());
+}
+
+fn activation_fixture() -> (Connection, Context, Context, Value) {
+    let mut db = Connection::open_in_memory().unwrap();
+    let p = policy("sale");
+    let instruction = json!({"controller":"operator","subject":"record","release":"c".repeat(64),"expires_ms":999,
+      "workers":[{"actor":"analyst_a","firm":"east","policy":p.digest()},{"actor":"analyst_b","firm":"west","policy":policy("discount").digest()}]});
+    let directory = json!({"activation":instruction,"evidence":[],"workers":[
+        {"actor":"analyst_a","firm":"east","capacity":1,"roles":[],"qualifications":[],"clearance":["record"]},
+        {"actor":"analyst_b","firm":"west","capacity":1,"roles":[],"qualifications":[],"clearance":["record"]}]});
+    let mut init = ctx("directory", &p);
+    init.scopes = vec![
+        "fs:workforce".into(),
+        format!("workforce:initialize:{}", digest(&directory).unwrap()),
+    ];
+    let seed = json!({"work":"initialize","directory":directory});
+    call(&mut db, &init, seed.clone(), 1).unwrap();
+    let mut operator = ctx("operator", &p);
+    operator.scopes = vec![
+        "fs:workforce".into(),
+        format!(
+            "workforce:activate:{}",
+            digest(&json!(["acme", instruction])).unwrap()
+        ),
+    ];
+    (db, operator, init, seed)
+}
+
+#[test]
+#[ignore = "requires Node, Playwright and axe-core"]
+fn browser_activation() {
+    let (mut db, operator, _, _) = activation_fixture();
+    exercise_browser(&mut db, &operator, 3, &["--activation"]);
+    let count: u32 = db
+        .query_row(
+            "SELECT COUNT(*) FROM review_receipt WHERE request_id GLOB 'activation:*:*'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(count, 3);
 }

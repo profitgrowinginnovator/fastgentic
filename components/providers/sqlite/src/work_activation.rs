@@ -165,3 +165,93 @@ impl Instruction {
         Ok(json!({"generation":generation,"release":self.release,"policy":worker.policy}))
     }
 }
+
+// New installations may enroll one instruction in the signed directory.
+// The receipt is a descriptor, never a credential.
+impl Instruction {
+    pub(super) fn enroll(&self, db: &Connection, tenant: &str) -> Result<()> {
+        let pin = self.pin(tenant)?;
+        for worker in &self.workers {
+            self.eligible(db, tenant, worker)?;
+        }
+        db.execute("INSERT INTO review_receipt(tenant,actor,request_id,digest,reply) VALUES(?,?,'activation:instruction',?,?)",
+            params![tenant,self.controller,pin,encode(self)?]).map_err(db_error)?;
+        Ok(())
+    }
+}
+
+pub(super) fn screen(
+    db: &Connection,
+    c: &Context,
+    reference: Option<String>,
+    now: i64,
+) -> Result<Value> {
+    let (pin,raw):(String,String)=db.query_row("SELECT digest,reply FROM review_receipt WHERE tenant=? AND actor=? AND request_id='activation:instruction'",
+        params![c.tenant,c.actor],|r|Ok((r.get(0)?,r.get(1)?))).optional().map_err(db_error)?.ok_or(E::Denied)?;
+    grant(c, &format!("workforce:activate:{pin}"))?;
+    let instruction: Instruction = serde_json::from_str(&raw).map_err(|_| E::Internal)?;
+    if instruction.controller != c.actor || instruction.pin(&c.tenant)? != pin {
+        return Err(E::Denied);
+    }
+    let mut state = instruction.latest(db, &c.tenant, &pin)?;
+    let command = |state: &Option<State>| {
+        let expected = state.as_ref().map_or(0, |s| s.generation);
+        let active = !state.as_ref().is_some_and(|s| s.active);
+        Ok::<_, E>((
+            expected,
+            active,
+            digest(&("activation", &pin, expected, active))?,
+        ))
+    };
+    if let Some(sent) = reference {
+        let (expected, active, offered) = command(&state)?;
+        if sent != offered {
+            return Err(E::Conflict);
+        }
+        instruction.transition(db, c, expected, active, now)?;
+        state = instruction.latest(db, &c.tenant, &pin)?;
+    }
+    let (generation, start, reference) = command(&state)?;
+    let expired = now >= instruction.expires_ms;
+    let mut ready = !expired;
+    for worker in &instruction.workers {
+        match instruction.eligible(db, &c.tenant, worker) {
+            Ok(()) => {}
+            Err(E::Denied) => ready = false,
+            Err(e) => return Err(e),
+        }
+    }
+    let status = if expired {
+        "Authorisation expired"
+    } else if !ready {
+        "Access changed"
+    } else if generation == 0 {
+        "Ready to start"
+    } else if start {
+        "Paused"
+    } else {
+        "Automation enabled"
+    };
+    let mut elements = json!({
+        "card":{"type":"Card","props":{"title":instruction.subject},"children":["status","detail"]},
+        "status":{"type":"StatusBadge","props":{"label":status,"tone":if ready && !start {"success"} else {"warning"}}},
+        "detail":{"type":"Answer","props":{"text":format!("{} authorised agent roles. Decisions that require a person stay with that person.",instruction.workers.len())}}
+    });
+    let mut actions = vec![];
+    if ready || !start {
+        let label = if !start {
+            "Pause automation"
+        } else if generation > 0 {
+            "Resume automation"
+        } else {
+            "Start automation"
+        };
+        actions.push(json!({"id":"toggle","reference":reference,"label":label}));
+        elements["card"]["children"] = json!(["status", "detail", "toggle"]);
+        elements["toggle"] = json!({"type":"ActionButton","props":{"actionId":"toggle","emphasis":"primary"},"on":{"press":{"action":"toggle"}}});
+    }
+    Ok(
+        json!({"page":{"queues":["@authorized"],"task":null,"history":false,"page":0},"actions":actions,
+        "spec":{"catalogue":"fastgentic.presentation@1","root":"card","elements":elements}}),
+    )
+}

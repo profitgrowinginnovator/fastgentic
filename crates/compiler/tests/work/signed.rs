@@ -334,7 +334,7 @@ async fn exercise(cases: &[(&str, &str)], installed: bool, shared: Option<&std::
 }
 
 #[tokio::test]
-#[ignore = "requires WORK_BUILD with the WASI P3 workforce component and SQLite CLI"]
+#[ignore = "requires WORK_BUILD with the WASI P3 workforce component"]
 async fn signed_case_activation_restart() {
     let bytes = fs::read(root_dir_provider()).unwrap();
     println!("workforce {}", digest(&bytes));
@@ -349,18 +349,13 @@ async fn signed_case_activation_restart() {
             definition["capabilities"]["review"]["config"]["steps"][0]["policy"].clone(),
         )
         .unwrap();
-        directory(&base, &policy, "record", "Evidence", "Verified");
+        fs::create_dir(base.join("people")).unwrap();
+        let mut peer = policy.clone();
+        peer.firm = "other".into();
+        assert!(peer.valid());
         let mut workers = vec![json!({"actor":"bob","firm":"office","policy":policy.digest()})];
         if name == "sale" {
-            assert!(
-                Command::new("sqlite3")
-                    .arg(base.join("people/workforce.db"))
-                    .arg("UPDATE worker SET firm='other' WHERE actor='carol'")
-                    .status()
-                    .unwrap()
-                    .success()
-            );
-            workers.push(json!({"actor":"carol","firm":"other","policy":"a".repeat(64)}));
+            workers.push(json!({"actor":"carol","firm":"other","policy":peer.digest()}));
         }
         let instruction = json!({"controller":"operator","subject":"record","release":digest(&bytes),"expires_ms":EXP,"workers":workers});
         let pin = digest(&serde_json::to_vec(&json!(["acme", instruction])).unwrap());
@@ -372,13 +367,21 @@ async fn signed_case_activation_restart() {
             "fs:workforce".to_owned(),
             format!("workforce:observe:{pin}"),
         ];
+        let directory = json!({"activation":instruction,"workers":workers.iter().map(|w|json!({"actor":w["actor"],"firm":w["firm"],"roles":[],"qualifications":[],"capacity":1,"clearance":["record"]})).collect::<Vec<_>>(),"evidence":[]});
+        let init = vec![
+            "fs:workforce".to_owned(),
+            format!(
+                "workforce:initialize:{}",
+                digest(&serde_json::to_vec(&directory).unwrap())
+            ),
+        ];
         let setup = || async {
             let k = kernel();
             register(
                 &k,
                 "workforce",
                 &bytes,
-                &[control.clone(), observe.clone()].concat(),
+                &[control.clone(), observe.clone(), init.clone()].concat(),
                 Some(&base.join("people")),
             )
             .await;
@@ -387,10 +390,39 @@ async fn signed_case_activation_restart() {
         let change = |expected, active| json!({"work":"activation","instruction":instruction,"expected":expected,"active":active});
         let check = |generation| json!({"work":"check_activation","instruction":instruction,"generation":generation});
         let k = setup().await;
-        assert_eq!(
-            worker(&k, "operator", &control, change(0, true)).await["generation"],
-            1
-        );
+        worker(
+            &k,
+            "directory",
+            &init,
+            json!({"work":"initialize","directory":directory}),
+        )
+        .await;
+        let mut screen = json!({"work":"screen","queues":["@authorized"],"history":false,"page":0});
+        let view = worker(&k, "operator", &control, screen.clone()).await;
+        assert_eq!(view["actions"][0]["label"], "Start automation");
+        screen["submit"] = json!({"reference":view["actions"][0]["reference"]});
+        let start = |execution: &str| {
+            let mut principal = actor("workforce", &control);
+            principal.actor = "operator".into();
+            k.invoke(
+                principal,
+                "workforce".into(),
+                contract("workforce"),
+                execution.to_owned(),
+                serde_json::to_vec(&screen).unwrap(),
+                Default::default(),
+            )
+        };
+        use fastgentic_kernel::contracts::{ErrorCode, StepResult};
+        let result = tokio::join!(start("launch-a"), start("launch-b"));
+        match result {
+            (ok @ StepResult::Completed(_), StepResult::Failed(error))
+            | (StepResult::Failed(error), ok @ StepResult::Completed(_)) => {
+                assert_eq!(error.code, ErrorCode::Conflict);
+                assert_eq!(value(ok)["actions"][0]["label"], "Pause automation");
+            }
+            pair => panic!("expected one successful launch: {pair:?}"),
+        }
         drop(k);
         let k = setup().await;
         assert_eq!(
@@ -400,7 +432,7 @@ async fn signed_case_activation_restart() {
         if name == "sale" {
             assert_eq!(
                 worker(&k, "carol", &observe, check(1)).await["policy"],
-                "a".repeat(64)
+                peer.digest()
             );
         }
         assert_eq!(

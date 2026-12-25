@@ -226,3 +226,20 @@ the parent actor. A child alone cannot represent a separately authenticated
 firm. The existing workforce provider checks membership and qualification,
 but its claim and decision operations grant powers that an advisory worker
 does not need.
+
+### Admission control qualification
+
+The optional directory instruction exposes start, pause and resume through
+the existing workforce screen. No house profile enables it yet. An active
+generation records permission only. ADR 0076 lists the dispatch and
+evidence requirements still outstanding.
+
+On macOS the workforce provider suite passed 25 tests. The ignored
+browser_activation test exercised a disconnected session, reload and three
+states with Chromium 1255, axe and the native provider. At widths 320,
+390, 1024 and 1440 in both themes, all 24 captures passed a second run
+using WORK_ACTIVATION_BASELINE set to the first WORK_SHOTS directory.
+These are repeatability checks pending human review. The separate
+browser_work test stopped at discount-390-light.png with 42 changed
+pixels against a limit of 40, also with the original 6fc6b16e browser
+script and the same provider. The threshold and references are unchanged.
