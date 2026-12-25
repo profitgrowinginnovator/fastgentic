@@ -226,7 +226,9 @@ and write access only for publishing.
 
 A missing signer is a separate issue from destination authentication.
 Keep MINISIGN_SECRET_KEY and FASTGENTIC_QUALIFICATION_APP_KEY out of
-workflow_call.secrets. The jobs resolve them from release. The model
+workflow_call.secrets. Declare both protected jobs directly in example.yml.
+The reusable jobs received empty credentials despite release deployment
+records in runs 51792970531 and 51793132005. The model
 credential is passed separately. If the initial check fails, verify the
 environment names, selected branch and workflow declarations before
 rotating any key. A credential presence check cannot prove key validity.

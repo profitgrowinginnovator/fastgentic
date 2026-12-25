@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
   "id": "house-buying-assisted",
-  "version": "0.5.4",
-  "launch_sha256": "a6d5a87d4abfb83719cebed773aba66d680c7d7454a9edcab75f06a8329c027a",
+  "version": "0.5.5",
+  "launch_sha256": "10669bb793ffb3a1882486b4ab808bf1b9a6fa3e950b1d185595170b4a66f92c",
   "application": {
     "source": "./application.wasm",
     "sha256": "publication"
