@@ -20,8 +20,8 @@
         "invoke:seller_analyst",
         "invoke:seller_model",
         "tcp:connect:127.0.0.1:49522",
-        "tool:plan:e5fd85276068d46097716c115682e2cee957b532d7e017f79ed5398210aa8039",
-        "tool:plan:a09f7f46d82b39e1a62dd47c9a6f2ed6d54a7472da4bfbdce5744bec82f64ba9"
+        "tool:plan:ed86b612f7ebe43282c71f56ddd43062a8dc4a3d29ddf415985357140f22be9b",
+        "tool:plan:3f90432143336fed8f5bac9e6bfb030515204d228b6ee0513bf7c79054f7fe6d"
       ],
       "config": {
         "fields": {
