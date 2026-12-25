@@ -75,17 +75,33 @@ async fn signed_events_reach_one_pending_decision_per_case() {
         let deployment = project.join("deployment.json");
         let mut profile = read(&deployment);
         let subscription = format!("{name}-cases");
-        // Give a fixture-only service principal the existing test actor's route
-        // grants plus consumption of exactly this subscription.
-        let mut consumer = profile["identities"]["alex_morgan"].clone();
-        consumer["scopes"]
-            .as_array_mut()
+        let permission = format!("events:consume:{subscription}");
+        let decisions = read(&examples.join(name).join("decisions.json"));
+        let mut grants = decisions["capabilities"][route]["permissions"]
+            .as_array()
             .unwrap()
-            .push(json!(format!("events:consume:{subscription}")));
-        profile["identities"]["consumer"] = consumer;
+            .clone();
+        grants.push(json!(format!("invoke:{route}")));
+        grants.push(json!(permission));
+        profile["identities"]["consumer"] = json!({
+            "actor":"case_ingress","tenant":"local","scopes":grants
+        });
         let operator = project.join("event-test.json");
         fs::write(&operator, profile.to_string()).unwrap();
         let host = ResidentHost::load(&operator).await.unwrap();
+        assert_eq!(
+            host.authorize_event("consumer", "local", &permission)
+                .await
+                .unwrap(),
+            "case_ingress"
+        );
+        for (identity, tenant, scope) in [
+            ("alex_morgan", "local", permission.as_str()),
+            ("consumer", "foreign", permission.as_str()),
+            ("consumer", "local", "events:consume:other-cases"),
+        ] {
+            assert!(host.authorize_event(identity, tenant, scope).await.is_err());
+        }
         let config = read(&examples.join(name).join("webchat.json"));
         for migration in config["deployment"]["record_migrations"]
             .as_array()
@@ -199,8 +215,14 @@ async fn signed_events_reach_one_pending_decision_per_case() {
             rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
         )
         .unwrap();
-        let rows:(i64,String)=db.query_row("SELECT count(*),json_extract(record,'$.subscription') FROM executions WHERE status='Waiting'",[],|row|Ok((row.get(0)?,row.get(1)?))).unwrap();
-        assert_eq!(rows, (1, format!("decide_{route}")));
+        let rows: (i64, String, String) = db.query_row(
+            "SELECT count(*),json_extract(record,'$.subscription'),json_extract(record,'$.actor') FROM executions WHERE status='Waiting'",
+            [], |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?))
+        ).unwrap();
+        assert_eq!(
+            rows,
+            (1, format!("decide_{route}"), "case_ingress".to_owned())
+        );
         eprintln!("{name} {digest} waiting in {:?}", start.elapsed());
     }
 }
