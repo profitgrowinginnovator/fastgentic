@@ -14,7 +14,9 @@ would fail origin verification.
 Keep the production signer and all release credentials in the existing
 protected environment. For the qualification exercise, allow only
 `profitgrowinginnovator/fastgentic-demo-qualification` as an additional
-source and target after owner review. Use a protected workflow from a
+source and target after owner review. Require GitHub repository ID
+`1511176573`, owner ID `135007742` and the expected full name together.
+Reject transfers, renames and name reuse. Use a protected workflow from a
 reviewed Fastgentic main commit. Resolve the approved external commit
 independently and record both commits in provenance. Bind the repository,
 descriptor path, source tree digest, platform, artifact inventory and
