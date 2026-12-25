@@ -706,6 +706,22 @@ mod tests {
         };
         let runtime = PathBuf::from(runtime).canonicalize().unwrap();
         let (session, dir, tree, install) = select_session(demo, None, Some(id), key).unwrap();
+        let scenarios: Value =
+            serde_json::from_str(include_str!("../../../scripts/demos/webchat-browser.json"))
+                .unwrap();
+        let workspace = scenarios.get(&install.manifest.id).is_some();
+        let inputs = bindings::resolve(
+            &install,
+            demo,
+            &session.installation,
+            session.input_generation.as_deref(),
+        )
+        .unwrap();
+        assert_eq!(session.input_generation, inputs.generation);
+        let profile = Components::profile_template(&tree.join("files"), &install)
+            .await
+            .unwrap();
+        let migration_pin = crate::operations::sdk_server::migration_pin(&profile).unwrap();
         let leases = dir.join("leases");
         private_dir(&leases).unwrap();
         let mut reserved = Vec::new();
@@ -721,7 +737,17 @@ mod tests {
             locks.push(lease);
             let ready = dir.join(format!("{}-{stage}.ready.json", service.id));
             let launch = dir.join(format!("{}-{stage}.json", service.id));
-            let config = json!({"schema_version":1,"session":dir,"assets":tree.join("files"),"config":tree.join("files").join(&service.config),"runtime":runtime,"ports":ports,"service":service.id,"ready_file":ready,"models":[]});
+            let (ready, launch) = if workspace && service.frontend {
+                let ready = dir.join("website.ready.json");
+                if ready.try_exists().unwrap() {
+                    fs::remove_file(&ready).unwrap();
+                }
+                private_dir(&ready.with_extension("tabs")).unwrap();
+                (ready, dir.join("website-launch.json"))
+            } else {
+                (ready, launch)
+            };
+            let config = json!({"schema_version":1,"session":dir,"assets":tree.join("files"),"config":tree.join("files").join(&service.config),"runtime":runtime,"ports":ports,"service":service.id,"ready_file":ready,"models":[],"configuration":inputs.config,"migration_pin":migration_pin});
             atomic(&launch, &serde_json::to_vec(&config).unwrap()).unwrap();
             let mut command = tokio::process::Command::new(&runtime);
             command
@@ -745,15 +771,30 @@ mod tests {
             .await
             .unwrap();
         }
-        let status = tokio::process::Command::new("node")
-            .arg("sdk/tests/retained-session.mjs")
-            .arg(&dir)
-            .arg(ports["website"].to_string())
-            .arg(stage)
-            .kill_on_drop(true)
-            .status()
-            .await
-            .unwrap();
+        let mut browser = tokio::process::Command::new("node");
+        if workspace {
+            browser
+                .arg("scripts/demos/webchat-browser.mjs")
+                .arg(&dir)
+                .env("FASTGENTIC_BROWSER_DEMO", &install.manifest.id)
+                .env(
+                    "FASTGENTIC_BEFORE_RESTART",
+                    if stage == "start" { "1" } else { "0" },
+                );
+        } else {
+            browser
+                .arg("sdk/tests/retained-session.mjs")
+                .arg(&dir)
+                .arg(ports["website"].to_string())
+                .arg(stage);
+        }
+        let status = tokio::time::timeout(
+            Duration::from_secs(600),
+            browser.kill_on_drop(true).status(),
+        )
+        .await
+        .unwrap()
+        .unwrap();
         owned.stop().await;
         owned.0.clear();
         assert!(status.success());

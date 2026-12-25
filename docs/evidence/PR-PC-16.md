@@ -338,3 +338,71 @@ apply. All 21 SQL files remain in the migration inventory. The current
 browser runs use synthetic providers. They do not establish real inference,
 live supplier behavior, application-only publication on main, PostgreSQL
 parity or owner acceptance.
+
+## Signed ingress and transaction recovery on 2026-12-25
+
+Tested on Apple Silicon with base `8a23c10c`, including main `7ad5b891`,
+and the local 0.5.4 candidate. Point the package root at directories
+named network and travel containing the freshly built portable files.
+
+```sh
+cargo test --locked --offline -p fastgentic-sqlite-provider -p fastgentic-records
+FASTGENTIC_TEST_CLI="$cli" FASTGENTIC_WORKSPACE_PACKAGES="$packages" \
+  cargo test --locked --offline -p fastgentic-events --test workspace_events -- --ignored --nocapture
+```
+
+All 25 provider and record tests passed, including conflicting and
+cross-tenant event replay after reopening SQLite and an interrupted
+booking transaction followed by a successful retry. The signed event
+test passed in 387.80 seconds including factory startup and host load.
+From the first worker step to the durable wait, Network took 526 ms
+and Travel took 450 ms in this single run. Application SHA-256 values were
+`72a80e62db8a4411a261fbc3396d530a0bc11d6382df9ff3edf522adbbed6ed0`
+and `de8a2bd40acdeb685771d0744787ba0b2f0ad3e64bcd207fb23e3f4bb0dca3c9`
+respectively.
+
+Each signed subscription rejected forged or foreign input, filtered an
+unconfirmed event and admitted one valid case. Reopening the journal
+before transfer and again at the wait preserved deduplication. Changed
+content under the same ID conflicted. The execution database contained
+one pending decision on the expected route. Test keys, an isolated
+consumer identity and synthetic webhook payloads exercise the journal
+and resident host directly. Live ingress and decisions on these specific
+events through the browser remain unverified.
+
+### Upgrade with pending browser decisions
+
+Use two portable builds per example. For the second build, change only
+the version of decisions.json from 1.0.0 to 1.0.1 in a temporary source
+copy. Use a local Chrome executable with the SDK browser dependencies.
+
+```sh
+FASTGENTIC_PACKAGE="$files" FASTGENTIC_NEXT_PACKAGE="$revised" \
+  FASTGENTIC_DESCRIPTOR="examples/$demo/demo.json" CHROMIUM_PATH="$chrome" \
+  FASTGENTIC_RETAINED_RUNTIME="$cli" cargo test --locked --offline -p fastgentic \
+  --bin fastgentic concurrent_portable_upgrade_and_pinned_rollback -- --ignored --nocapture
+```
+
+The fixture signs two publication sequences. Three Network operators
+and four Travel passengers opened pending decisions before two competing
+prepares selected the next version. The original sessions reconnected
+with the same execution IDs and signed digests. Record revisions and
+receipts matched. Travel separately verified manager approval, rejection
+and denial of a conflicting stale tab. Each manager sign-in logged four
+HTTP 422 responses for unavailable assignments. Private assignment
+discovery still needs work. The browser scanned desktop and mobile in
+both themes. No gallery baselines changed.
+
+The second application SHA-256 values were
+`ed77510fd774ae2f3febe427742a6ff97325eb5710dd318652a5598cc9e0df3b`
+for Network and
+`a1e0a3ed27c65bff780cebbf8cecac800eac9f299ef83a6bb30391aac9ecba9f`
+for Travel. This checks compatible version changes using a local
+candidate runtime. It does not migrate a historical schema or demonstrate
+live supplier recovery.
+
+Both tests rejected an older signed publication, restored an explicitly
+pinned cache without lowering the sequence and resolved the newer
+session against its own digest. Network passed in 160.19 seconds and
+Travel in 178.45 seconds. An earlier Network run timed out inspecting
+WASM during concurrent compilation. The retry kept the original deadline.

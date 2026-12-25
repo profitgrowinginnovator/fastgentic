@@ -175,6 +175,17 @@ fn over_limit_fare_requires_one_current_decision_before_booking() {
         assert_eq!(run(&mut db, plan(other), args), Err(Error::Conflict));
         assert_eq!(events(&db, "journeys"), 3);
         booking["revision"] = json!(3);
+        if approve {
+            // A storage failure after outbox insertion must roll back both writes.
+            db.execute_batch("CREATE TEMP TRIGGER fail_booking BEFORE UPDATE ON fg8journeys_e_disruption BEGIN SELECT RAISE(ABORT, 'test outage'); END;").unwrap();
+            assert_eq!(
+                run(&mut db, plan("book"), booking.clone()),
+                Err(Error::Conflict)
+            );
+            assert_eq!(events(&db, "journeys"), 3);
+            db.execute_batch("DROP TRIGGER fail_booking").unwrap();
+            run(&mut db, plan("book"), booking.clone()).unwrap();
+        }
         let result = run(&mut db, plan("book"), booking);
         if approve {
             result.unwrap();
@@ -609,5 +620,64 @@ fn historical_passengers_export_replay_and_rollback() {
         std::fs::remove_file(archive).unwrap();
         std::fs::remove_file(file).unwrap();
         std::fs::remove_dir(backup).unwrap();
+    }
+}
+
+#[test]
+fn duplicate_open_after_restart_preserves_one_record_and_one_receipt() {
+    for (source, mut input, table) in [
+        (
+            include_str!("../../../../examples/network/decisions.json"),
+            json!({"node":"leeds","link":"edge-a","engineer":"alex","status":"alert","utilisation":28,"demand":34,"capacity":80}),
+            "fg9incidents_e_incident",
+        ),
+        (
+            include_str!("../../../../examples/travel/decisions.json"),
+            json!({"original_flight":"FG101","preference":"rail","choice":"","status":"awaiting_choice","reference":"","flight":true,"train":true}),
+            "fg8journeys_e_disruption",
+        ),
+    ] {
+        let app: Value = serde_json::from_str(source).unwrap();
+        let plan = &app["capabilities"]["open_record"]["config"];
+        let namespace = plan["namespace"].as_str().unwrap();
+        let dir =
+            std::env::temp_dir().join(format!("fg-replay-{namespace}-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let path = dir.join("records.sqlite");
+        input["request_id"] = json!("event-1");
+        input["case_id"] = json!("case-1");
+        let mut db = Connection::open(&path).unwrap();
+        migrate(&mut db, plan);
+        let first = run(&mut db, plan, input.clone()).unwrap();
+        assert_eq!(first, json!({"committed":true}));
+        drop(db);
+        let mut db = Connection::open(&path).unwrap();
+        assert_eq!(run(&mut db, plan, input.clone()).unwrap(), first);
+        let mut changed = input.clone();
+        changed["case_id"] = json!("case-2");
+        assert_eq!(run(&mut db, plan, changed), Err(Error::Conflict));
+        let mut collision = input.clone();
+        collision["request_id"] = json!("event-2");
+        assert_eq!(run(&mut db, plan, collision), Err(Error::Conflict));
+        assert_eq!(events(&db, namespace), 1);
+        // Keys are private to each tenant and principal, including after replay.
+        for (tenant, actor) in [("tenant", "other"), ("other", "owner")] {
+            assert_eq!(
+                apply(&mut db, plan, input.clone(), tenant, actor, plan).unwrap(),
+                first
+            );
+        }
+        assert_eq!(events(&db, namespace), 3);
+        let counts: (i64, i64, i64) = db
+            .query_row(
+                &format!("SELECT count(*),sum(c_revision),sum(c_id='case-1') FROM {table}"),
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(counts, (3, 3, 3));
+        drop(db);
+        std::fs::remove_file(path).unwrap();
+        std::fs::remove_dir(dir).unwrap();
     }
 }
