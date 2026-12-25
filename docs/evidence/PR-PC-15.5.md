@@ -634,3 +634,30 @@ control characters and oversized prompt descriptions. The two configuration
 and four local value integration tests passed, including real terminal
 echo restoration, cancellation and redaction. Both travel tests, formatting
 and Clippy passed.
+
+## Recovery investigation on 25 December 2026
+
+The owner authorized creation of the public
+[qualification repository](https://github.com/profitgrowinginnovator/fastgentic-demo-qualification)
+and use of the existing trusted workflow where supported. The repository was
+created. The current publisher binds the original repository in
+[build provenance](../../crates/distribution/src/build_provenance.rs),
+[receipts](../../crates/distribution/src/receipts.rs) and
+[publication](../../crates/distribution/src/demo_publication.rs).
+[ADR 0075](../adr/0075-independent-demo-origin.md) proposes a separate
+reviewed authorization. No external demo was signed or published.
+
+The original production inventory was unavailable. Cached Linux host and
+ingress files matched the prior image evidence. The prior GitHub packaging
+fixture was no longer available. In an isolated export of `3b4817bb`,
+the signed preview compiler reproduced the definition component
+`96dce097e812a48ec189d471ca88e61d8d2e5927d97be7168fe365e885dbb133`.
+With WASI SDK 34 and Rust nightly 2026-12-05,
+`python3 scripts/pr10/build-native-tls.py --postgres` validated 19 P3
+imports but returned `c5e538fb6ffb129f88d1092fd68f9c0fd37ed2b1c2dfa0803dff396b5ebe4eca`.
+The locked remote-sql build from the [PR-10 procedure](PR-10.md) returned
+`f0c1f0e380081350967d5218c741b7b0530b76061bddf93f4d7d690b685c2d10`.
+Both differ from the [qualified inputs](pr20-add/release-postgres-requalification.json).
+No replacement inventory was issued. Recover the original composed component
+matching deployment/profiles.json or follow [ADR 0025](../adr/0025-postgres-release-fixture-requalification.md)
+for a newly qualified release. The preview remains unchanged.
