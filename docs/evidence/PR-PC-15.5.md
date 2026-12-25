@@ -672,3 +672,34 @@ tree 753e927e2057ca8a6a88d850fc4aa66108d14944. The controller builds
 byte-identical reviewed inputs. No external executable content is loaded.
 This is source verification only. Protected signing, publication, installed
 comparisons, recovery and writer revocation remain open.
+
+### Portable package comparisons on 2026-12-25
+
+Controller base `aa49e3c7` includes main `7ad5b891`. The PC-16 packages
+use definitions from `8a23c10c`. On Apple Silicon, use the local 0.5.4
+candidate, WASI SDK 34 and the matching qualification manifest. Repeat
+for each staged files directory and corresponding source descriptor.
+
+```sh
+FASTGENTIC_PACKAGE="$files" FASTGENTIC_DESCRIPTOR="$descriptor" \
+  cargo test --locked -p fastgentic --bin fastgentic prepare_built_portable_package -- --ignored --nocapture
+```
+
+The test signs a publication with a fixture key, prepares a local mirror
+and a separate installation through a loopback GitHub protocol fixture,
+then stops the server and selects the verified cache. It compares the
+envelope, manifest, CLI, application and resolved configuration. This
+does not establish hosted signing, platform parity or key revocation.
+
+| Demo | Files | Seconds | Application SHA-256 |
+| --- | ---: | ---: | --- |
+| Review Desk | 1746 | 51.56 | `8952f6fabf4dfc96acbaaf60bd1d2edc3fb5c961069f565b2a63597b507f7a28` |
+| Shared Inbox | 1744 | 88.65 | `2f252a1897d7f4e83ef94f83ae1bb364442c632f7b701bf025e8cbfa442532d6` |
+| Network | 1749 | 155.73 | `72a80e62db8a4411a261fbc3396d530a0bc11d6382df9ff3edf522adbbed6ed0` |
+| Travel | 1751 | 102.80 | `de8a2bd40acdeb685771d0744787ba0b2f0ad3e64bcd207fb23e3f4bb0dca3c9` |
+
+Travel initially timed out inspecting WASM during concurrent builds.
+It passed after the builds finished with the same timeout. CLI tests
+passed 79 with five opt-in skips, distribution passed 56 with 11 skips
+and two skipped integration checks, and orchestration passed eight.
+Formatting, targeted strict Clippy, native boundaries and Gitleaks passed.
