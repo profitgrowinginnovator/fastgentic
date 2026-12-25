@@ -1,0 +1,171 @@
+//! Admission and restart through the real workforce guest.
+#[allow(dead_code)]
+#[path = "../crates/kernel/tests/profile_support/mod.rs"]
+mod support;
+use fastgentic_kernel::{Kernel, artifact::digest};
+use serde_json::{Value, json};
+use std::fs;
+use support::*;
+async fn worker(k: &Kernel, person: &str, scopes: &[String], request: Value) -> Value {
+    let mut p = actor("workforce", scopes);
+    p.actor = person.into();
+    let submit = |id: &str| {
+        k.invoke(
+            p.clone(),
+            "workforce".into(),
+            contract("workforce"),
+            id.to_owned(),
+            serde_json::to_vec(&request).unwrap(),
+            Default::default(),
+        )
+    };
+    value(
+        submit(&format!(
+            "{person}-{}",
+            &digest(&serde_json::to_vec(&request).unwrap())[..16]
+        ))
+        .await,
+    )
+}
+#[tokio::test]
+#[ignore = "requires WORK_BUILD with the WASI P3 workforce component"]
+async fn signed_case_activation_restart() {
+    let bytes = fs::read(
+        std::path::PathBuf::from(std::env::var_os("WORK_BUILD").unwrap())
+            .join("wasm32-wasip3/release/sqlite-provider.wasm"),
+    )
+    .unwrap();
+    println!("workforce {}", digest(&bytes));
+    for (name, definition) in [
+        (
+            "sale",
+            include_str!("../crates/compiler/tests/work/sale.json"),
+        ),
+        (
+            "discount",
+            include_str!("../crates/compiler/tests/work/discount.json"),
+        ),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let base = dir.path();
+        fs::create_dir(base.join("people")).unwrap();
+        let definition: Value = serde_json::from_str(definition).unwrap();
+        // Test-only observation policies. No human decision rights.
+        let pin_for = |firm: &str| {
+            digest(&serde_json::to_vec(&json!({"firm":firm,"observe":definition["capabilities"]["review"]["config"]["steps"][0]["policy"]})).unwrap())
+        };
+        let policy = pin_for("office");
+        let peer = pin_for("other");
+        let mut workers = vec![json!({"actor":"bob","firm":"office","policy":policy})];
+        if name == "sale" {
+            workers.push(json!({"actor":"carol","firm":"other","policy":peer}));
+        }
+        let instruction = json!({"controller":"operator","subject":"record","release":digest(&bytes),"expires_ms":EXP,"workers":workers});
+        let pin = digest(&serde_json::to_vec(&json!(["acme", instruction])).unwrap());
+        let control = vec![
+            "fs:workforce".to_owned(),
+            format!("workforce:activate:{pin}"),
+        ];
+        let observe = vec![
+            "fs:workforce".to_owned(),
+            format!("workforce:observe:{pin}"),
+        ];
+        let directory = json!({"activation":instruction,"workers":workers.iter().map(|w|json!({"actor":w["actor"],"firm":w["firm"],"roles":[],"qualifications":[],"capacity":1,"clearance":["record"]})).collect::<Vec<_>>(),"evidence":[]});
+        let init = vec![
+            "fs:workforce".to_owned(),
+            format!(
+                "workforce:initialize:{}",
+                digest(&serde_json::to_vec(&directory).unwrap())
+            ),
+        ];
+        let setup = || async {
+            let k = kernel();
+            register(
+                &k,
+                "workforce",
+                &bytes,
+                &[control.clone(), observe.clone(), init.clone()].concat(),
+                Some(&base.join("people")),
+            )
+            .await;
+            k
+        };
+        let change = |expected, active| json!({"work":"activation","instruction":instruction,"expected":expected,"active":active});
+        let check = |generation| json!({"work":"check_activation","instruction":instruction,"generation":generation});
+        let k = setup().await;
+        worker(
+            &k,
+            "directory",
+            &init,
+            json!({"work":"initialize","directory":directory}),
+        )
+        .await;
+        let mut screen = json!({"work":"screen","queues":["@authorized"],"history":false,"page":0});
+        let view = worker(&k, "operator", &control, screen.clone()).await;
+        assert_eq!(view["actions"][0]["label"], "Start automation");
+        screen["submit"] = json!({"reference":view["actions"][0]["reference"]});
+        let start = |execution: &str| {
+            let mut principal = actor("workforce", &control);
+            principal.actor = "operator".into();
+            k.invoke(
+                principal,
+                "workforce".into(),
+                contract("workforce"),
+                execution.to_owned(),
+                serde_json::to_vec(&screen).unwrap(),
+                Default::default(),
+            )
+        };
+        use fastgentic_kernel::contracts::{ErrorCode, StepResult};
+        let result = tokio::join!(start("launch-a"), start("launch-b"));
+        match result {
+            (ok @ StepResult::Completed(_), StepResult::Failed(error))
+            | (StepResult::Failed(error), ok @ StepResult::Completed(_)) => {
+                assert_eq!(error.code, ErrorCode::Conflict);
+                assert_eq!(value(ok)["actions"][0]["label"], "Pause automation");
+            }
+            pair => panic!("expected one successful launch: {pair:?}"),
+        }
+        drop(k);
+        let k = setup().await;
+        assert_eq!(
+            worker(&k, "bob", &observe, check(1)).await["policy"],
+            policy
+        );
+        if name == "sale" {
+            assert_eq!(
+                worker(&k, "carol", &observe, check(1)).await["policy"],
+                peer
+            );
+        }
+        assert_eq!(
+            worker(&k, "operator", &control, change(1, false)).await["generation"],
+            2
+        );
+        drop(k);
+        let k = setup().await;
+        let mut service = actor("workforce", &observe);
+        service.actor = "bob".into();
+        let refused = k
+            .invoke(
+                service,
+                "workforce".into(),
+                contract("workforce"),
+                "paused".into(),
+                serde_json::to_vec(&check(1)).unwrap(),
+                Default::default(),
+            )
+            .await;
+        assert!(
+            matches!(refused,fastgentic_kernel::contracts::StepResult::Failed(error) if error.code==fastgentic_kernel::contracts::ErrorCode::Denied)
+        );
+        assert_eq!(
+            worker(&k, "operator", &control, change(2, true)).await["generation"],
+            3
+        );
+        assert_eq!(
+            worker(&k, "bob", &observe, check(3)).await["policy"],
+            policy
+        );
+    }
+}
