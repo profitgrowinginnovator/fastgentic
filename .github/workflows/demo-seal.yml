@@ -1,11 +1,7 @@
 name: Sign qualified demo receipts
 on:
   workflow_call:
-    secrets:
-      FASTGENTIC_QUALIFICATION_APP_KEY:
-        required: false
-      MINISIGN_SECRET_KEY:
-        required: false
+    # Signing and destination credentials are environment secrets, never caller inputs.
     inputs:
       independent_commit:
         required: false
@@ -28,6 +24,13 @@ jobs:
       contents: read
       actions: read
     steps:
+      - name: Check protected credentials before processing release artifacts
+        env:
+          HAS_SIGNER: ${{ secrets.MINISIGN_SECRET_KEY != '' }}
+          HAS_DESTINATION: ${{ inputs.independent_commit == '' || (vars.FASTGENTIC_QUALIFICATION_APP_ID != '' && secrets.FASTGENTIC_QUALIFICATION_APP_KEY != '') }}
+        run: |
+          [[ "$HAS_SIGNER" == true ]] || { echo "::error::Release environment signer unavailable"; exit 1; }
+          [[ "$HAS_DESTINATION" == true ]] || { echo "::error::Independent destination credentials unavailable"; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0

@@ -207,3 +207,26 @@ Compare the signed envelope, source and controller commits, platform receipts
 and installed hashes across GitHub, mirror and offline preparation. Exercise
 interrupted update and pinned resume. Remove the App installation and its
 environment credentials, then confirm denial and pinned offline use.
+
+### Diagnose release credentials
+
+Configure the credentials on the controller repository under Settings →
+Environments → release. Limit deployments to the branch named main.
+The separate non-main publication rehearsal cannot use this environment
+under that policy. Do not widen access to troubleshoot a failed run.
+
+Use the GitHub App's numeric App ID for the variable. The repository ID
+and installation ID identify different objects. Under account settings,
+open Developer settings → GitHub Apps → Edit → Credentials → Key pairs.
+Generate a new key and save the complete downloaded PEM as the environment
+secret. Never put it in a workflow input, repository file or job log.
+Check the installation explicitly lists only fastgentic-demo-qualification
+with Contents write and Metadata read. Request read access for sealing
+and write access only for publishing.
+
+A missing signer is a separate issue from destination authentication.
+Keep MINISIGN_SECRET_KEY and FASTGENTIC_QUALIFICATION_APP_KEY out of
+workflow_call.secrets. The jobs resolve them from release. The model
+credential is passed separately. If the initial check fails, verify the
+environment names, selected branch and workflow declarations before
+rotating any key. A credential presence check cannot prove key validity.

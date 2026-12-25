@@ -78,3 +78,21 @@ test("missing declarations and unexpected model digests fail before network acce
   writeFileSync(path, JSON.stringify({ models: [{ name: "gemma3:latest", sha256: "0".repeat(64) }] }));
   assert.throws(() => declaredModels([path]), /Unknown model name or digest/);
 });
+
+test("demo signing credentials belong only to the release environment", () => {
+  const workflow = name => readFileSync(`.github/workflows/${name}.yml`, "utf8");
+  const caller = workflow("example");
+  assert.doesNotMatch(caller, /secrets:\s*inherit|MINISIGN_SECRET_KEY|FASTGENTIC_QUALIFICATION_APP_KEY/);
+  for (const [name, permission] of [["demo-seal", "read"], ["demo-publish", "write"]]) {
+    const [inputs, job] = workflow(name).split(/^jobs:\s*$/m);
+    assert.doesNotMatch(inputs, /MINISIGN_SECRET_KEY|FASTGENTIC_QUALIFICATION_APP_KEY/);
+    assert.match(job, /^    environment: release$/m);
+    assert.ok(job.indexOf("HAS_SIGNER:") < job.indexOf("actions/checkout@"));
+    assert.match(job, /HAS_SIGNER: \$\{\{ secrets\.MINISIGN_SECRET_KEY != ''/);
+    assert.match(job, /HAS_DESTINATION: \$\{\{ inputs\.independent_commit == '' \|\|/);
+    assert.match(job, /MINISIGN_SECRET_KEY: \$\{\{ secrets\.MINISIGN_SECRET_KEY \}\}/);
+    assert.match(job, /private-key: \$\{\{ secrets\.FASTGENTIC_QUALIFICATION_APP_KEY \}\}/);
+    assert.match(job, /repositories: fastgentic-demo-qualification\n/);
+    assert.match(job, new RegExp(`permission-contents: ${permission}$`, "m"));
+  }
+});
