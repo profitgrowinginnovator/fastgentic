@@ -3006,8 +3006,10 @@ mod recovery_tests {
     #[test]
     fn snapshot_binding_rejects_commit_and_manifest_mismatch() {
         let source = Source::parse("github:owner/repo@main:demo.json").unwrap();
-        let before = include_bytes!("../../examples/network/demo.json");
-        let after = include_bytes!("../../tests/fixtures/invoice-v1/demo.json");
+        let before = include_bytes!("../../examples/network/launch.json");
+        let mut updated: Value = serde_json::from_slice(before).unwrap();
+        updated["description"] = json!("Updated snapshot of the same demo");
+        let after = serde_json::to_vec(&updated).unwrap();
         let mut publication = Publication {
             schema_version: 1,
             repository: source.repository.clone(),
@@ -3029,14 +3031,20 @@ mod recovery_tests {
         };
         assert!(bind(&publication, &source, &"a".repeat(64), before).is_ok());
         assert!(bind(&publication, &source, &"b".repeat(64), before).is_err());
-        assert!(bind(&publication, &source, &"a".repeat(64), after).is_err());
+        assert!(bind(&publication, &source, &"a".repeat(64), &after).is_err());
         publication.commit = "b".repeat(64);
-        publication.manifest_sha256 = hash(after);
-        assert!(bind(&publication, &source, &"b".repeat(64), after).is_ok());
+        publication.manifest_sha256 = hash(&after);
+        assert!(bind(&publication, &source, &"b".repeat(64), &after).is_ok());
+        publication.platform = if publication.platform == "portable" {
+            platform()
+        } else {
+            "portable".into()
+        };
+        assert!(bind(&publication, &source, &"b".repeat(64), &after).is_err());
     }
     #[test]
     fn manifests_reject_unknown_execution_and_cyclic_services() {
-        let valid = include_str!("../../examples/network/demo.json");
+        let valid = include_str!("../../examples/network/launch.json");
         let manifest: Manifest = serde_json::from_str(valid).unwrap();
         manifest.validate().unwrap();
         let mut invalid: Value = serde_json::from_str(valid).unwrap();
@@ -3056,7 +3064,7 @@ mod recovery_tests {
         assert!(serde_json::from_str::<Manifest>(&unknown).is_err());
         for real in [
             include_str!("../../examples/house-buying/launch.json"),
-            include_str!("../../examples/travel/demo.json"),
+            include_str!("../../examples/travel/launch.json"),
             include_str!("../../examples/explorer/demo.json"),
             include_str!("../../tests/fixtures/invoice-v1/demo.json"),
             include_str!("../../docs/demos/manifest.template.json"),
@@ -3345,7 +3353,8 @@ mod snapshot_protocol_tests {
     impl Publisher {
         fn snapshot(&mut self, commit: &str, frontend: &[u8], sequence: u64) {
             let mut spec: Value =
-                serde_json::from_slice(include_bytes!("../../examples/network/demo.json")).unwrap();
+                serde_json::from_slice(include_bytes!("../../examples/network/launch.json"))
+                    .unwrap();
             spec["platforms"] = json!(["portable"]);
             // Keep this single-service snapshot independent of the live demo topology.
             spec["services"] = json!([{

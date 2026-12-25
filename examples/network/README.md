@@ -1,14 +1,24 @@
-# Network examples
+# Network operations
 
-The prepared Network Desk uses the existing React topology/assistant frontend and real signed WASM through the native SDK gateway. It does not package every separate CLI incident/MCP scenario.
+Open the [webchat preview](../../docs/demos/network-travel.md#network-operations)
+and follow the Leeds incident from diagnosis to a simulated reroute.
+Check the available capacity, then keep the route or roll back. The
+[workspace](workspace.json) uses the same renderer as Travel. The
+[signed flow definition](decisions.json) controls the decision order.
+No real network equipment is connected.
 
-Check the [native publication and qualification inventory](../../docs/demos/status.md). After installing the compatible qualified native preview CLI on Apple Silicon macOS:
+This preview needs an installed CLI with startup record migrations.
+Version 0.5.2 predates that feature. Follow the [demo guide](../../README.md#network-operations-and-travel-preview)
+once a compatible CLI and signed example are published.
 
-```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/network/demo.json
-fastgentic demo run network
-```
+## Verify the package
 
-Use `fastgentic demo credentials network SESSION_ID --show` privately for its local access token. No model, Node/Python installation or checkout is required. See [session, update, resume and cleanup guidance](../../docs/demos/README.md).
+From the repository root, run `fastgentic demo check-manifest examples/network/demo.json`.
+The version 2 [descriptor](demo.json) pins the [launch plan](launch.json).
+The compiler embeds startup migrations from [webchat.json](webchat.json)
+in the application WASM. The simulated journey requires no credentials.
+For signed local and GitHub preparation, see the [operator guide](../../docs/operations/self-describing-demos.md).
+
+## Historical coverage
 
 The original [embedded React desk](../embedded-react/) remains the source-development consumer. The broader CLI network incident/MCP workflow still needs model, policy-index and simulated calendar-service provisioning before it has its own complete prepared manifest.

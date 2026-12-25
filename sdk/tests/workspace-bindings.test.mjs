@@ -5,6 +5,26 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { assignmentWait, recordProgress } from "../embed/workspace-wait.ts";
+test("An unknown effect replaces the earlier handoff and ignores delayed snapshots", () => {
+  const review = { title: "Pending review", complete: false };
+  const pending = recordProgress({}, "case", 4, review);
+  const uncertain = recordProgress(pending, "case", 5);
+  assert.equal(uncertain.case.title, "Check record status");
+  assert.equal(uncertain.case.revision, 5);
+  assert.equal(recordProgress(uncertain, "case", 4, review), uncertain);
+  assert.equal(recordProgress(uncertain, "case", 6, { title: "Booked", complete: true }).case.complete, true);
+});
+test("A delegated wait cannot conceal an uncertain effect, retry or failure", () => {
+  const binding = { waitingSubscription: "review", waitingLabel: "Pending review" };
+  const wait = { status: "waiting", subscription: "review", failure: null };
+  assert.equal(assignmentWait(binding, wait), "Pending review");
+  for (const change of [
+    { subscription: "effects", failure: "unknown-effect" },
+    { subscription: "retry" }, { subscription: null }, { failure: "denied" },
+    { status: "runnable" }, { status: "cancelled" },
+  ]) assert.equal(assignmentWait(binding, { ...wait, ...change }), undefined);
+});
 const build = fileURLToPath(
   new URL("../embed/build-workspace.mjs", import.meta.url),
 );
@@ -49,6 +69,42 @@ test("Follow-up bindings keep the record key fixed and the webchat reusable", ()
     };
     writeFileSync(file, JSON.stringify(invoice));
     assert.ok(bundle(file).equals(bundle(house)));
+    // A different application can expose the same bounded directory with
+    // its own JSON catalogue, records and controls. It cannot set permissions.
+    const directory = {
+      actor: "budget_owner", title: "Budget review", prefix: "$",
+      table: "invoices", count: "total", sum: "amount",
+      items: [{ id: "purchase", execution: "gateway-" + "a".repeat(64), amount: 175 }],
+      list: {
+        catalogue: "fastgentic.presentation@1", root: "root",
+        elements: {
+          root: { type: "Card", props: { title: "Purchases" }, children: ["total", "amount", "invoices"] },
+          total: { type: "KPI", props: { label: "Pending", value: "0" } },
+          amount: { type: "KPI", props: { label: "To pay", value: "0" } },
+          invoices: { type: "RecordTable", props: { title: "Invoices", headers: ["Supplier", "Terms"],
+            rows: [{ id: "purchase", cells: ["Townsend", "Net 30"] }] } },
+        },
+      },
+      detail: {
+        catalogue: "fastgentic.presentation@1", root: "root",
+        elements: {
+          root: { type: "Card", props: { title: "Purchase" }, children: ["pay"] },
+          pay: { type: "ActionButton", props: { actionId: "pay", emphasis: "primary",
+            confirmation: "I checked the amount" }, on: { press: { action: "pay" } } },
+        },
+      },
+    };
+    writeFileSync(file, JSON.stringify({ ...invoice, assignedInbox: directory }));
+    assert.ok(bundle(file).equals(bundle(house)));
+    for (const invalid of [
+      { items: [] }, { actor: "wrong/user" }, { count: "invoices" }, { table: "missing" },
+      ...[{ amount: -1 }, { id: "wrong" }, { execution: "bad" }].map(change => ({
+        items: [{ ...directory.items[0], ...change }],
+      })),
+    ]) {
+      writeFileSync(file, JSON.stringify({ ...invoice, assignedInbox: { ...directory, ...invalid } }));
+      assert.throws(() => bundle(file), /Invalid assignment directory/);
+    }
     const row = { ...task, inputOutput: "part", capability: "part", rowId: "part", inlineActions: true, messageInput: undefined };
     invoice.detail.tasks = [row];
     for (const invalid of [0, 1, 2.5, 101, "4"]) {

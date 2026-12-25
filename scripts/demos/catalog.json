@@ -21,6 +21,44 @@
       "verify_handoff": true
     },
     {
+      "id": "travel",
+      "verify_restart": true,
+      "build_variants": ["webchat-providers"],
+      "delivery_inputs": ["examples/travel/demo.json", "examples/travel/launch.json","examples/travel/webchat.json","examples/travel/workspace.json","examples/travel/bindings.json","examples/travel/review.json","examples/travel/decisions.json","scripts/demos/webchat"],
+      "manifest": "examples/travel/demo.json",
+      "builder": {
+        "script": "scripts/demos/webchat.mjs",
+        "arguments": [
+          "$source",
+          "$output",
+          "$cli",
+          "$manifest"
+        ]
+      },
+      "browser": "webchat-browser.mjs",
+      "extra_browsers": [],
+      "verify_handoff": true
+    },
+    {
+      "id": "network",
+      "verify_restart": true,
+      "build_variants": ["webchat-providers"],
+      "delivery_inputs": ["examples/network/demo.json", "examples/network/launch.json","examples/network/webchat.json","examples/network/workspace.json","examples/network/bindings.json","examples/network/review.json","examples/network/decisions.json","scripts/demos/webchat"],
+      "manifest": "examples/network/demo.json",
+      "builder": {
+        "script": "scripts/demos/webchat.mjs",
+        "arguments": [
+          "$source",
+          "$output",
+          "$cli",
+          "$manifest"
+        ]
+      },
+      "browser": "webchat-browser.mjs",
+      "extra_browsers": [],
+      "verify_handoff": true
+    },
+    {
       "id": "review-desk",
       "delivery_inputs": ["examples/review-desk/", "examples/invoice/", "sdk/tests/signed-validator.mjs", "docs/prototypes/pc15/", "scripts/demos/webchat"],
       "manifest": "examples/review-desk/demo.json",
@@ -68,7 +106,10 @@
       },
       "browser": "webchat-browser.mjs",
       "extra_browsers": [],
-      "rig": {"server":"models","access":"docs/prototypes/pc17/firm-review/access.json"},
+      "rig": {
+        "server": "models",
+        "access": "docs/prototypes/pc17/firm-review/access.json"
+      },
       "qualification_min_memory_bytes": 17179869184,
       "verify_handoff": true
     }

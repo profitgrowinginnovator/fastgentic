@@ -1,0 +1,61 @@
+{
+  "fixture": "workspace",
+  "workspace": "examples/travel/workspace.json",
+  "applications": {
+    "travel": "examples/travel/decisions.json",
+    "review": "examples/travel/review.json"
+  },
+  "bindings": "examples/travel/bindings.json",
+  "participants": [
+    "alex_morgan",
+    "mina_lee",
+    "omar_diaz",
+    "zoe_chen",
+    "jordan_blake"
+  ],
+  "root": "travel",
+  "deployment": {
+    "schema_version": 2,
+    "scope": {
+      "project": "demo",
+      "environment": "local",
+      "application": "travel",
+      "tenant": "local"
+    },
+    "requirements": {
+      "config": {},
+      "secrets": {}
+    },
+    "record_migrations": [
+      {
+        "namespace": "journeys",
+        "history": [
+          {
+            "version": 1,
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "original_flight": "text",
+                  "preference": "text",
+                  "choice": "text",
+                  "status": "text",
+                  "reference": "text",
+                  "train": "boolean",
+                  "flight": "boolean"
+                },
+                "invariant": "(choice == \"\" || choice == \"train-1840\" || choice == \"flight-1930\") && ((status == \"booked\" && reference != \"\") || (status != \"booked\" && reference == \"\"))",
+                "indexes": [
+                  "status"
+                ]
+              }
+            }
+          }
+        ],
+        "operation": {
+          "op": "migrate",
+          "dry_run": false
+        }
+      }
+    ]
+  }
+}

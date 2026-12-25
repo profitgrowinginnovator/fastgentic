@@ -1,0 +1,46 @@
+{
+  "namespace": "incidents",
+  "history": [
+    {
+      "version": 1,
+      "entities": {
+        "incident": {
+          "fields": {
+            "node": "text",
+            "link": "text",
+            "engineer": "text",
+            "status": "text",
+            "utilisation": "integer",
+            "demand": "integer",
+            "capacity": "integer"
+          },
+          "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100",
+          "indexes": [
+            "status"
+          ]
+        }
+      }
+    }
+  ],
+  "operation": {
+    "op": "transaction",
+    "changes": [
+      {
+        "entity": "incident",
+        "id": "case_id",
+        "revision": "revision",
+        "values": {
+          "node": "node",
+          "link": "link",
+          "engineer": "engineer",
+          "status": "status",
+          "utilisation": "utilisation",
+          "demand": "demand",
+          "capacity": "capacity"
+        },
+        "when": "before_status == \"approved\" && after_status == \"rerouted\" && before_utilisation + before_demand <= before_capacity && before_node == after_node && after_link == \"edge-b\" && after_engineer == before_engineer",
+        "finalize": false
+      }
+    ]
+  }
+}

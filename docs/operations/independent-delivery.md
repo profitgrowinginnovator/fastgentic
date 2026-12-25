@@ -84,6 +84,19 @@ example, Review Desk 0.5.4 targets Fastgentic 0.5.3. Run the
 [example selector](ci-impact.md#verify-routing) before merging. Shared
 inputs can select multiple demos without starting a CLI release.
 
+Pull requests that change a restartable workspace run a read-only
+Linux check per selected example. These jobs compare the demo manifest,
+installed services, participants, action bindings and grants with the
+browser scenario. They run independently without a release environment
+or credentials. The checks are separate from signed qualification.
+Documentation-only changes skip them.
+
+Network and Travel declare their active JSON inputs explicitly. Changes
+to retired workers, launchers and SQL fixtures do not select a delivery.
+Before merging manifests with `record-migrations` or guided model setup,
+verify that the signed stable CLI supports `demo check-manifest` and accepts
+the exact manifest. A draft runtime PR alone cannot satisfy this gate.
+
 The main push selector reads [the catalogue](../../scripts/demos/catalog.json).
 A change to two independent examples produces two workflow runs. Shared
 inputs can select more. Changing only the CLI version or release marker selects none. The dispatch job confirms
@@ -92,6 +105,8 @@ submission only. Inspect each downstream run by its example name and SHA.
 ```sh
 gh run list --workflow example.yml --limit 12
 gh workflow run example.yml --ref main -f demo=review-desk -f source="$REVIEWED_SHA"
+gh workflow run example.yml --ref main -f demo=network -f source="$REVIEWED_SHA"
+gh workflow run example.yml --ref main -f demo=travel -f source="$REVIEWED_SHA"
 gh workflow run hosted-mobile.yml --ref "$BRANCH" -f scope=android
 ```
 

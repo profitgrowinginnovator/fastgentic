@@ -1,0 +1,874 @@
+{
+  "schema_version": "1.0",
+  "application_id": "travel",
+  "version": "1.0.0",
+  "exports": {
+    "journey": {},
+    "updates": {},
+    "access": {}
+  },
+  "capabilities": {
+    "journey": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text",
+          "advance": "boolean"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "FG101",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "decide_journey",
+            "choices": [
+              "journey_yes",
+              "journey_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "journey_yes",
+            "yes": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Review approval"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Declined · keep alternatives open"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "next_journey_0",
+            "choices": [
+              "next_journey_0_yes",
+              "next_journey_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "next_journey_0_yes",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Approved · booking still required"
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "On hold · more evidence needed"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
+          }
+        ],
+        "outputs": {
+          "result": "result"
+        }
+      }
+    },
+    "updates": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text",
+          "advance": "boolean"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "FG101",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "decide_updates",
+            "choices": [
+              "updates_yes",
+              "updates_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "updates_yes",
+            "yes": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Review approval"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Declined · keep alternatives open"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "next_updates_0",
+            "choices": [
+              "next_updates_0_yes",
+              "next_updates_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "next_updates_0_yes",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Approved · booking still required"
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "On hold · more evidence needed"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
+          }
+        ],
+        "outputs": {
+          "result": "result"
+        }
+      }
+    },
+    "access": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text",
+          "advance": "boolean"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "FG101",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "decide_access",
+            "choices": [
+              "access_yes",
+              "access_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "access_yes",
+            "yes": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Review approval"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Declined · keep alternatives open"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "next_access_0",
+            "choices": [
+              "next_access_0_yes",
+              "next_access_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "next_access_0_yes",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Approved · booking still required"
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "On hold · more evidence needed"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
+          }
+        ],
+        "outputs": {
+          "result": "result"
+        }
+      }
+    }
+  },
+  "ui": {
+    "journey": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Alex Morgan",
+              "description": "Edinburgh → London · 19:30 flight · 23 Dec · FG101"
+            },
+            "children": [
+              "facts",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Trip details",
+              "rows": [
+                {
+                  "label": "Requested fare",
+                  "value": "£385 · £135 above policy"
+                },
+                {
+                  "label": "Policy limit",
+                  "value": "£250 · TRAVEL-4.2"
+                },
+                {
+                  "label": "Alternative",
+                  "value": "£145 rail · King’s Cross at 21:05"
+                },
+                {
+                  "label": "Cost centre",
+                  "value": "Operations · GB 204"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "The 17:15 flight was cancelled. Alex needs to collect a child near Heathrow by 21:30. The flight lands at 20:50, leaving 40 minutes for collection."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "journey_yes",
+              "journey_no",
+              "next_journey_0_yes",
+              "next_journey_0_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Outcome",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "In progress"
+                }
+              ]
+            }
+          },
+          "journey_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "journey_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "journey_yes"
+              }
+            }
+          },
+          "journey_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "journey_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "journey_no"
+              }
+            }
+          },
+          "next_journey_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_journey_0_yes",
+              "emphasis": "primary",
+              "confirmation": "I checked the fare and business reason"
+            },
+            "on": {
+              "press": {
+                "action": "next_journey_0_yes"
+              }
+            }
+          },
+          "next_journey_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_journey_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "next_journey_0_no"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        }
+      ]
+    },
+    "updates": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Mina Lee",
+              "description": "Leeds → Bristol · 20:10 train · 23 Dec · BR406"
+            },
+            "children": [
+              "facts",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Trip details",
+              "rows": [
+                {
+                  "label": "Requested fare",
+                  "value": "£310 · £60 above policy"
+                },
+                {
+                  "label": "Policy limit",
+                  "value": "£250 · TRAVEL-4.2"
+                },
+                {
+                  "label": "Alternative",
+                  "value": "£218 rail · 07:50 tomorrow"
+                },
+                {
+                  "label": "Cost centre",
+                  "value": "Operations · GB 204"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "An earlier connection was cancelled. An alternative train arrives before midnight and avoids an overnight stay."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "updates_yes",
+              "updates_no",
+              "next_updates_0_yes",
+              "next_updates_0_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Outcome",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "In progress"
+                }
+              ]
+            }
+          },
+          "updates_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "updates_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "updates_yes"
+              }
+            }
+          },
+          "updates_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "updates_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "updates_no"
+              }
+            }
+          },
+          "next_updates_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_updates_0_yes",
+              "emphasis": "primary",
+              "confirmation": "I checked the fare and business reason"
+            },
+            "on": {
+              "press": {
+                "action": "next_updates_0_yes"
+              }
+            }
+          },
+          "next_updates_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_updates_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "next_updates_0_no"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        }
+      ]
+    },
+    "access": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Omar Diaz",
+              "description": "Glasgow → Cardiff · 08:20 flight · 24 Dec · CW231"
+            },
+            "children": [
+              "facts",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Trip details",
+              "rows": [
+                {
+                  "label": "Requested fare",
+                  "value": "£370 · £120 above policy"
+                },
+                {
+                  "label": "Policy limit",
+                  "value": "£250 · TRAVEL-4.2"
+                },
+                {
+                  "label": "Alternative",
+                  "value": "£168 rail · arrives at 13:20"
+                },
+                {
+                  "label": "Cost centre",
+                  "value": "Operations · GB 204"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "A supplier moved the site visit to 11:30. The flight arrives at 09:35. The next train would miss the inspection."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "access_yes",
+              "access_no",
+              "next_access_0_yes",
+              "next_access_0_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Outcome",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "In progress"
+                }
+              ]
+            }
+          },
+          "access_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "access_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "access_yes"
+              }
+            }
+          },
+          "access_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "access_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "access_no"
+              }
+            }
+          },
+          "next_access_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_access_0_yes",
+              "emphasis": "primary",
+              "confirmation": "I checked the fare and business reason"
+            },
+            "on": {
+              "press": {
+                "action": "next_access_0_yes"
+              }
+            }
+          },
+          "next_access_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_access_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "next_access_0_no"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        }
+      ]
+    }
+  },
+  "actions": {
+    "journey_yes": {
+      "capability": "journey",
+      "execution_event": {
+        "label": "Approve £135 extra",
+        "subscription": "decide_journey",
+        "payload": {
+          "choice": "journey_yes"
+        }
+      }
+    },
+    "journey_no": {
+      "capability": "journey",
+      "execution_event": {
+        "label": "Decline exception",
+        "subscription": "decide_journey",
+        "payload": {
+          "choice": "journey_no"
+        }
+      }
+    },
+    "next_journey_0_yes": {
+      "capability": "journey",
+      "execution_event": {
+        "label": "Confirm approval",
+        "subscription": "next_journey_0",
+        "payload": {
+          "choice": "next_journey_0_yes"
+        }
+      }
+    },
+    "next_journey_0_no": {
+      "capability": "journey",
+      "execution_event": {
+        "label": "Return for review",
+        "subscription": "next_journey_0",
+        "payload": {
+          "choice": "next_journey_0_no"
+        }
+      }
+    },
+    "updates_yes": {
+      "capability": "updates",
+      "execution_event": {
+        "label": "Approve £60 extra",
+        "subscription": "decide_updates",
+        "payload": {
+          "choice": "updates_yes"
+        }
+      }
+    },
+    "updates_no": {
+      "capability": "updates",
+      "execution_event": {
+        "label": "Decline exception",
+        "subscription": "decide_updates",
+        "payload": {
+          "choice": "updates_no"
+        }
+      }
+    },
+    "next_updates_0_yes": {
+      "capability": "updates",
+      "execution_event": {
+        "label": "Confirm approval",
+        "subscription": "next_updates_0",
+        "payload": {
+          "choice": "next_updates_0_yes"
+        }
+      }
+    },
+    "next_updates_0_no": {
+      "capability": "updates",
+      "execution_event": {
+        "label": "Return for review",
+        "subscription": "next_updates_0",
+        "payload": {
+          "choice": "next_updates_0_no"
+        }
+      }
+    },
+    "access_yes": {
+      "capability": "access",
+      "execution_event": {
+        "label": "Approve £120 extra",
+        "subscription": "decide_access",
+        "payload": {
+          "choice": "access_yes"
+        }
+      }
+    },
+    "access_no": {
+      "capability": "access",
+      "execution_event": {
+        "label": "Decline exception",
+        "subscription": "decide_access",
+        "payload": {
+          "choice": "access_no"
+        }
+      }
+    },
+    "next_access_0_yes": {
+      "capability": "access",
+      "execution_event": {
+        "label": "Confirm approval",
+        "subscription": "next_access_0",
+        "payload": {
+          "choice": "next_access_0_yes"
+        }
+      }
+    },
+    "next_access_0_no": {
+      "capability": "access",
+      "execution_event": {
+        "label": "Return for review",
+        "subscription": "next_access_0",
+        "payload": {
+          "choice": "next_access_0_no"
+        }
+      }
+    }
+  }
+}

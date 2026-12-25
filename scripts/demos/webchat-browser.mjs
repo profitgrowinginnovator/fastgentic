@@ -1,7 +1,13 @@
 // Run against a fresh, isolated installation. Never log credentials or retry an action.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, unlinkSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,25 +15,84 @@ import { checkEntry } from "../../sdk/tests/house-warmup.mjs";
 import { verifyJournalRevocation } from "../../sdk/tests/journal-revocation.mjs";
 
 const session = process.argv[2];
+const scenarios = JSON.parse(
+  readFileSync(new URL("./webchat-browser.json", import.meta.url)),
+);
+const scenario = scenarios[process.env.FASTGENTIC_BROWSER_DEMO];
+const entryButton = scenario
+  ? "Actions for " + scenario.tasks[0].row
+  : "Actions for Northbank Print";
 const { ports } = JSON.parse(
   readFileSync(join(session, "website-launch.json"), "utf8"),
 );
 const url = "http://127.0.0.1:" + ports.website;
 const directory = join(session, "credentials/website");
-const people = readdirSync(directory)
+const participants = readdirSync(directory)
   .filter((x) => x !== "gateway-operator")
   .sort();
+const reviewer = scenario?.reviewer;
+const people = participants.filter((person) => person !== reviewer?.actor);
+if (reviewer) assert.ok(participants.includes(reviewer.actor));
 const code = (name) => readFileSync(join(directory, name), "utf8").trim();
-assert.equal(new Set(people.map(code)).size, people.length);
+assert.equal(new Set(participants.map(code)).size, participants.length);
 // Native package qualification creates the same private handoff directory
 // as interactive demo run. Public --no-open smoke still checks manual login.
 const handoff = join(session, "website.ready.tabs");
+const beforeRestart = process.env.FASTGENTIC_BEFORE_RESTART === "1";
+const checkpoint = join(session, "browser-checkpoint.json");
+if (beforeRestart) assert.ok(scenario?.records && existsSync(handoff));
+async function executionPins(expectedStatus) {
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(
+    join(session, "workspace/project/historystate/executions.sqlite"),
+    { readOnly: true },
+  );
+  try {
+    const rows = db
+      .prepare(
+        `SELECT id, status, json_extract(record, '$.actor') AS actor,
+      json_extract(record, '$.application_digest') AS digest
+      FROM executions WHERE json_extract(record, '$.route') = ? ORDER BY actor`,
+      )
+      .all(scenario.records.route);
+    assert.deepEqual(
+      rows.map((r) => r.actor),
+      people,
+    );
+    if (reviewer) {
+      const workspace = JSON.parse(
+        readFileSync(
+          new URL(
+            "../../examples/" +
+              process.env.FASTGENTIC_BROWSER_DEMO +
+              "/workspace.json",
+            import.meta.url,
+          ),
+        ),
+      );
+      assert.deepEqual(
+        workspace.assignedInbox.items.map((item) => [item.id, item.execution]),
+        rows.map((row) => [row.actor, row.id]),
+      );
+    }
+    return rows.map(({ id, status, actor, digest }) => {
+      assert.equal(status, expectedStatus);
+      assert.ok(id && digest);
+      return [actor, id, digest];
+    });
+  } finally {
+    db.close();
+  }
+}
+// Launch once per qualification phase. Each sign-in still gets an isolated
+// context and the handoff context is discarded before the manual checks.
+let handoffBrowser;
 if (existsSync(handoff)) {
   const file = join(handoff, "links.json");
   const tickets = JSON.parse(readFileSync(file, "utf8"));
   unlinkSync(file);
-  assert.deepEqual(Object.keys(tickets).sort(), people);
-  assert.equal(new Set(Object.values(tickets)).size, people.length);
+  assert.deepEqual(Object.keys(tickets).sort(), participants);
+  assert.equal(new Set(Object.values(tickets)).size, participants.length);
   const { chromium } = createRequire(
     new URL("../../sdk/package.json", import.meta.url),
   )("playwright");
@@ -38,7 +103,7 @@ if (existsSync(handoff)) {
     const context = await browser.newContext();
     context.setDefaultTimeout(180000);
     await Promise.all(
-      people.map(async (person) => {
+      participants.map(async (person) => {
         const page = await context.newPage();
         page.on("response", (response) => {
           if (!response.ok())
@@ -54,24 +119,48 @@ if (existsSync(handoff)) {
         await page.goto(url + "/#fastgentic-launch=" + ticket).catch(() => {
           throw Error("Private tab failed to open");
         });
-        if (ports.receiver)
+        if (person === reviewer?.actor)
+          await page
+            .getByText("No pending requests.", { exact: true })
+            .waitFor();
+        else if (ports.receiver)
           await page.getByText("Case overview", { exact: true }).waitFor();
         else
           await page
             .getByRole("button", {
-              name: "Actions for Northbank Print",
+              name: entryButton,
               exact: true,
             })
             .waitFor();
         assert.ok(!new URL(page.url()).hash);
+        if (beforeRestart && person !== reviewer?.actor) {
+          const task = scenario.tasks[0];
+          await page
+            .getByRole("button", {
+              name: "Actions for " + task.row,
+              exact: true,
+            })
+            .click();
+          await page
+            .getByRole("button", { name: task.actions[0], exact: true })
+            .waitFor();
+        }
       }),
     );
-    console.log("Automatic participant tabs verified", people.length);
+    console.log("Automatic participant tabs verified", participants.length);
+    await context.close();
+    if (scenario && !beforeRestart && !ports.receiver) handoffBrowser = browser;
   } finally {
-    await browser.close();
+    if (!handoffBrowser) await browser.close();
   }
 }
-if (ports.receiver) {
+if (beforeRestart) {
+  writeFileSync(checkpoint, JSON.stringify(await executionPins("Waiting")), {
+    flag: "wx",
+    mode: 0o600,
+  });
+  console.log("Opened concurrent decisions before restart", people.length);
+} else if (ports.receiver) {
   assert.deepEqual(people, [
     "buyer",
     "buyer_conveyancer",
@@ -94,6 +183,308 @@ if (ports.receiver) {
     ],
     { stdio: "inherit", timeout: 600000 },
   );
+} else if (scenario) {
+  // Independent test expectations, never loaded by the webchat or gateway.
+  assert.deepEqual(people, scenario.participants);
+  const axe = createRequire(new URL("../../sdk/package.json", import.meta.url))(
+    "axe-core",
+  );
+  const violations = [];
+  const { chromium } = createRequire(
+    new URL("../../sdk/package.json", import.meta.url),
+  )("playwright");
+  const browser =
+    handoffBrowser ??
+    (await chromium.launch({
+      executablePath: process.env.CHROMIUM_PATH,
+    }));
+  try {
+    const context = await browser.newContext();
+    context.setDefaultTimeout(60000);
+    if (existsSync(checkpoint)) {
+      assert.deepEqual(
+        await executionPins("Waiting"),
+        JSON.parse(readFileSync(checkpoint, "utf8")),
+      );
+    }
+    await context.addInitScript({ content: axe.source });
+    for (const [path, person] of people.entries()) {
+      const page = await context.newPage();
+      const button = (name) => page.getByRole("button", { name, exact: true });
+      const visible = (name) =>
+        page.getByText(name, { exact: true }).first().waitFor();
+      const login = async () => {
+        await page.goto(url);
+        await page
+          .getByLabel("Invite code", { exact: true })
+          .fill(code(person));
+        await button("Open workspace").click();
+        await button(entryButton).waitFor();
+      };
+      const reconnect = async () => {
+        await button("Sign out").click();
+        await page.getByLabel("Invite code", { exact: true }).waitFor();
+        await login();
+      };
+      const act = async (name) => {
+        const control = button(name);
+        await control.waitFor();
+        if (scenario.confirm.includes(name)) {
+          const checkbox = page.getByRole("checkbox");
+          assert.ok(await checkbox.evaluate((c) => c.required && !c.checked));
+          await checkbox.check();
+        }
+        await control.click();
+      };
+      const capture = async (state, target = page) => {
+        const page = target;
+        const button = (name) =>
+          page.getByRole("button", { name, exact: true });
+        for (const [device, width, height] of [
+          ["desktop", 1440, 960],
+          ["mobile", 390, 844],
+        ]) {
+          await page.setViewportSize({ width, height });
+          for (const theme of ["light", "dark"]) {
+            const toggle = button("Switch to " + theme + " mode");
+            if (await toggle.count()) await toggle.click();
+            await page.mouse.move(0, 0);
+            await page.evaluate(() => document.fonts.ready);
+            assert.ok(
+              await page.evaluate(
+                () => document.documentElement.scrollWidth <= innerWidth,
+              ),
+            );
+            await page.screenshot({
+              path: join(session, [state, device, theme].join("-") + ".png"),
+              animations: "disabled",
+            });
+            const failures = await page.evaluate(async () => {
+              const { violations } = await window.axe.run(document, {
+                runOnly: {
+                  type: "tag",
+                  values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+                },
+              });
+              return violations.map(({ id, nodes }) => [
+                id,
+                nodes.map((n) => n.target),
+              ]);
+            });
+            if (failures.length)
+              violations.push({ state, device, theme, failures });
+          }
+        }
+        console.log(
+          "Captured and scanned",
+          state,
+          "in four viewports and themes",
+        );
+        await button("Switch to light mode").click();
+        await page.setViewportSize({ width: 1440, height: 960 });
+      };
+      if (path === 2) await page.setViewportSize({ width: 390, height: 844 });
+      await login();
+      if (path === 0) await capture("home");
+      for (const [index, task] of scenario.tasks.entries()) {
+        if (task.nextPage) await button("Next").click();
+        const expand = button("Actions for " + task.row);
+        if (index === 0 && path === 0) {
+          await button("Open " + task.label + " · " + task.row).click();
+          await button(task.actions[0]).waitFor();
+          await capture("detail");
+          await button("Back to list").click();
+        }
+        await expand.click();
+        await button(task.actions[0]).waitFor();
+        const decision = reviewer?.decisions[person];
+        await act(task.actions[path === 0 || decision ? 1 : 0]);
+        if (decision && index === 0) {
+          const [label, action] = decision;
+          await page
+            .getByText(reviewer.waiting, { exact: false })
+            .first()
+            .waitFor();
+          assert.equal(await button(action).count(), 0);
+          const independent = await browser.newContext();
+          try {
+            await independent.addInitScript({ content: axe.source });
+            const openInbox = async () => {
+              const tab = await independent.newPage();
+              tab.setDefaultTimeout(60000);
+              await tab.goto(url);
+              await tab
+                .getByLabel("Invite code", { exact: true })
+                .fill(code(reviewer.actor));
+              await tab
+                .getByRole("button", { name: "Open workspace", exact: true })
+                .click();
+              return tab;
+            };
+            const manager = await openInbox();
+            const control = (name) =>
+              manager.getByRole("button", { name, exact: true });
+            const open = control("Open " + label + " · " + label);
+            await open.waitFor();
+            let stale;
+            if (path === 0) {
+              await capture("queue", manager);
+              await open.click();
+              await control(action).waitFor();
+              await capture("decision", manager);
+              stale = await openInbox();
+              await stale
+                .getByRole("button", {
+                  name: "Actions for " + label,
+                  exact: true,
+                })
+                .click();
+              await stale
+                .locator("form")
+                .filter({ hasNot: stale.getByRole("button", { name: action }) })
+                .getByRole("checkbox")
+                .check();
+            } else {
+              await control("Actions for " + label).click();
+            }
+            const form = manager
+              .locator("form")
+              .filter({ has: control(action) });
+            const checkbox = form.getByRole("checkbox");
+            assert.ok(await checkbox.evaluate((c) => c.required && !c.checked));
+            await checkbox.check();
+            await control(action).click();
+            await manager
+              .getByText("Decision recorded · " + label, { exact: true })
+              .waitFor();
+            await manager
+              .getByText("No pending requests.", { exact: true })
+              .waitFor();
+            if (stale) {
+              const denied = stale.waitForResponse(
+                (response) =>
+                  new URL(response.url()).pathname === "/presentation-action",
+              );
+              await stale
+                .locator("form")
+                .filter({ has: stale.getByRole("checkbox", { checked: true }) })
+                .getByRole("button")
+                .click();
+              assert.equal((await denied).status(), 422);
+              await stale.getByText(/Decision unconfirmed/).waitFor();
+              console.log("Rejected conflicting decision from stale tab");
+            }
+            console.log("Verified independent decision", action);
+          } finally {
+            await independent.close();
+          }
+          // One traveller stays signed in and checks again, the other
+          // restores the case in a new session.
+          if (path === 0) await expand.click();
+          else await reconnect();
+          await expand.click();
+        } else if (path !== 0 && !decision) {
+          await button(task.actions[2]).waitFor();
+          if (index === 0 && path === 1) {
+            await reconnect();
+            await visible(task.stage);
+            await expand.click();
+            await button(task.actions[2]).waitFor();
+            await capture("review");
+          }
+          await act(task.actions[path === 1 ? 2 : 3]);
+        }
+        await page
+          .getByText(task.outcomes[path], { exact: false })
+          .first()
+          .waitFor();
+      }
+      await reconnect();
+      await page
+        .getByText(scenario.tasks[0].outcomes[path], { exact: false })
+        .first()
+        .waitFor();
+      await page.close();
+      console.log("Verified decisions and reconnect for participant", path + 1);
+    }
+    await context.close();
+    // Independent read-only observer. The signed flow alone chooses and writes outcomes.
+    if (scenario.records) {
+      const { DatabaseSync } = await import("node:sqlite");
+      if (existsSync(checkpoint)) {
+        assert.deepEqual(
+          await executionPins("Completed"),
+          JSON.parse(readFileSync(checkpoint, "utf8")),
+        );
+        console.log(
+          "Verified retained execution IDs and signed application digests after restart",
+        );
+      }
+      const { namespace, entity, rows, fields, expected } = scenario.records;
+      for (const name of [namespace, entity, ...fields])
+        assert.match(name, /^[a-z][a-z0-9_]{0,19}$/);
+      const prefix = "fg" + namespace.length + namespace;
+      const db = new DatabaseSync(
+        join(session, "workspace/project/records/business.sqlite"),
+        {
+          readOnly: true,
+        },
+      );
+      try {
+        const recordFields = fields.map((name) => "c_" + name);
+        const values = db
+          .prepare(
+            `SELECT ${recordFields.join(",")} FROM ${prefix}_e_${entity} ORDER BY principal`,
+          )
+          .all();
+        assert.deepEqual(
+          values.map((row) => recordFields.map((key) => row[key])),
+          expected,
+        );
+        const actual = db
+          .prepare(
+            `SELECT tenant, principal, c_status, c_revision, c_finalized
+           FROM ${prefix}_e_${entity} ORDER BY principal`,
+          )
+          .all();
+        assert.deepEqual(
+          actual.map((r) => [
+            r.tenant,
+            r.principal,
+            r.c_status,
+            r.c_revision,
+            r.c_finalized,
+          ]),
+          rows,
+        );
+        const receipts = db
+          .prepare(
+            `SELECT tenant, principal, COUNT(*) AS count FROM ${prefix}_outbox
+           GROUP BY tenant, principal ORDER BY principal`,
+          )
+          .all();
+        assert.deepEqual(
+          receipts.map((r) => [r.tenant, r.principal, r.count]),
+          rows.map(([tenant, actor, , revision]) => [tenant, actor, revision]),
+        );
+        console.log(
+          "Verified record revisions and transaction receipts for",
+          rows.length,
+          "participants",
+        );
+      } finally {
+        db.close();
+      }
+    }
+    assert.deepEqual(violations, []);
+    console.log(
+      "Verified isolated paths and restored decisions",
+      people.length * scenario.tasks.length,
+    );
+  } finally {
+    await browser.close();
+  }
+  console.log("Closed isolated browser");
 } else {
   assert.deepEqual(people, ["alex_morgan", "mina_lee"]);
   const { chromium } = createRequire(

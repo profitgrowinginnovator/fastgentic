@@ -491,6 +491,24 @@ mod tests {
         assert!(Recipe::parse(&serde_json::to_vec(&recipe).unwrap()).is_err());
     }
 
+    #[test]
+    fn catalogue_launch_digests_match_runtime_serialization() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let catalog: Value =
+            serde_json::from_slice(include_bytes!("../../../scripts/demos/catalog.json")).unwrap();
+        for demo in catalog["demos"].as_array().unwrap() {
+            let path = root.join(demo["manifest"].as_str().unwrap());
+            let Some(desc) = descriptor(&fs::read(&path).unwrap()).unwrap() else {
+                continue;
+            };
+            let launch: Manifest =
+                serde_json::from_slice(&fs::read(path.with_file_name("launch.json")).unwrap())
+                    .unwrap();
+            launch.validate().unwrap();
+            assert!(desc.matches(&launch).unwrap(), "{}", path.display());
+        }
+    }
+
     #[tokio::test]
     async fn mirror_profile_requires_exact_authenticated_recipe_and_migrations() {
         tls();

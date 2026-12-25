@@ -4,7 +4,21 @@ import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { checks, changes, document } from "./documentation.mjs";
+import { checks, changes, document, workspaceChecks } from "./documentation.mjs";
+import { readFileSync } from "node:fs";
+
+test("workspace PR checks select each active demo independently", () => {
+  const catalog = JSON.parse(readFileSync("scripts/demos/catalog.json")).demos;
+  const queue = (...files) => workspaceChecks(files, catalog);
+  assert.deepEqual(queue("examples/network/decisions.json"), ["network"]);
+  assert.deepEqual(queue("examples/travel/webchat.json"), ["travel"]);
+  assert.deepEqual(queue("examples/network/workspace.json", "examples/travel/demo.json"), ["network", "travel"]);
+  assert.deepEqual(queue("sdk/embed/workspace.tsx"), ["network", "travel"]);
+  assert.deepEqual(queue("scripts/demos/check-workspace.mjs"), ["network", "travel"]);
+  assert.deepEqual(queue("README.md", "docs/demos/screens/travel-queue-mobile-light.png"), []);
+  assert.deepEqual(queue("examples/travel/centre/app.js", "examples/invoice/demo.json", "examples/network/profile.json"), []);
+  assert.deepEqual(queue("Cargo.toml", "src/operations/demo.rs"), []);
+});
 
 test("Markdown, screenshots and executable inputs", () => {
   for (const file of ["README.md", "examples/travel/README.md", "docs/demos/run.md", "docs/images/screen.png"]) {

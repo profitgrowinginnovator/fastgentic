@@ -1,0 +1,1204 @@
+{
+  "schema_version": "1.0",
+  "application_id": "network",
+  "version": "1.0.0",
+  "exports": {
+    "optical": {},
+    "latency": {},
+    "power": {},
+    "flap": {}
+  },
+  "capabilities": {
+    "optical": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text",
+          "advance": "boolean"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "NOC42",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "decide_optical",
+            "choices": [
+              "optical_yes",
+              "optical_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "optical_yes",
+            "yes": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Rerouted to edge-b"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Field lead paged · no route change"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "next_optical_0",
+            "choices": [
+              "next_optical_0_yes",
+              "next_optical_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "next_optical_0_yes",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Recovered · 184 sessions verified on edge-b"
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Reroute reversed · field lead paged"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
+          }
+        ],
+        "outputs": {
+          "result": "result"
+        }
+      }
+    },
+    "latency": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text",
+          "advance": "boolean"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "NOC42",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "decide_latency",
+            "choices": [
+              "latency_yes",
+              "latency_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "latency_yes",
+            "yes": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Transfer paused"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Voice team paged"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "next_latency_0",
+            "choices": [
+              "next_latency_0_yes",
+              "next_latency_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "next_latency_0_yes",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Recovered · delay 37 ms"
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Voice engineer requested"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
+          }
+        ],
+        "outputs": {
+          "result": "result"
+        }
+      }
+    },
+    "power": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text",
+          "advance": "boolean"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "NOC42",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "decide_power",
+            "choices": [
+              "power_yes",
+              "power_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "power_yes",
+            "yes": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Facilities contacted"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Duty lead paged"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "next_power_0",
+            "choices": [
+              "next_power_0_yes",
+              "next_power_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "next_power_0_yes",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Resolved · both feeds restored"
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Under observation · recheck in 15 min"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
+          }
+        ],
+        "outputs": {
+          "result": "result"
+        }
+      }
+    },
+    "flap": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text",
+          "advance": "boolean"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "NOC42",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "decide_flap",
+            "choices": [
+              "flap_yes",
+              "flap_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "flap_yes",
+            "yes": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Visit requested"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Handover recorded"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "next_flap_0",
+            "choices": [
+              "next_flap_0_yes",
+              "next_flap_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "next_flap_0_yes",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Stable · no resets"
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Replacement requested"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
+          }
+        ],
+        "outputs": {
+          "result": "result"
+        }
+      }
+    }
+  },
+  "ui": {
+    "optical": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Optical link down",
+              "description": "Leeds   /   INC 1042   /   14:08 GMT   /   Backbone team"
+            },
+            "children": [
+              "facts",
+              "chart",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Signal and evidence",
+              "rows": [
+                {
+                  "label": "Affected path",
+                  "value": "Leeds → edge-a → York"
+                },
+                {
+                  "label": "Optical power",
+                  "value": "−31 dBm · alarm below −24"
+                },
+                {
+                  "label": "Standby path",
+                  "value": "edge-b → Hull · loss 0%"
+                },
+                {
+                  "label": "Runbook",
+                  "value": "OPT-04 · verify on site"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "Move traffic to edge-b while the field team checks the fibre. Keep the primary isolated until optical power recovers."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "optical_yes",
+              "optical_no",
+              "next_optical_0_yes",
+              "next_optical_0_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Outcome",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "In progress"
+                }
+              ]
+            }
+          },
+          "optical_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "optical_yes",
+              "emphasis": "primary",
+              "confirmation": "I checked the backup path and capacity"
+            },
+            "on": {
+              "press": {
+                "action": "optical_yes"
+              }
+            }
+          },
+          "optical_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "optical_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "optical_no"
+              }
+            }
+          },
+          "next_optical_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_optical_0_yes",
+              "emphasis": "primary",
+              "confirmation": "I checked the field report and counters"
+            },
+            "on": {
+              "press": {
+                "action": "next_optical_0_yes"
+              }
+            }
+          },
+          "next_optical_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_optical_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "next_optical_0_no"
+              }
+            }
+          },
+          "chart": {
+            "type": "BarChart",
+            "props": {
+              "title": "Standby utilisation",
+              "unit": "%",
+              "series": [
+                {
+                  "label": "Now",
+                  "value": 28
+                },
+                {
+                  "label": "After reroute",
+                  "value": 62
+                },
+                {
+                  "label": "Safe limit",
+                  "value": 80
+                }
+              ]
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        }
+      ]
+    },
+    "latency": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Voice delay",
+              "description": "York   /   INC 1043   /   14:11 GMT   /   Voice services"
+            },
+            "children": [
+              "facts",
+              "chart",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Signal and evidence",
+              "rows": [
+                {
+                  "label": "Affected path",
+                  "value": "York → Manchester"
+                },
+                {
+                  "label": "Call quality",
+                  "value": "42 calls · 3.2% loss"
+                },
+                {
+                  "label": "Cause",
+                  "value": "Backup traffic in voice queue"
+                },
+                {
+                  "label": "Runbook",
+                  "value": "QOS-12 · restore priority"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "Pause the archive transfer for ten minutes to let live calls recover. Escalate if delay stays above 80 ms."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "latency_yes",
+              "latency_no",
+              "next_latency_0_yes",
+              "next_latency_0_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Outcome",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "In progress"
+                }
+              ]
+            }
+          },
+          "latency_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "latency_yes",
+              "emphasis": "primary",
+              "confirmation": "I checked the transfer window"
+            },
+            "on": {
+              "press": {
+                "action": "latency_yes"
+              }
+            }
+          },
+          "latency_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "latency_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "latency_no"
+              }
+            }
+          },
+          "next_latency_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_latency_0_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "next_latency_0_yes"
+              }
+            }
+          },
+          "next_latency_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_latency_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "next_latency_0_no"
+              }
+            }
+          },
+          "chart": {
+            "type": "BarChart",
+            "props": {
+              "title": "Round trip",
+              "unit": "ms",
+              "series": [
+                {
+                  "label": "Baseline",
+                  "value": 36
+                },
+                {
+                  "label": "Limit",
+                  "value": 80
+                },
+                {
+                  "label": "At alert",
+                  "value": 146
+                }
+              ]
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        }
+      ]
+    },
+    "power": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "UPS on battery",
+              "description": "Hull   /   INC 1044   /   14:14 GMT   /   Facilities"
+            },
+            "children": [
+              "facts",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Signal and evidence",
+              "rows": [
+                {
+                  "label": "Cabinet",
+                  "value": "HUL-08 · core switch"
+                },
+                {
+                  "label": "Reserve at 14:20",
+                  "value": "47 minutes"
+                },
+                {
+                  "label": "Engineer",
+                  "value": "On site · permit valid"
+                },
+                {
+                  "label": "Procedure",
+                  "value": "PWR-02 · confirm supply"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "Request a supply check now. The redundant feed is already carrying the switch."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "power_yes",
+              "power_no",
+              "next_power_0_yes",
+              "next_power_0_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Outcome",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "In progress"
+                }
+              ]
+            }
+          },
+          "power_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "power_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "power_yes"
+              }
+            }
+          },
+          "power_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "power_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "power_no"
+              }
+            }
+          },
+          "next_power_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_power_0_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "next_power_0_yes"
+              }
+            }
+          },
+          "next_power_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_power_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "next_power_0_no"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        }
+      ]
+    },
+    "flap": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Port flapping",
+              "description": "Durham   /   INC 1045   /   14:18 GMT   /   Access team"
+            },
+            "children": [
+              "facts",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Signal and evidence",
+              "rows": [
+                {
+                  "label": "Asset",
+                  "value": "DUR-21 · port 4"
+                },
+                {
+                  "label": "Signal",
+                  "value": "7 resets in 15 min"
+                },
+                {
+                  "label": "Impact",
+                  "value": "Reception desk handsets"
+                },
+                {
+                  "label": "Procedure",
+                  "value": "ACC-07 · check cable"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "Send the site technician to reseat the patch lead before isolating the port."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "flap_yes",
+              "flap_no",
+              "next_flap_0_yes",
+              "next_flap_0_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Outcome",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "In progress"
+                }
+              ]
+            }
+          },
+          "flap_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "flap_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "flap_yes"
+              }
+            }
+          },
+          "flap_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "flap_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "flap_no"
+              }
+            }
+          },
+          "next_flap_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_flap_0_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "next_flap_0_yes"
+              }
+            }
+          },
+          "next_flap_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_flap_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "next_flap_0_no"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        }
+      ]
+    }
+  },
+  "actions": {
+    "optical_yes": {
+      "capability": "optical",
+      "execution_event": {
+        "label": "Reroute to edge-b",
+        "subscription": "decide_optical",
+        "payload": {
+          "choice": "optical_yes"
+        }
+      }
+    },
+    "optical_no": {
+      "capability": "optical",
+      "execution_event": {
+        "label": "Call field lead",
+        "subscription": "decide_optical",
+        "payload": {
+          "choice": "optical_no"
+        }
+      }
+    },
+    "next_optical_0_yes": {
+      "capability": "optical",
+      "execution_event": {
+        "label": "Verify recovery",
+        "subscription": "next_optical_0",
+        "payload": {
+          "choice": "next_optical_0_yes"
+        }
+      }
+    },
+    "next_optical_0_no": {
+      "capability": "optical",
+      "execution_event": {
+        "label": "Roll back",
+        "subscription": "next_optical_0",
+        "payload": {
+          "choice": "next_optical_0_no"
+        }
+      }
+    },
+    "latency_yes": {
+      "capability": "latency",
+      "execution_event": {
+        "label": "Pause transfer",
+        "subscription": "decide_latency",
+        "payload": {
+          "choice": "latency_yes"
+        }
+      }
+    },
+    "latency_no": {
+      "capability": "latency",
+      "execution_event": {
+        "label": "Page voice team",
+        "subscription": "decide_latency",
+        "payload": {
+          "choice": "latency_no"
+        }
+      }
+    },
+    "next_latency_0_yes": {
+      "capability": "latency",
+      "execution_event": {
+        "label": "Confirm recovery",
+        "subscription": "next_latency_0",
+        "payload": {
+          "choice": "next_latency_0_yes"
+        }
+      }
+    },
+    "next_latency_0_no": {
+      "capability": "latency",
+      "execution_event": {
+        "label": "Escalate delay",
+        "subscription": "next_latency_0",
+        "payload": {
+          "choice": "next_latency_0_no"
+        }
+      }
+    },
+    "power_yes": {
+      "capability": "power",
+      "execution_event": {
+        "label": "Request check",
+        "subscription": "decide_power",
+        "payload": {
+          "choice": "power_yes"
+        }
+      }
+    },
+    "power_no": {
+      "capability": "power",
+      "execution_event": {
+        "label": "Call duty lead",
+        "subscription": "decide_power",
+        "payload": {
+          "choice": "power_no"
+        }
+      }
+    },
+    "next_power_0_yes": {
+      "capability": "power",
+      "execution_event": {
+        "label": "Close incident",
+        "subscription": "next_power_0",
+        "payload": {
+          "choice": "next_power_0_yes"
+        }
+      }
+    },
+    "next_power_0_no": {
+      "capability": "power",
+      "execution_event": {
+        "label": "Keep on watch",
+        "subscription": "next_power_0",
+        "payload": {
+          "choice": "next_power_0_no"
+        }
+      }
+    },
+    "flap_yes": {
+      "capability": "flap",
+      "execution_event": {
+        "label": "Send technician",
+        "subscription": "decide_flap",
+        "payload": {
+          "choice": "flap_yes"
+        }
+      }
+    },
+    "flap_no": {
+      "capability": "flap",
+      "execution_event": {
+        "label": "Defer to night shift",
+        "subscription": "decide_flap",
+        "payload": {
+          "choice": "flap_no"
+        }
+      }
+    },
+    "next_flap_0_yes": {
+      "capability": "flap",
+      "execution_event": {
+        "label": "Confirm stable",
+        "subscription": "next_flap_0",
+        "payload": {
+          "choice": "next_flap_0_yes"
+        }
+      }
+    },
+    "next_flap_0_no": {
+      "capability": "flap",
+      "execution_event": {
+        "label": "Request replacement",
+        "subscription": "next_flap_0",
+        "payload": {
+          "choice": "next_flap_0_no"
+        }
+      }
+    }
+  }
+}

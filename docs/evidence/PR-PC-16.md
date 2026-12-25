@@ -1,0 +1,273 @@
+# PC-16 qualification of network operations and travel
+
+**Partial · 23 December 2026.** The owner approved the
+[desktop and mobile designs](../prototypes/pc16/README.md), implementation,
+and an independent read-only review. The scope includes the 21 SQL files
+and their callers transferred on 22 December. Acceptance still depends on
+the [brief](../../prs/PRs/PC-16-network-travel.md) and its prerequisites.
+
+## What works locally
+
+The [browser gallery](../demos/network-travel.md) shows the real shared webchat.
+Commit `46f1c7f` added the two JSON workspaces and interactive demo setup.
+Commit `47cace6` integrated the installed-CLI packaging work.
+The signed record changes are at
+`bd192e8decedeeebe5a98dc707d6467a89064caaf109ed9b4382c7f45bf977a0`.
+The CLI under test was built locally from this branch. The stable 0.5.2
+preview was built from a different tree and lacks the startup migration
+support. Publication of the new examples requires a compatible released CLI.
+
+The signed primary flows write actor-scoped records for the Leeds optical
+incident and FG101 journey. The other queue items use durable flow history.
+The same webchat bundle runs both applications. The operator migrates a
+separate records database before the browser gets its invitations. The
+[transition decision](../adr/0069-guarded-record-transitions.md) explains
+the grant, previous-state check, revision, receipt and recovery boundaries.
+
+## Reproduce the local checks
+
+Used Rust 1.97.0, Node 24.18.0, Playwright 1.61.0 and Chrome 159 on Apple
+Silicon. The signed test needs the repository's P3 provider build. The
+browser tests need a private installed CLI with matching compiler and host,
+the distribution helper, a fresh package directory and a local Chromium.
+These are contributor checks. Consumer instructions are in the README.
+
+```sh
+cargo fmt --all --check
+cargo clippy --locked --offline -p fastgentic-records -p fastgentic-sqlite-provider -p fastgentic-compiler -p fastgentic --all-targets -- -D warnings
+cargo test --offline --locked -p fastgentic --bin fastgentic operations::
+cargo test --offline --locked -p fastgentic-sqlite-provider -p fastgentic-records
+cargo test --offline --locked -p fastgentic-compiler --test records_catalog guarded_webchat_transitions -- --ignored --nocapture
+node scripts/check-migration-inventory.mjs
+node --test scripts/orchestration/*.test.mjs
+(cd sdk && npm test)
+python3 scripts/check-native-boundary.py
+python3 scripts/audit-source.py
+for id in network travel
+do
+  FASTGENTIC_ONLY_DEMO="$id" node scripts/demos/webchat.mjs "$work/build-$id" "$work/packages/$id" "$cli" "examples/$id/demo.json"
+  target/debug/fastgentic-distribution qualify-demos "$work/packages" --demo "$id" --cli "$cli"
+done
+```
+
+- Formatting, targeted Clippy and native boundary checks passed. The CLI
+  passed 58 tests. The unrelated signed watch timing test requires a quiet
+  machine and its own fixtures and was skipped. The records and SQLite
+  suites passed 14 tests, including plan argument matching and isolation.
+  The distribution suite passed 48 tests and skipped eight opt-in integration
+  tests for native installs, signing and publication. The SDK passed 84 tests and the orchestration suite passed eight.
+  All six catalogue manifests passed schema validation. Gitleaks 8.30.1
+  reported zero findings in the source scan.
+- The ignored P3 test was explicitly run and passed in 255.16 seconds.
+  It tested both plans across fresh hosts with the same databases,
+  including replay and stale writes. The SQLite provider SHA-256 was
+  `bb0a14099292268c67f640c50b916cb4d072bb66bfaa57995c3f3b63ef656985`.
+  This is a provider restart test. Full process recovery is a separate gate.
+- Initial failures exposed a misread provider receipt, more than eight
+  continuation steps before a decision, and a mismatched record argument.
+  The corrected flow binds the initial fields together and passes the
+  selected value under the plan's declared name. The uncertain write was
+  left for inspection. Fresh isolated sessions were used for qualification.
+
+## Qualification after independent review
+
+The independent Codex reviewer flagged incompatible installed clients,
+a missing manager handoff, incomplete historical cutover and inability to
+recover a missing model key. PC-16 remains open. The CLI now validates a
+local manifest without network access. Both migrated manifests explicitly
+require record migrations. Only deliveries with requirements or guided
+setup need that preflight. The verified 0.5.2 executable rejected all
+three probes and the new CLI validated all six manifests. Recovery tests
+exercised a corrupt pointer, missing configuration, failed replacement,
+two isolated generations and the switch to local. No provider was billed.
+
+The revised browser run opened three authenticated tabs per demo and
+started the primary decisions concurrently. After stopping and restarting
+the webchat service against its private store, the test compared the three
+execution IDs, actors and application digests and checked them again on
+completion. This was a controlled service restart, with the session factory
+retained. The browser assertions passed for 12 network and nine travel
+paths including sign-out and sign-in. A read-only SQLite observer checked
+each actor's final status, reference, revision, finalization and receipt
+count. Each participant has an independent copy of a fixture.
+
+| Demo | First participant | Second participant | Third participant |
+| --- | --- | --- | --- |
+| Network | Escalated on edge-a, revision 2 | Recovered on edge-b, revision 4 | Rolled back to edge-a, revision 4 |
+| Travel | Manager required, no ticket, revision 2 | Booked DEMO-FG101, revision 3 | Seat released, no reference, revision 3 |
+
+Axe 4.10.3 found no WCAG 2.0/2.1 A or AA violations in the 24 captured
+states. The PNG files matched the checked-in desktop and mobile baselines
+byte for byte in both themes. The signed webchat package inputs had the
+following SHA-256 values.
+
+| Input | SHA-256 |
+| --- | --- |
+| Both app.js files | `4fb47cde3da3f51e91caecb6429205a4a0bbcd16e034fe18a1204a67b2b05406` |
+| Both infrastructure components | `bab5b3bd4895eebb13a0204a7030f2552f8f83087897c8fd2a93911142b635cc` |
+| Network decisions | `a83c1dd91e7bcdf662d077da291bcad3022de0b7c8dc6be5fb455f9ad07a40aa` |
+| Travel decisions | `283ec4fb520764b374f67e594420d4994eab37e232c631855ca5847cd6768386` |
+
+The initial restart trials passed the browser assertions above, then hit
+the 900-second browser deadline during shutdown. Later runs closed the
+handoff context explicitly. The qualification client now uses one browser
+per phase with separate contexts. A run counts only after the Rust
+orchestrator sees a successful exit.
+
+## Independent local fare review
+
+On 23 December the owner approved the [manager design](../prototypes/pc16/approvals/README.md)
+and connecting it to passenger decisions. The implementation at
+`e105d781cb1a524d8666dead43df6083080abafbc77c650a83d0d697c07844d7`
+adds a local queue of signed offers. Four travellers each own a private
+copy of FG101. Only Jordan Blake receives `deliver:review_fare`. The
+manager submits a revision-bound event. A traveller resumes their own
+execution to apply the result. All booking references are simulated.
+
+The first full Travel run confirmed both outcomes after a fresh sign-in.
+The next run also kept the approving traveller signed in and attempted
+an opposite decision from an already open second manager tab. The gateway
+returned HTTP 422 for the stale reference. The provider recorded exactly
+one receipt per committed revision.
+
+| Passenger | Outcome | Final revision | Simulated reference |
+| --- | --- | ---: | --- |
+| Alex Morgan | Flight approved and booked | 4 | DEMO-FG101 |
+| Mina Lee | Train booked | 3 | DEMO-FG101 |
+| Omar Diaz | Train seat released | 3 | None |
+| Zoe Chen | Flight exception declined | 3 | None |
+
+The independent reviewer found that a generic failed wait could be
+mislabelled as an approval request, and that a pair of swapped execution
+IDs could show an incorrect owner. Revision
+`3100eabe483f852d4886a74a55d37e6e3753a5fefe671aa496f49c24659393b6`
+requires an exact subscription without failure and compares all four
+configured execution IDs to the observed owners at the restart boundary.
+The shared directory is limited to public synthetic fixture metadata.
+Dynamic, private queue discovery is still required. A missing or denied
+offer never gives the manager authority to read another person's output.
+
+The follow-up review identified stale progress after an unknown effect.
+Revision `dd2d3cb347d508915fa27b5e19af39a5972a2a2d8ead06b82d26bfd82ccff580`
+replaces the obsolete label and retains the new cursor to reject delayed
+snapshots. A strict type check caught an optional progress value. The
+corrected guard requires a matching progress revision before display.
+
+The targeted records and SQLite tests passed 15 checks. The SDK passed
+86 tests, including an unrelated invoice binding, malformed directories,
+unknown effects and delayed snapshots. Strict TypeScript checking of the workspace, Rust
+formatting and Clippy passed. The two prepared packages contain identical
+webchat JavaScript. SHA-256 values for this revision follow.
+
+| Input | SHA-256 |
+| --- | --- |
+| Both app.js files | `11604676e84f55ebed56f5c0ac537cb0f35841fae2f9868229a4a32c6e9f6600` |
+| Network decisions | `a83c1dd91e7bcdf662d077da291bcad3022de0b7c8dc6be5fb455f9ad07a40aa` |
+| Travel decisions | `36a65b1fbf0ad2e7df742d4d60cdddf074c03c78809ba6096be00a95f4f53771` |
+
+At `dd2d3cb` the reviewer verified the stale progress correction and
+accepted retaining the local fixture subject to browser checks. On the
+same implementation the browser verified 12 decisions for each app,
+including the second manager tab, both handoff outcomes, restored
+execution owners and application digests, final rows and receipt counts.
+All 12 Network and 20 Travel PNGs matched byte for byte. Axe reported
+no violations of the tested WCAG 2.0 and 2.1 A and AA rules. These are
+automated results. Human review of the integrated screens remains open.
+Both final Rust orchestrators exited zero with `passed: true`. The
+qualification logs span 7 minutes 18 seconds for Network and 12 minutes
+21 seconds for Travel, including cold start, restart, decisions and
+browser shutdown. These are local qualification times, not user latency.
+
+The local documentation check passed for 449 documents after providing
+the GitHub output and summary paths. Eight orchestration tests, migration
+inventory, native boundaries and WIT consistency passed. Gitleaks 8.30.1
+reported no findings across 4,062 files. On this Mac, detached Chrome
+reporter and updater processes inherited the Playwright test streams.
+They could delay browser shutdown even after the last assertion. During
+diagnosis two isolated reporter processes were stopped after verifying
+their socket ownership. No updater was stopped. Use Playwright's bundled
+Chromium for routine CI. The local screenshot baseline used Chrome 159.
+
+The isolated MCP supplier reference test passed research, role restrictions,
+booking, restart, replay, conflict and independent SQLite inspection.
+The first offline install was missing a locked dependency. The rerun used
+a disposable copy of the supplier, retained its lockfile and disabled
+install scripts. Integration with the webchat booking effect remains open.
+
+```sh
+(cd sdk && node_modules/.bin/tsc --noEmit --strict --skipLibCheck --module ESNext --moduleResolution Bundler --target ES2022 --jsx react-jsx embed/workspace.tsx)
+mkdir -p "$work/supplier"
+cp examples/travel/mcp/*.mjs examples/travel/mcp/package*.json "$work/supplier/"
+(cd "$work/supplier" && npm ci --prefer-offline --ignore-scripts --no-audit --no-fund && npm test)
+```
+
+## 0.5.3 candidate and separate example checks
+
+The two drafts separate [runtime support](https://github.com/profitgrowinginnovator/fastgentic/pull/100)
+from the [example queues](https://github.com/profitgrowinginnovator/fastgentic/pull/101).
+The stable 0.5.2 installation cannot load the new startup migrations.
+Neither draft publishes a demo. The new Travel and Network configurations
+need a released runtime and independently signed snapshots before the
+README commands will launch them.
+
+On 23 December, the local ARM64 candidate had SHA-256
+`cc70f58ec74b195b7398eb79eedd9ea90276346840acca5e9d4b62db36e5bff9`.
+The initial private installation omitted the notices directory. After
+restoring the notices, the installed CLI and existing local engine tools
+qualified both signed workspaces. The webchat SHA-256 in both packages was
+`11604676e84f55ebed56f5c0ac537cb0f35841fae2f9868229a4a32c6e9f6600`.
+This does not qualify the release engines or the published installer.
+
+| Local signed exercise | Paths restored | Elapsed including startup and shutdown |
+| --- | ---: | ---: |
+| Network | 12 | 5 min 23 s |
+| Travel with independent manager | 12 | 5 min 21 s |
+
+Chrome for Testing headless shell produced all 32 captures at the expected
+dimensions. They differ from the full Chrome baselines. At most 0.053%
+of pixels per capture changed by more than 25 levels in any RGB channel.
+This comparison describes the differences only. The checked-in full Chrome
+baselines remain unchanged and final human review is pending.
+
+Both read-only Linux jobs passed at `0aa2929`. Independent review found
+that a preflight-only edit could dispatch every example and that missing
+manager decisions, extra SQL permissions and missing startup migrations
+could pass. Regression tests now cover these cases. All 14 Rust selector
+tests and 10 Node orchestration tests passed locally. Editing only the
+preflight selects both PR checks and zero publication jobs.
+
+## Migration evidence and limits
+
+The [file ledger](pc16/legacy.tsv) accounts for every network and travel
+SQL file. The [historical packaging changes](pc16/packaging.json) predate the
+[current compatibility and packaging inventory](pc15/migration.json), which
+now verifies both files. The network test exports the single seeded device
+to a read-only snapshot, imports it, reopens the destination and replays
+the import. An altered engineer and reads under a different actor or tenant
+are rejected. The projection, single outbox event and original lookup are
+verified before retiring the temporary test databases.
+
+The Travel provider test rehearses a read-only SQLite snapshot of each synthetic
+passenger schema, explicit owner mapping, repeated import into an immutable
+archive, reference and ordered history comparison, conflict rejection and
+return to the original store. Eleven synthetic histories cover both schema
+variants, including rail, manager-approved flights, rejection and booking
+failure. The centre variant also covers closing with no offers and switching
+to rail after rejection or a failed booking. The test reopens the imported
+SQLite database before replay, denies reads by a different tenant or actor,
+rejects a conflicting reference and compares the full row and event order
+again. The records and SQLite suites passed 16 tests, and strict Clippy
+passed for both packages. These are historical data checks. They do not
+exercise a live supplier or resume an in-flight legacy execution. Archive
+fields are bounded to 512 UTF-8 bytes. Larger histories require a lossless
+representation and full operator migration rehearsal before retirement.
+
+The PC-16 owners retain the historical SQL, workers and launchers until
+each profile has parity, rollback evidence and independent review. Open
+items include event ingestion and deduplication, retrieval and real model
+evaluation, dynamic private assignment discovery, supplier outage
+recovery, policy and connector parity, and recovery of pinned sessions.
+No live routing, actual purchase, paid inference, production migration or
+example publication was performed. No full-workspace or PostgreSQL parity,
+representative latency distribution or assistive technology result is claimed.
+The PC-15 dependency remains open. No dependent milestone is unlocked.
