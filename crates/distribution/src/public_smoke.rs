@@ -635,7 +635,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
     if build_provenance::demo_tools(&root)?.models {
         std::os::unix::fs::symlink(executable("ollama")?, binary.join("ollama"))?;
     }
-    for package in ["playwright", "playwright-core"] {
+    for package in ["playwright", "playwright-core", "axe-core"] {
         copy(
             root.join("sdk/node_modules").join(package),
             tooling.join("sdk/node_modules").join(package),

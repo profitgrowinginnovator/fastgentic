@@ -271,3 +271,70 @@ No live routing, actual purchase, paid inference, production migration or
 example publication was performed. No full-workspace or PostgreSQL parity,
 representative latency distribution or assistive technology result is claimed.
 The PC-15 dependency remains open. No dependent milestone is unlocked.
+
+## Integration with the 0.5.3 preview on 25 December 2026
+
+Partial qualification. Local integration commit `2e41a037` combines
+`e5a9781e` and the approved PC-16 work at `73d66ca1`. Both demo descriptors
+now target version 2 with independent demo version 0.5.4. The CLI remains
+0.5.3. The compiler embeds each launch plan and migration history in the
+declared root WASM. The runtime serialization test covers the catalogue.
+
+Initial preparation succeeded but both websites failed to initialize.
+The shared builder had omitted the SQL release and the private records
+directory. Commit `25380545` restored them with separate migration grants.
+Independent review also caught an outdated catalogue size, a missing browser
+helper and an obsolete operator credential path. The corrected smoke test
+compares the complete role sets and rejects shared credentials. The isolated
+browser installation also needs axe-core. No public smoke run or production
+signature is claimed.
+
+On Apple Silicon macOS with Rust 1.97.0, nightly 2026-12-05, WASI SDK 34,
+Node 24.18.0 and Playwright 1.61.0, used the signed CLI and compiler from the
+0.5.3 preview, an isolated runtime pin manifest, Chromium build 1255 and
+the contributor commands above. Rebuilt the optimized guest components
+with `node examples/build.mjs webchat-providers` after the stock catalogue
+failed sandbox lowering. Selected each example with FASTGENTIC_ONLY_DEMO.
+For each fresh package, ran the following additional tests with
+FASTGENTIC_PACKAGE and FASTGENTIC_PUBLIC_PACKAGE pointing to its directory
+and FASTGENTIC_DESCRIPTOR pointing to the matching demo.json.
+
+```sh
+cargo test --offline --locked -p fastgentic --bin fastgentic prepare_built_portable_package -- --ignored --nocapture
+cargo test --offline --locked -p fastgentic-distribution actual_prepared_package_passes_streaming_public_inspection -- --ignored
+```
+
+| Demo | Application WASM SHA-256 | Test-signed local preparation | Public byte inspection |
+| --- | --- | --- | --- |
+| Network | `72a80e62db8a4411a261fbc3396d530a0bc11d6382df9ff3edf522adbbed6ed0` | 1,749 files in 27.70 s | 1.33 s |
+| Travel | `de8a2bd40acdeb685771d0744787ba0b2f0ad3e64bcd207fb23e3f4bb0dca3c9` | 1,751 files in 28.00 s | 1.58 s |
+
+Both installed browser journeys passed. Network opened three concurrent
+operator decisions. Travel opened four passenger decisions and a separate
+manager queue. Unavailable assignments returned 422 during initial manager
+sign-in. The later independent approval, rejection and stale-tab checks
+passed. Both journeys restored execution IDs and application digests after
+website restart and verified record revisions and transaction receipts.
+The signed SQLite guard test passed in 191.16 s with provider SHA-256
+`7864bd61dffbaeab209e9b91b869c5b63ef45f35375df66573ced895e9649cdf`.
+
+The axe WCAG 2.0/2.1 A and AA scans passed at 1440×960 and 390×844 in light
+and dark. All 20 Travel PNGs and eight Network PNGs matched the gallery
+byte for byte. Four desktop Network captures (home and review, both themes)
+differed by 38 pixels each in the rows-per-page arrow. Baselines were
+preserved for human review. No physical device or screen reader was tested.
+
+The CLI demo filter passed 39 tests with three opt-in skips after permitting
+loopback. The SDK passed 87 tests, inventory 21 and orchestration 10.
+Records and SQLite passed 24 after correcting a fixture which still read
+migrations from the old profile. Distribution passed 54 unit tests with
+nine ignored and two additional ignored integration tests. The two package
+inspection runs above exercised one ignored test. Formatting, targeted
+strict Clippy, source pin validation, migration inventory, native boundary
+and Gitleaks checks passed. The native check required the pinned P3_DEV_ROOT.
+
+The earlier domain, production and historical recovery limitations still
+apply. All 21 SQL files remain in the migration inventory. The current
+browser runs use synthetic providers. They do not establish real inference,
+live supplier behavior, application-only publication on main, PostgreSQL
+parity or owner acceptance.
