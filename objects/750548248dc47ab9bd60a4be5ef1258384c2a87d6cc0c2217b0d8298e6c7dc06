@@ -1,0 +1,1 @@
+{"bob":"{{bearer-sha256:bob}}","carol":"{{bearer-sha256:carol}}","dani":"{{bearer-sha256:dani}}","erin":"{{bearer-sha256:erin}}","fran":"{{bearer-sha256:fran}}"}
