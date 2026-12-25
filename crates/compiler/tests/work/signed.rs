@@ -332,3 +332,105 @@ async fn exercise(cases: &[(&str, &str)], installed: bool, shared: Option<&std::
         assert_eq!(out["decision"], if approve { "approve" } else { "reject" });
     }
 }
+
+#[tokio::test]
+#[ignore = "requires WORK_BUILD with the WASI P3 workforce component and SQLite CLI"]
+async fn signed_case_activation_restart() {
+    let bytes = fs::read(root_dir_provider()).unwrap();
+    println!("workforce {}", digest(&bytes));
+    for (name, definition) in [
+        ("sale", include_str!("sale.json")),
+        ("discount", include_str!("discount.json")),
+    ] {
+        let base = root().join(format!("target/activation-{name}-{}", std::process::id()));
+        fs::create_dir(&base).unwrap();
+        let definition: Value = serde_json::from_str(definition).unwrap();
+        let policy: Policy = serde_json::from_value(
+            definition["capabilities"]["review"]["config"]["steps"][0]["policy"].clone(),
+        )
+        .unwrap();
+        directory(&base, &policy, "record", "Evidence", "Verified");
+        let mut workers = vec![json!({"actor":"bob","firm":"office","policy":policy.digest()})];
+        if name == "sale" {
+            assert!(
+                Command::new("sqlite3")
+                    .arg(base.join("people/workforce.db"))
+                    .arg("UPDATE worker SET firm='other' WHERE actor='carol'")
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+            workers.push(json!({"actor":"carol","firm":"other","policy":"a".repeat(64)}));
+        }
+        let instruction = json!({"controller":"operator","subject":"record","release":digest(&bytes),"expires_ms":EXP,"workers":workers});
+        let pin = digest(&serde_json::to_vec(&json!(["acme", instruction])).unwrap());
+        let control = vec![
+            "fs:workforce".to_owned(),
+            format!("workforce:activate:{pin}"),
+        ];
+        let observe = vec![
+            "fs:workforce".to_owned(),
+            format!("workforce:observe:{pin}"),
+        ];
+        let setup = || async {
+            let k = kernel();
+            register(
+                &k,
+                "workforce",
+                &bytes,
+                &[control.clone(), observe.clone()].concat(),
+                Some(&base.join("people")),
+            )
+            .await;
+            k
+        };
+        let change = |expected, active| json!({"work":"activation","instruction":instruction,"expected":expected,"active":active});
+        let check = |generation| json!({"work":"check_activation","instruction":instruction,"generation":generation});
+        let k = setup().await;
+        assert_eq!(
+            worker(&k, "operator", &control, change(0, true)).await["generation"],
+            1
+        );
+        drop(k);
+        let k = setup().await;
+        assert_eq!(
+            worker(&k, "bob", &observe, check(1)).await["policy"],
+            policy.digest()
+        );
+        if name == "sale" {
+            assert_eq!(
+                worker(&k, "carol", &observe, check(1)).await["policy"],
+                "a".repeat(64)
+            );
+        }
+        assert_eq!(
+            worker(&k, "operator", &control, change(1, false)).await["generation"],
+            2
+        );
+        drop(k);
+        let k = setup().await;
+        let mut service = actor("workforce", &observe);
+        service.actor = "bob".into();
+        let refused = k
+            .invoke(
+                service,
+                "workforce".into(),
+                contract("workforce"),
+                "paused".into(),
+                serde_json::to_vec(&check(1)).unwrap(),
+                Default::default(),
+            )
+            .await;
+        assert!(
+            matches!(refused,fastgentic_kernel::contracts::StepResult::Failed(error) if error.code==fastgentic_kernel::contracts::ErrorCode::Denied)
+        );
+        assert_eq!(
+            worker(&k, "operator", &control, change(2, true)).await["generation"],
+            3
+        );
+        assert_eq!(
+            worker(&k, "bob", &observe, check(3)).await["policy"],
+            policy.digest()
+        );
+    }
+}

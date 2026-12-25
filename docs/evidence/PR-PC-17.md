@@ -207,3 +207,22 @@ code with different route names, revision inputs and permission flags.
 Axe reported zero violations across both firm case lists at 320, 390 and
 1440 pixels in both themes. These checks do not qualify autonomous queue
 pickup, visual regression or the outstanding release gates.
+
+## One-click conveyancing design decision · 25 December 2026
+
+The owner approved the interactive Home moves preview for implementation.
+One property gets five participant sessions. One start activates the two
+separately authorised firms' agents for present and future work. The
+preview showed pause, resume and escalation to clients. Each firm retains
+control of its delegation. Private evidence stays inside its firm. Offers,
+exchange consent, signatures, independent attestations and payment authority
+remain with the assigned humans. The preview used simulated transitions
+and the shared presentation renderer at 1440, 390 and 320 pixels.
+This decision covers design only. Product acceptance is outstanding.
+
+At 6fc6b16e the assisted walkthrough still requires both reviewers to
+request and confirm findings. The child execution in ADR 0012 inherits
+the parent actor. A child alone cannot represent a separately authenticated
+firm. The existing workforce provider checks membership and qualification,
+but its claim and decision operations grant powers that an advisory worker
+does not need.

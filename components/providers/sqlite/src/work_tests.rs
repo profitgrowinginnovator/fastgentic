@@ -843,3 +843,80 @@ fn changed_authority_after_decision_requires_a_fresh_parent() {
         assert!(call(&mut db, &ctx("alice", &p), read, 11).is_err());
     }
 }
+
+#[test]
+fn activation_is_bound_to_one_case_release_and_distinct_live_actors() {
+    for kind in ["sale", "discount"] {
+        let p = policy(kind);
+        let mut db = Connection::open_in_memory().unwrap();
+        setup(&db, &p);
+        let original = start(&mut db, &p);
+        let mut workers = vec![json!({"actor":"bob","firm":"office","policy":p.digest()})];
+        if kind == "sale" {
+            db.execute("UPDATE worker SET firm='other' WHERE actor='chris'", [])
+                .unwrap();
+            workers.push(json!({"actor":"chris","firm":"other","policy":"a".repeat(64)}));
+        }
+        let instruction = json!({"controller":"dispatcher","subject":"record","release":"d".repeat(64),"expires_ms":1000,"workers":workers});
+        let pin = digest(&json!(["acme", instruction])).unwrap();
+        let identity = |name: &str, permission: &str| {
+            let mut c = ctx(name, &p);
+            c.scopes = vec![
+                "fs:workforce".into(),
+                format!("workforce:{permission}:{pin}"),
+            ];
+            c
+        };
+        let controller = identity("dispatcher", "activate");
+        let worker = identity("bob", "observe");
+        let toggle = |expected, active| json!({"work":"activation","instruction":instruction,"expected":expected,"active":active});
+        let check = |generation| json!({"work":"check_activation","instruction":instruction,"generation":generation});
+        assert!(call(&mut db, &worker, check(1), 2).is_err());
+        assert!(call(&mut db, &worker, toggle(0, true), 2).is_err());
+        assert!(call(&mut db, &identity("bob", "activate"), toggle(0, true), 2).is_err());
+        let first = call(&mut db, &controller, toggle(0, true), 3).unwrap();
+        assert_eq!(
+            first,
+            call(&mut db, &controller, toggle(0, true), 4).unwrap()
+        );
+        let mut stale = identity("dispatcher", "activate");
+        stale.execution = "second".into();
+        assert!(call(&mut db, &stale, toggle(0, true), 4).is_err());
+        assert_eq!(
+            call(&mut db, &worker, check(1), 4).unwrap()["policy"],
+            p.digest()
+        );
+        assert!(call(&mut db, &worker, claim(&original), 4).is_err());
+        assert!(
+            call(&mut db, &identity("chris", "observe"), check(1), 4).is_ok() == (kind == "sale")
+        );
+        let mut foreign = identity("bob", "observe");
+        foreign.tenant = "foreign".into();
+        assert!(call(&mut db, &foreign, check(1), 4).is_err());
+        for field in ["release", "subject", "controller"] {
+            let mut forged = check(1);
+            forged["instruction"][field] = json!("a".repeat(64));
+            assert!(call(&mut db, &worker, forged, 4).is_err());
+        }
+        call(&mut db, &controller, toggle(1, false), 5).unwrap();
+        assert!(call(&mut db, &worker, check(1), 5).is_err());
+        assert!(call(&mut db, &controller, toggle(0, true), 5).is_err());
+        call(&mut db, &controller, toggle(2, true), 6).unwrap();
+        assert!(call(&mut db, &worker, check(1), 6).is_err());
+        assert!(call(&mut db, &worker, check(3), 6).is_ok());
+        assert!(call(&mut db, &worker, check(3), 1000).is_err());
+        let (admin, revoke) = directory_command(
+            "directory",
+            &p,
+            json!({"op":"revoke","worker":"bob","subject":"record"}),
+        );
+        call(&mut db, &admin, revoke, 7).unwrap();
+        assert!(call(&mut db, &worker, check(3), 8).is_err());
+        call(&mut db, &controller, toggle(3, false), 9).unwrap();
+        assert!(call(&mut db, &controller, toggle(4, true), 10).is_err());
+        let current = load(&db, "acme", original["task"].as_str().unwrap())
+            .unwrap()
+            .unwrap();
+        assert!(current.owner.is_none() && current.votes.is_empty() && current.outcome.is_none());
+    }
+}
