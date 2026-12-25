@@ -1,0 +1,19 @@
+{
+  "key_id": "development",
+  "manifest": {
+    "abi": "fastgentic:runtime/application@0.1.0",
+    "capability": "seller_model",
+    "contract": "local.model@1",
+    "max_grants": [
+      "fs:model",
+      "model:continuations",
+      "model:profile:assistant",
+      "model:tools",
+      "tcp:connect:127.0.0.1:{{port:seller-advisor}}"
+    ],
+    "schema": 1,
+    "tenant": "local",
+    "sha256": "dd20f956b30a9c7be64ead4427426a0a86706077688eeacfa712aa2ca827a26b",
+    "valid_until_unix_ms": "{{expires_unix_ms}}"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "actor": "seller_conveyancer",
+  "scope": {
+    "project": "purchase",
+    "environment": "local",
+    "application": "firm_advice",
+    "tenant": "local"
+  },
+  "profiles": [
+    "assistant"
+  ],
+  "capability": "seller_model",
+  "endpoint": "127.0.0.1:{{port:seller-advisor}}",
+  "schemas": [],
+  "tools": []
+}
