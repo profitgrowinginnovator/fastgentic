@@ -1,12 +1,8 @@
 name: Publish and exercise signed demos
 on:
   workflow_call:
+    # Signing and destination credentials are environment secrets, never caller inputs.
     secrets:
-      FASTGENTIC_QUALIFICATION_APP_KEY:
-        required: false
-      # Supplied by the protected release environment only.
-      MINISIGN_SECRET_KEY:
-        required: false
       FASTGENTIC_RIG_API_KEY:
         required: false
     inputs:
@@ -33,6 +29,13 @@ jobs:
       group: authenticated-demo-publications
       queue: max
     steps:
+      - name: Check protected credentials before processing release artifacts
+        env:
+          HAS_SIGNER: ${{ secrets.MINISIGN_SECRET_KEY != '' }}
+          HAS_DESTINATION: ${{ inputs.independent_commit == '' || (vars.FASTGENTIC_QUALIFICATION_APP_ID != '' && secrets.FASTGENTIC_QUALIFICATION_APP_KEY != '') }}
+        run: |
+          [[ "$HAS_SIGNER" == true ]] || { echo "::error::Release environment signer unavailable"; exit 1; }
+          [[ "$HAS_DESTINATION" == true ]] || { echo "::error::Independent destination credentials unavailable"; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
