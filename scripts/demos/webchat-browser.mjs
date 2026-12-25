@@ -507,11 +507,21 @@ if (beforeRestart) {
       await page.goto(url);
       await page.getByLabel("Invite code", { exact: true }).fill(code(person));
       await button("Open workspace").click();
-      const opened = page.waitForResponse((response) =>
-        new URL(response.url()).pathname.startsWith("/invoke/invoice."),
-      );
-      await button("Actions for Northbank Print").click();
-      const { execution } = await (await opened).json();
+      // Read the owner's execution while the response is still available.
+      // Never repeat the invocation to recover an evicted Chromium body.
+      const [execution] = await Promise.all([
+        page
+          .waitForResponse(
+            (response) =>
+              response.request().method() === "POST" &&
+              response.url().startsWith(url + "/invoke/invoice."),
+          )
+          .then(async (response) => {
+            assert.equal(response.status(), 200);
+            if (person === "alex_morgan") return (await response.json()).execution;
+          }),
+        button("Actions for Northbank Print").click(),
+      ]);
       await button("Release to payment queue").waitFor();
       if (person === "alex_morgan") {
         await verifyJournalRevocation(
