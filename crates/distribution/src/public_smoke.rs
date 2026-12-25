@@ -568,6 +568,33 @@ fn separate(a: &Value, b: &Value) -> Result<bool> {
     Ok(ports(a)?.is_disjoint(&ports(b)?))
 }
 
+fn invitation_digests(session: &Path) -> Result<(BTreeSet<std::ffi::OsString>, BTreeSet<String>)> {
+    let mut names = BTreeSet::new();
+    let mut digests = BTreeSet::new();
+    for entry in fs::read_dir(session.join("credentials/website"))?.take(65) {
+        let entry = entry?;
+        let metadata = entry.path().symlink_metadata()?;
+        if names.len() >= 64
+            || !metadata.is_file()
+            || !(1..=4096).contains(&metadata.len())
+            || !names.insert(entry.file_name())
+            || !digests.insert(hash(&entry.path())?)
+        {
+            return Err("invalid or repeated website credential".into());
+        }
+    }
+    if names.is_empty() {
+        return Err("missing website credentials".into());
+    }
+    Ok((names, digests))
+}
+
+fn independent_invitations(left: &Path, right: &Path) -> Result<bool> {
+    let (names, secrets) = invitation_digests(left)?;
+    let (other_names, other_secrets) = invitation_digests(right)?;
+    Ok(names == other_names && secrets.is_disjoint(&other_secrets))
+}
+
 pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
     let root = std::env::current_dir()?.canonicalize()?;
     let expected = std::env::var("GITHUB_SHA")
@@ -585,7 +612,8 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
     let entries = catalog["demos"]
         .as_array()
         .ok_or("missing public catalog")?;
-    if catalog["schema_version"] != 1 || entries.len() != if aggregate { 5 } else { 1 } {
+    if entries.len() != build_provenance::demos(&root)?.len() || (!aggregate && entries.len() != 1)
+    {
         return Err("unexpected public demo catalog".into());
     }
     let home = tempfile::Builder::new()
@@ -614,7 +642,11 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
         )?;
     }
     fs::write(tooling.join("sdk/package.json"), b"{}")?;
-    for script in ["house-firm-review.mjs", "house-warmup.mjs"] {
+    for script in [
+        "house-firm-review.mjs",
+        "house-warmup.mjs",
+        "journal-revocation.mjs",
+    ] {
         copy(
             root.join("sdk/tests").join(script),
             tooling.join("sdk/tests").join(script),
@@ -701,8 +733,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
                 let (other, second, other_record) = context.start(entry, None)?;
                 if session == second
                     || !separate(&record, &other_record)?
-                    || hash(&session.join("credentials/website/operator"))?
-                        == hash(&second.join("credentials/website/operator"))?
+                    || !independent_invitations(&session, &second)?
                 {
                     return Err("concurrent public sessions reused ports or credentials".into());
                 }
@@ -780,6 +811,26 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn concurrent_sessions_require_matching_roles_and_disjoint_credentials() {
+        let a = tempfile::tempdir().unwrap();
+        let b = tempfile::tempdir().unwrap();
+        for (session, first, second) in [(a.path(), "a", "b"), (b.path(), "c", "d")] {
+            let dir = session.join("credentials/website");
+            fs::create_dir_all(&dir).unwrap();
+            fs::write(dir.join("one"), first).unwrap();
+            fs::write(dir.join("two"), second).unwrap();
+        }
+        assert!(independent_invitations(a.path(), b.path()).unwrap());
+        let dir = b.path().join("credentials/website");
+        fs::write(dir.join("two"), "a").unwrap();
+        assert!(!independent_invitations(a.path(), b.path()).unwrap());
+        fs::write(dir.join("two"), "c").unwrap();
+        assert!(independent_invitations(a.path(), b.path()).is_err());
+        fs::remove_file(dir.join("two")).unwrap();
+        assert!(!independent_invitations(a.path(), b.path()).unwrap());
+    }
+
     #[test]
     fn public_read_errors_are_classified_without_private_output_or_effect_retries() {
         for (bytes, expected) in [
