@@ -163,3 +163,32 @@ isolated image and Linux packaging before registry publication.
    signed history and revert the workflow revision through review. Restore
    trusted publisher settings only after confirming the intended workflow.
    Never move a published tag to repair a release.
+
+## One-time independent Review Desk exercise
+
+[ADR 0075](../adr/0075-independent-demo-origin.md) enrolls one public
+source. Compare the eight JSON inputs with the controller checkout before
+requesting publication. Use a clean checkout and GitHub CLI read access.
+
+```sh
+export FASTGENTIC_INDEPENDENT_COMMIT=$(jq -er .commit scripts/demos/independent-origin.json)
+cargo run --locked -p fastgentic-distribution -- --only-demo review-desk check-independent-origin
+```
+
+After review and merge, provision a dedicated GitHub App installed only on
+the enrolled destination with Contents write access. Put its ID in release
+environment variable FASTGENTIC_QUALIFICATION_APP_ID and its private key
+in release environment secret FASTGENTIC_QUALIFICATION_APP_KEY. Keep the
+signing key on the controller. Never copy it into the demo repository.
+
+With separate publication authorization, dispatch Deliver one example on
+main with demo set to review-desk, source set to the reviewed Fastgentic
+main SHA and independent_commit set to the verified external SHA. Leave
+independent_commit empty for ordinary delivery. An independent run must
+complete all stages in one attempt. If interrupted, inspect the destination
+and receipts first. An existing publication branch blocks replay.
+
+Compare the signed envelope, source and controller commits, platform receipts
+and installed hashes across GitHub, mirror and offline preparation. Exercise
+interrupted update and pinned resume. Remove the App installation and its
+environment credentials, then confirm denial and pinned offline use.

@@ -16,6 +16,9 @@ pub(super) fn sign(packages: &Path, records: &Path, target: &str) -> Result<()> 
     let packages = packages.canonicalize()?;
     let current = fingerprints::identities(&repository)?;
     let cancel = Cancellation::install()?;
+    if let Some(origin) = independent_origin::selected()? {
+        origin.verify_live(&repository, &cancel, true)?;
+    }
     seal_at(
         &repository,
         Bundle {
@@ -59,14 +62,7 @@ pub(super) fn seal_at(
     stamp.verify_bytes(repository, packages, cancel)?;
     let mut sealed = BTreeMap::new();
     for (name, manifest) in &build_provenance::demos(repository)? {
-        let spec = read(repository.join(manifest))?;
-        if !spec["platforms"].as_array().is_some_and(|values| {
-            values
-                .iter()
-                .any(|value| value == target || value == "portable")
-        }) {
-            return Err("demo does not declare the requested signing target".into());
-        }
+        validate_target(&repository.join(manifest), target)?;
         let candidate: Candidate =
             build_provenance::json_file(&records.join(format!("{name}.json")))?;
         let envelope = match candidate {
@@ -109,4 +105,52 @@ pub(super) fn seal_at(
         },
     )?;
     Ok(())
+}
+
+fn validate_target(path: &Path, target: &str) -> Result<()> {
+    let spec = build_provenance::launch(path)?;
+    if !spec["platforms"].as_array().is_some_and(|values| {
+        values
+            .iter()
+            .any(|value| value == target || value == "portable")
+    }) {
+        return Err("demo does not declare the requested signing target".into());
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn both_manifest_generations_validate_the_signed_target() {
+        let private = tempfile::tempdir().unwrap();
+        let file = private.path().join("demo.json");
+        let plan = private.path().join("launch.json");
+        write(
+            &file,
+            &json!({"schema_version":1,"platforms":["macos-aarch64"]}),
+        )
+        .unwrap();
+        assert!(validate_target(&file, "linux-x86_64").is_err());
+        validate_target(&file, "macos-aarch64").unwrap();
+        write(
+            &file,
+            &json!({"schema_version":2,"id":"sample","version":"1.0.0"}),
+        )
+        .unwrap();
+        assert!(validate_target(&file, "linux-x86_64").is_err());
+        write(
+            &plan,
+            &json!({"schema_version":1,"id":"sample","version":"1.0.0","platforms":["portable"]}),
+        )
+        .unwrap();
+        validate_target(&file, "linux-x86_64").unwrap();
+        write(
+            &plan,
+            &json!({"schema_version":1,"id":"other","version":"1.0.0","platforms":["portable"]}),
+        )
+        .unwrap();
+        assert!(validate_target(&file, "linux-x86_64").is_err());
+    }
 }

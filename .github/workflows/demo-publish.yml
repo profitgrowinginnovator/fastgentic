@@ -2,18 +2,24 @@ name: Publish and exercise signed demos
 on:
   workflow_call:
     secrets:
+      FASTGENTIC_QUALIFICATION_APP_KEY:
+        required: false
       # Supplied by the protected release environment only.
       MINISIGN_SECRET_KEY:
         required: false
       FASTGENTIC_RIG_API_KEY:
         required: false
     inputs:
+      independent_commit:
+        required: false
+        type: string
       demo:
         type: string
         required: true
 jobs:
   publish:
     env:
+      FASTGENTIC_INDEPENDENT_COMMIT: ${{ inputs.independent_commit }}
       FASTGENTIC_ONLY_DEMO: ${{ inputs.demo }}
     runs-on: ubuntu-24.04
     environment: release
@@ -71,7 +77,26 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+      - name: Mint a short-lived writer for the enrolled destination only
+        if: inputs.independent_commit != ''
+        id: destination
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
+        with:
+          app-id: ${{ vars.FASTGENTIC_QUALIFICATION_APP_ID }}
+          private-key: ${{ secrets.FASTGENTIC_QUALIFICATION_APP_KEY }}
+          owner: profitgrowinginnovator
+          repositories: fastgentic-demo-qualification
+          permission-contents: write
+      - name: Publish the verified independent snapshot
+        if: inputs.independent_commit != ''
+        env:
+          GH_TOKEN: ${{ steps.destination.outputs.token }}
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          test -n "$GH_TOKEN"
+          ./target/debug/fastgentic-distribution publish-demos target/demo-packages
       - name: Sign and append only public immutable demo artifacts
+        if: inputs.independent_commit == ''
         env:
           GH_TOKEN: ${{ github.token }}
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}

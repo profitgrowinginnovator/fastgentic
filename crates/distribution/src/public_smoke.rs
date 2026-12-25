@@ -584,13 +584,18 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
     {
         return Err("public acceptance requires a full immutable source commit".into());
     }
+    let external = independent_origin::selected()?;
+    let (publisher, expected) = external.as_ref().map_or((REPO, expected), |o| {
+        (o.repository.as_str(), o.commit.clone())
+    });
     let candidate = candidate.canonicalize()?;
     let aggregate = build_provenance::selected().is_none();
     let catalog = build_provenance::catalog(&root)?;
     let entries = catalog["demos"]
         .as_array()
         .ok_or("missing public catalog")?;
-    if catalog["schema_version"] != 1 || entries.len() != if aggregate { 5 } else { 1 } {
+    if entries.len() != build_provenance::demos(&root)?.len() || (!aggregate && entries.len() != 1)
+    {
         return Err("unexpected public demo catalog".into());
     }
     let home = tempfile::Builder::new()
@@ -619,7 +624,11 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
         )?;
     }
     fs::write(tooling.join("sdk/package.json"), b"{}")?;
-    for script in ["house-firm-review.mjs", "house-warmup.mjs"] {
+    for script in [
+        "house-firm-review.mjs",
+        "house-warmup.mjs",
+        "journal-revocation.mjs",
+    ] {
         copy(
             root.join("sdk/tests").join(script),
             tooling.join("sdk/tests").join(script),
@@ -659,7 +668,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
             context.cancel.check("public snapshot prepare")?;
             let demo = field(entry, "id")?;
             let manifest = field(entry, "manifest")?;
-            let source = format!("github:{REPO}@{expected}:{manifest}");
+            let source = format!("github:{publisher}@{expected}:{manifest}");
             let mut prepared = None;
             for attempt in 0..4 {
                 match context.prepare(demo, &source) {
@@ -683,7 +692,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
             if prepared["commit"] != expected {
                 return Err("prepared snapshot differs from the reviewed source commit".into());
             }
-            let published = format!("github:{REPO}@published:{manifest}");
+            let published = format!("github:{publisher}@published:{manifest}");
             let repeated = context.prepare(demo, &published)?;
             if repeated["commit"] != expected
                 || repeated["cache"] != "verified"

@@ -2,6 +2,9 @@ name: Build prepared website artifacts
 on:
   workflow_call:
     inputs:
+      independent_commit:
+        required: false
+        type: string
       demo:
         type: string
         required: true
@@ -13,6 +16,7 @@ permissions:
 jobs:
   build:
     env:
+      FASTGENTIC_INDEPENDENT_COMMIT: ${{ inputs.independent_commit }}
       FASTGENTIC_ONLY_DEMO: ${{ inputs.demo }}
     runs-on: ubuntu-24.04
     timeout-minutes: 100
@@ -58,6 +62,11 @@ jobs:
             demo-rust-v1-${{ runner.os }}-${{ runner.arch }}-
       - name: Compile native source builder without release credentials
         run: cargo build --locked -p fastgentic-distribution
+      - name: Verify the external JSON source before building
+        if: inputs.independent_commit != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./target/debug/fastgentic-distribution check-independent-origin
       - name: Identify this workflow's build and assertion inputs
         id: inputs
         run: |
@@ -71,6 +80,7 @@ jobs:
           echo "qualification=$qualification" >> "$GITHUB_OUTPUT"
           echo "cache_key=public-demos-v4-${{ inputs.demo || 'aggregate' }}-${{ runner.os }}-${{ runner.arch }}-$build-$qualification-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: inputs.independent_commit == ''
         with:
           path: target/demo-packages
           key: ${{ steps.inputs.outputs.cache_key }}

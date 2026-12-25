@@ -1,12 +1,12 @@
 # Preparing self-describing demos
 
-This guide covers the 0.5.3 candidate on main. Version 2 requires a runtime with `fastgentic demo describe`. The new packages have not been published. Existing signed version 1 installations keep their original manifest reader and pins. They cannot generate version 2 settings.
+The [0.5.3 native preview](https://github.com/profitgrowinginnovator/fastgentic/releases/tag/v0.5.3) supports `fastgentic demo describe`. Check the installed CLI with `fastgentic --version` and confirm the command is available with `fastgentic demo describe --help`. CLI and demo releases are independent. A new CLI can resolve an older package through `@published`. Existing signed version 1 installations keep their original manifest reader and pins. They cannot generate version 2 settings.
 
 ## Choose a source
 
 Choose one [descriptor](../demos/descriptor.schema.json). The [review desk](../../examples/review-desk/demo.json) uses a relative WASM path. A publisher can provide a fixed SHA-256 or use `"sha256":"publication"` to resolve the digest from the authenticated inventory. The signed envelope must bind the exact descriptor bytes, immutable source commit, repository, platform, artifact paths, sizes and digests. A digest alone grants no trust.
 
-For local use, place the signed envelope in `demo.json.publication.json` beside `demo.json` and unpack the authenticated artifacts under that directory using their original relative paths. A source checkout alone is insufficient. Paths cannot traverse symlinks. For GitHub, use a commit, a branch or the signed `published` index. A relative reference uses the selected publication. An explicit GitHub component reference must name the same repository and resolved commit. Cross-origin downloads and unverified local overrides are unsupported.
+If `check-manifest` succeeds but `describe` reports a missing file, check the signed envelope and artifact layout first. For local use, place the signed envelope in `demo.json.publication.json` beside `demo.json` and unpack the authenticated artifacts under that directory using their original relative paths. A source checkout alone is insufficient. Paths cannot traverse symlinks. For GitHub, use a commit, a branch or the signed `published` index. A relative reference uses the selected publication. An explicit GitHub component reference must name the same repository and resolved commit. Cross-origin downloads and unverified local overrides are unsupported.
 
 ## Inspect before preparing
 

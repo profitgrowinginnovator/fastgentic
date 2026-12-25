@@ -5,6 +5,9 @@ on:
       FASTGENTIC_RIG_API_KEY:
         required: false
     inputs:
+      independent_commit:
+        required: false
+        type: string
       demo:
         type: string
         required: true
@@ -15,6 +18,7 @@ permissions:
 jobs:
   qualify:
     env:
+      FASTGENTIC_INDEPENDENT_COMMIT: ${{ inputs.independent_commit }}
       FASTGENTIC_ONLY_DEMO: ${{ inputs.demo }}
     permissions:
       contents: read

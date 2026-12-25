@@ -2,6 +2,8 @@
 
 See [version 2 demo setup](../docs/operations/self-describing-demos.md) for local mirrors, GitHub descriptors and scoped settings. The practice desk, shared inbox and both house-buying modes have separate build definitions. See the [migration matrix](../docs/evidence/PR-PC-15.5.md#example-migration-matrix) for the status of other entries.
 
+To check a descriptor from the repository root with the [0.5.3 native preview](https://github.com/profitgrowinginnovator/fastgentic/releases/tag/v0.5.3), run `fastgentic demo check-manifest examples/review-desk/demo.json`. If the result includes `requires_inspection`, use the signed publication for the next step. A checkout alone lacks the signed envelope and artifacts.
+
 **Want to try a website?** [Launch a demo in two commands](../README.md#try-a-demo). The instructions below are for modifying examples or running them from source.
 
 Install the public CLI following the [installation instructions](../README.md#install-fastgentic). Check `fastgentic doctor` in each terminal.
