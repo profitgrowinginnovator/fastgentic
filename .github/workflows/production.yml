@@ -102,6 +102,7 @@ jobs:
             mkdir -p "target/$(dirname "$f")"
             cp "$FASTGENTIC_QUALIFIED_ASSETS/$f" "target/$f"
           done
+          (cd target && shasum -a 256 -c ../deployment/qualified-assets.sha256)
           export XDG_CACHE_HOME="$RUNNER_TEMP/fg-cache-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           chmod +x dist/qualification/fastgentic-aarch64-apple-darwin
           dist/qualification/fastgentic-aarch64-apple-darwin doctor
@@ -187,7 +188,7 @@ jobs:
         run: cargo run --locked -p fastgentic-distribution -- publish ${{ needs.candidate.outputs.version }}
   first-portable-delivery:
     needs: [candidate, publish]
-    if: github.ref == 'refs/heads/main' && needs.candidate.outputs.version == '0.5.3'
+    if: github.ref == 'refs/heads/main' && needs.candidate.outputs.version == '0.5.4'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

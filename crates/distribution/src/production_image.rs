@@ -806,3 +806,29 @@ fn temporary_vm_reserves_host_space() {
     assert!(require_disk(16 * 1024 * 1024 - 1).is_err());
     assert!(require_disk(16 * 1024 * 1024).is_ok());
 }
+
+/// Local candidate only. Hosted promotion still requires the protected runner.
+#[cfg(all(test, target_os = "macos", target_arch = "aarch64"))]
+#[test]
+#[ignore = "creates an isolated Lima VM and requires a prepared candidate installation"]
+fn requalify_candidate_in_isolated_vm() -> Result<()> {
+    let cli =
+        PathBuf::from(std::env::var_os("FASTGENTIC_CANDIDATE_CLI").ok_or("missing candidate CLI")?)
+            .canonicalize()?;
+    let cancel = Cancellation::install()?;
+    let vm = DisposableVm::start(&cancel)?;
+    preflight(vm.home(), vm.home(), &cancel)?;
+    let mut store = Command::new("python3");
+    store
+        .args(["scripts/pr10/store-conformance.py"])
+        .env("LIMA_HOME", vm.home())
+        .env("LIMACTL", "/opt/homebrew/bin/limactl");
+    source_build::execute(&mut store, "isolated-store-conformance", 1800, &cancel)?;
+    let mut image = Command::new("target/debug/fastgentic-distribution");
+    image
+        .arg("qualify-production-image")
+        .arg(cli)
+        .env("LIMA_HOME", vm.home());
+    source_build::execute(&mut image, "isolated-candidate-image", 2400, &cancel)?;
+    vm.close()
+}
