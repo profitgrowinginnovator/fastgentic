@@ -842,3 +842,120 @@ fn compile_collection(
     );
     dir
 }
+
+#[tokio::test]
+#[ignore = "requires FASTGENTIC_POLICY_GUEST built for wasm32-wasip3"]
+async fn workspace_citations() {
+    use fastgentic_kernel::artifact::digest;
+    use std::fs;
+    let guest = fs::read(std::env::var_os("FASTGENTIC_POLICY_GUEST").unwrap()).unwrap();
+    let fixtures = root().join("docs/evidence/pc16/calibration");
+    let sources: Value =
+        serde_json::from_slice(&fs::read(fixtures.join("snapshot-inputs.json")).unwrap()).unwrap();
+    let key = SigningKey::from_bytes(&[71; 32]);
+    let route = "policy-index-store";
+    let contract = "local.policy-index-store@1";
+    eprintln!("policy guest {}", digest(&guest));
+    for (name, other) in [("network", "travel"), ("travel", "network")] {
+        let dir = tempfile::tempdir().unwrap();
+        let label = format!("document:{name}");
+        let config = json!({"schema_version":1,"tenant":"acme","actors":["alice"],"access":name});
+        fs::write(dir.path().join("config.json"), config.to_string()).unwrap();
+        let fixture = fs::read(fixtures.join(format!("{name}.json"))).unwrap();
+        let rubric: Value = serde_json::from_slice(&fixture).unwrap();
+        let report: Value = serde_json::from_slice(
+            &fs::read(fixtures.join(format!("{name}-result.json"))).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(report["dataset_sha256"], digest(&fixture));
+        let text = rubric["input"].as_str().unwrap();
+        let id = digest(text.as_bytes());
+        let path = dir.path().join(format!("{id}-1.json"));
+        let write = |source: &str, version: u64| {
+            fs::write(&path,json!({"version":version,"source":{"mime":"text/plain","content_base64":sources[source]}}).to_string()).unwrap()
+        };
+        let kernel = Kernel::new(
+            [(
+                "fixture".into(),
+                TrustRoot {
+                    key: key.verifying_key(),
+                    valid_until_unix_ms: EXP,
+                    revoked: false,
+                },
+            )]
+            .into(),
+            Limits {
+                timeout: Duration::from_secs(40),
+                ..Limits::default()
+            },
+        )
+        .unwrap();
+        let allowed: BTreeSet<String> = [
+            format!("invoke:{route}"),
+            "fs:policy-index".into(),
+            "index:read".into(),
+            label.clone(),
+        ]
+        .into();
+        register(
+            &kernel,
+            &key,
+            route,
+            contract,
+            guest.clone(),
+            vec![FileGrant {
+                scope: "fs:policy-index".into(),
+                path: dir.path().into(),
+                guest_path: "/binding".into(),
+                read_only: true,
+            }],
+            allowed.clone(),
+        )
+        .await;
+        let read = async |actor: &str, tenant: &str, access: bool| {
+            let mut scopes = allowed.clone();
+            if !access {
+                scopes.remove(&label);
+            }
+            kernel
+                .invoke(
+                    Principal {
+                        actor: actor.into(),
+                        tenant: tenant.into(),
+                        scopes,
+                    },
+                    route.into(),
+                    contract.into(),
+                    "probe".into(),
+                    json!({"phase":"prepare","operation":{"op":"read","id":id,"version":1}})
+                        .to_string()
+                        .into_bytes(),
+                    Default::default(),
+                )
+                .await
+        };
+        let fetch = async || value(read("alice", "acme", true).await);
+        assert_eq!(fetch().await["code"], "unavailable");
+        write(other, 1);
+        assert_eq!(fetch().await["code"], "incompatible");
+        write(name, 2);
+        assert_eq!(fetch().await["code"], "conflict");
+        write(name, 1);
+        for (actor, access) in [("bob", true), ("alice", false)] {
+            assert_eq!(
+                value(read(actor, "acme", access).await),
+                json!({"kind":"rejected","code":"denied"})
+            );
+        }
+        assert!(matches!(
+            read("alice", "foreign", true).await,
+            StepResult::Failed(_)
+        ));
+        let result = fetch().await;
+        let citation = &result["output"]["citation"];
+        assert_eq!(citation["text"], text);
+        assert_eq!(citation["version"], 1);
+        assert_eq!(citation["locator"]["sha256"], id);
+        eprintln!("{name} citation {id}");
+    }
+}

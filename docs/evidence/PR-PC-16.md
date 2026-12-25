@@ -410,3 +410,41 @@ pinned cache without lowering the sequence and resolved the newer
 session against its own digest. Network passed in 160.19 seconds and
 Travel in 178.45 seconds. An earlier Network run timed out inspecting
 WASM during concurrent compilation. The retry kept the original deadline.
+
+### Local model calibration and signed evidence retrieval
+
+On 25 December 2026 the Apple Silicon checkout at `74b3f711` used the
+[stored inputs and reports](pc16/calibration) with the repository's
+Rig evaluator. Gemma's local manifest matched SHA-256
+`a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a`.
+Each example has one accurate answer, one premature completion claim
+and one incorrect calculation. These are developer-labelled synthetic
+answers. In two trials per answer the local judge agreed with all 12
+labels at threshold 0.8. Network used 1,872 tokens in 26.08 seconds.
+Travel used 1,626 tokens in 18.69 seconds. No paid endpoint was used.
+
+With the pinned model already available on local Ollama, set `out` to
+a fresh directory and use the WASI SDK 34 environment from examples/build.mjs.
+
+```sh
+cargo +nightly-2026-12-05 build --locked --offline --manifest-path scripts/evaluation/Cargo.toml --target-dir target/eval11
+for demo in network travel; do
+  target/eval11/debug/fastgentic-evaluation calibrate "docs/evidence/pc16/calibration/$demo.json" "$out/$demo"
+done
+export CARGO_TARGET_WASM32_WASIP3_LINKER="$WASI_SDK_PATH/bin/wasm32-wasip3-clang"
+export CC_wasm32_wasip3="$CARGO_TARGET_WASM32_WASIP3_LINKER" AR_wasm32_wasip3="$WASI_SDK_PATH/bin/llvm-ar"
+RUSTFLAGS=-Clink-self-contained=n cargo +nightly-2026-12-05 build --offline --locked --target wasm32-wasip3 --release -p fastgentic-policy-index-provider --bin fastgentic-policy-index-provider
+FASTGENTIC_POLICY_GUEST="$PWD/target/wasm32-wasip3/release/fastgentic-policy-index-provider.wasm" \
+  cargo test --locked --offline -p fastgentic-provider-contracts --test signed_model workspace_citations -- --ignored --nocapture
+```
+
+The default linker failed and the first test lacked a guest. With the
+SDK linker the test passed in 45.58 seconds using a fixture-signed P3
+provider with SHA-256
+`61aaedab26cf13c5723be57c89b7ce00de95b1857f1e41854710f9f157c0717c`.
+The test binds each stored report to its input digest and verifies the
+exact citation text, version and source digest. The read-only snapshot
+rejected missing content, substitution of the other scenario, version
+mismatch, unauthorized actors, absent document grants and tenant mismatch.
+These checks cover exact lookup and judge calibration separately. They
+leave live retrieval and generated advice inside the signed journeys open.
