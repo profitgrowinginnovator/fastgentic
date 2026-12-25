@@ -46,7 +46,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP/prepared/demo-packages.tar.gz" -C target
           cargo build --locked -p fastgentic-distribution
           sudo apt-get update -qq && sudo apt-get install -y minisign
-      - name: Mint a short-lived writer for the enrolled destination only
+      - name: Mint a short-lived reader for the enrolled destination only
         if: inputs.independent_commit != ''
         id: destination
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
@@ -55,7 +55,12 @@ jobs:
           private-key: ${{ secrets.FASTGENTIC_QUALIFICATION_APP_KEY }}
           owner: profitgrowinginnovator
           repositories: fastgentic-demo-qualification
-          permission-contents: write
+          permission-contents: read
+      - name: Check the controller is still current before signing independent receipts
+        if: inputs.independent_commit != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
       - name: Seal actual complete journeys while preserving reused proof timestamps
         env:
           GH_TOKEN: ${{ steps.destination.outputs.token }}

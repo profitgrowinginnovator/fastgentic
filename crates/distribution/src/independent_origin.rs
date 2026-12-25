@@ -254,8 +254,12 @@ mod tests {
 
     #[test]
     fn source_is_exact_and_attempts_are_distinct() {
-        let (o, repo) = enrolled();
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let (mut o, repo) = enrolled();
+        let fixture = tempfile::tempdir().unwrap();
+        let root = fixture.path().to_path_buf();
+        o.manifest = "demo.json".into();
+        fs::write(root.join(&o.manifest), b"{}").unwrap();
+        o.files = [(o.manifest.clone(), hex::encode(Sha256::digest(b"{}")))].into();
         let branch = json!({"sha":o.commit,"commit":{"tree":{"sha":o.tree}}});
         let tree = json!({"sha":o.tree,"truncated":false,"tree":o.files.iter().map(|(path,hash)|json!({"mode":"100644","type":"blob","path":path,"sha":hash})).collect::<Vec<_>>()});
         let verify = |branch: &Value, tree: &Value| {

@@ -20,7 +20,8 @@ Reject transfers, renames and name reuse. Use a protected workflow from a
 reviewed Fastgentic main commit. Resolve the approved external commit
 independently and record both commits in provenance. Bind the repository,
 descriptor path, source tree digest, platform, artifact inventory and
-sequence throughout build, qualification, signing and publication.
+controller run and attempt throughout build, qualification, signing and publication.
+Assign the numeric sequence when signing the publication snapshot.
 Reject any disagreement before requesting signing authority.
 
 Treat the external checkout as untrusted data. Accept only reviewed JSON
