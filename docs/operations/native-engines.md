@@ -77,8 +77,11 @@ once per installer run, in parallel with Linux ingress. The Ubuntu x86_64 job
 verifies the pinned P3 tools, compiles locked source and strips the components.
 Each native packaging job downloads that run's catalogue and checks the
 SHA-256 inventory against the separate job output. The signed seed supplies
-the native tools and local infrastructure. The router and record validator
-come from the same source build as the components. The catalogue carries no private records, model
+the native tools and local infrastructure adapter. SQLite, the router and
+the record validator come from the same source build as the components.
+Install the verified sqlite-provider.wasm as sqlite.wasm outside the extension
+registry. The installed service check runs both invoice templates and verifies
+that pending independent review and a single supplier seed survive restart. The catalogue carries no private records, model
 weights or provider credentials.
 
 For a maintainer rehearsal on Ubuntu x86_64 or Apple Silicon, use a clean checkout with

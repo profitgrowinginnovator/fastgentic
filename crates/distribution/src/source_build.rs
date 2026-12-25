@@ -508,6 +508,7 @@ pub(super) fn installer_catalogue() -> Result<()> {
     guests(
         &tools,
         &[
+            "fastgentic-sqlite-provider",
             "fastgentic-records",
             "fastgentic-router",
             "fastgentic-ai-capabilities",
@@ -519,6 +520,7 @@ pub(super) fn installer_catalogue() -> Result<()> {
     let out = Path::new("target/installer-catalogue");
     let tmp = tempfile::tempdir_in("target")?;
     register_catalogue(&tools, tmp.path(), &cancel)?;
+    artifact(&tools, tmp.path(), "sqlite-provider", &cancel)?;
     if out.try_exists()? {
         if build::catalogue_digest(out)? != build::catalogue_digest(tmp.path())? {
             return Err("choose a fresh catalogue output directory".into());
