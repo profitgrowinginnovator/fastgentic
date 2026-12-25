@@ -27,6 +27,23 @@ export function checks(files) {
   return { rust, sdk, audit, planner, rig };
 }
 
+// PR checks are read-only. Published deliveries still use the full Rust
+// selector on main, including shared SDK and distribution inputs.
+export function workspaceChecks(files, demos) {
+  const ids = new Set();
+  for (const demo of demos) {
+    if (!demo.verify_restart) continue;
+    if (!/^[a-z][a-z0-9-]{0,63}$/.test(demo.id) || ids.has(demo.id))
+      throw Error("Invalid workspace check ID");
+    if (!files.length || files.some(file => !document(file) && (
+        ["scripts/demos/catalog.json", "scripts/demos/check-workspace.mjs"].includes(file) ||
+        file.startsWith("sdk/embed/") ||
+        demo.delivery_inputs.some(input => file.startsWith(input)))))
+      ids.add(demo.id);
+  }
+  return [...ids].sort();
+}
+
 export function changes(base) {
   if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(base)) return [];
   const git = (...args) => execFileSync("git", args, { maxBuffer: 1024 * 1024 });
@@ -46,6 +63,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const files = changes(process.env.BASE);
   const plan = checks(files);
   const only = files.length > 0 && files.every(document);
+  const workspaces = only ? [] : workspaceChecks(files,
+    JSON.parse(readFileSync("scripts/demos/catalog.json", "utf8")).demos);
+  appendFileSync(process.env.GITHUB_OUTPUT, "workspaces=" + JSON.stringify(workspaces) + "\n");
   const docs = files.filter(document).length;
   if (docs || !files.length) {
     execFileSync(process.execPath, ["scripts/orchestration/readme.mjs"], {stdio:"inherit"});

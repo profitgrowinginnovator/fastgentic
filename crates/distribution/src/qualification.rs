@@ -295,13 +295,20 @@ fn ready(
 }
 fn browser(
     root: &Path,
+    demo: &str,
     script: &str,
     argument: &Path,
     seconds: u64,
+    before_restart: bool,
     cancellation: &Cancellation,
 ) -> Result<()> {
     let mut command = Command::new("node");
     command.env_remove("FASTGENTIC_RIG_SECRET_PROJECT");
+    command.env("FASTGENTIC_BROWSER_DEMO", demo);
+    command.env_remove("FASTGENTIC_BEFORE_RESTART");
+    if before_restart {
+        command.env("FASTGENTIC_BEFORE_RESTART", "1");
+    }
     command
         .arg(root.join("scripts/demos").join(script))
         .arg(argument)
@@ -464,9 +471,6 @@ pub(super) fn qualify(
                 }
                 dir.create(session.join(format!("{id}.ready.tabs")))?;
             }
-            if demo == "network" {
-                private_json(&session.join("launch.json"), &descriptor)?;
-            }
             private_file(&session.join(format!("{id}.log")))?;
             let worker = start(&cli, service, &package, &session, &launch, route.is_some())?;
             println!(
@@ -476,14 +480,59 @@ pub(super) fn qualify(
             workers.push(worker);
             ready(service, &session, &ports[id], &mut workers, &cancellation)?;
         }
-        browser(&root, text(entry, "browser")?, &session, 900, &cancellation)?;
+        let restart_website = |workers: &mut Vec<Worker>, external: bool| -> Result<()> {
+            let ready_file = session.join("website.ready.json");
+            if ready_file.try_exists()? {
+                fs::remove_file(ready_file)?;
+            }
+            let service = services.last().ok_or("missing website declaration")?;
+            workers.push(start(
+                &cli,
+                service,
+                &package,
+                &session,
+                &session.join("website-launch.json"),
+                external,
+            )?);
+            ready(service, &session, &ports["website"], workers, &cancellation)?;
+            Ok(())
+        };
+        if entry["verify_restart"] == true {
+            browser(
+                &root,
+                demo,
+                text(entry, "browser")?,
+                &session,
+                900,
+                true,
+                &cancellation,
+            )?;
+            let website = workers.pop().ok_or("missing restartable service")?;
+            if website.id != "website" {
+                return Err("last service must be the website for restart verification".into());
+            }
+            drop(website);
+            restart_website(&mut workers, route.is_some())?;
+            println!("Restarted website using the original private workspace");
+        }
+        browser(
+            &root,
+            demo,
+            text(entry, "browser")?,
+            &session,
+            900,
+            false,
+            &cancellation,
+        )?;
         if let Some(extra) = entry["extra_browsers"].as_array() {
             for script in extra {
                 browser(
                     &root,
+                    demo,
                     script.as_str().ok_or("invalid browser script")?,
                     &session,
                     3600,
+                    false,
                     &cancellation,
                 )?;
             }
@@ -498,31 +547,14 @@ pub(super) fn qualify(
             drop(website);
             browser(
                 &root,
+                demo,
                 full,
                 &session.join("website-launch.json"),
                 3900,
-                &cancellation,
-            )?;
-            let ready_file = session.join("website.ready.json");
-            if ready_file.try_exists()? {
-                fs::remove_file(ready_file)?;
-            }
-            let service = services.last().ok_or("missing website declaration")?;
-            workers.push(start(
-                &cli,
-                service,
-                &package,
-                &session,
-                &session.join("website-launch.json"),
                 false,
-            )?);
-            ready(
-                service,
-                &session,
-                &ports["website"],
-                &mut workers,
                 &cancellation,
             )?;
+            restart_website(&mut workers, false)?;
         }
         cancellation.check("completed journey")?;
         if workers.iter_mut().any(|worker| {

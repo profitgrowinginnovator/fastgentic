@@ -487,6 +487,7 @@ body {
   font-size: 14px; font-weight: 600; padding-inline-start: 0;
 }
 .live-workspace[data-single="true"] .live-task-actions button::before { content: "←"; margin-inline-end: 0.5rem; }
+.live-workspace[data-single="true"] .live-task-actions button[data-refresh]::before { content: "↻"; }
 .live-workspace[data-single="true"] .conversation-body > p[role=status] {
   color: var(--portal-secondary); font-size: 13px;
 }

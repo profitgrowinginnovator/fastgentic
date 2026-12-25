@@ -1,0 +1,59 @@
+{
+  "fixture": "workspace",
+  "workspace": "examples/network/workspace.json",
+  "applications": {
+    "network": "examples/network/decisions.json",
+    "review": "examples/network/review.json"
+  },
+  "bindings": "examples/network/bindings.json",
+  "participants": [
+    "alex_morgan",
+    "mina_lee",
+    "omar_diaz"
+  ],
+  "root": "network",
+  "deployment": {
+    "schema_version": 2,
+    "scope": {
+      "project": "demo",
+      "environment": "local",
+      "application": "network",
+      "tenant": "local"
+    },
+    "requirements": {
+      "config": {},
+      "secrets": {}
+    },
+    "record_migrations": [
+      {
+        "namespace": "incidents",
+        "history": [
+          {
+            "version": 1,
+            "entities": {
+              "incident": {
+                "fields": {
+                  "node": "text",
+                  "link": "text",
+                  "engineer": "text",
+                  "status": "text",
+                  "utilisation": "integer",
+                  "demand": "integer",
+                  "capacity": "integer"
+                },
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100",
+                "indexes": [
+                  "status"
+                ]
+              }
+            }
+          }
+        ],
+        "operation": {
+          "op": "migrate",
+          "dry_run": false
+        }
+      }
+    ]
+  }
+}

@@ -1,13 +1,31 @@
 # Your flight was cancelled. Get home.
 
-The traveller is in Edinburgh with a cancelled flight to London. The first runnable part of PR-15 answers one question: does the alternative require a manager? The signed Fastgentic flow owns the two fares and the policy decision. The caller supplies an option ID. An unknown ID is rejected.
+FG101 from Edinburgh to London is cancelled. In the
+[webchat preview](../../docs/demos/network-travel.md#my-journey), compare
+the two journeys, check the fare against company policy and choose a route.
+The [signed flow](decisions.json) controls who can decide and what happens
+next. All bookings are simulated. This preview needs a newer CLI than
+0.5.2 and a matching signed publication.
 
 | Synthetic alternative | London arrival | Fare | Policy TRAVEL-4.2 |
 | --- | --- | ---: | --- |
 | 18:40 train | 21:05 | £145 | Within the £250 limit |
 | 19:30 flight | 20:50 | £385 | Manager approval required |
 
-The [source-checkout approval demo](approval/README.md) adds an A2A client, durable traveller and manager prompts, policy retrieval and a separate booking supplier.
+## Verify the package
+
+From the repository root, run `fastgentic demo check-manifest examples/travel/demo.json`.
+The version 2 [descriptor](demo.json) pins the [launch plan](launch.json).
+The compiler embeds startup migrations from [webchat.json](webchat.json)
+in the application WASM. The simulated journey requires no credentials.
+For signed local and GitHub preparation, see the [operator guide](../../docs/operations/self-describing-demos.md).
+
+## Historical coverage
+
+The following contributor checks cover earlier variants retained for
+migration and recovery testing. The [source-checkout approval demo](approval/README.md)
+includes an A2A client, durable traveller and manager prompts, policy
+retrieval and a separate booking supplier.
 
 ## Run locally
 

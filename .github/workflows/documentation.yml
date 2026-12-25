@@ -4,6 +4,8 @@ on:
     outputs:
       names:
         value: ${{ jobs.docs.outputs.names }}
+      workspaces:
+        value: ${{ jobs.docs.outputs.workspaces }}
       rust:
         value: ${{ jobs.docs.outputs.rust }}
       sdk:
@@ -23,6 +25,7 @@ jobs:
     timeout-minutes: 8
     outputs:
       names: ${{ steps.scope.outputs.names }}
+      workspaces: ${{ steps.scope.outputs.workspaces }}
       rust: ${{ steps.scope.outputs.rust }}
       sdk: ${{ steps.scope.outputs.sdk }}
       audit: ${{ steps.scope.outputs.audit }}

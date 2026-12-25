@@ -706,3 +706,45 @@ It passed after the builds finished with the same timeout. CLI tests
 passed 79 with five opt-in skips, distribution passed 56 with 11 skips
 and two skipped integration checks, and orchestration passed eight.
 Formatting, targeted strict Clippy, native boundaries and Gitleaks passed.
+
+### Independent signed release on 25 December 2026
+
+The release environment was restricted to main. The App selected only
+profitgrowinginnovator/fastgentic-demo-qualification. Runs 51792970531
+and 51793132005 could not see the environment signer in a reusable job.
+After #109 moved the two protected jobs to the dispatch workflow,
+ordinary Review Desk (51797104891) and Shared Inbox (51797100464) passed.
+The existing signing key was retained.
+
+[Independent run 51797122154](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51797122154)
+sealed and published the signed snapshot on its first attempt. Chromium
+then failed reading a response body in public acceptance. No publication
+was retried. The independent source was 224787dd4a220b3b9e660aa6308a751d8d09351f,
+controller 2c746ac87596ecf1305fa7f59f84492a17d26c5e245b81f07d76ab2d2c6477c5
+and publication branch commit c560d21ea355621c2901060de3fea86d38e1ad7c.
+
+On macOS arm64, prepare with the authenticated 0.5.4 CLI in a fresh home.
+
+```sh
+fastgentic --json demo prepare github:profitgrowinginnovator/fastgentic-demo-qualification@published:examples/review-desk/demo.json --yes --non-interactive
+```
+
+Copy the active version's files to a fresh mirror. Write manifest_bytes
+verbatim to demo.json and envelope as JSON to demo.json.publication.json.
+Prepare the mirror from a second clean home, then prepare
+`cache:review-desk@a5a6ebc1255ab1372bc8e5b0e8c42182d8c54641a14ac770de5cc441a110a8d5`
+there. Recursive file comparison and sorted installation records excluding
+source and requested_ref matched. The release launcher hash differs
+from the inner executable recorded by the installation. The latter matched
+the unpacked CLI at aff9fa0b01cab2699f6d4a68b235924ff62fe13e950ada734bfffae2498b313c.
+Application SHA-256 was 0a28b8cb7f1fc56aac78ae6df57393f8e8a1e10399cc6e2a4ff61c8916273702
+and the signed qualification receipt digest was
+83cd266efe5c4e5b78eaf75213d22a59e0f1e1d089f4c56ef45b4312540b3a51.
+
+Launch each installation with `fastgentic demo run review-desk --no-open`.
+Copy website.launch.json to website-launch.json in its session as the
+public harness does. Run `node scripts/demos/webchat-browser.mjs SESSION`
+with Chromium 1255. Both journeys passed, including journal isolation,
+revocation and reopening. The second run used the revised POST observer.
+This local reproduction does not replace the failed hosted browser result
+or demonstrate revocation of the publication App.

@@ -1,0 +1,202 @@
+{
+  "schema_version": "1.0",
+  "application_id": "review",
+  "version": "1.0.0",
+  "exports": {
+    "entry": {},
+    "detail": {}
+  },
+  "capabilities": {
+    "entry": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "layout": "text",
+          "title": "text",
+          "case_id": "text"
+        },
+        "inputs": [],
+        "steps": [
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "case_id": {
+                "kind": "cel",
+                "source": "\"FG101\""
+              },
+              "layout": {
+                "kind": "cel",
+                "source": "\"single\""
+              },
+              "title": {
+                "kind": "cel",
+                "source": "\"My journey\""
+              }
+            }
+          }
+        ],
+        "outputs": {
+          "layout": "layout",
+          "label": "title",
+          "title": "title",
+          "case_id": "case_id",
+          "status": "layout"
+        }
+      }
+    },
+    "detail": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "request": "text"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "FG101",
+            "yes": [
+              {
+                "op": "set",
+                "into": "request",
+                "value": "{\"case_id\":\"FG101\"}"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "request",
+                "value": ""
+              },
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "journey": "request",
+          "updates": "request",
+          "access": "request"
+        }
+      }
+    }
+  },
+  "ui": {
+    "detail": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Edinburgh to London",
+              "description": "Your 17:15 flight FG101 was cancelled. You can still get home tonight. These are sample journeys and fares."
+            },
+            "children": [
+              "stats",
+              "table0",
+              "table1"
+            ]
+          },
+          "stats": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "metric0",
+              "metric1"
+            ]
+          },
+          "metric0": {
+            "type": "KPI",
+            "props": {
+              "label": "18:40  ·  Train",
+              "value": "£145",
+              "detail": "Arrive 21:05 · Within policy"
+            }
+          },
+          "metric1": {
+            "type": "KPI",
+            "props": {
+              "label": "19:30  ·  Flight",
+              "value": "£385",
+              "detail": "Arrive 20:50 · Approval needed"
+            }
+          },
+          "table0": {
+            "type": "RecordTable",
+            "props": {
+              "title": "Your trip",
+              "headers": [
+                "Journey",
+                "Date",
+                "Travellers",
+                "Status"
+              ],
+              "rows": [
+                {
+                  "id": "journey",
+                  "cells": [
+                    "Choose a route",
+                    "23 Dec",
+                    "1 adult",
+                    "Cancelled"
+                  ]
+                }
+              ]
+            }
+          },
+          "table1": {
+            "type": "RecordTable",
+            "props": {
+              "title": "Travel support",
+              "headers": [
+                "Service",
+                "Details",
+                "For",
+                "Status"
+              ],
+              "rows": [
+                {
+                  "id": "updates",
+                  "cells": [
+                    "Journey alerts",
+                    "Gate or platform",
+                    "Tonight",
+                    "Optional"
+                  ]
+                },
+                {
+                  "id": "access",
+                  "cells": [
+                    "Extra assistance",
+                    "Step-free route",
+                    "1 traveller",
+                    "Available"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "text_bindings": []
+    }
+  },
+  "conversations": {
+    "detail": {
+      "scope": "conversation:detail"
+    }
+  }
+}

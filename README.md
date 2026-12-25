@@ -144,6 +144,42 @@ fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examp
 fastgentic demo run house-buying-assisted
 ```
 
+### Network operations and travel preview
+
+Restore a fibre link in Leeds or help four travellers get home after a cancelled flight. Both previews use Fastgentic webchat with simulated providers. Neither needs an API key.
+
+| Network operations | My journey |
+| --- | --- |
+| [![Network incident queue](docs/demos/screens/network-home-desktop-light.png)](docs/demos/network-travel.md#network-operations) | [![Route options after cancellation](docs/demos/screens/travel-home-desktop-light.png)](docs/demos/network-travel.md#my-journey) |
+
+[Explore the decisions, review screens and mobile layouts](docs/demos/network-travel.md).
+
+**Availability.** The redesigned workspaces are in review. Wait for the 0.5.3 release and each demo’s publication before running these commands. An earlier snapshot may still appear at `@published`.
+
+#### Network operations
+
+Three operator tabs open. In Leeds, check the spare capacity and choose **Reroute to edge-b**. Verify the recovery in one session and roll back in another. The third operator can escalate to the field lead. Each session has its own incident history.
+
+```sh
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/network/demo.json
+fastgentic demo run network
+```
+
+#### Travel and fare approvals
+
+Five tabs open for four passengers and a manager. In Alex’s tab, request the £385 flight. In Jordan’s **Travel approvals** inbox, refresh the requests and open Alex’s row. Approve the £135 exception, then reopen Alex’s route actions to see the simulated booking. Try declining Zoe’s request or choosing the £145 train for Mina.
+
+| Review the queue | Compare the fare and decide |
+| --- | --- |
+| [![Jordan’s approval queue](docs/demos/screens/travel-queue-desktop-light.png)](docs/demos/screens/travel-queue-desktop-light.png) | [![Fare, policy limit and alternative](docs/demos/screens/travel-decision-desktop-light.png)](docs/demos/screens/travel-decision-desktop-light.png) |
+
+[See the phone layout](docs/demos/screens/travel-decision-mobile-dark.png) · [Follow the handoff step by step](docs/demos/network-travel.md#ask-for-a-fare-exception)
+
+```sh
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/travel/demo.json
+fastgentic demo run travel
+```
+
 ### Signing in
 
 If a browser tab fails to open, use the printed local address and enter that participant’s **Invite code**. Add `--no-open` to launch manually. Keep codes private. Redirected output, `--json` and `--quiet` suppress codes and automatic sign-in.

@@ -281,9 +281,11 @@ try {
     "inspection-1",
     payload,
   ];
+  // A denied delivery is deliberately indistinguishable from a missing wait.
+  // The authorized actor must still be able to use the exact same revision.
   await assert.rejects(
     native(host, ["deliver", dep, "visitor", ...event]),
-    /Denied/i,
+    (error) => error.code === 1 && error.stderr.trim() === "event delivery unavailable",
   );
   const receipt = await native(host, ["deliver", dep, "field-tech", ...event]);
   assert.deepEqual(

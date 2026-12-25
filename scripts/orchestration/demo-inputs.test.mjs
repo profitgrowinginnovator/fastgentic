@@ -4,17 +4,67 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { declaredModels } from "../../examples/models.mjs";
+import { checkWorkspace } from "../demos/check-workspace.mjs";
 
 const demos = JSON.parse(readFileSync("scripts/demos/catalog.json")).demos;
 
+test("travel preflight rejects missing decisions, extra privileges and missing migrations", () => {
+  const check = (mutations) => checkWorkspace("travel", path => {
+    const value = JSON.parse(readFileSync(path));
+    mutations[path]?.(value);
+    return value;
+  });
+  assert.equal(check({}).actors, 5);
+  assert.throws(() => check({
+    "examples/travel/launch.json": launch => launch.description += " changed",
+  }), assert.AssertionError);
+  assert.throws(() => check({
+    "examples/travel/webchat.json": site => site.deployment.scope.tenant = "another",
+  }), assert.AssertionError);
+  assert.throws(() => check({
+    "examples/travel/bindings.json": ({ profile }) => profile.record_migrations = [],
+  }), /Duplicate migration declaration/);
+  assert.throws(() => check({
+    "examples/travel/decisions.json": ({ actions }) => {
+      delete actions.approve_exception;
+      delete actions.decline_exception;
+    },
+  }), /Unexpected reviewer decisions/);
+  assert.throws(() => check({
+    "examples/travel/bindings.json": ({ deployment }) => {
+      deployment.identities.jordan_blake.scopes.push("invoke:sql", "fs:sql");
+    },
+  }), /Unexpected reviewer scopes/);
+  assert.throws(() => check({
+    "examples/travel/webchat.json": ({ deployment }) => delete deployment.record_migrations,
+  }), /Missing startup migrations/);
+  assert.throws(() => check({
+    "examples/travel/webchat.json": ({ deployment }) => {
+      deployment.record_migrations[0].history[0].version++;
+    },
+  }), /Record schema differs from startup migration/);
+  assert.throws(() => check({
+    "examples/travel/webchat.json": ({ deployment }) => {
+      deployment.record_migrations[0].namespace = "unrelated";
+    },
+  }), /Missing observed namespace/);
+  assert.throws(() => check({
+    "examples/travel/decisions.json": ({ capabilities }) => {
+      capabilities.open_record.config.namespace = "unrelated";
+    },
+  }), /Record write has no startup migration/);
+});
+
 test("each delivery downloads exactly its declared pinned models", () => {
   const selected = id => declaredModels([demos.find(row => row.id === id).manifest]);
-  assert.deepEqual(demos.map(({id}) => id).sort(), ["house-buying", "house-buying-assisted", "review-desk", "shared-inbox"]);
+  assert.deepEqual(demos.map(({id}) => id).sort(), ["house-buying", "house-buying-assisted", "network", "review-desk", "shared-inbox", "travel"]);
   assert.ok(demos.every(row => row.builder.script === "scripts/demos/webchat.mjs"));
   assert.deepEqual(selected("house-buying-assisted"), ["gemma3/latest"]);
   assert.deepEqual(selected("house-buying"), []);
   assert.deepEqual(selected("review-desk"), []);
   assert.deepEqual(selected("shared-inbox"), []);
+  assert.deepEqual(selected("network"), []);
+  assert.deepEqual(selected("travel"), []);
   assert.deepEqual(declaredModels(demos.map(row => row.manifest)).sort(),
     ["gemma3/latest"]);
 });

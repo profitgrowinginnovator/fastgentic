@@ -1,0 +1,88 @@
+{
+  "name": "My journey",
+  "entry": {
+    "application": "review",
+    "capability": "entry",
+    "layout": "layout",
+    "title": "title"
+  },
+  "list": {
+    "application": "review",
+    "capability": "list",
+    "key": "case_id",
+    "label": "label",
+    "status": "status"
+  },
+  "detail": {
+    "application": "review",
+    "capability": "detail",
+    "input": "case_id",
+    "tasks": [
+      {
+        "application": "travel",
+        "capability": "journey",
+        "inputOutput": "journey",
+        "label": "Choose a route",
+        "rowId": "journey",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Cancelled",
+          "tone": "danger"
+        },
+        "stages": {
+          "next_journey_0_yes": {
+            "title": "Check your seat",
+            "detail": "23 Dec · 18:40 from Edinburgh Waverley. Coach C, aisle seat 14. Arrive at London King’s Cross at 21:05. The £145 fare is within policy."
+          }
+        },
+        "restoreAssignment": true
+      },
+      {
+        "application": "travel",
+        "capability": "updates",
+        "inputOutput": "updates",
+        "label": "Journey alerts",
+        "rowId": "updates",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Optional",
+          "tone": "neutral"
+        },
+        "stages": {
+          "next_updates_0_yes": {
+            "title": "Pick a reminder",
+            "detail": "How long before departure would you like a reminder to check the departure board?"
+          }
+        },
+        "restoreAssignment": true
+      },
+      {
+        "application": "travel",
+        "capability": "access",
+        "inputOutput": "access",
+        "label": "Extra assistance",
+        "rowId": "access",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Available",
+          "tone": "success"
+        },
+        "stages": {
+          "next_access_0_yes": {
+            "title": "Where should we meet?",
+            "detail": "Choose the information desk, or ask the travel team to agree another meeting point with you."
+          }
+        },
+        "restoreAssignment": true
+      }
+    ],
+    "recordPageSize": 2,
+    "composer": false
+  }
+}

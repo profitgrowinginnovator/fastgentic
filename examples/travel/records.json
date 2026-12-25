@@ -1,0 +1,46 @@
+{
+  "namespace": "journeys",
+  "history": [
+    {
+      "version": 1,
+      "entities": {
+        "disruption": {
+          "fields": {
+            "original_flight": "text",
+            "preference": "text",
+            "choice": "text",
+            "status": "text",
+            "reference": "text",
+            "train": "boolean",
+            "flight": "boolean"
+          },
+          "invariant": "(choice == \"\" || choice == \"train-1840\" || choice == \"flight-1930\") && ((status == \"booked\" && reference != \"\") || (status != \"booked\" && reference == \"\"))",
+          "indexes": [
+            "status"
+          ]
+        }
+      }
+    }
+  ],
+  "operation": {
+    "op": "transaction",
+    "changes": [
+      {
+        "entity": "disruption",
+        "id": "case_id",
+        "revision": "revision",
+        "values": {
+          "original_flight": "original_flight",
+          "preference": "preference",
+          "choice": "choice",
+          "status": "status",
+          "reference": "reference",
+          "train": "train",
+          "flight": "flight"
+        },
+        "when": "before_status == \"approved\" && after_choice == before_choice && after_original_flight == before_original_flight && after_preference == before_preference && after_status == \"booked\" && after_train == before_train && after_flight == before_flight",
+        "finalize": true
+      }
+    ]
+  }
+}

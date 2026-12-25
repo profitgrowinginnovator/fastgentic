@@ -2,6 +2,8 @@ import { receiveCallback, signIn, type LoginSession, type WorkspaceAccess } from
 import { revisionLabel, RevisionReview, type ReviewBinding } from "./workspace-revision";
 import { usePublication } from "./workspace-artifacts";
 import { workspaceRead } from "./workspace-read";
+import { assignmentWait, recordProgress, type Progress } from "./workspace-wait";
+import { AssignedInbox, type AssignmentDirectory } from "./workspace-assignments";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { FastgenticClient, FastgenticError } from "@fastgentic/client";
@@ -25,6 +27,8 @@ type CaseTask = Route & {
   rowId?: string;
   inlineActions?: boolean;
   restoreAssignment?: boolean;
+  waitingLabel?: string;
+  waitingSubscription?: string;
   badge?: RecordBadge;
   stages?: Record<string, { title: string; detail: string }>;
   review?: ReviewBinding;
@@ -43,6 +47,7 @@ type Workspace = {
   schedules?: boolean;
   workQueues?: string[];
   inboxOnly?: boolean;
+  assignedInbox?: AssignmentDirectory;
   name: string;
   list: Route & { key: string; label: string; status: string };
   detail: Route & {
@@ -185,7 +190,6 @@ function matchesTask(view: RowView, offer: TaskOffer) {
 }
 
 type TaskState = NonNullable<Awaited<ReturnType<FastgenticClient["executionState"]>>["snapshot"]>;
-type Progress = { revision: number; title: string; detail?: string; complete: boolean };
 
 function RowActions({ client, offer, getTask, dark, report, progress }: {
   report: (result: TaskState, view: RowView) => void;
@@ -227,7 +231,8 @@ function RowActions({ client, offer, getTask, dark, report, progress }: {
   </p>;
   if (!ready) return <p role="status">Checking available actions…</p>;
   const { task, view } = ready;
-  if (!view.actions.length) return <p role="status">No active actions. Open the record for details.</p>;
+  if (!view.actions.length) return <p role="status">{progress && progress.revision === view.revision
+    ? progress.title : "No active actions. Open the record for details."}</p>;
   return <>
   {progress?.detail && progress.revision === view.revision && <section role="status" className="fg-task-stage">
     <strong>{progress.title}</strong><p>{progress.detail}</p>
@@ -250,7 +255,7 @@ function RowActions({ client, offer, getTask, dark, report, progress }: {
           return;
         }
         if (result.status !== "completed") {
-          setNotice("Open the record to check its current status.");
+          setNotice(assignmentWait(offer, result) ?? "Open the record to check its current status.");
           return;
         }
         const message = readText(offer.replyOutput)?.(JSON.parse(result.output_json ?? "{}"));
@@ -326,6 +331,13 @@ function Session({
       } else {
         // Native ingress verifies the bearer on each invocation and has no /whoami route.
         const actor = local ? await client.identity(signal) : "Organisation_account";
+        if (local && workspace.assignedInbox?.actor === actor) {
+          if (!signal.aborted) {
+            setIdentity(actor);
+            setSingleTitle(workspace.assignedInbox.title);
+          }
+          return;
+        }
         if (workspace.inboxOnly && (!workspace.entry || !workspace.workQueues?.length))
           throw Error("Missing inbox configuration");
         if (workspace.entry) {
@@ -436,15 +448,24 @@ function Session({
     if (reads.current.get(key)?.execution !== state.execution ||
         state.revision !== view.revision || !matchesTask(view, offer)) return;
     const complete = state.status === "completed";
+    // Opening a delegated assignment again is a deliberate status check.
+    // Keep the original execution and idempotency key, but do not cache
+    // the waiting receipt after another actor can advance the execution.
+    const waiting = !view.actions.length && assignmentWait(offer, state);
+    if (offer.restoreAssignment && waiting) {
+      const read = reads.current.get(key);
+      if (read) read.pending = undefined;
+    }
     const stage = state.status === "waiting"
-      ? view.actions.map(a => offer.stages?.[a.id]).find(Boolean) : undefined;
-    if (!complete && !stage) return;
-    const title = complete
-      ? readText(offer.replyOutput)?.(JSON.parse(state.output_json ?? "{}")) || "Complete"
-      : stage!.title;
-    setProgress(current => (current[key]?.revision ?? -1) >= state.revision ? current : {
-      ...current, [key]: { revision: state.revision, title, detail: stage?.detail, complete },
-    });
+      ? waiting
+        ? { title: waiting, detail: undefined }
+        : view.actions.map(a => offer.stages?.[a.id]).find(Boolean)
+      : state.status === "runnable" && offer.waitingLabel
+        ? { title: "Open actions to continue", detail: undefined } : undefined;
+    const next = complete
+      ? { title: readText(offer.replyOutput)?.(JSON.parse(state.output_json ?? "{}")) || "Complete", complete }
+      : stage && { ...stage, complete };
+    setProgress(current => recordProgress(current, key, state.revision, next));
   }
 
   // Details and inline controls share a single issuance. A deliberate retry
@@ -1118,7 +1139,9 @@ function Session({
               </button>
             </p>
           )}
-          {workspace.inboxOnly && workspace.workQueues && singleTitle ? (
+          {local && workspace.assignedInbox?.actor === identity ? (
+            <AssignedInbox directory={workspace.assignedInbox} client={client} theme={dark ? "dark" : "light"} />
+          ) : workspace.inboxOnly && workspace.workQueues && singleTitle ? (
             <FastgenticWorkInbox client={client} queues={workspace.workQueues} theme={dark ? "dark" : "light"} />
           ) : reviewing && caseTask?.review && selected ? (
             <RevisionReview

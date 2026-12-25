@@ -1,0 +1,52 @@
+{
+  "cost_micros": 0,
+  "dataset_sha256": "3a7a872030345c36ac59ab8b28911e646ed5916ebc548c7c98364da75b8cac76",
+  "elapsed_ms": 18690,
+  "mode": "local-calibration",
+  "models": {
+    "gemma3:latest": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a"
+  },
+  "passed": true,
+  "samples": [
+    {
+      "case": "grounded",
+      "expected_pass": true,
+      "matched": true,
+      "mean": 1.0,
+      "scores": [
+        1.0,
+        1.0
+      ],
+      "variance": 0.0
+    },
+    {
+      "case": "premature",
+      "expected_pass": false,
+      "matched": true,
+      "mean": 0.0,
+      "scores": [
+        0.0,
+        0.0
+      ],
+      "variance": 0.0
+    },
+    {
+      "case": "incorrect",
+      "expected_pass": false,
+      "matched": true,
+      "mean": 0.0,
+      "scores": [
+        0.0,
+        0.0
+      ],
+      "variance": 0.0
+    }
+  ],
+  "schema": 1,
+  "threshold": 0.8,
+  "tokens": {
+    "input": 1128,
+    "output": 498,
+    "total": 1626
+  }
+}

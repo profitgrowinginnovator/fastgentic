@@ -356,6 +356,14 @@ if (config.fixture === "portfolio") {
   const { deployment, profile, permissions, infrastructure, providers } = json(
     config.bindings,
   );
+  if (descriptor.schema_version === 2) {
+    if (Object.hasOwn(profile, "record_migrations"))
+      throw Error("Declare migrations only in the root WASM deployment");
+    const plans = config.deployment.record_migrations;
+    if (Boolean(spec.requires?.includes("record-migrations")) !== Boolean(plans?.length))
+      throw Error("Migration plans and launch requirements disagree");
+    if (plans?.length) profile.record_migrations = plans;
+  }
   if (providers) {
     const guests = new Set();
     for (const [name, { guest, contract, permissions }] of Object.entries(
@@ -400,6 +408,38 @@ if (config.fixture === "portfolio") {
       history,
     );
     recipe.directories.push("project/historystate");
+    if (profile.record_migrations) {
+      const migrationGrants = deployment.identities[profile.actor].scopes;
+      const grants = new Set(
+        migrationGrants.filter((s) => s.startsWith("sql:plan:")),
+      );
+      if (!grants.size) throw Error("Missing operator migration plan grant");
+      for (const app of Object.values(apps)) {
+        for (const cap of Object.values(app.definition.capabilities)) {
+          if (cap.kind !== "fastgentic.sor@1") continue;
+          for (const grant of cap.permissions) {
+            if (grant.startsWith("sql:plan:")) grants.add(grant);
+          }
+        }
+      }
+      if (config.participants.includes(profile.actor))
+        throw Error(
+          "Record migration requires a separate operator with pinned plans",
+        );
+      recipe.directories.push("project/records");
+      release(
+        "project/records.release.json",
+        "publisher",
+        "development",
+        {
+          tenant: deployment.identities[profile.actor].tenant,
+          capability: "sql",
+          contract: "local.sql@1",
+          max_grants: ["fs:sql", ...grants].sort(),
+        },
+        history,
+      );
+    }
   }
   for (const [id, app] of Object.entries(apps)) {
     template("project/" + id + ".wasm", app.component, "bytes");
@@ -427,14 +467,6 @@ if (config.fixture === "portfolio") {
     template("invitations/" + name, "{{secret:" + name + "}}", "text");
   }
   template("project/principal-digests.json", principals);
-  if (descriptor.schema_version === 2) {
-    if (Object.hasOwn(profile, "record_migrations"))
-      throw Error("Declare migrations only in the root WASM deployment");
-    const plans = config.deployment.record_migrations;
-    if (Boolean(spec.requires?.includes("record-migrations")) !== Boolean(plans?.length))
-      throw Error("Migration plans and launch requirements disagree");
-    if (plans?.length) profile.record_migrations = plans;
-  }
   template("project/profile.json", profile);
   template("project/deployment.json", deployment);
   for (const file of ["index.html", "app.js"])

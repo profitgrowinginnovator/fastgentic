@@ -1,0 +1,88 @@
+{
+  "name": "Travel approvals",
+  "entry": {
+    "application": "review",
+    "capability": "entry",
+    "layout": "layout",
+    "title": "title"
+  },
+  "list": {
+    "application": "review",
+    "capability": "list",
+    "key": "case_id",
+    "label": "label",
+    "status": "status"
+  },
+  "detail": {
+    "application": "review",
+    "capability": "detail",
+    "input": "case_id",
+    "tasks": [
+      {
+        "application": "travel",
+        "capability": "journey",
+        "inputOutput": "journey",
+        "label": "Alex Morgan",
+        "rowId": "journey",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Urgent",
+          "tone": "warning"
+        },
+        "stages": {
+          "next_journey_0_yes": {
+            "title": "Confirm approval",
+            "detail": "Alex Morgan · Allow up to £385 for Edinburgh → London. No ticket has been issued."
+          }
+        },
+        "restoreAssignment": true
+      },
+      {
+        "application": "travel",
+        "capability": "updates",
+        "inputOutput": "updates",
+        "label": "Mina Lee",
+        "rowId": "updates",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Urgent",
+          "tone": "warning"
+        },
+        "stages": {
+          "next_updates_0_yes": {
+            "title": "Confirm approval",
+            "detail": "Mina Lee · Allow up to £310 for Leeds → Bristol. No ticket has been issued."
+          }
+        },
+        "restoreAssignment": true
+      },
+      {
+        "application": "travel",
+        "capability": "access",
+        "inputOutput": "access",
+        "label": "Omar Diaz",
+        "rowId": "access",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Standard",
+          "tone": "neutral"
+        },
+        "stages": {
+          "next_access_0_yes": {
+            "title": "Confirm approval",
+            "detail": "Omar Diaz · Allow up to £370 for Glasgow → Cardiff. No ticket has been issued."
+          }
+        },
+        "restoreAssignment": true
+      }
+    ],
+    "recordPageSize": 2,
+    "composer": false
+  }
+}

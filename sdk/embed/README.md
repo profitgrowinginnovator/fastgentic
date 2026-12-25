@@ -122,6 +122,29 @@ supplies the row label. The browser retains references within one workspace
 session. A persistent cross-session inbox requires a live assignment and
 record revision binding.
 
+## Separate reviewers in a local fixture
+
+An optional `assignedInbox` lets another local participant open a filtered
+RecordTable and review a signed action. The [Travel workspace](../../examples/travel/workspace.json)
+shows the JSON for a queue, a detail card and a pair of KPI totals. Each
+item names an existing, deterministic execution, its matching row and an
+integer amount. The builder checks the row order, rejects duplicate IDs,
+limits the directory to 24 entries and rejects this option for OIDC sites.
+Use only public synthetic labels and amounts. Anyone who can load the
+workspace can inspect them.
+
+The reviewer needs a distinct identity and a delivery grant. The gateway
+checks the tenant, current subscription, signed action, actor and revision
+for every decision. Refreshing the list asks the gateway for current offers.
+The reviewer cannot use this view to read a passenger's execution output
+or resume a case on their behalf. A successful delivery makes the case
+runnable. The original participant can reopen the task to continue.
+Pair `waitingLabel` with `waitingSubscription` on a restorable inline task.
+The label applies only to that subscription when the execution reports no failure.
+
+This directory does not discover arbitrary new cases or confidential
+records. Those require a server-side assignment index with scoped reads.
+
 ## Actions beneath a summary
 
 Add `detail.afterSummary` to a workspace to place current tasks immediately after its signed presentation. For example, an invoice workspace with a configured review task can use this section.

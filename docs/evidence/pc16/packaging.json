@@ -1,0 +1,14 @@
+[
+  {
+    "path": "crates/distribution/src/build.rs",
+    "base": "e3819c16f236be79350f8f7aef9f1b1378f3e1cb93ea5c9dd634bdd502ce3dad",
+    "hash": "48772f533dfd375226a81834704462c21e51f9e318c2bc328fd75f311a767281",
+    "reason": "Installer selects the Linux or macOS provider target and packages the installed tools."
+  },
+  {
+    "path": "examples/travel/runtime.mjs",
+    "base": "2a81a8bf461630c90248a9efe883992a1dd13624851c392928fb1936c0e41ef4",
+    "hash": "31192e25688461db33fc005791244a6babe1b050bc9f99899dcb40bc71b08e43",
+    "reason": "The installer manifest also accepts the matching Linux x86-64 engine pins. Both historical schema variants remain intact."
+  }
+]

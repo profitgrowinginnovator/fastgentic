@@ -114,6 +114,18 @@ function group(path) {
   return "PC-15";
 }
 for (const path of sql) if (!fixtures.has(path)) buckets.get(group(path)).push(path);
+const dispositions = read("docs/evidence/pc16/legacy.tsv")
+  .trimEnd()
+  .split("\n")
+  .slice(1);
+assert.deepEqual(
+  dispositions.map((row) => row.split("\t")[0]).sort(),
+  buckets.get("PC-16").slice().sort(),
+);
+for (const row of dispositions) {
+  const [, callers, replacement, disposition, owner] = row.split("\t");
+  assert.ok(callers && replacement && disposition && owner === "PC-16", row);
+}
 const additional = new Set(inventory.additionalCandidates);
 assert.equal(additional.size, inventory.additionalCandidates.length);
 const callers = read("docs/evidence/pc15/callers.tsv").trimEnd().split("\n");

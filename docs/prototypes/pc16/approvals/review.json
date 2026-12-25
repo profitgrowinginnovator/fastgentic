@@ -1,0 +1,202 @@
+{
+  "schema_version": "1.0",
+  "application_id": "review",
+  "version": "1.0.0",
+  "exports": {
+    "entry": {},
+    "detail": {}
+  },
+  "capabilities": {
+    "entry": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "layout": "text",
+          "title": "text",
+          "case_id": "text"
+        },
+        "inputs": [],
+        "steps": [
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "case_id": {
+                "kind": "cel",
+                "source": "\"FG101\""
+              },
+              "layout": {
+                "kind": "cel",
+                "source": "\"single\""
+              },
+              "title": {
+                "kind": "cel",
+                "source": "\"Travel approvals\""
+              }
+            }
+          }
+        ],
+        "outputs": {
+          "layout": "layout",
+          "label": "title",
+          "title": "title",
+          "case_id": "case_id",
+          "status": "layout"
+        }
+      }
+    },
+    "detail": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "request": "text"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "FG101",
+            "yes": [
+              {
+                "op": "set",
+                "into": "request",
+                "value": "{\"case_id\":\"FG101\"}"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "request",
+                "value": ""
+              },
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "journey": "request",
+          "updates": "request",
+          "access": "request"
+        }
+      }
+    }
+  },
+  "ui": {
+    "detail": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Fare exceptions",
+              "description": "Review requests above the travel limit. Approval lets the travel desk try to reserve a seat. It never guarantees a booking."
+            },
+            "children": [
+              "stats",
+              "table0",
+              "table1"
+            ]
+          },
+          "stats": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "metric0",
+              "metric1"
+            ]
+          },
+          "metric0": {
+            "type": "KPI",
+            "props": {
+              "label": "Awaiting review",
+              "value": "3",
+              "detail": "Two departures tonight"
+            }
+          },
+          "metric1": {
+            "type": "KPI",
+            "props": {
+              "label": "Above policy",
+              "value": "£315",
+              "detail": "Across the three requests"
+            }
+          },
+          "table0": {
+            "type": "RecordTable",
+            "props": {
+              "title": "Departing today",
+              "headers": [
+                "Traveller",
+                "Route",
+                "Fare",
+                "Priority"
+              ],
+              "rows": [
+                {
+                  "id": "journey",
+                  "cells": [
+                    "Alex Morgan",
+                    "Edinburgh → London",
+                    "£385",
+                    "Urgent"
+                  ]
+                },
+                {
+                  "id": "updates",
+                  "cells": [
+                    "Mina Lee",
+                    "Leeds → Bristol",
+                    "£310",
+                    "Urgent"
+                  ]
+                }
+              ]
+            }
+          },
+          "table1": {
+            "type": "RecordTable",
+            "props": {
+              "title": "Tomorrow",
+              "headers": [
+                "Traveller",
+                "Route",
+                "Fare",
+                "Priority"
+              ],
+              "rows": [
+                {
+                  "id": "access",
+                  "cells": [
+                    "Omar Diaz",
+                    "Glasgow → Cardiff",
+                    "£370",
+                    "Standard"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "text_bindings": []
+    }
+  },
+  "conversations": {
+    "detail": {
+      "scope": "conversation:detail"
+    }
+  }
+}

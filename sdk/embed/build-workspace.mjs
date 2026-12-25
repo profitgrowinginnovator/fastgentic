@@ -2,7 +2,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { actionSectionSchema } from "@fastgentic/react";
+import { actionSectionSchema, updateSignedPresentation } from "@fastgentic/react";
 
 if (process.argv.length !== 4 && !(process.argv.length === 6 && process.argv[4] === "--oidc"))
   throw Error("Usage: build-workspace.mjs workspace.json output-directory [--oidc public-client.json]");
@@ -37,6 +37,26 @@ if (
 )
   throw Error("Invalid work queues");
 const key = /^[a-z][a-z0-9_]{0,63}$/;
+if (config.assignedInbox !== undefined) {
+  // Public, synthetic fixtures only. The gateway authorises every offer and decision.
+  const inbox = config.assignedInbox;
+  const elements = updateSignedPresentation(inbox?.list)?.elements;
+  const rows = elements?.[inbox?.table]?.props?.rows;
+  if (auth.mode !== "local" || !inbox || !key.test(inbox.actor ?? "") ||
+      typeof inbox.title !== "string" || !inbox.title.trim() || inbox.title.length > 100 ||
+      typeof inbox.prefix !== "string" || inbox.prefix.length > 8 ||
+      !updateSignedPresentation(inbox.detail) || inbox.detail.elements[inbox.detail.root].type !== "Card" ||
+      elements?.[inbox.table]?.type !== "RecordTable" || elements?.[inbox.count]?.type !== "KPI" ||
+      elements?.[inbox.sum]?.type !== "KPI" || inbox.sum === inbox.count ||
+      !Array.isArray(inbox.items) || !inbox.items.length || inbox.items.length > 24 ||
+      inbox.items.length !== rows.length ||
+      inbox.items.some((item, index) => !item || item.id !== rows[index].id ||
+        !/^gateway-[a-f0-9]{64}$/.test(item.execution) ||
+        !Number.isSafeInteger(item.amount) || item.amount < 0 || item.amount > 1000000000) ||
+      new Set(inbox.items.map(i => i.execution)).size !== inbox.items.length ||
+      new Set(inbox.items.map(i => i.id)).size !== inbox.items.length)
+    throw Error("Invalid assignment directory");
+}
 for (const field of [
   config.list?.application,
   config.list?.capability,
@@ -162,6 +182,10 @@ if (
     (task) =>
       (task?.rowId !== undefined &&
         (task.rowId !== task.inputOutput || task.rowId !== task.capability)) ||
+      ((task?.waitingLabel !== undefined || task?.waitingSubscription !== undefined) &&
+        (!task.restoreAssignment || typeof task.waitingSubscription !== "string" ||
+          !key.test(task.waitingSubscription) || typeof task.waitingLabel !== "string" ||
+          !task.waitingLabel.trim() || task.waitingLabel.length > 120)) ||
       (task?.restoreAssignment !== undefined &&
         (typeof task.restoreAssignment !== "boolean" || !task.inlineActions || !task.rowId || !task.badge)) ||
       (task?.stages !== undefined &&

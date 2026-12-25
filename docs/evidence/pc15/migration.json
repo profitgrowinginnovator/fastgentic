@@ -91,6 +91,12 @@
       "path": "scripts/demos/network.mjs",
       "prior": "408e63c6d5f61737cc49fce68208a540d529281cde53f9a64eb7768f61df185d",
       "hash": "ff1792a14f4b020fd994e0c4b39629e94b3f0926878384eea6403e2db9606217"
+    },
+    {
+      "path": "examples/network/incident.mjs",
+      "prior": "96d5e26fa1699bfee8205c85e7392e0c0b188845ede03a96011f1896754477e6",
+      "hash": "8fd5090f4621073d1d30015d4513f81c7110934f6c4325ab771b06e70a8193d7",
+      "reason": "PC-16 verifies the redacted host delivery denial and authorized replay at the original revision. No SQL or workflow behavior changed."
     }
   ],
   "compatibilityFixtures": [

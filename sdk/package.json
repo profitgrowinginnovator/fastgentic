@@ -16,6 +16,7 @@
     "@react-native/metro-config": "0.88.2",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "axe-core": "4.10.3",
     "esbuild": "0.28.2",
     "oidc-provider": "9.16.2",
     "playwright": "1.61.0",
