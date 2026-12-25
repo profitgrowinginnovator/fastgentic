@@ -125,6 +125,138 @@ fn start_project(
     Ok(server)
 }
 
+// Exercise the installed templates, including their actual bundled provider.
+fn invoice_startup(asset: &Path, root: &Path) -> Result<()> {
+    for name in ["invoice", "invoicev2"] {
+        let project = root.join(name);
+        let run = |args: &[&str]| {
+            let args: Vec<&std::ffi::OsStr> = args.iter().map(|s| s.as_ref()).collect();
+            cli(asset, root, &project, &args)
+        };
+        cli(
+            asset,
+            root,
+            root,
+            &[
+                "init".as_ref(),
+                project.as_os_str(),
+                "--example".as_ref(),
+                name.as_ref(),
+            ],
+        )?;
+        run(&["build", "application.json", "-o", "application.wasm"])?;
+        if run(&["inspect", "application.wasm"])?["verified"] != true {
+            return Err("invoice application failed verification".into());
+        }
+        let stop = |mut server: OwnedChild| -> Result<()> {
+            if run(&["stop"])?["stopped"] != true {
+                return Err("invoice shutdown failed".into());
+            }
+            wait(&mut server.0, Duration::from_secs(30), "invoice shutdown")
+        };
+        let server = start_project(asset, root, &project, false, "invoice.intake")?;
+        if name == "invoice" {
+            if run(&["invoke", "invoice.validate", "--input", "input.json"])?["status"]
+                != "completed"
+            {
+                return Err("legacy invoice control failed".into());
+            }
+            stop(server)?;
+            continue;
+        }
+        let scopes = read(project.join("fastgentic.json"))?;
+        if scopes["scopes"]
+            .as_array()
+            .ok_or("missing scopes")?
+            .iter()
+            .any(|s| s == "deliver:review")
+        {
+            return Err("submitter has a review grant".into());
+        }
+        let mut result = run(&["invoke", "invoice.intake", "--input", "input.json"])?;
+        let id = result["execution"]
+            .as_str()
+            .ok_or("missing invoice execution")?
+            .to_owned();
+        for _ in 0..8 {
+            if result["status"] != "runnable" {
+                break;
+            }
+            result = run(&["resume", &id])?;
+        }
+        if result["execution"] != id
+            || result["status"] != "waiting"
+            || result["subscription"] != "review"
+        {
+            return Err("invoice did not reach independent review".into());
+        }
+        stop(server)?;
+        let snapshot = || -> Result<String> {
+            let open = |name: &str| {
+                rusqlite::Connection::open_with_flags(
+                    project.join(".fastgentic").join(name),
+                    rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+                )
+            };
+            let db = open("state-records/business.sqlite")?;
+            let seed:(i64,i64,i64)=db.query_row("SELECT count(*), max(c_revision), (SELECT count(*) FROM fg8invoices_outbox WHERE request_id='seed') FROM fg8invoices_e_supplier",[],|row|Ok((row.get(0)?,row.get(1)?,row.get(2)?)))?;
+            if seed != (1, 1, 1) {
+                return Err("invoice supplier seed missing or duplicated".into());
+            }
+            let state = open("state/executions.sqlite")?;
+            Ok(state.query_row(
+                "SELECT record FROM executions WHERE id=?1 AND status='Waiting' AND revision=?2",
+                rusqlite::params![
+                    id,
+                    result["revision"]
+                        .as_i64()
+                        .ok_or("missing review revision")?
+                ],
+                |row| row.get(0),
+            )?)
+        };
+        let prior = snapshot()?;
+        let server = start_project(asset, root, &project, false, "invoice.intake")?;
+        let errors = tempfile::NamedTempFile::new()?;
+        let mut resume = OwnedChild(
+            command(asset, root, &project)
+                .args(["resume", &id])
+                .stderr(errors.reopen()?)
+                .spawn()?,
+        );
+        if wait(
+            &mut resume.0,
+            Duration::from_secs(300),
+            "resume without decision",
+        )
+        .is_ok()
+            || resume.0.try_wait()?.and_then(|s| s.code()) != Some(1)
+            || !fs::read_to_string(errors.path())?.contains("Conflict")
+        {
+            return Err("resume without independent decision must conflict".into());
+        }
+        stop(server)?;
+        if snapshot()? != prior {
+            return Err("pending invoice changed across restart".into());
+        }
+        println!(
+            "{}",
+            json!({"stage":"invoice-restart","passed":true,"revision":result["revision"]})
+        );
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires the packaged CLI and socket access"]
+fn installed_invoice_restart() -> Result<()> {
+    let asset = PathBuf::from(std::env::var_os("FASTGENTIC_TEST_CLI").ok_or("missing test CLI")?)
+        .canonicalize()?;
+    let temp = tempfile::tempdir()?;
+    fs::create_dir(temp.path().join("empty-path"))?;
+    invoice_startup(&asset, temp.path())
+}
+
 pub(super) fn check(asset: &Path, watch: bool, pairs: u8) -> Result<()> {
     let asset = asset.canonicalize()?;
     let temp = tempfile::Builder::new().prefix("fg-installed-").tempdir()?;
@@ -134,6 +266,9 @@ pub(super) fn check(asset: &Path, watch: bool, pairs: u8) -> Result<()> {
     let start = Instant::now();
     cli(&asset, root, root, &["init".as_ref(), project.as_os_str()])?;
     let init_ns = start.elapsed().as_nanos();
+    if !watch {
+        invoice_startup(&asset, root)?;
+    }
     let run = |args: &[&str]| {
         let args: Vec<&std::ffi::OsStr> =
             args.iter().map(|arg| std::ffi::OsStr::new(*arg)).collect();

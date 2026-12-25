@@ -180,6 +180,7 @@ pub(super) fn catalogue_digest(root: &Path) -> Result<String> {
     let mut inventory = BTreeMap::new();
     for file in [
         "router.json",
+        "sqlite-provider.wasm",
         "capability-router.wasm",
         "validate-records.wasm",
     ] {
@@ -291,15 +292,23 @@ fn assemble(
             lib.join(name),
         )?;
     }
-    for name in ["local.wasm", "sqlite.wasm"] {
-        copy(base.join(name), lib.join(name))?;
-    }
+    copy(base.join("local.wasm"), lib.join("local.wasm"))?;
     let extensions = Path::new("target/installer-catalogue");
     let expected = std::env::var("FASTGENTIC_CATALOGUE_SHA256")?;
     if catalogue_digest(extensions)? != expected {
         return Err("installer catalogue digest mismatch".into());
     }
-    copy(extensions, lib.join("registry"))?;
+    // SQLite must implement the same record plans as the packaged catalogue.
+    // The bootstrap installer predates typed migrations.
+    for entry in fs::read_dir(extensions)? {
+        let entry = entry?;
+        let dest = if entry.file_name() == "sqlite-provider.wasm" {
+            lib.join("sqlite.wasm")
+        } else {
+            lib.join("registry").join(entry.file_name())
+        };
+        copy(entry.path(), dest)?;
+    }
     copy("deployment/profiles.json", lib.join("profiles.json"))?;
     for (src, dest) in [
         ("examples/embedded-react/app.jsx", "app.jsx"),
@@ -609,7 +618,11 @@ mod catalogue_tests {
     fn binds_every_provider_and_declared_runtime_to_the_same_inventory() -> Result<()> {
         let tmp = tempfile::tempdir()?;
         let root = tmp.path();
-        for name in ["validate-records.wasm", "capability-router.wasm"] {
+        for name in [
+            "validate-records.wasm",
+            "capability-router.wasm",
+            "sqlite-provider.wasm",
+        ] {
             fs::write(root.join(name), b"fixture")?;
         }
         write(
@@ -629,6 +642,9 @@ mod catalogue_tests {
             )?;
         }
         let expected = catalogue_digest(root)?;
+        fs::write(root.join("sqlite-provider.wasm"), b"other provider")?;
+        assert_ne!(catalogue_digest(root)?, expected);
+        fs::write(root.join("sqlite-provider.wasm"), b"fixture")?;
         let manifest = root.join("worker.extension.json");
         let mut declaration = read(&manifest)?;
         declaration["permissions"] = json!(["changed"]);
