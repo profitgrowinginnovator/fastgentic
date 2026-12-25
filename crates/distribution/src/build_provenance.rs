@@ -7,6 +7,8 @@ use std::io::Write;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct BuildStamp {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub independent_origin_sha256: Option<String>,
     pub schema_version: u32,
     pub build_commit: String,
     pub source_inputs_sha256: String,
@@ -223,6 +225,11 @@ impl BuildStamp {
         Ok(())
     }
     pub(super) fn verify_origin(&self, repository: &Path, current: &Value) -> Result<()> {
+        if self.independent_origin_sha256 != independent_origin::binding()?
+            || (self.independent_origin_sha256.is_some() && self.build_commit != current["commit"])
+        {
+            return Err("independent origin or controller attempt mismatch".into());
+        }
         if current["build_inputs_sha256"] != self.build_inputs_sha256 {
             return Err("cached build inputs differ from current runtime build".into());
         }
@@ -282,6 +289,7 @@ fn record_at(
         );
     }
     let stamp = BuildStamp {
+        independent_origin_sha256: independent_origin::binding()?,
         schema_version: 2,
         build_commit: current["commit"]
             .as_str()
@@ -391,6 +399,7 @@ mod tests {
         let inputs = fingerprints::identities(&repository).unwrap();
         let completed = receipts::now().unwrap();
         let record = Record {
+            independent_origin_sha256: None,
             repository: REPO.to_owned(),
             schema_version: 1,
             kind: receipts::KIND.to_owned(),
@@ -415,6 +424,17 @@ mod tests {
         let mut public = b"Ed12345678".to_vec();
         public.extend(key.verifying_key().as_bytes());
         let public = format!("untrusted comment: fixture\n{}", STANDARD.encode(public));
+        let mut wrong_origin = record.clone();
+        wrong_origin.independent_origin_sha256 = Some("1".repeat(64));
+        assert!(wrong_origin.bind_runtime(&repository, &stamp).is_err());
+        let mut stale_stamp = stamp.clone();
+        stale_stamp.independent_origin_sha256 = Some("2".repeat(64));
+        assert!(stale_stamp.verify_origin(&repository, &inputs).is_err());
+        assert!(
+            wrong_origin
+                .bind_runtime(&repository, &stale_stamp)
+                .is_err()
+        );
         let metadata = serde_json::to_string(&record).unwrap();
         let mut signature = b"Ed12345678".to_vec();
         signature.extend(key.sign(metadata.as_bytes()).to_bytes());

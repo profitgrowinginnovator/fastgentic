@@ -2,6 +2,14 @@
 
 The owner authorized implementation and delivery to main. The final native source was submitted for hosted qualification on `planning/pc-15-5`. No acceptance, signed production release or downstream eligibility is implied. The [brief](../../prs/PRs/PC-15.5-self-describing-applications.md), [capability checks](../../prs/PC-15.5-CAPABILITIES.md) and [operator guide](../operations/self-describing-demos.md) define the boundaries. The two existing PC-15 designs retain their owner approval. Neither design was replaced here.
 
+## Signed native preview on 25 December 2026
+
+The owner approved stable promotion of 0.5.3 and continuing PC-15.5 qualification. PC-16 and demo publication remain separate decisions.
+
+[Preview run 51673642258](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51673642258) published commit `e5a9781e153ffcff676d132a0c7bcfe1a305ca76deadaa1f4818cc8b127c93bc`. On Apple Silicon macOS, cargo-binstall 1.25.3 rejected the development manifest's duplicate binary paths and could not expand the per-binary URL. A temporary single-binary manifest retained the package version, repository and complete signing metadata from Cargo.toml. Installation with `--only-signed --no-track --strategies crate-meta-data` verified the signature in 2.99 s including download and installation. The executable SHA-256 was `e18c617f11ce3d0370bfb34cdc60a01afced4bbec40916ad4141b957e0ad3602`.
+
+After the sandbox denied writes to the default cache, a fresh temporary HOME and XDG_CACHE_HOME allowed `fastgentic --version` to report 0.5.3. Running `fastgentic demo check-manifest <path>` on all eight tracked example demo.json files returned zero. Both house-buying modes, Review Desk and Shared Inbox requested version 2 inspection. Running `fastgentic demo describe examples/review-desk/demo.json --json` on the unsigned checkout failed with a missing file. Signed demo installation, third-party publishing and stable registry installation remain unverified by this check.
+
 ## Main and hosted checks
 
 [PR #103](https://github.com/profitgrowinginnovator/fastgentic/pull/103) merged
@@ -626,3 +634,75 @@ control characters and oversized prompt descriptions. The two configuration
 and four local value integration tests passed, including real terminal
 echo restoration, cancellation and redaction. Both travel tests, formatting
 and Clippy passed.
+
+## Recovery investigation on 25 December 2026
+
+The owner authorized creation of the public
+[qualification repository](https://github.com/profitgrowinginnovator/fastgentic-demo-qualification)
+and use of the existing trusted workflow where supported. The repository was
+created. The current publisher binds the original repository in
+[build provenance](../../crates/distribution/src/build_provenance.rs),
+[receipts](../../crates/distribution/src/receipts.rs) and
+[publication](../../crates/distribution/src/demo_publication.rs).
+[ADR 0075](../adr/0075-independent-demo-origin.md) proposes a separate
+reviewed authorization. No external demo was signed or published.
+
+The original production inventory was unavailable. Cached Linux host and
+ingress files matched the prior image evidence. The prior GitHub packaging
+fixture was no longer available. In an isolated export of `3b4817bb`,
+the signed preview compiler reproduced the definition component
+`96dce097e812a48ec189d471ca88e61d8d2e5927d97be7168fe365e885dbb133`.
+With WASI SDK 34 and Rust nightly 2026-12-05,
+`python3 scripts/pr10/build-native-tls.py --postgres` validated 19 P3
+imports but returned `c5e538fb6ffb129f88d1092fd68f9c0fd37ed2b1c2dfa0803dff396b5ebe4eca`.
+The locked remote-sql build from the [PR-10 procedure](PR-10.md) returned
+`f0c1f0e380081350967d5218c741b7b0530b76061bddf93f4d7d690b685c2d10`.
+Both differ from the [qualified inputs](pr20-add/release-postgres-requalification.json).
+No replacement inventory was issued. Recover the original composed component
+matching deployment/profiles.json or follow [ADR 0025](../adr/0025-postgres-release-fixture-requalification.md)
+for a newly qualified release. The preview remains unchanged.
+
+### Independent source preflight
+
+The owner approved the public qualification repository and ADR 0075
+implementation. The live check-independent-origin command in the
+[runbook](../operations/independent-delivery.md) verified all eight JSON
+inputs at [224787dd](https://github.com/profitgrowinginnovator/fastgentic-demo-qualification/tree/224787dd4a220b3b9e660aa6308a751d8d09351f),
+tree 753e927e2057ca8a6a88d850fc4aa66108d14944. The controller builds
+byte-identical reviewed inputs. No external executable content is loaded.
+This is source verification only. Protected signing, publication, installed
+comparisons, recovery and writer revocation remain open.
+
+### Portable package comparisons on 2026-12-25
+
+Controller base `aa49e3c7` includes main `7ad5b891`. The PC-16 packages
+use definitions from `8a23c10c`. On Apple Silicon, use the local 0.5.4
+candidate, WASI SDK 34 and the matching qualification manifest. Repeat
+for each staged files directory and corresponding source descriptor.
+
+```sh
+FASTGENTIC_PACKAGE="$files" FASTGENTIC_DESCRIPTOR="$descriptor" \
+  cargo test --locked -p fastgentic --bin fastgentic prepare_built_portable_package -- --ignored --nocapture
+```
+
+The test signs a publication with a fixture key, prepares a local mirror
+and a separate installation through a loopback GitHub protocol fixture,
+then stops the server and selects the verified cache. Before and after
+the offline prepare it compares the
+envelope, manifest, test executable, application and resolved configuration.
+The CLI digest here identifies the Cargo harness via current_exe().
+Installed CLI parity requires a separate check. This
+does not establish hosted signing, platform parity or key revocation.
+
+| Demo | Files | Seconds | Application SHA-256 |
+| --- | ---: | ---: | --- |
+| Review Desk | 1746 | 63.73 | `8952f6fabf4dfc96acbaaf60bd1d2edc3fb5c961069f565b2a63597b507f7a28` |
+| Shared Inbox | 1744 | 58.36 | `2f252a1897d7f4e83ef94f83ae1bb364442c632f7b701bf025e8cbfa442532d6` |
+| Network | 1749 | 85.39 | `72a80e62db8a4411a261fbc3396d530a0bc11d6382df9ff3edf522adbbed6ed0` |
+| Travel | 1751 | 89.34 | `de8a2bd40acdeb685771d0744787ba0b2f0ad3e64bcd207fb23e3f4bb0dca3c9` |
+
+Travel initially timed out inspecting WASM during concurrent builds.
+It passed after the builds finished with the same timeout. CLI tests
+passed 79 with five opt-in skips, distribution passed 56 with 11 skips
+and two skipped integration checks, and orchestration passed eight.
+Formatting, targeted strict Clippy, native boundaries and Gitleaks passed.

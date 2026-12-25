@@ -16,6 +16,7 @@ mod codeql;
 mod demo_publication;
 mod engines;
 mod fingerprints;
+mod independent_origin;
 mod inspect;
 mod installation_check;
 mod isolated_runner;
@@ -213,6 +214,8 @@ enum Action {
         #[arg(long)]
         disable_checkout: bool,
     },
+    /// Compare the approved public origin with the trusted JSON build inputs.
+    CheckIndependentOrigin,
     /// Sign immutable public demo objects and append them without Python or Node.
     PublishDemos {
         packages: PathBuf,
@@ -538,6 +541,7 @@ fn main() -> Result<()> {
             all(target_os = "linux", target_arch = "x86_64")
         )))]
         Action::PublicSmoke { .. } => Err("unsupported native website acceptance platform".into()),
+        Action::CheckIndependentOrigin => independent_origin::check(),
         Action::PublishDemos { packages } => demo_publication::publish(&packages),
         Action::InstallP3 { directory } => source_build::install(&directory),
         Action::BootstrapSource { output, offline } => source_build::bootstrap(&output, offline),

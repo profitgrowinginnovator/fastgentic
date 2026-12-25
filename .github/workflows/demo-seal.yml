@@ -1,7 +1,15 @@
 name: Sign qualified demo receipts
 on:
   workflow_call:
+    secrets:
+      FASTGENTIC_QUALIFICATION_APP_KEY:
+        required: false
+      MINISIGN_SECRET_KEY:
+        required: false
     inputs:
+      independent_commit:
+        required: false
+        type: string
       demo:
         type: string
         required: true
@@ -11,6 +19,7 @@ on:
 jobs:
   seal:
     env:
+      FASTGENTIC_INDEPENDENT_COMMIT: ${{ inputs.independent_commit }}
       FASTGENTIC_ONLY_DEMO: ${{ inputs.demo }}
     runs-on: ubuntu-24.04
     environment: release
@@ -37,13 +46,30 @@ jobs:
           tar -xzf "$RUNNER_TEMP/prepared/demo-packages.tar.gz" -C target
           cargo build --locked -p fastgentic-distribution
           sudo apt-get update -qq && sudo apt-get install -y minisign
+      - name: Mint a short-lived reader for the enrolled destination only
+        if: inputs.independent_commit != ''
+        id: destination
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
+        with:
+          app-id: ${{ vars.FASTGENTIC_QUALIFICATION_APP_ID }}
+          private-key: ${{ secrets.FASTGENTIC_QUALIFICATION_APP_KEY }}
+          owner: profitgrowinginnovator
+          repositories: fastgentic-demo-qualification
+          permission-contents: read
+      - name: Check the controller is still current before signing independent receipts
+        if: inputs.independent_commit != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
       - name: Seal actual complete journeys while preserving reused proof timestamps
         env:
+          GH_TOKEN: ${{ steps.destination.outputs.token }}
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
         run: ./target/debug/fastgentic-distribution sign-demo-receipts target/demo-packages target/demo-qualification-records
       - name: Verify only public metadata and package bytes enter the reusable cache
         run: ./target/debug/fastgentic-distribution inspect-demo-packages target/demo-packages
       - name: Preserve signed runtime and qualification products before publishing
+        if: inputs.independent_commit == ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: target/demo-packages

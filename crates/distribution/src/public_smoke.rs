@@ -606,6 +606,10 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
     {
         return Err("public acceptance requires a full immutable source commit".into());
     }
+    let external = independent_origin::selected()?;
+    let (publisher, expected) = external.as_ref().map_or((REPO, expected), |o| {
+        (o.repository.as_str(), o.commit.clone())
+    });
     let candidate = candidate.canonicalize()?;
     let aggregate = build_provenance::selected().is_none();
     let catalog = build_provenance::catalog(&root)?;
@@ -693,7 +697,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
             context.cancel.check("public snapshot prepare")?;
             let demo = field(entry, "id")?;
             let manifest = field(entry, "manifest")?;
-            let source = format!("github:{REPO}@{expected}:{manifest}");
+            let source = format!("github:{publisher}@{expected}:{manifest}");
             let mut prepared = None;
             for attempt in 0..4 {
                 match context.prepare(demo, &source) {
@@ -717,7 +721,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
             if prepared["commit"] != expected {
                 return Err("prepared snapshot differs from the reviewed source commit".into());
             }
-            let published = format!("github:{REPO}@published:{manifest}");
+            let published = format!("github:{publisher}@published:{manifest}");
             let repeated = context.prepare(demo, &published)?;
             if repeated["commit"] != expected
                 || repeated["cache"] != "verified"

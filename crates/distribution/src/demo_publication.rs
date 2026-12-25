@@ -226,8 +226,12 @@ fn snapshot(
     cancel: &Cancellation,
     sign: impl Fn(&Path, &Path) -> Result<()>,
 ) -> Result<(String, Vec<String>)> {
-    let commit = fingerprints::current_commit(root)?;
-    let source = fingerprints::fingerprint_at(root, fingerprints::Group::Source, &commit)?;
+    let controller = fingerprints::current_commit(root)?;
+    let external = independent_origin::selected()?;
+    let (publisher, commit) = external.as_ref().map_or((REPO, controller.clone()), |o| {
+        (o.repository.as_str(), o.commit.clone())
+    });
+    let source = fingerprints::fingerprint_at(root, fingerprints::Group::Source, &controller)?;
     let stamp_path = packages.join("SOURCE-INPUTS.json");
     let metadata = stamp_path.symlink_metadata()?;
     if !metadata.is_file() || metadata.len() > 1 << 20 {
@@ -235,7 +239,7 @@ fn snapshot(
     }
     let stamp = read(stamp_path)?;
     let provenance=match stamp["schema_version"].as_u64() {
-        Some(1) if build_provenance::selected().is_none() && stamp["source_inputs_sha256"]==source=>None,
+        Some(1) if external.is_none() && build_provenance::selected().is_none() && stamp["source_inputs_sha256"]==source=>None,
         Some(2)=>{
             let current=fingerprints::identities(root)?;
             let build=receipt_verification::verify_build(root,packages,&current,cancel)?;
@@ -317,7 +321,7 @@ fn snapshot(
         if inventory.is_empty() {
             return Err("empty public snapshot".into());
         }
-        let mut publication = json!({"schema_version":1,"repository":REPO,"commit":commit,"source_inputs_sha256":source,
+        let mut publication = json!({"schema_version":1,"repository":publisher,"commit":commit,"source_inputs_sha256":independent_origin::binding()?.unwrap_or_else(|| source.clone()),
             "manifest_path":manifest,"manifest_sha256":hex::encode(Sha256::digest(bytes)),"platform":platform,
             "sequence":sequence,"expires_unix":sequence.checked_add(14*86400).ok_or("publication expiry overflow")?,"artifacts":inventory});
         if let Some((build, current, sealed)) = &provenance {
@@ -363,8 +367,8 @@ fn snapshot(
             json!({"stage":"public-snapshot-signed","demo":name,"commit":commit,"artifacts":inventory.len()})
         );
     }
-    if fingerprints::current_commit(root)? != commit
-        || fingerprints::fingerprint_at(root, fingerprints::Group::Source, &commit)? != source
+    if fingerprints::current_commit(root)? != controller
+        || fingerprints::fingerprint_at(root, fingerprints::Group::Source, &controller)? != source
     {
         return Err("source changed during publication construction".into());
     }
@@ -378,6 +382,11 @@ pub(super) fn publish(packages: &Path) -> Result<()> {
     let private = tempfile::Builder::new()
         .prefix("fastgentic-native-demo-publication-")
         .tempdir()?;
+    let external = independent_origin::selected()?;
+    if let Some(origin) = &external {
+        origin.verify_live(&root, &cancel, true)?;
+    }
+    let publisher = external.as_ref().map_or(REPO, |o| o.repository.as_str());
     let stage = private.path().join("snapshot");
     let sequence = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
     let (commit, _) = snapshot(
@@ -395,6 +404,11 @@ pub(super) fn publish(packages: &Path) -> Result<()> {
             .args(["rev-parse", "--show-object-format"])
             .env_remove("MINISIGN_SECRET_KEY"),
     )?)?;
+    let object_format = match external.as_ref().map(|o| o.commit.len()) {
+        Some(40) => "sha1",
+        Some(64) => "sha256",
+        _ => format.trim(),
+    };
     let authenticated = |args: &[&str]| {
         let mut git = Command::new("git");
         git.args([
@@ -411,7 +425,7 @@ pub(super) fn publish(packages: &Path) -> Result<()> {
         |command: &mut Command, stage: &str| source_build::execute(command, stage, 600, &cancel);
     execute(
         Command::new("git")
-            .args(["init", &format!("--object-format={}", format.trim())])
+            .args(["init", &format!("--object-format={object_format}")])
             .current_dir(&checkout),
         "initialize-publication-branch",
     )?;
@@ -421,7 +435,7 @@ pub(super) fn publish(packages: &Path) -> Result<()> {
                 "remote",
                 "add",
                 "origin",
-                &format!("https://github.com/{REPO}.git"),
+                &format!("https://github.com/{publisher}.git"),
             ])
             .current_dir(&checkout),
         "configure-publication-origin",
@@ -435,6 +449,9 @@ pub(super) fn publish(packages: &Path) -> Result<()> {
         "inspect-publication-reference",
     )?;
     if fs::metadata(remote)?.len() > 0 {
+        if external.is_some() {
+            return Err("independent destination changed before publication".into());
+        }
         execute(
             &mut authenticated(&["fetch", "--depth=1", "origin", "demo-publications"]),
             "fetch-publication-branch",
@@ -480,6 +497,9 @@ pub(super) fn publish(packages: &Path) -> Result<()> {
         ]),
         "commit-publication-objects",
     )?;
+    if let Some(origin) = &external {
+        origin.verify_live(&root, &cancel, true)?;
+    }
     execute(
         &mut authenticated(&["push", "origin", "HEAD:refs/heads/demo-publications"]),
         "append-publication-objects",
