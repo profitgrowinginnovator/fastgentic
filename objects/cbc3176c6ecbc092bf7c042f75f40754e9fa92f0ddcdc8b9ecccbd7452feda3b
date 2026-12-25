@@ -1,0 +1,125 @@
+{
+  "actor": "gateway",
+  "workspace_deployment": "deployment.json",
+  "public": {
+    "matter_portfolio.list": [
+      "list",
+      "matter_portfolio.list@1"
+    ],
+    "matter_portfolio.detail": [
+      "detail",
+      "matter_portfolio.detail@1"
+    ],
+    "matter_portfolio.documents": [
+      "documents",
+      "matter_portfolio.documents@1"
+    ],
+    "matter_portfolio.document": [
+      "document",
+      "matter_portfolio.document@1"
+    ],
+    "matter_portfolio.entry": [
+      "entry",
+      "matter_portfolio.entry@1"
+    ],
+    "document_signing.signature_tasks": [
+      "signature_tasks",
+      "document_signing.signature_tasks@1"
+    ],
+    "document_signing.sign_revision": [
+      "sign_revision",
+      "document_signing.sign_revision@1"
+    ],
+    "document_signing.countersign_revision": [
+      "countersign_revision",
+      "document_signing.countersign_revision@1"
+    ],
+    "receipt_delivery.delivery_pair": [
+      "delivery_pair",
+      "receipt_delivery.delivery_pair@1",
+      "invoke:accept_delivery"
+    ],
+    "receipt_delivery.accept_delivery": [
+      "accept_delivery",
+      "receipt_delivery.accept_delivery@1"
+    ],
+    "sale_clearance.clearance_tasks": [
+      "clearance_tasks",
+      "sale_clearance.clearance_tasks@1"
+    ],
+    "sale_clearance.respond": [
+      "respond",
+      "sale_clearance.respond@1"
+    ],
+    "sale_clearance.clear": [
+      "clear",
+      "sale_clearance.clear@1"
+    ],
+    "sale_clearance.consent": [
+      "consent",
+      "sale_clearance.consent@1"
+    ],
+    "sale_clearance.funds": [
+      "funds",
+      "sale_clearance.funds@1"
+    ],
+    "matter_portfolio.exchange": [
+      "exchange",
+      "matter_portfolio.exchange@1"
+    ],
+    "matter_portfolio.complete": [
+      "complete",
+      "matter_portfolio.complete@1"
+    ],
+    "matter_portfolio.release_keys": [
+      "release_keys",
+      "matter_portfolio.release_keys@1"
+    ],
+    "matter_portfolio.register": [
+      "register",
+      "matter_portfolio.register@1"
+    ],
+    "matter_portfolio.price_review": [
+      "price_review",
+      "matter_portfolio.price_review@1"
+    ],
+    "matter_portfolio.review": [
+      "review",
+      "matter_portfolio.review@1"
+    ]
+  },
+  "artifact_read": {
+    "directory": "publications",
+    "route": [
+      "document_asset",
+      "matter_portfolio.document_asset@1"
+    ]
+  },
+  "artifact_upload": {
+    "directory": "incoming",
+    "validator": "{{installed-validator}}",
+    "validator_sha256": "{{installed-validator-sha256}}",
+    "revision": {
+      "mirrors": [
+        "subjects",
+        "peer-subjects"
+      ],
+      "authorize": [
+        "revision_open",
+        "document_signing.revision_open@1"
+      ],
+      "record": [
+        "revision_record",
+        "document_signing.revision_record@1"
+      ]
+    },
+    "authorize": [
+      "submission_open",
+      "matter_portfolio.submission_open@1"
+    ],
+    "record": [
+      "submission_record",
+      "matter_portfolio.submission_record@1"
+    ]
+  }
+}

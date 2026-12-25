@@ -1,0 +1,33 @@
+{
+  "key_id": "development",
+  "manifest": {
+    "abi": "fastgentic:runtime/application@0.1.0",
+    "capability": "countersign_revision",
+    "contract": "document_signing.countersign_revision@1",
+    "max_grants": [
+      "attest:revision",
+      "fs:dispatch",
+      "fs:identity",
+      "fs:sql",
+      "fs:subjects",
+      "invoke:delivery_pair",
+      "invoke:delivery_record",
+      "invoke:peer_attest",
+      "invoke:send_pair",
+      "invoke:signature_check",
+      "invoke:signature_record",
+      "invoke:sql",
+      "send:revision",
+      "sql:delivery_pair",
+      "sql:delivery_record",
+      "sql:delivery_result",
+      "sql:signature_check",
+      "sql:signature_record",
+      "sql:signature_result"
+    ],
+    "schema": 1,
+    "tenant": "local",
+    "sha256": "f90ecd3072df34e18c5dc2a3be69c359cbf66a651b3fe8dcfa4f5288a3b1749d",
+    "valid_until_unix_ms": "{{expires_unix_ms}}"
+  }
+}

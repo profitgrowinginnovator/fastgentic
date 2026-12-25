@@ -1,0 +1,17 @@
+{
+  "key_id": "development",
+  "manifest": {
+    "abi": "fastgentic:runtime/application@0.1.0",
+    "capability": "detail",
+    "contract": "matter_portfolio.detail@1",
+    "max_grants": [
+      "fs:sql",
+      "invoke:sql",
+      "sql:matter_detail_price"
+    ],
+    "schema": 1,
+    "tenant": "local",
+    "sha256": "34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd",
+    "valid_until_unix_ms": "{{expires_unix_ms}}"
+  }
+}

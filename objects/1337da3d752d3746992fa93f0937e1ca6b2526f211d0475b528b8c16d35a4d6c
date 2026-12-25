@@ -1,0 +1,17 @@
+{
+  "key_id": "development",
+  "manifest": {
+    "abi": "fastgentic:runtime/application@0.1.0",
+    "capability": "attest",
+    "contract": "local.attest@1",
+    "max_grants": [
+      "attest:revision",
+      "fs:identity",
+      "fs:subjects"
+    ],
+    "schema": 1,
+    "tenant": "local",
+    "sha256": "87ad74c9925857391985674d96cca42873205283f71ac44cfcbb944b9d012f75",
+    "valid_until_unix_ms": "{{expires_unix_ms}}"
+  }
+}

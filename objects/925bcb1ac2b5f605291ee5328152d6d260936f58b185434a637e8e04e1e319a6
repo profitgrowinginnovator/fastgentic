@@ -1,0 +1,38 @@
+[
+  {
+    "subject": {
+      "task": "docx-review-001",
+      "format": "docx",
+      "resource": "CASE-01",
+      "revision": 2,
+      "purpose": "Contract review",
+      "original": "c3160519f4ae273f2cc0aeeeb297de7e8579c18f42963cd36d056402929c3646",
+      "reviewed": "884bdc19de48665cad7126b18ec0a12d85477d63e76921747e3351eab37f2555"
+    },
+    "author": "buyer_conveyancer",
+    "peer": "seller_conveyancer",
+    "tenant": "local",
+    "recipient": "coordinator",
+    "expires_ms": "{{expires_unix_ms}}",
+    "author_key": "{{key:author:public-hex}}",
+    "peer_key": "{{key:peer:public-hex}}"
+  },
+  {
+    "subject": {
+      "task": "pmd-review-001",
+      "format": "pmd",
+      "resource": "CASE-01",
+      "revision": 2,
+      "purpose": "Contract review",
+      "original": "3df1f701042e53be4a9fb2ea50e333aa9a0e07ff3bf5e49d36834987f0efd087",
+      "reviewed": "b0b0fd544225040679abbcbe662e4af072e7205ce203bc54e8fa5ee0e1d95c5f"
+    },
+    "author": "buyer_conveyancer",
+    "peer": "seller_conveyancer",
+    "tenant": "local",
+    "recipient": "coordinator",
+    "expires_ms": "{{expires_unix_ms}}",
+    "author_key": "{{key:author:public-hex}}",
+    "peer_key": "{{key:peer:public-hex}}"
+  }
+]

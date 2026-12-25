@@ -1,0 +1,5 @@
+{
+  "endpoint": "127.0.0.1:{{port:receiver}}",
+  "signer": "{{key:transport:public-hex}}",
+  "tokenHash": "{{sha256:wire}}"
+}

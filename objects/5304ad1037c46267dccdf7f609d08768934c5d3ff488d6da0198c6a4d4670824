@@ -1,0 +1,711 @@
+{
+  "identities": {
+    "store": {
+      "actor": "store",
+      "tenant": "local",
+      "scopes": [
+        "invoke:state",
+        "execution-store.manage",
+        "fs:state"
+      ]
+    },
+    "buyer_conveyancer": {
+      "actor": "buyer_conveyancer",
+      "tenant": "local",
+      "scopes": [
+        "invoke:list",
+        "invoke:detail",
+        "fs:sql",
+        "invoke:sql",
+        "sql:matter_page",
+        "conversation:detail",
+        "invoke:documents",
+        "invoke:document",
+        "sql:matter_documents",
+        "sql:matter_document",
+        "conversation:document",
+        "invoke:entry",
+        "sql:workspace_entry",
+        "invoke:document_asset",
+        "sql:matter_document_asset",
+        "sql:matter_detail_price",
+        "invoke:signature_tasks",
+        "sql:signature_tasks",
+        "invoke:sign_revision",
+        "deliver:sign",
+        "invoke:signature_check",
+        "invoke:signature_record",
+        "sql:signature_check",
+        "sql:signature_record",
+        "sql:signature_result",
+        "invoke:author_attest",
+        "fs:subjects",
+        "fs:identity",
+        "attest:revision",
+        "invoke:revision_open",
+        "sql:revision_open",
+        "invoke:revision_record",
+        "sql:revision_record",
+        "sql:revision_receipt",
+        "invoke:clearance_tasks",
+        "sql:clearance_tasks",
+        "invoke:clear",
+        "invoke:clearance_open",
+        "invoke:clearance_record",
+        "sql:clearance_check",
+        "sql:clearance_apply",
+        "sql:clearance_result",
+        "deliver:confirm_clear",
+        "invoke:funds",
+        "deliver:confirm_funds",
+        "invoke:exchange",
+        "invoke:settlement_open",
+        "invoke:settlement_record",
+        "sql:settlement_check",
+        "sql:settlement_apply",
+        "sql:settlement_result",
+        "deliver:confirm_exchange",
+        "invoke:complete",
+        "deliver:confirm_complete",
+        "invoke:register",
+        "deliver:confirm_register",
+        "deliver:ack_document_review",
+        "invoke:review",
+        "invoke:review_open",
+        "invoke:review_record",
+        "sql:document_review_open",
+        "sql:document_review_record",
+        "sql:document_review_receipt"
+      ]
+    },
+    "estate_agent": {
+      "actor": "estate_agent",
+      "tenant": "local",
+      "scopes": [
+        "invoke:list",
+        "invoke:detail",
+        "fs:sql",
+        "invoke:sql",
+        "sql:matter_page",
+        "conversation:detail",
+        "invoke:documents",
+        "invoke:document",
+        "sql:matter_documents",
+        "sql:matter_document",
+        "conversation:document",
+        "invoke:entry",
+        "sql:workspace_entry",
+        "invoke:document_asset",
+        "sql:matter_document_asset",
+        "sql:matter_detail_price",
+        "invoke:signature_tasks",
+        "sql:signature_tasks",
+        "invoke:clearance_tasks",
+        "sql:clearance_tasks",
+        "invoke:release_keys",
+        "invoke:settlement_open",
+        "invoke:settlement_record",
+        "sql:settlement_check",
+        "sql:settlement_apply",
+        "sql:settlement_result",
+        "deliver:confirm_release_keys",
+        "deliver:ack_document_review",
+        "invoke:review",
+        "invoke:review_open",
+        "invoke:review_record",
+        "sql:document_review_open",
+        "sql:document_review_record",
+        "sql:document_review_receipt"
+      ]
+    },
+    "gateway": {
+      "actor": "gateway",
+      "tenant": "local",
+      "scopes": []
+    },
+    "buyer": {
+      "actor": "buyer",
+      "tenant": "local",
+      "scopes": [
+        "invoke:entry",
+        "invoke:detail",
+        "invoke:documents",
+        "invoke:document",
+        "invoke:sql",
+        "fs:sql",
+        "sql:workspace_entry",
+        "sql:matter_documents",
+        "sql:matter_document",
+        "conversation:detail",
+        "conversation:document",
+        "invoke:document_asset",
+        "sql:matter_document_asset",
+        "sql:matter_detail_price",
+        "invoke:signature_tasks",
+        "sql:signature_tasks",
+        "invoke:clearance_tasks",
+        "sql:clearance_tasks",
+        "invoke:consent",
+        "invoke:clearance_open",
+        "invoke:clearance_record",
+        "sql:clearance_check",
+        "sql:clearance_apply",
+        "sql:clearance_result",
+        "deliver:confirm_consent",
+        "invoke:price_review",
+        "deliver:price_decision",
+        "invoke:price_open",
+        "invoke:price_record",
+        "sql:price_open",
+        "sql:price_record",
+        "sql:price_receipt",
+        "deliver:ack_document_review",
+        "invoke:review",
+        "invoke:review_open",
+        "invoke:review_record",
+        "sql:document_review_open",
+        "sql:document_review_record",
+        "sql:document_review_receipt",
+        "invoke:submission_open",
+        "sql:document_submission_open",
+        "invoke:submission_record",
+        "sql:document_submission_record",
+        "sql:document_submission_receipt"
+      ]
+    },
+    "seller": {
+      "actor": "seller",
+      "tenant": "local",
+      "scopes": [
+        "invoke:entry",
+        "invoke:detail",
+        "invoke:documents",
+        "invoke:document",
+        "invoke:sql",
+        "fs:sql",
+        "sql:workspace_entry",
+        "sql:matter_documents",
+        "sql:matter_document",
+        "conversation:detail",
+        "conversation:document",
+        "invoke:document_asset",
+        "sql:matter_document_asset",
+        "sql:matter_detail_price",
+        "invoke:signature_tasks",
+        "sql:signature_tasks",
+        "invoke:clearance_tasks",
+        "sql:clearance_tasks",
+        "invoke:consent",
+        "invoke:clearance_open",
+        "invoke:clearance_record",
+        "sql:clearance_check",
+        "sql:clearance_apply",
+        "sql:clearance_result",
+        "deliver:confirm_consent",
+        "invoke:price_review",
+        "deliver:price_decision",
+        "invoke:price_open",
+        "invoke:price_record",
+        "sql:price_open",
+        "sql:price_record",
+        "sql:price_receipt",
+        "deliver:ack_document_review",
+        "invoke:review",
+        "invoke:review_open",
+        "invoke:review_record",
+        "sql:document_review_open",
+        "sql:document_review_record",
+        "sql:document_review_receipt",
+        "invoke:submission_open",
+        "sql:document_submission_open",
+        "invoke:submission_record",
+        "sql:document_submission_record",
+        "sql:document_submission_receipt"
+      ]
+    },
+    "seller_conveyancer": {
+      "actor": "seller_conveyancer",
+      "tenant": "local",
+      "scopes": [
+        "invoke:list",
+        "invoke:detail",
+        "fs:sql",
+        "invoke:sql",
+        "sql:matter_page",
+        "conversation:detail",
+        "invoke:documents",
+        "invoke:document",
+        "sql:matter_documents",
+        "sql:matter_document",
+        "conversation:document",
+        "invoke:entry",
+        "sql:workspace_entry",
+        "invoke:document_asset",
+        "sql:matter_document_asset",
+        "sql:matter_detail_price",
+        "invoke:signature_tasks",
+        "sql:signature_tasks",
+        "invoke:countersign_revision",
+        "deliver:countersign",
+        "invoke:signature_check",
+        "invoke:signature_record",
+        "sql:signature_check",
+        "sql:signature_record",
+        "sql:signature_result",
+        "invoke:peer_attest",
+        "fs:subjects",
+        "fs:identity",
+        "attest:revision",
+        "invoke:revision_open",
+        "sql:revision_open",
+        "invoke:delivery_pair",
+        "sql:delivery_pair",
+        "invoke:send_pair",
+        "fs:dispatch",
+        "send:revision",
+        "invoke:delivery_record",
+        "sql:delivery_record",
+        "sql:delivery_result",
+        "invoke:clearance_tasks",
+        "sql:clearance_tasks",
+        "invoke:respond",
+        "invoke:clearance_open",
+        "invoke:clearance_record",
+        "sql:clearance_check",
+        "sql:clearance_apply",
+        "sql:clearance_result",
+        "deliver:confirm_respond",
+        "deliver:ack_document_review",
+        "invoke:review",
+        "invoke:review_open",
+        "invoke:review_record",
+        "sql:document_review_open",
+        "sql:document_review_record",
+        "sql:document_review_receipt"
+      ]
+    },
+    "delegate": {
+      "tenant": "local",
+      "actor": "seller_conveyancer",
+      "scopes": [
+        "invoke:accept_delivery",
+        "fs:sql",
+        "invoke:sql",
+        "invoke:delivery_pair",
+        "invoke:delivery_record",
+        "sql:delivery_pair",
+        "sql:delivery_record",
+        "sql:delivery_result",
+        "invoke:check_receipt",
+        "verify:receipt",
+        "fs:enrolment"
+      ]
+    }
+  },
+  "routes": {
+    "detail": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd.wasm",
+      "release": "{{session}}/project/releases/detail.json"
+    },
+    "list": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd.wasm",
+      "release": "{{session}}/project/releases/list.json"
+    },
+    "sql": {
+      "files": [
+        {
+          "guest_path": "/data",
+          "path": "{{session}}/project/sql",
+          "read_only": false,
+          "scope": "fs:sql"
+        },
+        {
+          "guest_path": "/statements",
+          "path": "{{session}}/project/statements",
+          "read_only": true,
+          "scope": "fs:sql"
+        }
+      ],
+      "infrastructure": true,
+      "component": "{{session}}/project/wasm/773dd9bb4796bab618bd824d5256b88d8c315cc9db0ae18c8a80ae7b72d2ca80.wasm",
+      "release": "{{session}}/project/releases/sql.json"
+    },
+    "state": {
+      "files": [
+        {
+          "guest_path": "/data",
+          "path": "{{session}}/project/state",
+          "read_only": false,
+          "scope": "fs:state"
+        }
+      ],
+      "infrastructure": true,
+      "component": "{{session}}/project/wasm/773dd9bb4796bab618bd824d5256b88d8c315cc9db0ae18c8a80ae7b72d2ca80.wasm",
+      "release": "{{session}}/project/releases/state.json"
+    },
+    "document": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd.wasm",
+      "release": "{{session}}/project/releases/document.json"
+    },
+    "documents": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd.wasm",
+      "release": "{{session}}/project/releases/documents.json"
+    },
+    "entry": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd.wasm",
+      "release": "{{session}}/project/releases/entry.json"
+    },
+    "document_asset": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd.wasm",
+      "release": "{{session}}/project/releases/document_asset.json"
+    },
+    "author_attest": {
+      "files": [
+        {
+          "guest_path": "/identity",
+          "path": "{{session}}/project/author",
+          "read_only": true,
+          "scope": "fs:identity"
+        },
+        {
+          "guest_path": "/subjects",
+          "path": "{{session}}/project/subjects",
+          "read_only": true,
+          "scope": "fs:subjects"
+        }
+      ],
+      "infrastructure": true,
+      "component": "{{session}}/project/wasm/87ad74c9925857391985674d96cca42873205283f71ac44cfcbb944b9d012f75.wasm",
+      "release": "{{session}}/project/releases/author_attest.json"
+    },
+    "peer_attest": {
+      "files": [
+        {
+          "guest_path": "/identity",
+          "path": "{{session}}/project/peer",
+          "read_only": true,
+          "scope": "fs:identity"
+        },
+        {
+          "guest_path": "/subjects",
+          "path": "{{session}}/project/peer-subjects",
+          "read_only": true,
+          "scope": "fs:subjects"
+        }
+      ],
+      "infrastructure": true,
+      "component": "{{session}}/project/wasm/87ad74c9925857391985674d96cca42873205283f71ac44cfcbb944b9d012f75.wasm",
+      "release": "{{session}}/project/releases/peer_attest.json"
+    },
+    "countersign_revision": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/f90ecd3072df34e18c5dc2a3be69c359cbf66a651b3fe8dcfa4f5288a3b1749d.wasm",
+      "release": "{{session}}/project/releases/countersign_revision.json"
+    },
+    "revision_open": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/f90ecd3072df34e18c5dc2a3be69c359cbf66a651b3fe8dcfa4f5288a3b1749d.wasm",
+      "release": "{{session}}/project/releases/revision_open.json"
+    },
+    "revision_record": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/f90ecd3072df34e18c5dc2a3be69c359cbf66a651b3fe8dcfa4f5288a3b1749d.wasm",
+      "release": "{{session}}/project/releases/revision_record.json"
+    },
+    "sign_revision": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/f90ecd3072df34e18c5dc2a3be69c359cbf66a651b3fe8dcfa4f5288a3b1749d.wasm",
+      "release": "{{session}}/project/releases/sign_revision.json"
+    },
+    "signature_check": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/f90ecd3072df34e18c5dc2a3be69c359cbf66a651b3fe8dcfa4f5288a3b1749d.wasm",
+      "release": "{{session}}/project/releases/signature_check.json"
+    },
+    "signature_record": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/f90ecd3072df34e18c5dc2a3be69c359cbf66a651b3fe8dcfa4f5288a3b1749d.wasm",
+      "release": "{{session}}/project/releases/signature_record.json"
+    },
+    "signature_tasks": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/f90ecd3072df34e18c5dc2a3be69c359cbf66a651b3fe8dcfa4f5288a3b1749d.wasm",
+      "release": "{{session}}/project/releases/signature_tasks.json"
+    },
+    "delivery_pair": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/e5bb2c329bd29f777e20e587595e5ae6f127986a9cbf2bd66a6b1ded817fd8ea.wasm",
+      "release": "{{session}}/project/releases/delivery_pair.json"
+    },
+    "delivery_record": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/e5bb2c329bd29f777e20e587595e5ae6f127986a9cbf2bd66a6b1ded817fd8ea.wasm",
+      "release": "{{session}}/project/releases/delivery_record.json"
+    },
+    "accept_delivery": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/e5bb2c329bd29f777e20e587595e5ae6f127986a9cbf2bd66a6b1ded817fd8ea.wasm",
+      "release": "{{session}}/project/releases/accept_delivery.json"
+    },
+    "check_receipt": {
+      "files": [
+        {
+          "guest_path": "/enrolment",
+          "path": "{{session}}/project/enrolment",
+          "read_only": true,
+          "scope": "fs:enrolment"
+        }
+      ],
+      "infrastructure": true,
+      "component": "{{session}}/project/wasm/87ad74c9925857391985674d96cca42873205283f71ac44cfcbb944b9d012f75.wasm",
+      "release": "{{session}}/project/releases/check_receipt.json"
+    },
+    "clearance_tasks": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/f1093ce4bb1e63c68c3e1bacce7cdc4ee8e63f8be4d777b8ebfbd1c52f1bf5dd.wasm",
+      "release": "{{session}}/project/releases/clearance_tasks.json"
+    },
+    "respond": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/f1093ce4bb1e63c68c3e1bacce7cdc4ee8e63f8be4d777b8ebfbd1c52f1bf5dd.wasm",
+      "release": "{{session}}/project/releases/respond.json"
+    },
+    "clearance_open": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/f1093ce4bb1e63c68c3e1bacce7cdc4ee8e63f8be4d777b8ebfbd1c52f1bf5dd.wasm",
+      "release": "{{session}}/project/releases/clearance_open.json"
+    },
+    "clearance_record": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/f1093ce4bb1e63c68c3e1bacce7cdc4ee8e63f8be4d777b8ebfbd1c52f1bf5dd.wasm",
+      "release": "{{session}}/project/releases/clearance_record.json"
+    },
+    "clear": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/f1093ce4bb1e63c68c3e1bacce7cdc4ee8e63f8be4d777b8ebfbd1c52f1bf5dd.wasm",
+      "release": "{{session}}/project/releases/clear.json"
+    },
+    "consent": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/f1093ce4bb1e63c68c3e1bacce7cdc4ee8e63f8be4d777b8ebfbd1c52f1bf5dd.wasm",
+      "release": "{{session}}/project/releases/consent.json"
+    },
+    "funds": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/f1093ce4bb1e63c68c3e1bacce7cdc4ee8e63f8be4d777b8ebfbd1c52f1bf5dd.wasm",
+      "release": "{{session}}/project/releases/funds.json"
+    },
+    "exchange": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd.wasm",
+      "release": "{{session}}/project/releases/exchange.json"
+    },
+    "settlement_open": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd.wasm",
+      "release": "{{session}}/project/releases/settlement_open.json"
+    },
+    "settlement_record": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd.wasm",
+      "release": "{{session}}/project/releases/settlement_record.json"
+    },
+    "complete": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd.wasm",
+      "release": "{{session}}/project/releases/complete.json"
+    },
+    "release_keys": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd.wasm",
+      "release": "{{session}}/project/releases/release_keys.json"
+    },
+    "register": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd.wasm",
+      "release": "{{session}}/project/releases/register.json"
+    },
+    "price_open": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd.wasm",
+      "release": "{{session}}/project/releases/price_open.json"
+    },
+    "price_review": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd.wasm",
+      "release": "{{session}}/project/releases/price_review.json"
+    },
+    "price_record": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd.wasm",
+      "release": "{{session}}/project/releases/price_record.json"
+    },
+    "review": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd.wasm",
+      "release": "{{session}}/project/releases/review.json"
+    },
+    "review_open": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd.wasm",
+      "release": "{{session}}/project/releases/review_open.json"
+    },
+    "review_record": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd.wasm",
+      "release": "{{session}}/project/releases/review_record.json"
+    },
+    "submission_open": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd.wasm",
+      "release": "{{session}}/project/releases/submission_open.json"
+    },
+    "submission_record": {
+      "files": [],
+      "infrastructure": false,
+      "component": "{{session}}/project/wasm/34c9b8eb44d80a6ddbee6c139c3c0e477f09b822634a83df995a89580fa129dd.wasm",
+      "release": "{{session}}/project/releases/submission_record.json"
+    },
+    "send_pair": {
+      "files": [
+        {
+          "guest_path": "/dispatch",
+          "path": "{{session}}/project/dispatch",
+          "read_only": true,
+          "scope": "fs:dispatch"
+        }
+      ],
+      "infrastructure": true,
+      "provider_transport": {
+        "route": "send_pair",
+        "tenant": "local",
+        "capability": "send_pair",
+        "contract": "local.send_pair@1",
+        "sha256": "87ad74c9925857391985674d96cca42873205283f71ac44cfcbb944b9d012f75",
+        "endpoint": "127.0.0.1:{{port:receiver}}",
+        "required_scopes": [
+          "fs:dispatch",
+          "send:revision"
+        ]
+      },
+      "component": "{{session}}/project/wasm/87ad74c9925857391985674d96cca42873205283f71ac44cfcbb944b9d012f75.wasm",
+      "release": "{{session}}/project/releases/send_pair.json"
+    }
+  },
+  "trust_roots": {
+    "development": {
+      "public_key": "{{key:publisher:public-hex}}",
+      "revoked": false,
+      "valid_until_unix_ms": "{{expires_unix_ms}}"
+    }
+  },
+  "resource_policy": {
+    "host": {
+      "stores": 12,
+      "memory_bytes": 1207959552,
+      "table_elements": 1536000
+    },
+    "application": {
+      "store": {
+        "memories": 128,
+        "tables": 256,
+        "instances": 512,
+        "memory_bytes": 8388608,
+        "total_memory_bytes": 134217728,
+        "table_elements": 10000,
+        "total_table_elements": 128000,
+        "component_instances": 512
+      },
+      "budget": {
+        "stores": 8,
+        "memory_bytes": 1073741824,
+        "table_elements": 1024000
+      },
+      "tenant_reservations": {
+        "synthetic": {
+          "stores": 2,
+          "memory_bytes": 268435456,
+          "table_elements": 256000
+        }
+      }
+    },
+    "infrastructure": {
+      "store": {
+        "memories": 128,
+        "tables": 256,
+        "instances": 512,
+        "memory_bytes": 8388608,
+        "total_memory_bytes": 33554432,
+        "table_elements": 10000,
+        "total_table_elements": 128000,
+        "component_instances": 512
+      },
+      "budget": {
+        "stores": 4,
+        "memory_bytes": 134217728,
+        "table_elements": 512000
+      }
+    },
+    "infrastructure_routes": [
+      "execution-store",
+      "queue",
+      "artifacts",
+      "secrets",
+      "sql",
+      "http"
+    ]
+  },
+  "execution_limits": {
+    "deadline_ms": 60000,
+    "fuel": 200000000,
+    "dispatch_depth": 8
+  },
+  "execution_store": {
+    "identity": "store",
+    "route": "state",
+    "contract": "local.execution-store@1",
+    "policy_ref": "local"
+  }
+}

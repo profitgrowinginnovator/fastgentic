@@ -1,0 +1,7 @@
+{
+  "buyer": "{{bearer-sha256:buyer}}",
+  "seller": "{{bearer-sha256:seller}}",
+  "buyer_conveyancer": "{{bearer-sha256:buyer_conveyancer}}",
+  "seller_conveyancer": "{{bearer-sha256:seller_conveyancer}}",
+  "estate_agent": "{{bearer-sha256:estate_agent}}"
+}
