@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "house-buying-assisted",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "description": "Five people reviewing a property sale with two local evidence analysts. Human confirmation required.",
   "platforms": [
     "portable"
