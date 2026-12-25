@@ -2,6 +2,14 @@
 
 The owner authorized implementation and delivery to main. The final native source was submitted for hosted qualification on `planning/pc-15-5`. No acceptance, signed production release or downstream eligibility is implied. The [brief](../../prs/PRs/PC-15.5-self-describing-applications.md), [capability checks](../../prs/PC-15.5-CAPABILITIES.md) and [operator guide](../operations/self-describing-demos.md) define the boundaries. The two existing PC-15 designs retain their owner approval. Neither design was replaced here.
 
+## Signed native preview on 25 December 2026
+
+The owner approved stable promotion of 0.5.3 and continuing PC-15.5 qualification. PC-16 and demo publication remain separate decisions.
+
+[Preview run 51673642258](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51673642258) published commit `e5a9781e153ffcff676d132a0c7bcfe1a305ca76deadaa1f4818cc8b127c93bc`. On Apple Silicon macOS, cargo-binstall 1.25.3 rejected the development manifest's duplicate binary paths and could not expand the per-binary URL. A temporary single-binary manifest retained the package version, repository and complete signing metadata from Cargo.toml. Installation with `--only-signed --no-track --strategies crate-meta-data` verified the signature in 2.99 s including download and installation. The executable SHA-256 was `e18c617f11ce3d0370bfb34cdc60a01afced4bbec40916ad4141b957e0ad3602`.
+
+After the sandbox denied writes to the default cache, a fresh temporary HOME and XDG_CACHE_HOME allowed `fastgentic --version` to report 0.5.3. Running `fastgentic demo check-manifest <path>` on all eight tracked example demo.json files returned zero. Both house-buying modes, Review Desk and Shared Inbox requested version 2 inspection. Running `fastgentic demo describe examples/review-desk/demo.json --json` on the unsigned checkout failed with a missing file. Signed demo installation, third-party publishing and stable registry installation remain unverified by this check.
+
 ## Main and hosted checks
 
 [PR #103](https://github.com/profitgrowinginnovator/fastgentic/pull/103) merged
