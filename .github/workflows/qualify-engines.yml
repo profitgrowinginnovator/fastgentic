@@ -37,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 19fbda7ab40e27cfa0ec7b9d7accafbe498ac59b11adadc7d8dabd1c4eacf13f
+          ref: 10f9e701234e5f9f5e81a3193cd62baf88f1648e9559b50e3ec4a54764bd6f12
           persist-credentials: false
       - name: Build pinned engines on clean native runner
         shell: bash
@@ -45,7 +45,7 @@ jobs:
           NATIVE_TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "19fbda7ab40e27cfa0ec7b9d7accafbe498ac59b11adadc7d8dabd1c4eacf13f"
+          test "$(git rev-parse HEAD)" = "10f9e701234e5f9f5e81a3193cd62baf88f1648e9559b50e3ec4a54764bd6f12"
           rustc -vV | tr -d '\r' | grep -Fx "host: $NATIVE_TARGET"
           cargo build --locked --release -p fastgentic-host -p fastgentic-compiler
           mkdir engines

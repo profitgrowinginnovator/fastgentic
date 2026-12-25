@@ -1,0 +1,3 @@
+ca769eabc14a47696dc0192d06ddbcfc4a4287e50ced8d249e7e5f3cb1258367  pr-10/durable-profile/infrastructure.wasm
+cd93d0fbb547fb2847f3749ead627dfe5c87074c87fec6a827bc69a671661c17  x86_64-unknown-linux-gnu/release/fastgentic-host
+9898a874ef5ef72a8c6ad58a741eaaf52f3029a919067aee06d01c42c1ccc1b6  x86_64-unknown-linux-musl/release/fastgentic-ingress
