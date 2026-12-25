@@ -188,7 +188,7 @@ jobs:
         run: cargo run --locked -p fastgentic-distribution -- publish ${{ needs.candidate.outputs.version }}
   first-portable-delivery:
     needs: [candidate, publish]
-    if: github.ref == 'refs/heads/main' && needs.candidate.outputs.version == '0.5.4'
+    if: github.ref == 'refs/heads/main' && needs.candidate.outputs.version == '0.5.3'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
