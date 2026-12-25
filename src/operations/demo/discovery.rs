@@ -899,6 +899,27 @@ mod tests {
             .unwrap();
             assert_eq!(published["version"], version);
             assert_eq!(published["commit"], result["commit"]);
+            let compare_installation = || {
+                let remote_demo = clean.join(&install.manifest.id);
+                let remote_tree = remote_demo.join("versions").join(version);
+                let copy: Installation = serde_json::from_slice(
+                    &fs::read(remote_tree.join("installation.json")).unwrap(),
+                )
+                .unwrap();
+                validate_tree_with(&remote_tree, &copy, &key).unwrap();
+                assert_eq!(copy.manifest_sha256, install.manifest_sha256);
+                assert_eq!(copy.cli_sha256, install.cli_sha256);
+                assert_eq!(copy.envelope.metadata, install.envelope.metadata);
+                assert_eq!(copy.envelope.signature, install.envelope.signature);
+                assert_eq!(
+                    digest(remote_tree.join("files/application.wasm")).unwrap(),
+                    digest(tree.join("files/application.wasm")).unwrap()
+                );
+                let cached = bindings::resolve(&copy, &remote_demo, version, None).unwrap();
+                assert!(inputs.config == cached.config, "resolved settings changed");
+                assert_eq!(inputs.route.is_some(), cached.route.is_some());
+            };
+            compare_installation();
             server.abort();
             let _ = server.await;
             let before = requests.lock().unwrap().len();
@@ -912,23 +933,7 @@ mod tests {
             assert_eq!(offline["version"], version);
             assert_eq!(offline["commit"], result["commit"]);
             assert_eq!(requests.lock().unwrap().len(), before);
-            let remote_demo = clean.join(id);
-            let remote_tree = remote_demo.join("versions").join(version);
-            let copy: Installation =
-                serde_json::from_slice(&fs::read(remote_tree.join("installation.json")).unwrap())
-                    .unwrap();
-            validate_tree_with(&remote_tree, &copy, &key).unwrap();
-            assert_eq!(copy.manifest_sha256, install.manifest_sha256);
-            assert_eq!(copy.cli_sha256, install.cli_sha256);
-            assert_eq!(copy.envelope.metadata, install.envelope.metadata);
-            assert_eq!(copy.envelope.signature, install.envelope.signature);
-            assert_eq!(
-                digest(remote_tree.join("files/application.wasm")).unwrap(),
-                digest(tree.join("files/application.wasm")).unwrap()
-            );
-            let cached = bindings::resolve(&copy, &remote_demo, version, None).unwrap();
-            assert!(inputs.config == cached.config, "resolved settings changed");
-            assert_eq!(inputs.route.is_some(), cached.route.is_some());
+            compare_installation();
             eprintln!("{id} local, loopback publication and offline cache matched");
             return;
         }
