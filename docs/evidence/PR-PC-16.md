@@ -355,8 +355,8 @@ All 25 provider and record tests passed, including conflicting and
 cross-tenant event replay after reopening SQLite and an interrupted
 booking transaction followed by a successful retry. The signed event
 test passed in 387.80 seconds including factory startup and host load.
-From the first worker step to the durable wait, Network took 526 ms
-and Travel took 450 ms in this single run. Application SHA-256 values were
+From the first worker step through the wait, journal reopen, replay and
+database check, Network took 526 ms and Travel took 450 ms in this run. Application SHA-256 values were
 `72a80e62db8a4411a261fbc3396d530a0bc11d6382df9ff3edf522adbbed6ed0`
 and `de8a2bd40acdeb685771d0744787ba0b2f0ad3e64bcd207fb23e3f4bb0dca3c9`
 respectively.
@@ -365,9 +365,10 @@ Each signed subscription rejected forged or foreign input, filtered an
 unconfirmed event and admitted one valid case. Reopening the journal
 before transfer and again at the wait preserved deduplication. Changed
 content under the same ID conflicted. The execution database contained
-one pending decision on the expected route. Test keys, an isolated
-consumer identity and synthetic webhook payloads exercise the journal
-and resident host directly. Live ingress and decisions on these specific
+one pending decision on the expected route. Test keys and synthetic webhook payloads exercise the journal and
+resident host directly. The consumer identity retains Alex’s actor and
+route grants and adds permission for one subscription. This tests
+subscription authorization. Independent consumer isolation remains open. Live ingress and decisions on these specific
 events through the browser remain unverified.
 
 ### Upgrade with pending browser decisions
