@@ -32,10 +32,16 @@ test("missing declarations and unexpected model digests fail before network acce
 test("demo signing credentials belong only to the release environment", () => {
   const workflow = name => readFileSync(`.github/workflows/${name}.yml`, "utf8");
   const caller = workflow("example");
-  assert.doesNotMatch(caller, /secrets:\s*inherit|MINISIGN_SECRET_KEY|FASTGENTIC_QUALIFICATION_APP_KEY/);
-  for (const [name, permission] of [["demo-seal", "read"], ["demo-publish", "write"]]) {
-    const [inputs, job] = workflow(name).split(/^jobs:\s*$/m);
-    assert.doesNotMatch(inputs, /MINISIGN_SECRET_KEY|FASTGENTIC_QUALIFICATION_APP_KEY/);
+  const [unprivileged, seal, publish] = caller.split(/^  demo-(?:receipts|publications):$/m);
+  assert.doesNotMatch(unprivileged, /secrets:\s*inherit|MINISIGN_SECRET_KEY|FASTGENTIC_QUALIFICATION_APP_KEY|environment: release/);
+  assert.match(seal, /needs\.demo-qualification\.result == 'success'/);
+  assert.match(seal, /needs\.demo-build\.outputs\.cache_key/);
+  assert.doesNotMatch(seal, /FASTGENTIC_RIG_API_KEY/);
+  assert.match(publish, /needs\.demo-receipts\.result == 'success'/);
+  assert.match(publish, /needs\.select\.outputs\.rig == 'true' && secrets\.FASTGENTIC_RIG_API_KEY/);
+  for (const [job, permission] of [[seal, "read"], [publish, "write"]]) {
+    assert.match(job, /github\.ref == 'refs\/heads\/main'/);
+    assert.doesNotMatch(job, /^    uses:|secrets:\s*inherit/m);
     assert.match(job, /^    environment: release$/m);
     assert.ok(job.indexOf("HAS_SIGNER:") < job.indexOf("actions/checkout@"));
     assert.match(job, /HAS_SIGNER: \$\{\{ secrets\.MINISIGN_SECRET_KEY != ''/);
