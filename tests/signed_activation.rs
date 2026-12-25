@@ -60,7 +60,9 @@ async fn signed_case_activation_restart() {
         if name == "sale" {
             workers.push(json!({"actor":"carol","firm":"other","policy":peer}));
         }
-        let instruction = json!({"controller":"operator","subject":"record","release":digest(&bytes),"expires_ms":EXP,"workers":workers});
+        let mut instruction = json!({"controller":"operator","subject":"record","release":digest(&bytes),"expires_ms":EXP,"workers":workers});
+        // Match the guest canonical JSON even when the CLI enables preserve_order.
+        instruction.sort_all_objects();
         let pin = digest(&serde_json::to_vec(&json!(["acme", instruction])).unwrap());
         let control = vec![
             "fs:workforce".to_owned(),
@@ -70,7 +72,8 @@ async fn signed_case_activation_restart() {
             "fs:workforce".to_owned(),
             format!("workforce:observe:{pin}"),
         ];
-        let directory = json!({"activation":instruction,"workers":workers.iter().map(|w|json!({"actor":w["actor"],"firm":w["firm"],"roles":[],"qualifications":[],"capacity":1,"clearance":["record"]})).collect::<Vec<_>>(),"evidence":[]});
+        let mut directory = json!({"activation":instruction,"workers":workers.iter().map(|w|json!({"actor":w["actor"],"firm":w["firm"],"roles":[],"qualifications":[],"capacity":1,"clearance":["record"]})).collect::<Vec<_>>(),"evidence":[]});
+        directory.sort_all_objects();
         let init = vec![
             "fs:workforce".to_owned(),
             format!(

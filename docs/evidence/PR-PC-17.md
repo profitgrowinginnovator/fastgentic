@@ -243,3 +243,18 @@ These are repeatability checks pending human review. The separate
 browser_work test stopped at discount-390-light.png with 42 changed
 pixels against a limit of 40, also with the original 6fc6b16e browser
 script and the same provider. The threshold and references are unchanged.
+
+With WORK_BUILD set to the P3 build directory, the command
+`cargo test --locked -p fastgentic --test signed_activation -- --ignored --nocapture`
+passed in 365.84 seconds on the test-signed guest with SHA-256
+`8710f6d079d0019234ffba7c09733522e45efd9a143d1ba635fa9d06191aeb64`.
+The first CLI run was denied because its JSON serializer preserved insertion
+order. The fixture now sorts the directory and instruction keys to match
+the guest before computing grant digests. Sale and discount each accepted
+one of two simultaneous starts. Separate kernel instances checked worker
+access, pause, denial of the old generation and resume. These tests use
+synthetic observation policies and the guest digest as a fixture pin.
+They do not demonstrate application release provenance or model dispatch.
+
+The 42 changed mobile pixels each differed by one RGB level at most.
+The documented audited workforce feature set reproduced the failure.
