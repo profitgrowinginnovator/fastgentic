@@ -802,3 +802,54 @@ The corrected observer passed three fresh private homes with the signed
 independent mirror, CLI 0.5.4 and Chromium 1255. Each exercised both users,
 journal denial, revocation and reopening. Hosted verification of the
 correction remains pending.
+
+### Selective delivery on main verified 26 December 2026
+
+The [main run for 0a81e321](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51800984661)
+dispatched only [house-buying-assisted](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51801055371).
+The five changed files were JSON under the firm prototype and assisted
+example. Build, qualification, seal and publication passed. The downloaded
+qualification record reports a fresh pass for artifact
+`800c231c348ad20071506d4279a96ce6afb7cd75d8827007df46d1d0cf834c32`.
+
+Compare the [ordinary house purchase on parent 2c746ac8](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51797096549)
+with the assisted delivery. Both use the same shared webchat. The parent
+did not publish the assisted variant, so this comparison covers shared
+bytes across variants. Each qualified archive contains these SHA-256 values.
+
+| Input | SHA-256 |
+| --- | --- |
+| Signed CLI installer recorded in demo-cli.sha256 | `cb2885549398a3f8d6b9cfe8570a23747776041e49278c37ae6d756c3ec9d544` |
+| services/website.json | `2507aad8f362970e87a3ade2cf0e42dd2554dc004b0013ca0288a440a7753ae6` |
+| templates/web/app.js | `416a29b8d5eee5dd7394a8143f9bbc18b691e38333cc75dd8b649244225a656b` |
+| templates/web/index.html | `c06d5f2ea24a6efd630ed5f03bef0223fc564b0d25d57d7ce03ba80c44a55f64` |
+
+The installed demo uses the CLI's SDK server in src/operations/demo.rs.
+The website hash covers configuration. The archive does not record an
+independent hash of the unpacked gateway executable.
+
+At [6fc6b16e](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51811294308)
+shared SDK inputs changed. All six publications passed. The
+[assisted package](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51811380623)
+retained the CLI and website configuration hashes. Its app.js changed to
+`81009108b8b4471b2f3640dd25018bfac8024b40b6b567da2be339c97ebfc3a6`.
+These successful deliveries do not exercise failure isolation.
+
+Recheck while the workflow artifacts are retained, from an empty directory
+with GitHub CLI, tar and shasum.
+
+```sh
+set -eu
+for id in 51797096549 51801055371 51811380623; do
+  gh run download "$id" -R profitgrowinginnovator/fastgentic -n qualified-website-packages -D "$id"
+  file="$id/qualified-demo-packages.tar.gz"
+  tar -xOzf "$file" demo-cli.sha256
+  demo=house-buying-assisted
+  if [ "$id" = 51797096549 ]; then demo=house-buying; fi
+  for member in services/website.json templates/web/app.js templates/web/index.html; do
+    tar -xOzf "$file" "demo-packages/$demo/$member" > "$id/selected"
+    test -s "$id/selected"
+    shasum -a 256 "$id/selected"
+  done
+done
+```
