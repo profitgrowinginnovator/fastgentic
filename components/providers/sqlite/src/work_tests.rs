@@ -1367,6 +1367,23 @@ fn prepare_advice_requires_exact_event_and_never_reissues_reserved_work() {
         let (mut worker, reserve) =
             advice_request(&p, "analyst_a", &instruction, &item, "first", 1);
         let cmd = json!({"work":"prepare_advice","instruction":instruction,"generation":1,"task":item["task"],"revision":item["revision"],"request":"first"});
+        // Exercise the same signed request projection as a flow guest.
+        let request = json!({"work":"prepare_advice","instruction":{"controller":"operator","subject":"record",
+            "release":{"$field":"release"},"expires_ms":9999999,"workers":[
+                {"actor":"analyst_a","firm":{"$field":"firm"},"policy":{"$field":"policy"}},
+                {"actor":"analyst_b","firm":{"$field":"firm"},"policy":{"$field":"policy"}}]},
+            "generation":{"$field":"generation"},"task":{"$field":"task"},"revision":{"$field":"revision"},"request":"first"});
+        let vars = serde_json::from_value(
+            json!({"release":instruction["release"],"firm":p.firm,"policy":p.digest(),
+            "generation":1,"task":item["task"],"revision":item["revision"]}),
+        )
+        .unwrap();
+        let bytes =
+            fastgentic_records::flow::call_bytes(&Default::default(), Some(&request), &vars)
+                .unwrap();
+        let projected: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(projected, cmd);
+        let cmd = projected;
         assert!(matches!(
             call(&mut db, &worker, cmd.clone(), 2),
             Err(E::Denied)

@@ -214,3 +214,135 @@ async fn signed_advice_reservation_restart() {
         assert_eq!(value(send(&k, "one", reserve).await)["status"], "closed");
     }
 }
+
+#[allow(dead_code)]
+mod signed;
+#[tokio::test]
+#[ignore = "requires REGISTRY, WORK_BUILD and the local P3 compiler"]
+async fn signed_ticket_projection() {
+    use std::{env, path::PathBuf};
+    let build = PathBuf::from(env::var_os("WORK_BUILD").unwrap()).join("wasm32-wasip3/release");
+    let source = PathBuf::from(env::var_os("REGISTRY").unwrap());
+    let guest = fs::read(build.join("sqlite-provider.wasm")).unwrap();
+    assert_eq!(
+        digest(&guest),
+        "2d402f95681e78a4238a1a478217be734814a5becbe0a3a4fd51f9c4628e2f68"
+    );
+    let root = tempfile::tempdir().unwrap();
+    let registry = root.path().join("registry");
+    fs::create_dir(&registry).unwrap();
+    for name in [
+        "router.json",
+        "capability-router.wasm",
+        "flow.extension.json",
+    ] {
+        let data = fs::read(source.join(name)).unwrap();
+        assert!(
+            include_str!("../crates/events/tests/schedules/current.sha256")
+                .lines()
+                .any(|l| l == format!("{}  {name}", digest(&data)))
+        );
+        fs::write(registry.join(name), data).unwrap();
+    }
+    let path = registry.join("flow.extension.json");
+    let mut ext: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    for (kind, pin) in [
+        (
+            "runtime",
+            "0398a8af89790dbba46186a707e8654f98ec8ba50b5f1feb3bcf8218ce4f6e99",
+        ),
+        (
+            "lowering",
+            "667531e22de0e2a79619f4e83a7fffeffa6b697eeb5fac560220610308bbafcc",
+        ),
+    ] {
+        let name = ext[kind]["path"].as_str().unwrap();
+        let data = fs::read(build.join(name)).unwrap();
+        assert_eq!(digest(&data), pin);
+        fs::write(registry.join(name), data).unwrap();
+        ext[kind]["sha256"] = json!(pin);
+    }
+    let (dir, instruction, ticket, _) = advice::admission(&guest, advice::CASES[0]).await;
+    let pin = digest(&serde_json::to_vec(&json!(["acme", instruction])).unwrap());
+    let event = digest(
+        &serde_json::to_vec(&json!([
+            "prepare-v1",
+            "acme",
+            "analyst",
+            pin,
+            1,
+            ticket["task"],
+            ticket["revision"],
+            "first"
+        ]))
+        .unwrap(),
+    );
+    let grants = vec![
+        "fs:workforce".to_owned(),
+        format!("workforce:observe:{pin}"),
+        format!("workforce:prepare:{event}"),
+    ];
+    let mut flow_grants = grants.clone();
+    flow_grants.push("invoke:workforce".into());
+    flow_grants.sort();
+    ext["permissions"] = json!(flow_grants);
+    fs::write(path, serde_json::to_vec(&ext).unwrap()).unwrap();
+    let app = json!({"schema_version":"1.0","application_id":"admission","version":"1.0.0","exports":{"prepare":{}},
+      "capabilities":{"prepare":{"kind":"fastgentic.flow@1","permissions":flow_grants,"config":{
+        "fields":{"task":"text","revision":"integer","binding":"text","original":"text","extraction":"text"},
+        "inputs":["task","revision"],
+        "steps":[{"op":"call","target":"workforce","contract":"local.workforce@1","input":{},
+        "request":{"work":"prepare_advice","instruction":instruction,"generation":1,"request":"first",
+        "task":{"$field":"task"},"revision":{"$field":"revision"}},
+        "output":{"/ticket/binding":"binding","/ticket/original":"original","/ticket/extraction":"extraction"}}],
+        "outputs":{"binding":"binding","original":"original","extraction":"extraction"}}}}});
+    let file = root.path().join("application.json");
+    fs::write(&file, serde_json::to_vec(&app).unwrap()).unwrap();
+    let wasm = signed::compile(root.path(), file.to_str().unwrap(), &registry);
+    println!("signed flow {}", digest(&wasm));
+    let k = kernel();
+    register(&k, "workforce", &guest, &grants, Some(dir.path())).await;
+    register_contract(
+        &k,
+        "prepare",
+        "admission.prepare@1".into(),
+        &wasm,
+        &flow_grants,
+        None,
+    )
+    .await;
+    let mut principal = actor("prepare", &flow_grants);
+    principal.actor = "analyst".into();
+    let state = root.path().join("state");
+    fs::create_dir(&state).unwrap();
+    let (binding, _) = signed::execution_store(&k, &state).await;
+    let input = json!({"task":ticket["task"],"revision":ticket["revision"]});
+    let id = "prepare-first";
+    k.start_execution(
+        &binding,
+        &principal,
+        id.into(),
+        "prepare".into(),
+        "admission.prepare@1".into(),
+        input.to_string(),
+        "fixture".into(),
+    )
+    .await
+    .unwrap();
+    let receipt = k
+        .drive_step(
+            &binding,
+            principal,
+            id.into(),
+            "worker".into(),
+            Default::default(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(json!(receipt.status), "completed", "{receipt:?}");
+    let result: Value = serde_json::from_str(receipt.output_json.as_deref().unwrap()).unwrap();
+    assert_eq!(
+        result,
+        json!({"binding":ticket["binding"],"original":ticket["original"],"extraction":ticket["extraction"]})
+    );
+}
