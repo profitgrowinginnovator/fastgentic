@@ -108,17 +108,12 @@ try {
         }
         assert(stable, `unstable ${stage} ${width} ${theme}`);
         const name = `${stage}-${width}-${theme}.png`;
-        if (activation && !process.env.WORK_ACTIVATION_BASELINE) {
-          await writeFile(out + "/" + name, last);
-          continue;
-        }
+        const reference = activation ? "pc17/activation" : "pc15-5/screens";
         const baseline = await readFile(
-          activation
-            ? process.env.WORK_ACTIVATION_BASELINE + "/" + name
-            : new URL(
-                "../../docs/evidence/pc15-5/screens/" + name,
-                import.meta.url,
-              ),
+          new URL(
+            "../../docs/evidence/" + reference + "/" + name,
+            import.meta.url,
+          ),
         );
         if (!baseline.equals(last)) {
           // Permit sparse font rasterization differences on the reference host.

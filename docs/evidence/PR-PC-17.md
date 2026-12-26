@@ -269,3 +269,21 @@ review led to additional native assertions after enrollment, including
 the right grant carried by the wrong actor, the right actor with the wrong
 grant, and a different release with its own matching grant. All 25 enabled
 provider tests passed. These results cover authorization only.
+
+### Controller screenshots · 26 December 2026
+
+The browser fixture now uses the preview's synthetic property address.
+With Chromium 1255, AXE_CORE and a fresh WORK_SHOTS directory run
+`cargo test --locked -p fastgentic-sqlite-provider --features workforce --bin sqlite-provider browser_activation -- --ignored --nocapture`.
+Each state has four widths and two themes. The harness now always checks
+the [24 references](pc17/activation) and uses the shared 40-pixel limit.
+The separate existing inbox test passed all 40 references after the
+[approved discount reference update](pc15-5/README.md). The two browser
+runs took 3.41 and 5.81 seconds. Both include reconnect, keyboard
+interaction, overflow and serious or critical accessibility checks.
+
+| Case control | Desktop | Mobile |
+| --- | --- | --- |
+| Ready | [Light](pc17/activation/ready-1440-light.png) | [Dark](pc17/activation/ready-390-dark.png) |
+| Active | [Dark](pc17/activation/active-1440-dark.png) | [Light](pc17/activation/active-390-light.png) |
+| Paused | [Light](pc17/activation/paused-1440-light.png) | [Dark](pc17/activation/paused-390-dark.png) |

@@ -951,7 +951,7 @@ fn activation_is_bound_to_one_case_release_and_distinct_live_actors() {
 
 #[test]
 fn controller_screen_revalidates_each_click_and_directory_clearance() {
-    let (mut db, mut operator, init, seed) = activation_fixture();
+    let (mut db, mut operator, init, seed) = activation_fixture("record");
     let p = policy("sale");
     let screen = json!({"work":"screen","queues":["@authorized"],"history":false,"page":0});
     let submit = |page: &Value, label: &str| {
@@ -1014,14 +1014,14 @@ fn exercise_browser(db: &mut Connection, reviewer: &Context, now: i64, mode: &[&
     assert!(child.wait().unwrap().success());
 }
 
-fn activation_fixture() -> (Connection, Context, Context, Value) {
+fn activation_fixture(subject: &str) -> (Connection, Context, Context, Value) {
     let mut db = Connection::open_in_memory().unwrap();
     let p = policy("sale");
-    let instruction = json!({"controller":"operator","subject":"record","release":"c".repeat(64),"expires_ms":999,
+    let instruction = json!({"controller":"operator","subject":subject,"release":"c".repeat(64),"expires_ms":999,
       "workers":[{"actor":"analyst_a","firm":"east","policy":p.digest()},{"actor":"analyst_b","firm":"west","policy":policy("discount").digest()}]});
     let directory = json!({"activation":instruction,"evidence":[],"workers":[
-        {"actor":"analyst_a","firm":"east","capacity":1,"roles":[],"qualifications":[],"clearance":["record"]},
-        {"actor":"analyst_b","firm":"west","capacity":1,"roles":[],"qualifications":[],"clearance":["record"]}]});
+        {"actor":"analyst_a","firm":"east","capacity":1,"roles":[],"qualifications":[],"clearance":[subject]},
+        {"actor":"analyst_b","firm":"west","capacity":1,"roles":[],"qualifications":[],"clearance":[subject]}]});
     let mut init = ctx("directory", &p);
     init.scopes = vec![
         "fs:workforce".into(),
@@ -1043,7 +1043,7 @@ fn activation_fixture() -> (Connection, Context, Context, Value) {
 #[test]
 #[ignore = "requires Node, Playwright and axe-core"]
 fn browser_activation() {
-    let (mut db, operator, _, _) = activation_fixture();
+    let (mut db, operator, _, _) = activation_fixture("18 Willow Avenue");
     exercise_browser(&mut db, &operator, 3, &["--activation"]);
     let count: u32 = db
         .query_row(

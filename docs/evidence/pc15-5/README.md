@@ -19,3 +19,8 @@ cargo test --offline --locked -p fastgentic-sqlite-provider --features audited-w
 ```
 
 The initial phone runs showed 42 changed pixels and an unstable dark capture. After allowing the compositor more time to settle, all views passed in 7.71 s with the original difference threshold. These are browser viewports. Native device checks are separate.
+
+On 26 December 2026 the owner approved replacing only the 390 px light
+discount reference. The previous comparison found 42 changed pixels,
+each differing by at most one RGB level. The 40-pixel limit remains
+unchanged. All 40 comparisons passed after this one replacement.
