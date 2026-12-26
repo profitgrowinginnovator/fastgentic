@@ -14,6 +14,8 @@ struct Selection {
     public_key: String,
     revision: u64,
     digest: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    evidence_root_sha256: Option<String>,
 }
 
 impl Selection {
@@ -24,6 +26,10 @@ impl Selection {
             public_key: hex::encode(engine.root.to_bytes()),
             revision: active.revision,
             digest: active.pin.clone(),
+            evidence_root_sha256: engine
+                .evidence_root
+                .as_ref()
+                .map(|path| digest(path.as_os_str().as_encoded_bytes())),
         })
     }
 
@@ -45,6 +51,10 @@ impl Selection {
         if selected.schema != 1
             || selected.revision == 0
             || !hash(&selected.digest)
+            || selected
+                .evidence_root_sha256
+                .as_ref()
+                .is_some_and(|v| !hash(v))
             || key(&selected.public_key).is_none()
         {
             return Err(Invalid);

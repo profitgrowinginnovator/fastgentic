@@ -31,3 +31,10 @@ must authenticate the derivation of the extraction before signing. A byte
 match alone cannot prove derivation. Model input must use the verified
 content digests and remain subject to a separate dispatch check. Durable
 reservation and effect replay protection remain mandatory.
+
+The external operator selection also binds the SHA-256 of the configured
+evidence root path. Profiles without a root retain the previous selection
+format. A changed path requires a new signed revision and explicit operator
+selection. This cannot detect a changed mount behind the same path. The
+operator controls that mount. Unix also rejects files with multiple hard
+links. On other platforms the operator must exclude hard links at provisioning.

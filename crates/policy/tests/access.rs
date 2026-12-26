@@ -923,3 +923,41 @@ async fn evidence_on_signed_reservation() {
         assert_eq!(replay["reservation"], first["reservation"]);
     }
 }
+
+#[test]
+fn operator_selection_rejects_relocated_evidence() {
+    let signer = key();
+    let selection = tempfile::tempdir().unwrap();
+    let first = tempfile::tempdir().unwrap();
+    let other = tempfile::tempdir().unwrap();
+    let c = Check {
+        action: "invoke".into(),
+        ..check()
+    };
+    let pin = digest(b"retained");
+    let mut d = profile();
+    d["resources"][0]["operation"] = json!("invoke");
+    d["resources"][0]["application"] = json!(c.application);
+    d["resources"][0]["inputs"] = json!([c.input_digest]);
+    d["resources"][0]["evidence"] =
+        json!([{"request":request_digest(&c),"original":pin,"extraction":pin}]);
+    let envelope = signed(&signer, &d);
+    let load = |dir: &Path| {
+        serde_json::from_value::<Profile>(json!({
+        "public_key":public(&signer),"minimum_revision":1,"envelope":envelope,"evidence_root":dir
+    })).unwrap()
+    };
+    for root in [&first, &other] {
+        let dir = root.path().join(digest(c.tenant.as_bytes()));
+        fs::create_dir(&dir).unwrap();
+        fs::write(dir.join(&pin), b"retained").unwrap();
+    }
+    load(first.path())
+        .install_floor(selection.path(), 0)
+        .unwrap();
+    let open = |dir: &Path| load(dir).open_pinned(selection.path());
+    assert!(open(first.path()).unwrap().permit(&c));
+    fs::remove_file(first.path().join(digest(c.tenant.as_bytes())).join(&pin)).unwrap();
+    assert!(!open(first.path()).unwrap().permit(&c));
+    assert!(open(other.path()).is_err());
+}

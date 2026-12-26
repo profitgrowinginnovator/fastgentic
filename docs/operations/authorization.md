@@ -148,3 +148,9 @@ A permitted check does not issue a service credential, reserve work or
 deliver any evidence to a model. Keep the signed policy floor and the
 provider's own grants in force. Use simulation to check denial after
 removing an object in an isolated test deployment.
+
+Use the independently installed policy floor to bind the exact evidence
+root path on restart. Changing it requires a newer revision and operator
+selection. The operator must protect the mount behind that path from
+replacement. Unix checks the hard-link count at runtime. On other systems
+exclude hard links when provisioning the immutable tree.
