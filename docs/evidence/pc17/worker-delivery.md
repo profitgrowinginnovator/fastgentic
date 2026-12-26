@@ -103,3 +103,40 @@ actor, task and evidence binding. A calculated digest does not authenticate
 the caller or establish that a ticket is genuine. The issuer must verify
 the assignment, ticket provenance and source evidence before signing.
 The commands do not install grants or start workers.
+
+## Verify a reservation against the selected policy
+
+An operator can construct the exact invocation from the active profile,
+the trusted assignment and the ticket supplied by the workforce guest.
+
+```sh
+fastgentic-policy plan-reservation PROFILE DIRECTORY < RESERVATION
+```
+
+DIRECTORY is the independently installed policy selection. RESERVATION is
+a JSON object with assignment, instruction, ticket and execution. Use the
+same enrolled instruction and execution ID as the signed permission. The
+instruction pin hashes the compact JSON array containing the tenant and
+instruction with recursively sorted object keys. The workforce component
+digest must equal the release in that instruction. This command supports
+the workforce route in profiles with per-request source evidence.
+
+The tool locks selection during verification. It checks that the actor is
+listed, the instruction has not expired, the task identifiers match, and
+the signed permission names exactly the ticket's original and extraction.
+It verifies the stored bytes before returning check, input_json and
+permissions. Preserve the UTF-8 bytes of the decoded input_json string.
+Reordering an object can change the input digest. Keep this output private.
+
+The result is a plan for one invocation. It neither signs a grant nor
+authorises a later invocation. The governed host must check current policy
+again and the workforce guest must check activation, capacity and revision.
+Never grant the worker a human signing identity.
+
+```sh
+cargo test --locked -p fastgentic-policy --test access reservation_requires_the_selected_ticket_evidence_even_when_cedar_permits
+```
+
+The test rotates from a general permission through a mismatched but valid
+evidence pair to the exact pair. The CLI returns the approved bytes and
+subsequently refuses the superseded profile with empty stdout.

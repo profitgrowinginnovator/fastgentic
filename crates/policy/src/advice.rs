@@ -1,6 +1,7 @@
 //! Compute least-privilege scopes offline. Only the operator can sign a grant.
-use super::{digest, hash, valid};
-use serde::Deserialize;
+use super::{AccessPolicy, Check, Invalid, Profile, digest, hash, request_digest, valid};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -14,7 +15,7 @@ pub struct Assignment {
     request: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Ticket {
     generation: u32,
@@ -98,6 +99,74 @@ impl Assignment {
             format!("workforce:observe:{pin}"),
             scope,
         ])
+    }
+}
+
+/// Operator inputs for a single signed invocation. The guest remains the
+/// authority for task revision, enrollment and current activation.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Reservation {
+    assignment: Assignment,
+    instruction: Value,
+    ticket: Ticket,
+    execution: String,
+}
+
+impl Reservation {
+    pub fn plan(self, profile: Profile, floor: &std::path::Path) -> Result<Value, Invalid> {
+        let Self {
+            assignment: a,
+            mut instruction,
+            ticket,
+            execution,
+        } = self;
+        let permissions = a.scopes(Some(&ticket)).ok_or(Invalid)?;
+        instruction.sort_all_objects();
+        let pin = serde_json::to_vec(&(&a.tenant, &instruction)).map_err(|_| Invalid)?;
+        let application = instruction["release"]
+            .as_str()
+            .filter(|s| hash(s))
+            .ok_or(Invalid)?
+            .to_owned();
+        if digest(&pin) != a.instruction_pin
+            || !valid(&execution)
+            || instruction["controller"] == a.actor
+            || !instruction["workers"]
+                .as_array()
+                .is_some_and(|w| w.iter().filter(|b| b["actor"] == a.actor).count() == 1)
+            || !instruction["expires_ms"].as_u64().is_some_and(|expiry| {
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .is_ok_and(|now| now.as_millis() < u128::from(expiry))
+            })
+        {
+            return Err(Invalid);
+        }
+        let mut input = json!({"work":"advice","instruction":instruction,"ticket":ticket,"action":{"op":"reserve"}});
+        input.sort_all_objects();
+        let payload = serde_json::to_string(&input).map_err(|_| Invalid)?;
+        let check = Check {
+            tenant: a.tenant,
+            actor: a.actor,
+            action: "invoke".into(),
+            resource: "workforce".into(),
+            application,
+            execution,
+            input_digest: digest(payload.as_bytes()),
+        };
+        let (_lock, engine) = profile.selected_engine(floor)?;
+        let pair = engine
+            .active
+            .read()
+            .map_err(|_| Invalid)?
+            .evidence_for(&check, &request_digest(&check))
+            .flatten()
+            .ok_or(Invalid)?;
+        if !pair.matches_source(&ticket.original, &ticket.extraction) || !engine.permit(&check) {
+            return Err(Invalid);
+        }
+        Ok(json!({"check":check,"input_json":payload,"permissions":permissions}))
     }
 }
 

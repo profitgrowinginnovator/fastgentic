@@ -935,9 +935,9 @@ async fn evidence_on_signed_reservation() {
         let computed = assignment.scopes(Some(&prepared)).unwrap();
         assert_eq!(computed.as_slice(), grants.as_slice());
         let grants = computed.to_vec();
-        let request = bytes(
-            &json!({"work":"advice","instruction":instruction,"ticket":ticket,"action":{"op":"reserve"}}),
-        );
+        let mut payload = json!({"work":"advice","instruction":instruction,"ticket":ticket,"action":{"op":"reserve"}});
+        payload.sort_all_objects();
+        let request = bytes(&payload);
         let check = Check {
             tenant: "acme".into(),
             actor: "analyst".into(),
@@ -969,6 +969,26 @@ async fn evidence_on_signed_reservation() {
         candidate()
             .stage_evidence(floor.path(), &check, &src, &txt)
             .unwrap();
+        let reservation = json!({"assignment":{"tenant":"acme","actor":"analyst","instruction_pin":digest(&serde_json::to_vec(&json!(["acme",instruction])).unwrap()),"generation":1,"task":ticket["task"],"revision":ticket["revision"],"request":"first"},"instruction":instruction,"ticket":ticket,"execution":"first"});
+        let plan = |value: Value| {
+            serde_json::from_value::<fastgentic_policy::advice::Reservation>(value)
+                .unwrap()
+                .plan(candidate(), floor.path())
+        };
+        let verified = plan(reservation.clone()).unwrap();
+        assert_eq!(verified["permissions"], json!(grants));
+        assert_eq!(verified["check"], json!(check));
+        assert_eq!(verified["input_json"].as_str().unwrap().as_bytes(), request);
+        for field in [
+            "/assignment/actor",
+            "/ticket/original",
+            "/execution",
+            "/instruction/subject",
+        ] {
+            let mut changed = reservation.clone();
+            *changed.pointer_mut(field).unwrap() = json!(digest(b"changed"));
+            assert!(plan(changed).is_err());
+        }
         let policy = Arc::new(candidate().engine().unwrap());
         let k = fixtures::kernel();
         fixtures::register(&k, "workforce", &guest, &grants, Some(store.path())).await;
@@ -986,6 +1006,7 @@ async fn evidence_on_signed_reservation() {
             )
         };
         fs::write(&original, b"wrong original").unwrap();
+        assert!(plan(reservation.clone()).is_err());
         assert!(
             matches!(submit(request.clone()).await,StepResult::Failed(e) if e.code==ErrorCode::Denied)
         );
@@ -1086,3 +1107,85 @@ fn operator_selection_rejects_relocated_evidence() {
 
 #[path = "access/dispatch.rs"]
 mod dispatch;
+
+#[test]
+fn reservation_requires_the_selected_ticket_evidence_even_when_cedar_permits() {
+    let signer = key();
+    let evidence = tempfile::tempdir().unwrap();
+    let dir = evidence.path().join(digest(b"acme"));
+    fs::create_dir(&dir).unwrap();
+    for content in [b"original".as_slice(), b"extraction", b"unrelated"] {
+        fs::write(dir.join(digest(content)), content).unwrap();
+    }
+    let app = digest(b"release");
+    let mut instruction = json!({"controller":"operator","subject":"one","release":app,"expires_ms":(now()+600)*1000,"workers":[{"actor":"analyst","firm":"office","policy":digest(b"policy")}]});
+    instruction.sort_all_objects();
+    let ticket = json!({"request":"first","task":"review","generation":1,"revision":1,"binding":digest(b"binding"),"original":digest(b"original"),"extraction":digest(b"extraction")});
+    let reservation = json!({"assignment":{"tenant":"acme","actor":"analyst","instruction_pin":digest(&bytes(&json!(["acme",instruction]))),"generation":1,"task":"review","revision":1,"request":"first"},"instruction":instruction,"ticket":ticket,"execution":"first"});
+    let mut payload = json!({"work":"advice","action":{"op":"reserve"},"ticket":ticket,"instruction":instruction});
+    payload.sort_all_objects();
+    let check = Check {
+        tenant: "acme".into(),
+        actor: "analyst".into(),
+        action: "invoke".into(),
+        resource: "workforce".into(),
+        application: app,
+        execution: "first".into(),
+        input_digest: digest(&bytes(&payload)),
+    };
+    let mut doc = json!({"schema":1,"revision":1,"expires":now()+600,
+        "actors":[{"id":"analyst","tenant":"acme","kind":"service","roles":["analyst"]}],
+        "resources":[{"tenant":"acme","owner":"analyst","class":"advice","target":"workforce","operation":"invoke","application":check.application,"inputs":[check.input_digest]}],
+        "policies":[r#"permit(principal,action,resource) when {principal.roles.contains("analyst")};"#]});
+    let floor = tempfile::tempdir().unwrap();
+    let load = |d: &Value| {
+        serde_json::from_value::<Profile>(json!({"public_key":public(&signer),"minimum_revision":1,"envelope":signed(&signer,d),"evidence_root":evidence.path()})).unwrap()
+    };
+    let plan = |d: &Value| {
+        serde_json::from_value::<fastgentic_policy::advice::Reservation>(reservation.clone())
+            .unwrap()
+            .plan(load(d), floor.path())
+    };
+    load(&doc).install_floor(floor.path(), 0).unwrap();
+    assert!(plan(&doc).is_err());
+    doc["revision"] = json!(2);
+    doc["resources"][0]["evidence"] = json!([{"request":request_digest(&check),"original":ticket["original"],"extraction":digest(b"unrelated")}]);
+    load(&doc).install_floor(floor.path(), 1).unwrap();
+    assert!(load(&doc).engine().unwrap().permit(&check));
+    assert!(plan(&doc).is_err());
+    doc["revision"] = json!(3);
+    doc["resources"][0]["evidence"][0]["extraction"] = ticket["extraction"].clone();
+    assert!(plan(&doc).is_err());
+    load(&doc).install_floor(floor.path(), 2).unwrap();
+    let selected = plan(&doc).unwrap();
+    assert_eq!(selected["check"], json!(check));
+    assert_eq!(
+        selected["input_json"].as_str().unwrap().as_bytes(),
+        bytes(&payload)
+    );
+    let private = tempfile::tempdir().unwrap();
+    let profile_file = private.path().join("profile.json");
+    let request_file = private.path().join("request.json");
+    fs::write(&profile_file,bytes(&json!({"public_key":public(&signer),"minimum_revision":1,"envelope":signed(&signer,&doc),"evidence_root":evidence.path()}))).unwrap();
+    fs::write(&request_file, bytes(&reservation)).unwrap();
+    let run = || {
+        std::process::Command::new(env!("CARGO_BIN_EXE_fastgentic-policy"))
+            .arg("plan-reservation")
+            .args([profile_file.as_path(), floor.path()])
+            .stdin(fs::File::open(&request_file).unwrap())
+            .output()
+            .unwrap()
+    };
+    let result = run();
+    assert!(result.status.success());
+    assert_eq!(
+        serde_json::from_slice::<Value>(&result.stdout).unwrap(),
+        selected
+    );
+    doc["revision"] = json!(4);
+    doc["policies"] = json!(["forbid(principal,action,resource);"]);
+    load(&doc).install_floor(floor.path(), 3).unwrap();
+    let revoked = run();
+    assert!(!revoked.status.success());
+    assert!(revoked.stdout.is_empty());
+}

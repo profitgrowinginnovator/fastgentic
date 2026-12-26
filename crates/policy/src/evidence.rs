@@ -95,6 +95,10 @@ fn directory(p: &Path) -> bool {
 }
 
 impl Pair {
+    pub(super) fn matches_source(&self, original: &str, extraction: &str) -> bool {
+        self.dispatch.is_none() && self.original == original && self.extraction == extraction
+    }
+
     pub(super) fn verify(&self, root: &Path, tenant: &str, input_digest: &str) -> bool {
         let dir = root.join(digest(tenant.as_bytes()));
         if !directory(root)

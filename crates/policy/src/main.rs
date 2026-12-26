@@ -12,6 +12,19 @@ fn input<R: Read, T: serde::de::DeserializeOwned>(source: R, limit: u64) -> Opti
 }
 fn main() -> Result<(), &'static str> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if let [op, file, directory] = args.as_slice()
+        && op == "plan-reservation"
+    {
+        let profile: Profile = input(File::open(file).map_err(|_| "cannot open profile")?, 524288)
+            .ok_or("invalid profile")?;
+        let reservation: fastgentic_policy::advice::Reservation =
+            input(std::io::stdin().lock(), 32768).ok_or("invalid reservation")?;
+        let plan = reservation
+            .plan(profile, directory.as_ref())
+            .map_err(|_| "reservation denied")?;
+        println!("{plan}");
+        return Ok(());
+    }
     if let [op, file] = args.as_slice()
         && (op == "prepare-scopes" || op == "reserve-scopes")
     {
@@ -68,7 +81,7 @@ fn main() -> Result<(), &'static str> {
     }
     let [op, file] = args.as_slice() else {
         return Err(
-            "usage: fastgentic-policy prepare-scopes ASSIGNMENT or fastgentic-policy reserve-scopes ASSIGNMENT < TICKET or fastgentic-policy simulate PROFILE < CHECK or fastgentic-policy install-floor PROFILE DIRECTORY EXPECTED_REVISION or fastgentic-policy stage-evidence PROFILE DIRECTORY ORIGINAL EXTRACTION < CHECK",
+            "usage: fastgentic-policy plan-reservation PROFILE DIRECTORY < RESERVATION or fastgentic-policy prepare-scopes ASSIGNMENT or fastgentic-policy reserve-scopes ASSIGNMENT < TICKET or fastgentic-policy simulate PROFILE < CHECK or fastgentic-policy install-floor PROFILE DIRECTORY EXPECTED_REVISION or fastgentic-policy stage-evidence PROFILE DIRECTORY ORIGINAL EXTRACTION < CHECK",
         );
     };
     if op != "simulate" {
