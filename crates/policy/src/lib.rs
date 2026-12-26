@@ -450,6 +450,9 @@ pub struct Profile {
     envelope: serde_json::Value,
 }
 impl Profile {
+    pub fn evidence_root(&self) -> Option<&std::path::Path> {
+        self.evidence_root.as_deref()
+    }
     pub fn open(self) -> Result<Arc<dyn AccessPolicy>, Invalid> {
         Ok(Arc::new(self.engine()?))
     }

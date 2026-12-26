@@ -226,3 +226,66 @@ A closed slot says nothing about human approval. Reconcile uncertain
 effects before taking further action. The source-tree test exercises
 policy changes in memory and does not provision an issuer or automate
 policy distribution.
+
+### Stage a verified source and extraction
+
+Use a trusted publisher account on a private local filesystem. Prepare
+the tenant directory described above, install the approved floor and
+keep consumers stopped during provisioning. Give the publisher exclusive
+write access to both directories. The host needs read-only access.
+Workspace and batch startup reject evidence trees overlapping deployment
+assets. Workspace startup also rejects overlap with the web root.
+
+```sh
+fastgentic-policy stage-evidence "$PROFILE" "$FLOOR" "$ORIGINAL" "$EXTRACTION" < "$CHECK"
+```
+
+Supply the exact kernel Check used to approve the request. The command
+locks policy rotation and requires the selected profile, a current Cedar
+permit and signed evidence for this request. It checks the source and
+extraction against their signed digests before writing. A dispatch binding
+also requires an exact match to the reconstructed model input. A successful
+response contains only the request digest and staged flag.
+
+Existing identical objects can be reused. Each new object is created
+exclusively. An interruption between objects can be recovered by running
+the same command again. If interrupted during a file write, keep consumers
+stopped, verify the affected digest and quarantine the partial object
+before retrying. The publisher will never replace a mismatched object.
+Do not restore deliberately withdrawn evidence. Rotate the signed policy
+to revoke the request before removing its files. Restart consumers with
+the selected profile after verification.
+
+The command checks bytes against a trusted pairing. The operator must
+authenticate the source, verify how the extraction was produced and approve
+the pairing independently. Staging issues no worker grant or signature.
+
+### Forward committed events in the resident runner
+
+The trusted SDK profile can add a `forward_from` object to `schedules`.
+Each key is a destination subscription and its value is the originating
+subscription. For example, `{"checks":"intake","notice":"checks"}`
+routes an intake emission through checks and then to notice. Keep
+`intake` in `labels`, and keep the other two outside it. Only scheduled
+roots appear in the browser control list. At most 32 additional links
+are allowed. Every chain must lead to a labelled root. Cycles are refused.
+
+Install the destination as a signed nonscheduled subscription with
+source `urn:fastgentic:ORIGIN`. The configured runner must be the
+destination's emitter and hold `events:inspect:ROOT` for the signed schedule,
+`events:inspect:ORIGIN`,
+`events:forward:DESTINATION`, `events:transfer:DESTINATION` and
+`events:step:DESTINATION`. Policy checks cover both polling and the
+specific emission. Execution uses the destination's signed consumer
+identity. Never give the runner the consumer's credentials.
+
+Use a fresh journal if prior results must stay out of scope. The first
+cycle starts at the earliest committed emission for that pair. Each
+cycle advances at most one emission per link. A signed filter mismatch
+advances with an audited disposition. Invalid input, lost authority
+and capacity errors leave the offset in place. Repair the underlying
+condition before restarting. An interruption after enqueue can repeat
+admission of the same event ID. The journal deduplicates it. Removing a
+link stops automatic processing and retains its offset and pending work.
+Pausing the source does not revoke previously queued work. Revoke worker
+authority separately and keep per-task generation checks in force.

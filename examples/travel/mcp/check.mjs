@@ -19,6 +19,7 @@ async function exercise(role, restart = false) {
     settings,
     JSON.stringify({
       role,
+      case_id: role === "recovery" ? "C1" : undefined,
       bearer,
       port: 0,
       unavailable_at_booking: restart ? ["train-1840"] : [],
@@ -56,7 +57,25 @@ async function exercise(role, restart = false) {
     );
     const names = (await client.listTools({})).tools.map((t) => t.name).sort();
     const call = (name, args) => client.callTool({ name, arguments: args });
-    if (role === "research") {
+    if (role === "recovery") {
+      assert.deepEqual(names, ["lookup_booking"]);
+      const lookup = (case_id) => call("lookup_booking", { case_id });
+      for (let i = 0; i < 2; i++) {
+        const result = await lookup("C1");
+        assert.equal(result.isError, false);
+        assert.deepEqual(result.structuredContent, {
+          case_id: "C1",
+          option: "train-1840",
+          reference: "DEMO-C1",
+        });
+      }
+      assert.equal((await lookup("C2")).isError, true);
+      assert.equal(
+        (await call("book_option", { case_id: "C3", option: "train-1840" }))
+          .isError,
+        true,
+      );
+    } else if (role === "research") {
       assert.deepEqual(names, ["flight_status", "search_alternatives"]);
       assert.equal(
         (await call("flight_status", { flight: "FG101" })).structuredContent
@@ -101,6 +120,7 @@ try {
   await exercise("research");
   await exercise("booking");
   await exercise("booking", true);
+  await exercise("recovery");
   const db = new DatabaseSync(join(work, "bookings.sqlite"), {
     readOnly: true,
   });

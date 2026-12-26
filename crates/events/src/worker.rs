@@ -301,6 +301,68 @@ impl Journal {
         )?;
         self.stage(&pin, &p, data.as_bytes(), None, &actor)
     }
+    /// Advance one committed source result. The durable admission is written
+    /// first. A crash before saving the offset repeats the same deduplicated
+    /// admission. No transaction spans a host authorization check.
+    pub async fn forward_next(
+        &mut self,
+        host: &ResidentHost,
+        identity: &str,
+        origin: &str,
+    ) -> Result<bool> {
+        if !contract::identifier(origin) || origin == self.name {
+            return Err(Error::Invalid);
+        }
+        let actor = self
+            .authorize(host, identity, "forward", origin.as_bytes())
+            .await?;
+        host.authorize_event(identity, &self.tenant, &format!("events:inspect:{origin}"))
+            .await
+            .map_err(|_| Error::Denied)?;
+        let (pin, plan) = self.active()?;
+        if plan.schedule.is_some()
+            || plan.emitter != actor
+            || plan.source != format!("urn:fastgentic:{origin}")
+        {
+            return Err(Error::Denied);
+        }
+        let next:Option<(i64,String)>=self.db.query_row(
+            "SELECT e.seq,e.id FROM emissions e JOIN deliveries d USING(id)
+             WHERE d.name=?1 AND e.seq>coalesce((SELECT last_seq FROM forward_offsets WHERE origin=?1 AND destination=?2),0)
+             ORDER BY e.seq LIMIT 1",
+            params![origin,self.name],|row|Ok((row.get(0)?,row.get(1)?))
+        ).optional()?;
+        let Some((seq, id)) = next else {
+            return Ok(false);
+        };
+        let disposition = match self.forward(host, identity, origin, &id).await {
+            Ok(_) => "forwarded",
+            Err(Error::Filtered) => "filtered",
+            Err(e) => return Err(e),
+        };
+        let tx = self
+            .db
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let active: String = tx.query_row(
+            "SELECT pin FROM subscriptions WHERE name=? ORDER BY revision DESC LIMIT 1",
+            [&self.name],
+            |r| r.get(0),
+        )?;
+        if active != pin {
+            return Err(Error::Conflict);
+        }
+        let advanced = tx.execute(
+            "INSERT INTO forward_offsets(destination,origin,last_seq) VALUES(?,?,?)
+            ON CONFLICT(destination,origin) DO UPDATE SET last_seq=excluded.last_seq
+            WHERE forward_offsets.last_seq<excluded.last_seq",
+            params![self.name, origin, seq],
+        )?;
+        if advanced == 1 {
+            audit(&tx, &self.name, &id, disposition, &actor)?;
+        }
+        tx.commit()?;
+        Ok(advanced == 1)
+    }
     pub async fn emission(&self, host: &ResidentHost, identity: &str, id: &str) -> Result<Event> {
         let actor = self
             .authorize(host, identity, "inspect", id.as_bytes())

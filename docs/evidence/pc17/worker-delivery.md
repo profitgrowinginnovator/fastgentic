@@ -51,3 +51,35 @@ execution. Never change the request ID to retry an uncertain effect.
 The signed test issuer uses synthetic evidence and grants for sale and
 discount. This covers the handoff between preparation and reservation.
 Live event issuance, file verification and inference remain separate gates.
+
+## Signed structured requests on 26 December 2026
+
+The workforce and policy tests use the source-built guest set below.
+Use the qualified nightly compiler, SDK and WAC 0.12.0. Set WORK_BUILD to
+a fresh absolute Cargo target directory, REGISTRY to the fixture registry
+matching crates/events/tests/schedules/current.sha256 and P3_DEV_ROOT to
+the qualified development tools. Build the local compiler first.
+
+```sh
+python3 scripts/cargo-v4.py build --locked --release --target wasm32-wasip3 --target-dir "$WORK_BUILD" -p fastgentic-sqlite-provider --features workforce --bin sqlite-provider -p fastgentic-records --bin flow-runtime --bin validate-records
+cargo test --locked -p fastgentic --test signed_activation signed_ticket_projection -- --ignored --nocapture
+cargo test --locked -p fastgentic-policy --test access evidence_on_signed_reservation -- --ignored --nocapture
+```
+
+The signed projection test uses the execution store pinned by
+tests/signed/mod.rs. The initial direct invocation failed with Denied
+because a nested provider with mounted storage requires journaling.
+A missing WAC installation and a reference to the older portable registry
+also failed before execution. With the current pinned registry and the
+durable kernel path, the projection passed in 414.21 seconds. The
+application SHA-256 was
+`ddb3c57dc33a1ac914a8c1b33e883024f3e326d49ae806818cf569cf931a0b1f`.
+The scoped analyst received the expected binding and both digests.
+The signed reservation and revocation test passed in 527.69 seconds
+with sale and discount test grants and fixture content.
+
+The operator CLI also staged the repository's original DOCX, original
+PMD and fare policy with independently supplied test extractions.
+These runs verify signed pair integrity, tenant scope, replay and refusal
+of stale selections. They do not generate authenticated extractions,
+dispatch models or replace human signatories.

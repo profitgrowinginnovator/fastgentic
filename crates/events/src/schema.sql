@@ -31,3 +31,8 @@ CREATE TABLE IF NOT EXISTS schedule_authority(
  delivery TEXT PRIMARY KEY REFERENCES occurrences(delivery), identity TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS delivery_window ON deliveries(name,created,id);
+CREATE TABLE IF NOT EXISTS forward_offsets(
+ destination TEXT NOT NULL, origin TEXT NOT NULL,
+ last_seq INTEGER NOT NULL CHECK(last_seq>0),
+ PRIMARY KEY(destination,origin)
+);

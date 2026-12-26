@@ -102,6 +102,27 @@ execution and input digest. Verified approvals cover this request and a single
 policy digest. Current authorization is applied before effect replay and execution.
 The [trust decision](docs/adr/0055-authorization.md) describes compatibility.
 
+## Structured requests in fastgentic.flow@1
+
+The source-tree flow validator and runtime support an optional `request`
+object on a `call`. Keep `input` empty when supplying a request. With no
+request, flat mappings keep their original encoding. Use a matching validator
+and runtime when signing a new definition. Existing installed artifacts
+retain their pinned component versions.
+
+The signed object fixes all member names, arrays and literals. A leaf such
+as `{"$field":"case_id"}` copies the typed value of a known flow field.
+The leaf has no siblings. Text is never parsed as JSON or a second template.
+Object keys must be identifiers. Literal numbers must fit signed 64-bit
+integers. Limit each literal string to 4096 bytes, the tree to 128 nodes
+and eight edges in depth, and the compact template and expanded request
+to 8192 bytes each. Sort object keys before dispatch. A failed substitution
+cannot issue an effect. The same rules apply to child calls. Runtime
+permissions and provider checks remain mandatory.
+
+See the [read-only receipt flow](examples/travel/recovery.json). No
+credential or connection address is taken from its caller.
+
 ## Deterministic rules in fastgentic.flow@1
 
 A `rules` step declares `version: 1` and a `bindings` object with one to

@@ -141,6 +141,82 @@ fn read_verified(path: &Path, pin: &str, limit: u64) -> Option<Vec<u8>> {
     (data.len() as u64 == metadata.len() && digest(&data) == pin).then_some(data)
 }
 
+// Operator-only ingestion. The engine and guest mounts remain read-only.
+impl Engine {
+    pub(super) fn stage_files(
+        &self,
+        check: &Check,
+        original: &Path,
+        extraction: &Path,
+    ) -> Result<(), Invalid> {
+        let active = self.active.read().map_err(|_| Invalid)?;
+        let id = request_digest(check);
+        if !active.decide(check, &id).is_some_and(|d| d.0) {
+            return Err(Invalid);
+        }
+        let pair = active.evidence_for(check, &id).flatten().ok_or(Invalid)?;
+        let root = self.evidence_root.as_deref().ok_or(Invalid)?;
+        let dir = root.join(digest(check.tenant.as_bytes()));
+        if !directory(root) || !directory(&dir) {
+            return Err(Invalid);
+        }
+        let source = read_verified(original, &pair.original, 8 * 1024 * 1024).ok_or(Invalid)?;
+        let text = read_verified(
+            extraction,
+            &pair.extraction,
+            if pair.dispatch.is_some() {
+                32768
+            } else {
+                8 * 1024 * 1024
+            },
+        )
+        .ok_or(Invalid)?;
+        if pair
+            .dispatch
+            .as_ref()
+            .is_some_and(|rule| rule.input_digest(&text).as_deref() != Some(&check.input_digest))
+        {
+            return Err(Invalid);
+        }
+        let files = [
+            (&pair.original, source.as_slice()),
+            (&pair.extraction, text.as_slice()),
+        ];
+        // Reject corrupt or linked destinations before publishing either object.
+        for (pin, data) in files {
+            let path = dir.join(pin);
+            match path.symlink_metadata() {
+                Ok(_) if read_verified(&path, pin, data.len() as u64).is_some() => (),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+                _ => return Err(Invalid),
+            }
+        }
+        for (pin, data) in files {
+            let path = dir.join(pin);
+            if path.symlink_metadata().is_ok() {
+                continue;
+            }
+            let mut opts = std::fs::OpenOptions::new();
+            opts.create_new(true).write(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                opts.mode(0o600);
+            }
+            let mut f = opts.open(path).map_err(|_| Invalid)?;
+            f.write_all(data)
+                .and_then(|_| f.sync_all())
+                .map_err(|_| Invalid)?;
+        }
+        #[cfg(unix)]
+        File::open(&dir)
+            .and_then(|d| d.sync_all())
+            .map_err(|_| Invalid)?;
+        drop(active);
+        self.simulate(check).then_some(()).ok_or(Invalid)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

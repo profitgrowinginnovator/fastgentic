@@ -1,5 +1,5 @@
 use fastgentic_records::{
-    flow::{Action, Checkpoint, Flow},
+    flow::{Action, Checkpoint, Flow, call_bytes},
     *,
 };
 use serde_json::{Value, json};
@@ -156,15 +156,17 @@ fn block<'a>(
                     target,
                     contract,
                     input,
+                    request,
                     output,
                     child: None,
                 } => {
-                    let data = project(input, vars).ok_or_else(|| fail(ErrorCode::InvalidInput))?;
+                    let data = call_bytes(input, request.as_deref(), vars)
+                        .ok_or_else(|| fail(ErrorCode::InvalidInput))?;
                     let result = host::dispatch(
                         format!("invoke:{target}"),
                         target.clone(),
                         contract.clone(),
-                        serde_json::to_vec(&data).unwrap(),
+                        data,
                         at,
                     )
                     .await;
@@ -431,6 +433,7 @@ async fn run(
         target,
         contract,
         input: mapping,
+        request,
         output,
         child: Some(policy),
     } = op
@@ -461,9 +464,8 @@ async fn run(
                 .ok_or_else(|| fail(ErrorCode::Incompatible))?;
             bind_output(&f, output, &mut state.vars, bytes.as_bytes())?;
         } else {
-            let arguments =
-                project(mapping, &state.vars).ok_or_else(|| fail(ErrorCode::InvalidInput))?;
-            let bytes = serde_json::to_vec(&arguments).map_err(|_| fail(ErrorCode::Internal))?;
+            let bytes = call_bytes(mapping, request.as_deref(), &state.vars)
+                .ok_or_else(|| fail(ErrorCode::InvalidInput))?;
             if bytes.len() > 8192 {
                 return Err(fail(ErrorCode::Exhausted));
             }

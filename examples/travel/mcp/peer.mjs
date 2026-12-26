@@ -11,7 +11,7 @@ import { z } from "zod";
 const file = process.argv[2];
 const config = JSON.parse(readFileSync(file, "utf8"));
 if (
-  !["research", "booking", "calendar"].includes(config.role) ||
+  !["research", "booking", "calendar", "recovery"].includes(config.role) ||
   typeof config.bearer !== "string" ||
   config.bearer.length < 32 ||
   !Number.isInteger(config.port) ||
@@ -46,13 +46,21 @@ const options = z.enum(["train-1840", "flight-1930"]);
 const unavailable = z.array(options).parse(config.unavailable_at_booking ?? []);
 const cases = z.string().regex(/^[A-Za-z0-9]{1,40}$/);
 const flight = z.enum(["FG101", "FG216"]);
+// Synthetic supplier only. A recovery credential can inspect one existing
+// booking after restart, without holding a booking credential.
+const recoveryCase =
+  config.role === "recovery" ? cases.parse(config.case_id) : null;
 const db =
-  config.role === "booking"
-    ? new DatabaseSync(join(dirname(file), "bookings.sqlite"))
+  config.role === "booking" || recoveryCase
+    ? new DatabaseSync(join(dirname(file), "bookings.sqlite"), {
+        readOnly: recoveryCase !== null,
+      })
     : null;
-db?.exec(
-  "PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS bookings(case_id TEXT PRIMARY KEY, option TEXT NOT NULL)",
-);
+if (config.role === "booking") {
+  db.exec(
+    "PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS bookings(case_id TEXT PRIMARY KEY, option TEXT NOT NULL)",
+  );
+}
 const result = (data) => ({
   structuredContent: data,
   content: [{ type: "text", text: JSON.stringify(data) }],
@@ -88,6 +96,23 @@ function register(server) {
     );
     return;
   }
+  if (config.simulate_sold_out || recoveryCase) {
+    server.registerTool(
+      "lookup_booking",
+      { inputSchema: { case_id: cases } },
+      async ({ case_id }) => {
+        if (recoveryCase && case_id !== recoveryCase)
+          throw new Error("booking unavailable");
+        const row = db
+          .prepare("SELECT option FROM bookings WHERE case_id=?")
+          .get(case_id);
+        if (!row) throw new Error("no booking for case");
+        const found = receipt(case_id, row.option);
+        return recoveryCase ? { ...found, isError: false } : found;
+      },
+    );
+  }
+  if (recoveryCase) return;
   server.registerTool(
     "book_option",
     { inputSchema: { case_id: cases, option: options } },
@@ -121,19 +146,6 @@ function register(server) {
       return receipt(case_id, option);
     },
   );
-  if (config.simulate_sold_out) {
-    server.registerTool(
-      "lookup_booking",
-      { inputSchema: { case_id: cases } },
-      async ({ case_id }) => {
-        const row = db
-          .prepare("SELECT option FROM bookings WHERE case_id=?")
-          .get(case_id);
-        if (!row) throw new Error("no booking for case");
-        return receipt(case_id, row.option);
-      },
-    );
-  }
 }
 
 const http = createServer(

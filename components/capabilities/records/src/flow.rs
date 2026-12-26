@@ -53,6 +53,8 @@ pub enum Action {
         target: String,
         contract: String,
         input: BTreeMap<String, String>,
+        #[serde(default, deserialize_with = "request_template")]
+        request: Option<Box<Value>>,
         output: BTreeMap<String, String>,
         #[serde(default)]
         child: Option<ChildPolicy>,
@@ -112,6 +114,77 @@ pub enum Disposition {
 #[serde(deny_unknown_fields)]
 pub struct Receipt {
     pub disposition: Disposition,
+}
+
+fn request_template<'de, D: serde::Deserializer<'de>>(
+    decoder: D,
+) -> Result<Option<Box<Value>>, D::Error> {
+    let v = Value::deserialize(decoder)?;
+    if !v.is_object() || v.get("$field").is_some() {
+        return Err(serde::de::Error::custom("expected an object request"));
+    }
+    Ok(Some(Box::new(v)))
+}
+
+// The signed shape fixes every object key, array length and literal.
+// Substitutions are terminal typed values and never interpreted as templates.
+fn resolve_request(
+    value: &Value,
+    depth: usize,
+    remaining: &mut usize,
+    lookup: &impl Fn(&str) -> Option<Value>,
+) -> Option<Value> {
+    if depth > 8 {
+        return None;
+    }
+    *remaining = remaining.checked_sub(1)?;
+    Some(match value {
+        Value::Object(map) if map.contains_key("$field") => {
+            if map.len() != 1 {
+                return None;
+            }
+            lookup(map["$field"].as_str()?)?
+        }
+        Value::Object(map) => {
+            let mut object = serde_json::Map::new();
+            for (key, item) in map {
+                if !identifier(key) {
+                    return None;
+                }
+                object.insert(
+                    key.clone(),
+                    resolve_request(item, depth + 1, remaining, lookup)?,
+                );
+            }
+            Value::Object(object)
+        }
+        Value::Array(items) => Value::Array(
+            items
+                .iter()
+                .map(|v| resolve_request(v, depth + 1, remaining, lookup))
+                .collect::<Option<_>>()?,
+        ),
+        Value::String(s) if s.len() > 4096 => return None,
+        Value::Number(n) if !n.is_i64() => return None,
+        _ => value.clone(),
+    })
+}
+
+pub fn call_bytes(
+    input: &BTreeMap<String, String>,
+    request: Option<&Value>,
+    vars: &Vars,
+) -> Option<Vec<u8>> {
+    let Some(template) = request else {
+        return serde_json::to_vec(&project(input, vars)?).ok();
+    };
+    if !input.is_empty() {
+        return None;
+    }
+    let mut data = resolve_request(template, 0, &mut 128, &|key| vars.get(key).cloned())?;
+    data.sort_all_objects();
+    let bytes = serde_json::to_vec(&data).ok()?;
+    (bytes.len() <= 8192).then_some(bytes)
 }
 
 fn output_selector(value: &str) -> bool {
@@ -236,6 +309,7 @@ impl Flow {
                     target,
                     contract,
                     input,
+                    request,
                     output,
                     child,
                 } => {
@@ -254,6 +328,14 @@ impl Flow {
                         && input
                             .iter()
                             .all(|(k, v)| identifier(k) && known.contains(v))
+                        && request.as_ref().is_none_or(|template| {
+                            input.is_empty()
+                                && template.to_string().len() <= 8192
+                                && resolve_request(template, 0, &mut 128, &|key| {
+                                    known.contains(key).then_some(Value::Null)
+                                })
+                                .is_some()
+                        })
                         && output
                             .iter()
                             .all(|(k, v)| output_selector(k) && self.fields.contains_key(v))
@@ -337,6 +419,58 @@ impl Flow {
 mod tests {
     use super::Flow;
     use serde_json::{Value, json};
+
+    #[test]
+    fn request_templates_are_bounded_and_preserve_typed_values() {
+        use super::{Action, call_bytes};
+        let mut call = json!({"op":"call","target":"supplier","contract":"local.mcp-client@1",
+            "input":{},"request":{"method":"tools/call","params":{"name":"lookup_booking","arguments":{"case_id":{"$field":"id"}}}},
+            "output":{"/structuredContent/reference":"receipt"}});
+        let flow = |op: &Value| {
+            serde_json::from_value::<Flow>(json!({
+            "fields":{"id":"text","receipt":"text"},"inputs":["id"],"steps":[op],"outputs":{"receipt":"receipt"}
+        })).ok().filter(|f|f.validate())
+        };
+        let f = flow(&call).unwrap();
+        let Action::Call { input, request, .. } = &f.steps[0] else {
+            unreachable!()
+        };
+        let vars = serde_json::from_value(json!({"id":"{\"$field\":\"secret\"}"})).unwrap();
+        let raw = call_bytes(input, request.as_deref(), &vars).unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Value>(&raw).unwrap(),
+            json!({"method":"tools/call","params":{"name":"lookup_booking","arguments":{"case_id":vars["id"]}}})
+        );
+        assert!(call_bytes(input, request.as_deref(), &Default::default()).is_none());
+        let large = serde_json::from_value(json!({"id":"x".repeat(4096)})).unwrap();
+        assert!(
+            call_bytes(
+                input,
+                Some(&json!({"a":{"$field":"id"},"b":{"$field":"id"}})),
+                &large
+            )
+            .is_none()
+        );
+        call["child"] = json!({"timeout_ms":1000,"scopes":[]});
+        assert!(flow(&call).is_some());
+        call["input"] = json!({"other":"id"});
+        assert!(flow(&call).is_none());
+        call["input"] = json!({});
+        let deep = (0..9).fold(json!(true), |v, _| json!({"x":v}));
+        for invalid in [
+            Value::Null,
+            json!([]),
+            json!({"$field":"id"}),
+            json!({"x":{"$field":"receipt"}}),
+            json!({"x":{"$field":"id","extra":true}}),
+            json!({"x":1.5}),
+            json!({"x":vec![0;128]}),
+            deep,
+        ] {
+            call["request"] = invalid;
+            assert!(flow(&call).is_none());
+        }
+    }
 
     #[test]
     fn durable_calls_require_a_bounded_top_level_wait_and_valid_output_selectors() {

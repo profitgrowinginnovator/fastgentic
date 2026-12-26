@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0",
+  "application_id": "recovery",
+  "version": "1.0.0",
+  "exports": { "confirm": {} },
+  "capabilities": {
+    "confirm": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:receipt_reader",
+        "mcp:tool:lookup_booking",
+        "tcp:connect:127.0.0.1:49314"
+      ],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "approved": "text",
+          "reported_case": "text",
+          "reported_option": "text",
+          "reference": "text",
+          "failed": "boolean",
+          "matches": "boolean"
+        },
+        "inputs": ["case_id", "approved"],
+        "steps": [
+          {
+            "op": "call",
+            "target": "receipt_reader",
+            "contract": "local.mcp-client@1",
+            "input": {},
+            "request": {
+              "method": "tools/call",
+              "params": {
+                "name": "lookup_booking",
+                "arguments": { "case_id": { "$field": "case_id" } }
+              }
+            },
+            "output": {
+              "isError": "failed",
+              "/structuredContent/case_id": "reported_case",
+              "/structuredContent/option": "reported_option",
+              "/structuredContent/reference": "reference"
+            }
+          },
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "matches": {
+                "kind": "cel",
+                "source": "!failed && case_id == reported_case && approved == reported_option && reference != \"\" && (approved == \"train-1840\" || approved == \"flight-1930\")"
+              }
+            }
+          },
+          {
+            "op": "branch",
+            "field": "matches",
+            "equals": true,
+            "yes": [],
+            "no": [{ "op": "reject" }]
+          }
+        ],
+        "outputs": { "case_id": "reported_case", "option": "reported_option", "reference": "reference" }
+      }
+    }
+  }
+}
