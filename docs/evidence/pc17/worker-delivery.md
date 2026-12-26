@@ -208,3 +208,16 @@ execution for reservation. Never retry an uncertain dispatch under a new ID.
 
 The CLI computes plans offline. The caller remains responsible for signing,
 authenticated dispatch and reconciliation.
+
+## Replacing the evidence for an active subject
+
+An authorized directory issuer may include `source` with `original`
+and `extraction` SHA-256 values in the supersede change. The exact
+change grant must include those fields. The issuer must verify and stage
+the corresponding files independently. The provider stores references
+only. A failed insert rolls back the entire replacement. Omitting source
+preserves prior grants and keeps the replacement ineligible for AI pickup.
+
+Create a new task against the replacement document. A prior decision or
+ticket cannot authorize the replacement. Retain previous source files
+for audit. Resolve uncertain reservations separately before reuse.

@@ -590,3 +590,13 @@ an empty response, a human service substitute and missing application
 or input constraints. This tests the operator handoff with synthetic
 enrollment data. The prior reservation planner remains available.
 Automatic service dispatch and live inference remain unqualified.
+
+### Current document intake
+
+[Replacement procedure](pc17/worker-delivery.md#replacing-the-evidence-for-an-active-subject).
+The workforce SQLite provider SHA-256 is
+`443b7a9a8c0c8d1cffe88cbafcdce420b9e59b03cd71151a1633dbaf0bd435da`.
+The native provider suite passed 34 tests with two opt-in exclusions.
+Sale and discount tests covered a substituted source, rollback, replay,
+stale reservation rejection and preparation with the new source pair.
+These checks use synthetic digests and do not establish live editing.

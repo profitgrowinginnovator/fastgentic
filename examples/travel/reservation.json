@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "application_id": "reservation",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "exports": {
     "reserve": {}
   },
@@ -11,9 +11,13 @@
       "permissions": [
         "fs:mcp-client",
         "invoke:receipt_reader",
+        "invoke:research",
         "invoke:supplier",
         "mcp:tool:book_option",
+        "mcp:tool:flight_status",
         "mcp:tool:lookup_booking",
+        "mcp:tool:search_alternatives",
+        "tcp:connect:127.0.0.1:49312",
         "tcp:connect:127.0.0.1:49313",
         "tcp:connect:127.0.0.1:49314"
       ],
@@ -29,12 +33,128 @@
           "choice": "text",
           "requires_manager": "boolean",
           "authorized": "boolean",
-          "booked_reference": "text"
+          "booked_reference": "text",
+          "flight": "text",
+          "reported_flight": "text",
+          "disruption": "text",
+          "offers_flight": "text",
+          "rail": "text",
+          "air": "text",
+          "rail_currency": "text",
+          "air_currency": "text",
+          "rail_arrival": "text",
+          "air_arrival": "text",
+          "arrival": "text",
+          "rail_cost": "integer",
+          "air_cost": "integer",
+          "fare": "integer"
         },
         "inputs": [
-          "case_id"
+          "case_id",
+          "flight"
         ],
         "steps": [
+          {
+            "op": "call",
+            "target": "research",
+            "contract": "local.mcp-client@1",
+            "input": {},
+            "request": {
+              "method": "tools/call",
+              "params": {
+                "name": "flight_status",
+                "arguments": {
+                  "flight": {
+                    "$field": "flight"
+                  },
+                  "case_id": {
+                    "$field": "case_id"
+                  }
+                }
+              }
+            },
+            "output": {
+              "isError": "failed",
+              "/structuredContent/flight": "reported_flight",
+              "/structuredContent/case_id": "reported_case",
+              "/structuredContent/status": "disruption"
+            }
+          },
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "matches": {
+                "kind": "cel",
+                "source": "!failed && reported_case == case_id && reported_flight == flight && disruption == \"cancelled\""
+              }
+            }
+          },
+          {
+            "op": "branch",
+            "field": "matches",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "call",
+            "target": "research",
+            "contract": "local.mcp-client@1",
+            "input": {},
+            "request": {
+              "method": "tools/call",
+              "params": {
+                "name": "search_alternatives",
+                "arguments": {
+                  "flight": {
+                    "$field": "flight"
+                  },
+                  "case_id": {
+                    "$field": "case_id"
+                  }
+                }
+              }
+            },
+            "output": {
+              "isError": "failed",
+              "/structuredContent/flight": "offers_flight",
+              "/structuredContent/case_id": "reported_case",
+              "/structuredContent/offers/0/option": "rail",
+              "/structuredContent/offers/1/option": "air",
+              "/structuredContent/offers/0/fare_gbp": "rail_cost",
+              "/structuredContent/offers/1/fare_gbp": "air_cost",
+              "/structuredContent/offers/0/currency": "rail_currency",
+              "/structuredContent/offers/1/currency": "air_currency",
+              "/structuredContent/offers/0/arrival": "rail_arrival",
+              "/structuredContent/offers/1/arrival": "air_arrival"
+            }
+          },
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "matches": {
+                "kind": "cel",
+                "source": "!failed && reported_case == case_id && offers_flight == flight && rail == \"train-1840\" && air == \"flight-1930\" && rail_cost == 145 && air_cost == 385 && rail_currency == \"GBP\" && air_currency == \"GBP\" && rail_arrival == \"21:05\" && air_arrival == \"20:50\""
+              }
+            }
+          },
+          {
+            "op": "branch",
+            "field": "matches",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
           {
             "op": "human_choice",
             "assignee": "$actor",
@@ -57,7 +177,15 @@
               },
               "requires_manager": {
                 "kind": "cel",
-                "source": "choice == \"flight-1930\""
+                "source": "choice == air && air_cost > 250"
+              },
+              "fare": {
+                "kind": "cel",
+                "source": "choice == rail ? rail_cost : air_cost"
+              },
+              "arrival": {
+                "kind": "cel",
+                "source": "choice == rail ? rail_arrival : air_arrival"
               }
             }
           },
@@ -200,7 +328,10 @@
         "outputs": {
           "case_id": "reported_case",
           "option": "reported_option",
-          "reference": "reference"
+          "reference": "reference",
+          "flight": "flight",
+          "arrival": "arrival",
+          "fare_gbp": "fare"
         }
       }
     }
