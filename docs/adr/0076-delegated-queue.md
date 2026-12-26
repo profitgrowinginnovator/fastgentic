@@ -59,3 +59,14 @@ original versions and hashes independently of the preview. A new
 generation cannot revive a prior reservation. The host must supply trusted
 release provenance and dispatch new work as distinct service principals.
 These are prerequisites to live processing, outside the control command.
+
+### Separation of service and human identities
+
+Direct requests must match the directory's enrolled instruction, including
+when the caller holds another correctly formatted grant. The activation
+directory admits service principals only without human roles or human
+qualifications. Both legacy offer assignment and the work inbox require
+human qualifications. Check this exclusion during enrollment, start,
+resume and worker access. Pausing an existing generation remains possible
+after a worker loses clearance. Future service eligibility must be checked
+against its own signed policy without borrowing a human qualification.

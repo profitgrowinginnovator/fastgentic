@@ -854,6 +854,28 @@ fn activation_is_bound_to_one_case_release_and_distinct_live_actors() {
         assert!(call(&mut db, &worker, check(1), 2).is_err());
         assert!(call(&mut db, &worker, toggle(0, true), 2).is_err());
         assert!(call(&mut db, &identity("bob", "activate"), toggle(0, true), 2).is_err());
+        let enrollment: activation::Instruction =
+            serde_json::from_value(instruction.clone()).unwrap();
+        assert!(matches!(
+            call(&mut db, &controller, toggle(0, true), 2),
+            Err(E::Denied)
+        ));
+        assert!(matches!(enrollment.enroll(&db, "acme"), Err(E::Denied)));
+        for binding in instruction["workers"].as_array().unwrap() {
+            let actor = binding["actor"].as_str().unwrap();
+            db.execute(
+                "DELETE FROM worker_role WHERE tenant='acme' AND actor=?",
+                [actor],
+            )
+            .unwrap();
+            assert!(matches!(enrollment.enroll(&db, "acme"), Err(E::Denied)));
+            db.execute(
+                "DELETE FROM qualification WHERE tenant='acme' AND actor=?",
+                [actor],
+            )
+            .unwrap();
+        }
+        enrollment.enroll(&db, "acme").unwrap();
         let first = call(&mut db, &controller, toggle(0, true), 3).unwrap();
         assert_eq!(
             first,

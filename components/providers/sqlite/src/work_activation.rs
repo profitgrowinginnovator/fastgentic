@@ -56,11 +56,30 @@ impl Instruction {
         digest(&json!([tenant, self]))
     }
 
+    // The same enrollment governs both the screen and direct requests.
+    fn enrolled_pin(&self, db: &Connection, tenant: &str) -> Result<String> {
+        let pin = self.pin(tenant)?;
+        let enrolled: bool = db
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM review_receipt WHERE tenant=? AND actor=?
+             AND request_id='activation:instruction' AND digest=?)",
+                params![tenant, self.controller, pin],
+                |row| row.get(0),
+            )
+            .map_err(db_error)?;
+        if !enrolled {
+            return Err(E::Denied);
+        }
+        Ok(pin)
+    }
+
     fn eligible(&self, db: &Connection, tenant: &str, w: &Binding) -> Result<()> {
         let ok: bool = db
             .query_row(
                 "SELECT EXISTS(SELECT 1 FROM worker w JOIN clearance c USING(tenant,actor)
-             WHERE w.tenant=? AND w.actor=? AND w.firm=? AND w.active=1 AND c.case_id=?)",
+             WHERE w.tenant=? AND w.actor=? AND w.firm=? AND w.active=1 AND c.case_id=?
+             AND NOT EXISTS(SELECT 1 FROM worker_role r WHERE r.tenant=w.tenant AND r.actor=w.actor)
+             AND NOT EXISTS(SELECT 1 FROM qualification q WHERE q.tenant=w.tenant AND q.actor=w.actor))",
                 params![tenant, w.actor, w.firm, self.subject],
                 |row| row.get(0),
             )
@@ -96,7 +115,7 @@ impl Instruction {
         active: bool,
         now: i64,
     ) -> Result<Value> {
-        let pin = self.pin(&c.tenant)?;
+        let pin = self.enrolled_pin(db, &c.tenant)?;
         grant(c, &format!("workforce:activate:{pin}"))?;
         if c.actor != self.controller {
             return Err(E::Denied);
@@ -150,7 +169,7 @@ impl Instruction {
         generation: u32,
         now: i64,
     ) -> Result<Value> {
-        let pin = self.pin(&c.tenant)?;
+        let pin = self.enrolled_pin(db, &c.tenant)?;
         grant(c, &format!("workforce:observe:{pin}"))?;
         let worker = self
             .workers
