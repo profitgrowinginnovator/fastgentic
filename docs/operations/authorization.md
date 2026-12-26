@@ -272,7 +272,8 @@ are allowed. Every chain must lead to a labelled root. Cycles are refused.
 
 Install the destination as a signed nonscheduled subscription with
 source `urn:fastgentic:ORIGIN`. The configured runner must be the
-destination's emitter and hold `events:inspect:ORIGIN`,
+destination's emitter and hold `events:inspect:ROOT` for the signed schedule,
+`events:inspect:ORIGIN`,
 `events:forward:DESTINATION`, `events:transfer:DESTINATION` and
 `events:step:DESTINATION`. Policy checks cover both polling and the
 specific emission. Execution uses the destination's signed consumer

@@ -195,6 +195,29 @@ async fn recovery_fencing_order_and_follow_up() {
     assert!(dest.forward_next(&h, "admin", "stock").await.unwrap());
     assert!(dest.transfer_local().unwrap());
     assert!(!dest.forward_next(&h, "admin", "stock").await.unwrap());
+    next["revision"] = json!(2);
+    next["filter"] = json!({"sku":"only"});
+    install(&mut dest, &next).unwrap();
+    let last = j.claim(now().unwrap() + 240_000).unwrap().unwrap();
+    let event = serde_json::from_str(&last.body).unwrap();
+    let receipt = json!({"status":"completed","output_json":"{\"article\":\"excluded\"}"});
+    j.finish(last, &j.plan(&pin).unwrap(), &event, Ok(receipt))
+        .unwrap();
+    assert!(dest.forward_next(&h, "admin", "stock").await.unwrap());
+    drop(dest);
+    let mut dest = Journal::open(&path, "t", "orders", key().verifying_key()).unwrap();
+    assert!(!dest.forward_next(&h, "admin", "stock").await.unwrap());
+    assert!(!dest.transfer_local().unwrap());
+    assert_eq!(
+        dest.db
+            .query_row(
+                "SELECT count(*) FROM audit WHERE name='orders' AND operation='filtered'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+        1
+    );
 }
 #[tokio::test]
 async fn scheduled_delivery_and_audited_replay() {

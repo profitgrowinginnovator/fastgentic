@@ -647,3 +647,47 @@ after exit zero. Limits are 512 rows, 4 MiB of source and 256 KiB of
 mapping. A reordered, missing, extra or changed record fails the batch.
 The converter cannot establish who owns a case. It checks an existing
 decision and never grants access, writes a database or contacts a supplier.
+
+### Read-only Travel recovery on 26 December 2026
+
+[The recovery flow](../../examples/travel/recovery.json) checks the
+case, approved option, success flag and nonempty reference in a supplier
+receipt. Keep the approved option and case from the independently verified
+execution. This flow cannot authorize a booking or reconcile the journal
+by itself. It has no booking or reconciliation scope. The synthetic MCP
+peer's recovery role requires a bearer and one case ID and opens the
+previous booking database read-only. It only exposes lookup_booking.
+
+Run `npm test` in examples/travel/mcp for the loopback supplier checks.
+The two-case restart test denied a different case and denied booking with
+the recovery bearer. A separate signed application test used the
+[structured request build](pc17/worker-delivery.md#signed-structured-requests-on-26-december-2026)
+and the current registry's router. Set the test flow extension permissions
+to the exact list in recovery.json and pin the following source builds.
+
+| Component | SHA-256 |
+| --- | --- |
+| Flow | `0398a8af89790dbba46186a707e8654f98ec8ba50b5f1feb3bcf8218ce4f6e99` |
+| Validator | `667531e22de0e2a79619f4e83a7fffeffa6b697eeb5fac560220610308bbafcc` |
+| Workforce | `2d402f95681e78a4238a1a478217be734814a5becbe0a3a4fd51f9c4628e2f68` |
+| Recovery application | `c022b372e6cbdec492c13d848872e14e66345b6b358aa13e8b323e15f9d1b917` |
+| Composed synthetic Travel infrastructure | `92a556ad75f71a89c147c90df4446bc2324e0c876f61743786f49a4d0b3b9dab` |
+
+Use `fastgentic-compiler build examples/travel/recovery.json "$REGISTRY" "$OUT"`.
+Use private fixture signing with package-profile. Register confirm under
+recovery.confirm@1 and receipt_reader as mcp-client under local.mcp-client@1
+with the recovery connection mounted read-only at /peer. Bind the durable
+execution store with a separate identity. Direct execution without a journal
+returned denied. No change was made to that restriction.
+
+The authenticated synthetic supplier booked C1 once, stopped and restarted
+in recovery mode on 127.0.0.1 port 49314. Two separate host runs used
+`fastgentic-host run "$DEPLOYMENT" verify confirm recovery.confirm@1 "$INPUT"`
+with C1 and either train-1840 or flight-1930 as the approved option.
+Both reached revision 2. After stopping the supplier, two fresh
+`fastgentic-host resume "$DEPLOYMENT" verify "$EXECUTION"` calls per
+execution reached revisions 4 and 6. The train completed with DEMO-C1.
+The conflicting flight returned invalid-input without output.
+Read-only inspection found two lookup receipts and one reservation.
+This is a source-built, operator-invoked check. The installed webchat
+and live supplier path still require separate qualification.

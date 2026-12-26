@@ -65,24 +65,26 @@ impl Board {
     }
     // Only acyclic chains rooted at an operator-selected schedule. The
     // destination is never added to the browser's list of controls.
+    fn root_for(&self, id: &str) -> Option<&str> {
+        if self.labels.contains_key(id) {
+            return None;
+        }
+        let mut cursor = id;
+        for _ in 0..self.forward_from.len() {
+            let parent = self.forward_from.get(cursor)?;
+            if self.labels.contains_key(parent) {
+                return Some(parent);
+            }
+            cursor = parent;
+        }
+        None
+    }
     fn valid_links(&self) -> bool {
         self.forward_from.len() <= 32
-            && self.forward_from.keys().all(|id| {
-                if self.labels.contains_key(id) {
-                    return false;
-                }
-                let mut cursor = id;
-                for _ in 0..self.forward_from.len() {
-                    let Some(parent) = self.forward_from.get(cursor) else {
-                        return false;
-                    };
-                    if self.labels.contains_key(parent) {
-                        return true;
-                    }
-                    cursor = parent;
-                }
-                false
-            })
+            && self
+                .forward_from
+                .keys()
+                .all(|id| self.root_for(id).is_some())
     }
     pub(super) fn runs_locally(&self) -> bool {
         self.runner.is_some()
@@ -128,6 +130,8 @@ impl Board {
         }
         let mut journal = self.open(id)?;
         let admission = if let Some(origin) = self.forward_from.get(id) {
+            let root = self.root_for(id).ok_or("invalid follow-up origin")?;
+            self.open(root)?.schedule_status(host, identity).await?;
             journal
                 .forward_next(host, identity, origin)
                 .await
@@ -207,6 +211,7 @@ mod tests {
         };
         let accepted = board(json!({"buyer":"start","seller":"start","notify":"buyer"}));
         assert!(accepted.valid_links());
+        assert_eq!(accepted.root_for("notify"), Some("start"));
         assert!(!accepted.labels.contains_key("buyer"));
         for bad in [
             json!({"buyer":"unknown"}),
