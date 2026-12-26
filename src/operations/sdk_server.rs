@@ -575,10 +575,12 @@ fn workspace_policy(
     floor: Option<&Path>,
     source: &Path,
     web: &Path,
+    deployment: &Path,
 ) -> Result<Option<WorkspacePolicy>> {
     match (required, floor) {
         (true, Some(dir)) => {
-            let policy = fastgentic_events::operator::pinned_workspace(dir, source, web)?;
+            let policy =
+                fastgentic_events::operator::pinned_workspace(dir, source, web, deployment)?;
             Ok(Some(policy))
         }
         (false, None) => Ok(None),
@@ -814,6 +816,7 @@ impl Server {
             floor,
             &source,
             &web,
+            &root.join("workspace.json"),
         )?;
         let credentials = credentials(principal_digests, &workspace, string(&profile, "actor")?)?;
         Ok(Self {
@@ -2350,10 +2353,14 @@ mod inspection_tests {
         let workspace = tempfile::tempdir().unwrap();
         let floor = tempfile::tempdir().unwrap();
         let root = workspace.path();
-        assert!(workspace_policy(false, None, root, root).unwrap().is_none());
-        assert!(workspace_policy(true, None, root, root).is_err());
-        assert!(workspace_policy(false, Some(floor.path()), root, root).is_err());
-        assert!(workspace_policy(true, Some(floor.path()), root, root).is_err());
+        assert!(
+            workspace_policy(false, None, root, root, root)
+                .unwrap()
+                .is_none()
+        );
+        assert!(workspace_policy(true, None, root, root, root).is_err());
+        assert!(workspace_policy(false, Some(floor.path()), root, root, root).is_err());
+        assert!(workspace_policy(true, Some(floor.path()), root, root, root).is_err());
     }
 
     #[tokio::test]

@@ -433,6 +433,7 @@ fn pinned_operator_checks_selection_before_journal_creation() {
     assert!(!run(Some(1), dir, "missing").status.success());
     install(dir, 1);
     let web = tempfile::tempdir().unwrap();
+    let deployment = root.path().join("deployment");
     let separate = tempfile::tempdir().unwrap();
     for store in [root.path(), web.path(), separate.path()] {
         let selection = tempfile::tempdir().unwrap();
@@ -450,7 +451,8 @@ fn pinned_operator_checks_selection_before_journal_creation() {
             fastgentic_events::operator::pinned_workspace(
                 selection.path(),
                 root.path(),
-                web.path()
+                web.path(),
+                &deployment
             )
             .is_ok(),
             store == separate.path()
@@ -464,15 +466,80 @@ fn pinned_operator_checks_selection_before_journal_creation() {
             .is_ok(),
             store != root.path()
         );
+        if store == separate.path() {
+            let safe = tempfile::tempdir().unwrap();
+            let child = store.join("partition");
+            fs::create_dir(&child).unwrap();
+            let saved = fs::read(&deployment).unwrap();
+            for mount in [
+                selection.path(),
+                store,
+                store.parent().unwrap(),
+                &child,
+                safe.path(),
+            ] {
+                for read_only in [false, true] {
+                    write(
+                        "deployment",
+                        json!({"routes":{"service":{"files":[{"path":mount,"read_only":read_only}]}}}),
+                    );
+                    let expected = mount == safe.path();
+                    assert_eq!(
+                        fastgentic_events::operator::unpinned_batch(profile(), &deployment).is_ok(),
+                        expected || mount == selection.path()
+                    );
+                    assert_eq!(
+                        fastgentic_events::operator::pinned_workspace(
+                            selection.path(),
+                            root.path(),
+                            web.path(),
+                            &deployment
+                        )
+                        .is_ok(),
+                        expected
+                    );
+                    assert_eq!(
+                        fastgentic_events::operator::pinned_batch(
+                            profile(),
+                            selection.path(),
+                            &deployment
+                        )
+                        .is_ok(),
+                        expected
+                    );
+                }
+            }
+            #[cfg(unix)]
+            {
+                std::os::unix::fs::symlink(store, root.path().join("alias")).unwrap();
+                write(
+                    "deployment",
+                    json!({"routes":{"service":{"files":[{"path":"alias","read_only":true}]}}}),
+                );
+                assert!(
+                    fastgentic_events::operator::pinned_batch(
+                        profile(),
+                        selection.path(),
+                        &deployment
+                    )
+                    .is_err()
+                );
+            }
+            fs::write(&deployment, saved).unwrap();
+        }
     }
     let workspace_policy =
-        || fastgentic_events::operator::pinned_workspace(dir, root.path(), web.path());
+        || fastgentic_events::operator::pinned_workspace(dir, root.path(), web.path(), &deployment);
     assert!(workspace_policy().is_err());
     let authorization_path = dir.join("authorization.json");
     fs::write(&authorization_path, authorization(1).to_string()).unwrap();
     assert!(workspace_policy().is_ok());
-    assert!(fastgentic_events::operator::pinned_workspace(dir, root.path(), dir).is_err());
-    assert!(fastgentic_events::operator::pinned_workspace(dir, dir, web.path()).is_err());
+    assert!(
+        fastgentic_events::operator::pinned_workspace(dir, root.path(), dir, &deployment).is_err()
+    );
+    assert!(
+        fastgentic_events::operator::pinned_workspace(dir, dir, web.path(), &deployment).is_err()
+    );
     #[cfg(unix)]
     {
         let link = dir.join("actual.json");

@@ -128,7 +128,7 @@ async fn main() -> Result<()> {
             let policy = if let Some(dir) = directory {
                 fastgentic_events::operator::pinned_batch(profile, &dir, &config.deployment)?
             } else {
-                profile.open().map_err(|_| Error::Denied)?
+                fastgentic_events::operator::unpinned_batch(profile, &config.deployment)?
             };
             ResidentHost::load_governed(&config.deployment, None, policy).await
         }

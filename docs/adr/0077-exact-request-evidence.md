@@ -90,3 +90,11 @@ and immutable. A missing or partial object prevents use of the pair.
 Operators provision with consumers stopped and retain exclusive write
 access. The SDK and batch operator check for overlapping application
 and evidence directories before starting. No guest ABI changes.
+
+Before host registration, the operator inspects all declared route file
+grants in the selected deployment, including read-only grants. Resolve
+relative paths against the host's deployment copy. Reject canonical paths
+equal to, inside or containing the policy floor or evidence directory.
+Keep deployment files and their parent directories immutable between
+preflight and host startup. This check also applies to evidence directories
+on legacy event batches without a floor.
