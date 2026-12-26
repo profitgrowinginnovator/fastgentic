@@ -22,6 +22,7 @@ async function exercise(role, restart = false, scoped = false) {
       case_id: role === "recovery" || scoped ? "C1" : undefined,
       bearer,
       port: 0,
+      simulate_sold_out: scoped,
       unavailable_at_booking: restart ? ["train-1840"] : [],
     }),
     { mode: 0o600 },
@@ -97,10 +98,9 @@ async function exercise(role, restart = false, scoped = false) {
       assert.deepEqual(names, ["book_option"]);
       const book = (case_id, option) =>
         call("book_option", { case_id, option });
-      assert.equal(
-        (await book("C1", "train-1840")).structuredContent.reference,
-        "DEMO-C1",
-      );
+      const first = await book("C1", "train-1840");
+      assert.equal(first.structuredContent.reference, "DEMO-C1");
+      if (scoped) assert.equal(first.isError, false);
       assert.equal((await book("C1", "flight-1930")).isError, true);
       if (scoped) {
         assert.equal((await book("C2", "flight-1930")).isError, true);

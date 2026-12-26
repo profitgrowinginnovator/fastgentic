@@ -100,7 +100,7 @@ function register(server) {
     );
     return;
   }
-  if (config.simulate_sold_out || recoveryCase) {
+  if ((config.simulate_sold_out && !bookingCase) || recoveryCase) {
     server.registerTool(
       "lookup_booking",
       { inputSchema: { case_id: cases } },
@@ -149,7 +149,8 @@ function register(server) {
       }
       if (!previous && config.crash_probe && case_id.startsWith("CRASH"))
         await delay(20000);
-      return receipt(case_id, option);
+      const booked = receipt(case_id, option);
+      return bookingCase ? { ...booked, isError: false } : booked;
     },
   );
 }
