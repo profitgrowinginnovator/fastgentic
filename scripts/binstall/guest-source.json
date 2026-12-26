@@ -128,7 +128,7 @@
     "components/providers/sqlite/src/assignment.rs": "a58b90e405750aac01987ba17fa155ae72d7888b9d353ff0aebcfdc53feabe35",
     "components/providers/sqlite/src/history.rs": "b860a4330d053faec29124b4c7e943776c2d944cbe9f312a3cece58261030b76",
     "components/providers/sqlite/src/main.rs": "3e216f61d878af9a71a504db4a91fa3b77977873a0df3dca7c90f48bbf56d0fd",
-    "components/providers/sqlite/src/record_transitions.rs": "15bcf0c34e13f09ab56d81ccd0a4fb1b8847f92ad45d58097c379cf47e683fc4",
+    "components/providers/sqlite/src/record_transitions.rs": "638cfa8f2e53938140c04800fdedcf4a1d07abaff33a2a1cc4b962ecc7387863",
     "components/providers/sqlite/src/review.rs": "3fe6efb44f756ee37998694e36a1fee794d0b67b938d590fdd31e79c8b1f687a",
     "components/providers/sqlite/src/sla.rs": "99b80b8022fc29be42e039ab79013d34ab73120905ddbf20f6eae109c1414492",
     "components/providers/sqlite/src/sql.rs": "e2237e9b3de59215ba6ea97a59151fe9ad492eb0e0b82b20265614af5858ee11",
