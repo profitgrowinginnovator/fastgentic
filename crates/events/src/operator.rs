@@ -24,7 +24,11 @@ pub fn pinned_batch(
     deployment: &Path,
 ) -> Result<Arc<dyn AccessPolicy>> {
     let path = deployment.canonicalize().map_err(|_| Error::Denied)?;
-    outside(dir, &[path.parent().ok_or(Error::Denied)?])?;
+    let roots = [path.parent().ok_or(Error::Denied)?];
+    outside(dir, &roots)?;
+    if let Some(store) = profile.evidence_root() {
+        outside(store, &roots)?;
+    }
     profile.open_pinned(dir).map_err(|_| Error::Denied)
 }
 
@@ -44,5 +48,8 @@ pub fn pinned_workspace(dir: &Path, workspace: &Path, web: &Path) -> Result<Arc<
         return Err(Error::Denied);
     }
     let profile: Profile = serde_json::from_slice(&bytes).map_err(|_| Error::Denied)?;
+    if let Some(store) = profile.evidence_root() {
+        outside(store, &[workspace, web])?;
+    }
     profile.open_pinned(dir).map_err(|_| Error::Denied)
 }

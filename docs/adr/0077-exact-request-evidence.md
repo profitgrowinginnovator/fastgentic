@@ -79,3 +79,14 @@ configured. Pin it for every service that can process delegated work.
 Keep policy rollover outside the application, drain before restart and
 restrict profile and deployment writes to the trusted operator.
 This does not create a service principal or enable unattended processing.
+
+## Publisher boundary
+
+The offline policy CLI can provision an already authorized pair under
+the floor installation lock. The same signed request and tenant binding
+govern provisioning and subsequent reads. Both inputs must verify before
+the first write. Content-addressed objects are individually exclusive
+and immutable. A missing or partial object prevents use of the pair.
+Operators provision with consumers stopped and retain exclusive write
+access. The SDK and batch operator check for overlapping application
+and evidence directories before starting. No guest ABI changes.

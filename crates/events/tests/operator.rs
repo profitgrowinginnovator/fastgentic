@@ -433,6 +433,38 @@ fn pinned_operator_checks_selection_before_journal_creation() {
     assert!(!run(Some(1), dir, "missing").status.success());
     install(dir, 1);
     let web = tempfile::tempdir().unwrap();
+    let separate = tempfile::tempdir().unwrap();
+    for store in [root.path(), web.path(), separate.path()] {
+        let selection = tempfile::tempdir().unwrap();
+        let mut data = authorization(1);
+        data["evidence_root"] = json!(store);
+        let profile =
+            || serde_json::from_value::<fastgentic_policy::Profile>(data.clone()).unwrap();
+        profile().install_floor(selection.path(), 0).unwrap();
+        fs::write(
+            selection.path().join("authorization.json"),
+            data.to_string(),
+        )
+        .unwrap();
+        assert_eq!(
+            fastgentic_events::operator::pinned_workspace(
+                selection.path(),
+                root.path(),
+                web.path()
+            )
+            .is_ok(),
+            store == separate.path()
+        );
+        assert_eq!(
+            fastgentic_events::operator::pinned_batch(
+                profile(),
+                selection.path(),
+                &root.path().join("deployment")
+            )
+            .is_ok(),
+            store != root.path()
+        );
+    }
     let workspace_policy =
         || fastgentic_events::operator::pinned_workspace(dir, root.path(), web.path());
     assert!(workspace_policy().is_err());

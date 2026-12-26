@@ -226,3 +226,36 @@ A closed slot says nothing about human approval. Reconcile uncertain
 effects before taking further action. The source-tree test exercises
 policy changes in memory and does not provision an issuer or automate
 policy distribution.
+
+### Stage a verified source and extraction
+
+Use a trusted publisher account on a private local filesystem. Prepare
+the tenant directory described above, install the approved floor and
+keep consumers stopped during provisioning. Give the publisher exclusive
+write access to both directories. The host needs read-only access.
+Workspace and batch startup reject evidence trees overlapping deployment
+assets. Workspace startup also rejects overlap with the web root.
+
+```sh
+fastgentic-policy stage-evidence "$PROFILE" "$FLOOR" "$ORIGINAL" "$EXTRACTION" < "$CHECK"
+```
+
+Supply the exact kernel Check used to approve the request. The command
+locks policy rotation and requires the selected profile, a current Cedar
+permit and signed evidence for this request. It checks the source and
+extraction against their signed digests before writing. A dispatch binding
+also requires an exact match to the reconstructed model input. A successful
+response contains only the request digest and staged flag.
+
+Existing identical objects can be reused. Each new object is created
+exclusively. An interruption between objects can be recovered by running
+the same command again. If interrupted during a file write, keep consumers
+stopped, verify the affected digest and quarantine the partial object
+before retrying. The publisher will never replace a mismatched object.
+Do not restore deliberately withdrawn evidence. Rotate the signed policy
+to revoke the request before removing its files. Restart consumers with
+the selected profile after verification.
+
+The command checks bytes against a trusted pairing. The operator must
+authenticate the source, verify how the extraction was produced and approve
+the pairing independently. Staging issues no worker grant or signature.

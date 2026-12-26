@@ -12,6 +12,26 @@ fn input<R: Read, T: serde::de::DeserializeOwned>(source: R, limit: u64) -> Opti
 }
 fn main() -> Result<(), &'static str> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if let [op, file, directory, original, extraction] = args.as_slice()
+        && op == "stage-evidence"
+    {
+        let profile: Profile = input(File::open(file).map_err(|_| "cannot open profile")?, 524288)
+            .ok_or("invalid profile")?;
+        let check: Check = input(std::io::stdin().lock(), 8192).ok_or("invalid check")?;
+        profile
+            .stage_evidence(
+                directory.as_ref(),
+                &check,
+                original.as_ref(),
+                extraction.as_ref(),
+            )
+            .map_err(|_| "evidence rejected")?;
+        println!(
+            "{}",
+            serde_json::json!({"staged":true,"request":request_digest(&check)})
+        );
+        return Ok(());
+    }
     if let [op, file, directory, expected] = args.as_slice()
         && op == "install-floor"
     {
@@ -28,7 +48,7 @@ fn main() -> Result<(), &'static str> {
     }
     let [op, file] = args.as_slice() else {
         return Err(
-            "usage: fastgentic-policy simulate PROFILE < CHECK or fastgentic-policy install-floor PROFILE DIRECTORY EXPECTED_REVISION",
+            "usage: fastgentic-policy simulate PROFILE < CHECK or fastgentic-policy install-floor PROFILE DIRECTORY EXPECTED_REVISION or fastgentic-policy stage-evidence PROFILE DIRECTORY ORIGINAL EXTRACTION < CHECK",
         );
     };
     if op != "simulate" {

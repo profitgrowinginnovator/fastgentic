@@ -756,8 +756,11 @@ fn signed_evidence_requires_current_bytes_and_exact_delegation() {
     })).unwrap().engine()
     };
     for (target, source, summary) in [
-        ("title", b"registered title".as_slice(), b"terms".as_slice()),
-        ("fare", b"rail itinerary", b"arrival"),
+        ("title", include_bytes!("../../../examples/house-buying/buyerlegal/documents/original.docx").as_slice(),
+         b"Fictional draft contract FG-CONV-001. 18 Willow Avenue. Inspection period: ten working days.".as_slice()),
+        ("completion", include_bytes!("../../../examples/house-buying/signing/documents/original.pmd"),
+         include_bytes!("../../../examples/house-buying/signing/documents/original.md")),
+        ("fare", include_bytes!("../../../examples/travel/approval/travel-fares.txt"), b"TRAVEL-4.2"),
     ] {
         let mut d = profile();
         let c = Check {
@@ -781,9 +784,61 @@ fn signed_evidence_requires_current_bytes_and_exact_delegation() {
         assert!(Engine::new(&public(&k), 1, &bytes(&signed(&k, &d)), |_| true).is_err());
         let engine = load(&d).unwrap();
         assert!(!engine.simulate(&c));
-        fs::write(&original, source).unwrap();
+        let floor = tempfile::tempdir().unwrap();
+        let input = tempfile::tempdir().unwrap();
+        let src = input.path().join("original");
+        let txt = input.path().join("extraction");
+        let candidate = |doc: &Value| {
+            serde_json::from_value::<Profile>(json!({
+            "minimum_revision":1,"public_key":public(&k),"envelope":signed(&k,doc),"evidence_root":base.path()
+        })).unwrap()
+        };
+        let stage = |q: &Check| candidate(&d).stage_evidence(floor.path(), q, &src, &txt);
+        fs::write(&src, source).unwrap();
+        fs::write(&txt, summary).unwrap();
+        assert!(stage(&c).is_err());
+        candidate(&d).install_floor(floor.path(), 0).unwrap();
+        assert!(
+            stage(&Check {
+                tenant: "other".into(),
+                ..c.clone()
+            })
+            .is_err()
+        );
+        fs::write(&txt, b"altered").unwrap();
+        assert!(stage(&c).is_err());
+        assert!(!original.exists() && !extraction.exists());
+        fs::write(&txt, summary).unwrap();
+        fs::write(&original, b"partial").unwrap();
+        assert!(stage(&c).is_err());
+        assert_eq!(fs::read(&original).unwrap(), b"partial");
+        assert!(!extraction.exists());
+        fs::remove_file(&original).unwrap();
+        let profile_path=input.path().join("selected.json");
+        fs::write(&profile_path,bytes(&json!({"minimum_revision":1,"public_key":public(&k),"envelope":signed(&k,&d),"evidence_root":base.path()}))).unwrap();
+        let request_file=input.path().join("request.json");
+        fs::write(&request_file,serde_json::to_vec(&c).unwrap()).unwrap();
+        let result=std::process::Command::new(env!("CARGO_BIN_EXE_fastgentic-policy"))
+            .arg("stage-evidence").args([profile_path.as_path(),floor.path(),src.as_path(),txt.as_path()])
+            .stdin(fs::File::open(request_file).unwrap()).output().unwrap();
+        assert!(result.status.success());
+        assert_eq!(serde_json::from_slice::<Value>(&result.stdout).unwrap(),json!({"staged":true,"request":request_digest(&c)}));
+
+        assert_eq!(fs::read(&original).unwrap(), source);
+        fs::remove_file(&extraction).unwrap();
         assert!(!engine.permit(&c));
-        fs::write(&extraction, summary).unwrap();
+        stage(&c).unwrap();
+        stage(&c).unwrap();
+        let mut revoked = d.clone();
+        revoked["revision"] = json!(2);
+        revoked["policies"] = json!(["forbid(principal,action,resource);"]);
+        candidate(&revoked).install_floor(floor.path(), 1).unwrap();
+        assert!(stage(&c).is_err());
+        assert!(
+            candidate(&revoked)
+                .stage_evidence(floor.path(), &c, &src, &txt)
+                .is_err()
+        );
         assert!(engine.permit(&c) && engine.simulate(&c));
         for invalid in [
             Check {
@@ -886,18 +941,25 @@ async fn evidence_on_signed_reservation() {
         let dir = evidence.path().join(digest(b"acme"));
         fs::create_dir(&dir).unwrap();
         let original = dir.join(ticket["original"].as_str().unwrap());
-        fs::write(&original, b"fixture original").unwrap();
-        fs::write(
-            dir.join(ticket["extraction"].as_str().unwrap()),
-            b"fixture extraction",
-        )
-        .unwrap();
+        let incoming = tempfile::tempdir().unwrap();
+        let src = incoming.path().join("source");
+        let txt = incoming.path().join("text");
+        fs::write(&src, b"fixture original").unwrap();
+        fs::write(&txt, b"fixture extraction").unwrap();
         let mut d = json!({"schema":1,"revision":1,"expires":now()+1800,
           "actors":[{"id":"analyst","tenant":"acme","kind":"service","roles":["analyst"]}],
           "resources":[{"tenant":"acme","owner":"analyst","class":"advice","target":"workforce","operation":"invoke",
             "application":check.application,"inputs":[check.input_digest],"evidence":[{"request":request_digest(&check),"original":ticket["original"],"extraction":ticket["extraction"]}]}],
           "policies":[r#"permit(principal,action,resource) when {principal.roles.contains("analyst")};"#]});
-        let policy=Arc::new(serde_json::from_value::<Profile>(json!({"public_key":public(&signer),"minimum_revision":1,"envelope":signed(&signer,&d),"evidence_root":evidence.path()})).unwrap().engine().unwrap());
+        let floor = tempfile::tempdir().unwrap();
+        let candidate = || {
+            serde_json::from_value::<Profile>(json!({"public_key":public(&signer),"minimum_revision":1,"envelope":signed(&signer,&d),"evidence_root":evidence.path()})).unwrap()
+        };
+        candidate().install_floor(floor.path(), 0).unwrap();
+        candidate()
+            .stage_evidence(floor.path(), &check, &src, &txt)
+            .unwrap();
+        let policy = Arc::new(candidate().engine().unwrap());
         let k = fixtures::kernel();
         fixtures::register(&k, "workforce", &guest, &grants, Some(store.path())).await;
         let k = k.governed(policy.clone());

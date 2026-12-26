@@ -64,6 +64,34 @@ impl Selection {
 }
 
 impl Profile {
+    /// Stage exact signed evidence under the same lock used for policy rotation.
+    pub fn stage_evidence(
+        self,
+        dir: &Path,
+        check: &Check,
+        original: &Path,
+        extraction: &Path,
+    ) -> Result<(), Invalid> {
+        if !dir.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+            return Err(Invalid);
+        }
+        let path = dir.join("install.lock");
+        if !path.symlink_metadata().is_ok_and(|m| m.is_file()) {
+            return Err(Invalid);
+        }
+        let lock = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(path)
+            .map_err(|_| Invalid)?;
+        lock.try_lock().map_err(|_| Invalid)?;
+        let engine = self.engine()?;
+        if Selection::read(dir)? != Selection::from_engine(&engine)? {
+            return Err(Invalid);
+        }
+        engine.stage_files(check, original, extraction)
+    }
+
     /// Startup is read-only. Even a newer package needs independent operator selection.
     pub fn open_pinned(self, dir: &Path) -> Result<Arc<dyn AccessPolicy>, Invalid> {
         let engine = self.engine()?;
