@@ -320,3 +320,25 @@ As specified in [ADR 0076](../adr/0076-delegated-queue.md), the
 reservation alone grants no access to a document. The issuer, pinned
 originals, real inference, and per-firm submission still require an
 integrated test before enabling automatic processing.
+
+### Source binding and older reservations · 26 December 2026
+
+At `f00ac31c` the signed restart command above passed in 390.41 seconds
+with guest `bc9ef4dca2c44f5f3606c76713cfafeed0d23d6646589672e213218c0f772af8`.
+Both business fixtures use synthetic byte strings hashed separately for
+the directory and request. The directory grant binds the source pair to
+the current preview. No files were opened by a live agent.
+
+The native test `advice_requires_directory_source_even_with_exact_grant`
+rejects either replacement digest with a corresponding valid worker grant.
+Independent review found an older ledger without the source table could
+no longer reconcile. The correction permits the enrolled controller with
+the exact reservation grant to close a slot. The regression test
+`older_ledger_allows_reconciliation_only` rejects worker access and a
+controller missing that grant. Independent review confirmed the correction.
+
+The audited SQLite, event operator and schedules, and distribution suites
+passed 92 tests with 18 ignored in the standard runs. Formatting, source
+inventory and strict Clippy passed. Production dispatch still needs the
+host to authenticate actual bytes and release identity. No synthetic
+grant from these tests is suitable for deployment.
