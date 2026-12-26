@@ -786,3 +786,19 @@ credential was copied into the external repository.
 The [post-removal hosted run](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51914602379/job/160507461582)
 also passed public browser acceptance without the App installation or
 its release settings.
+
+### Consumer test correction · 26 December 2026
+
+[Combined run 51916552632](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51916552632/job/160513688011)
+reproduced Chromium losing the response body at webchat-browser.mjs:521
+after a successful POST. The earlier dedicated checks passed. Moving
+the DevTools read earlier therefore did not eliminate the race. The
+observer now clones the real same-origin invoice response in the owner
+page and sends just the execution identifier to the test before releasing
+the response to the app. No second invocation occurs. Keeping a promise
+on the page for later lookup failed in the first diagnostic.
+
+The corrected observer passed three fresh private homes with the signed
+independent mirror, CLI 0.5.4 and Chromium 1255. Each exercised both users,
+journal denial, revocation and reopening. Hosted verification of the
+correction remains pending.
