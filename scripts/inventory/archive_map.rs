@@ -45,6 +45,8 @@ pub(super) fn batch(input: &[u8], manifest: &[u8], expected: &str) -> Option<Val
         );
         let schema = (key.to_owned(), field.to_owned());
         if fields.get_or_insert(schema.clone()) != &schema
+            || key.starts_with("part_")
+            || key == "text_sha256"
             || key == field
             || !seen.insert(id.to_owned())
         {
@@ -102,5 +104,18 @@ fn complete_ordered_snapshot_only() {
             )
             .is_none()
         );
+    }
+}
+
+#[test]
+fn generated_fields_are_never_source_identifiers() {
+    let row = br#"{"history":"abc"}"#;
+    for (key, id) in [
+        ("part_0", "abc".to_owned()),
+        ("text_sha256", digest(b"abc")),
+    ] {
+        let manifest=json!({"key":key,"id":id,"field":"history","tenant":"example","owner":"sam","sha256":digest(row)}).to_string();
+        let bytes = manifest.as_bytes();
+        assert!(batch(row, bytes, &digest(bytes)).is_none());
     }
 }
