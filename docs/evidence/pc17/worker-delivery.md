@@ -30,3 +30,24 @@ The earlier SQLite fixture has no case activation. A production sale
 still needs authenticated task delivery, original document verification,
 a current generation check at reservation and submission, and successful
 scoped inference. The scheduler test alone cannot establish those claims.
+
+## Preparing an event for a worker
+
+The workforce guest accepts `prepare_advice` on the internal service
+channel. Supply the enrolled instruction, generation, task, revision and
+request identifier. Bind the observing worker to the instruction pin.
+Issue a separate `workforce:prepare:<digest>` grant over the SHA-256 of
+the compact JSON array
+`["prepare-v1",tenant,actor,pin,generation,task,revision,request]`.
+Use the event's original revision and request identifier on redelivery.
+
+The response contains a ticket with the current binding, original digest
+and extraction digest. It carries no document text or authority to reserve.
+The issuer must independently verify the executing release and authorized
+source bytes before granting a reservation. Recheck authorization before
+model dispatch. If a reservation already exists, reconcile the original
+execution. Never change the request ID to retry an uncertain effect.
+
+The signed test issuer uses synthetic evidence and grants for sale and
+discount. This covers the handoff between preparation and reservation.
+Live event issuance, file verification and inference remain separate gates.

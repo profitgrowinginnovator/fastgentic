@@ -75,6 +75,85 @@ impl Ticket {
     }
 }
 
+fn eligible(
+    db: &Connection,
+    c: &Context,
+    instruction: &Instruction,
+    generation: u32,
+    task: &str,
+    revision: u32,
+    now: i64,
+) -> Result<Item> {
+    instruction.check(db, c, generation, now)?;
+    compatible(db, true)?;
+    let item = load(db, &c.tenant, task)?.ok_or(E::Denied)?;
+    if item.requester == c.actor || !instruction.matches_task(&c.actor, &item) {
+        return Err(E::Denied);
+    }
+    if item.revision != revision
+        || item.owner.is_some()
+        || !item.votes.is_empty()
+        || item.outcome.is_some()
+        || item.escalated
+        || now >= item.due
+        || now >= item.expiry
+    {
+        return Err(E::Conflict);
+    }
+    evidence(db, &c.tenant, &item.proposal, true)?;
+    Ok(item)
+}
+
+// Resolve only the exact event authorized by the service issuer. Never
+// return document text or turn this read into a reservation or retry.
+pub(super) fn prepare(
+    db: &Connection,
+    c: &Context,
+    instruction: &Instruction,
+    (generation, task, revision, request): (u32, String, u32, String),
+    now: i64,
+) -> Result<Value> {
+    if !identifier(&request)
+        || task.is_empty()
+        || task.len() > 256
+        || task.chars().any(char::is_control)
+    {
+        return Err(E::InvalidInput);
+    }
+    let pin = instruction.enrolled_pin(db, &c.tenant)?;
+    let key = digest(&(
+        "prepare-v1",
+        &c.tenant,
+        &c.actor,
+        pin,
+        generation,
+        &task,
+        revision,
+        &request,
+    ))?;
+    grant(c, &format!("workforce:prepare:{key}"))?;
+    let item = eligible(db, c, instruction, generation, &task, revision, now)?;
+    let (original,extraction):(String,String)=db.query_row(
+        "SELECT original,extraction FROM work_source WHERE tenant=?1 AND subject=?2 AND document=?3
+         AND NOT EXISTS(SELECT 1 FROM work_advice WHERE tenant=?1 AND task=?4 AND revision=?5)",
+        params![c.tenant,item.proposal.subject,item.proposal.document,task,revision],
+        |row| Ok((row.get(0)?,row.get(1)?))
+    ).optional().map_err(db_error)?.ok_or(E::Conflict)?;
+    if !hash(&original) || !hash(&extraction) {
+        return Err(E::Conflict);
+    }
+    let ticket = Ticket {
+        generation,
+        task,
+        revision,
+        request,
+        binding: item.binding()?,
+        original,
+        extraction,
+    };
+    Ok(json!({"ticket":ticket}))
+}
+
 pub(super) fn apply(
     db: &Connection,
     c: &Context,
@@ -97,24 +176,10 @@ pub(super) fn apply(
     let pin = instruction.enrolled_pin(db, &c.tenant)?;
     let authorization = t.grant_pin(c, &pin)?;
     grant(c, &format!("workforce:reserve:{authorization}"))?;
-    instruction.check(db, c, t.generation, now)?;
-    compatible(db, true)?;
-    let item = load(db, &c.tenant, &t.task)?.ok_or(E::Denied)?;
-    if item.requester == c.actor || !instruction.matches_task(&c.actor, &item) {
-        return Err(E::Denied);
-    }
-    if item.revision != t.revision
-        || item.binding()? != t.binding
-        || item.owner.is_some()
-        || !item.votes.is_empty()
-        || item.outcome.is_some()
-        || item.escalated
-        || now >= item.due
-        || now >= item.expiry
-    {
+    let item = eligible(db, c, instruction, t.generation, &t.task, t.revision, now)?;
+    if item.binding()? != t.binding {
         return Err(E::Conflict);
     }
-    evidence(db, &c.tenant, &item.proposal, true)?;
     let matches:bool=db.query_row(
         "SELECT EXISTS(SELECT 1 FROM work_source WHERE tenant=? AND subject=? AND document=? AND original=? AND extraction=?)",
         params![c.tenant,item.proposal.subject,item.proposal.document,t.original,t.extraction], |row|row.get(0)

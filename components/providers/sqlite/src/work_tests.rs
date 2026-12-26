@@ -1357,3 +1357,51 @@ fn older_ledger_allows_reconciliation_only() {
         "reconciled"
     );
 }
+
+#[test]
+fn prepare_advice_requires_exact_event_and_never_reissues_reserved_work() {
+    for name in ["sale", "discount"] {
+        let p = policy(name);
+        let mut db = Connection::open_in_memory().unwrap();
+        let (instruction, _, item) = advice_fixture(&mut db, &p);
+        let (mut worker, reserve) =
+            advice_request(&p, "analyst_a", &instruction, &item, "first", 1);
+        let cmd = json!({"work":"prepare_advice","instruction":instruction,"generation":1,"task":item["task"],"revision":item["revision"],"request":"first"});
+        assert!(matches!(
+            call(&mut db, &worker, cmd.clone(), 2),
+            Err(E::Denied)
+        ));
+        let pin = digest(&json!(["acme", instruction])).unwrap();
+        let key = digest(&json!([
+            "prepare-v1",
+            "acme",
+            "analyst_a",
+            pin,
+            1,
+            item["task"],
+            item["revision"],
+            "first"
+        ]))
+        .unwrap();
+        let reserve_scope = worker.scopes.pop().unwrap();
+        worker.scopes.push(format!("workforce:prepare:{key}"));
+        for field in ["task", "request", "generation", "revision"] {
+            let mut changed = cmd.clone();
+            changed[field] = if changed[field].is_string() {
+                json!("other")
+            } else {
+                json!(2)
+            };
+            assert!(matches!(call(&mut db, &worker, changed, 2), Err(E::Denied)));
+        }
+        let result = call(&mut db, &worker, cmd.clone(), 2).unwrap();
+        assert_eq!(result, json!({"ticket":reserve["ticket"]}));
+        assert!(matches!(
+            call(&mut db, &worker, reserve.clone(), 2),
+            Err(E::Denied)
+        ));
+        worker.scopes.push(reserve_scope);
+        call(&mut db, &worker, reserve, 2).unwrap();
+        assert!(matches!(call(&mut db, &worker, cmd, 3), Err(E::Conflict)));
+    }
+}

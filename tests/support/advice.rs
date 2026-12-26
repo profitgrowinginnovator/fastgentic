@@ -81,7 +81,37 @@ pub async fn admission(
     .await;
     let item=worker(&k,"requester",&start,json!({"work":"start","step":0,"policy":policy,"proposal":{"subject":"record","document":digest(b"Verified version"),"effect":"a".repeat(64),"facts":{(field):15}}})).await;
     drop(k);
-    let ticket = json!({"task":item["task"],"revision":item["revision"],"binding":item["binding"],"request":"first","generation":1,"original":digest(b"fixture original"),"extraction":digest(b"fixture extraction")});
+    let expected = json!({"task":item["task"],"revision":item["revision"],"binding":item["binding"],"request":"first","generation":1,"original":digest(b"fixture original"),"extraction":digest(b"fixture extraction")});
+    let event = digest(
+        &serde_json::to_vec(&json!([
+            "prepare-v1",
+            "acme",
+            "analyst",
+            pin,
+            1,
+            item["task"],
+            item["revision"],
+            "first"
+        ]))
+        .unwrap(),
+    );
+    let mut read = scopes(format!("workforce:observe:{pin}"));
+    read.push(format!("workforce:prepare:{event}"));
+    let reader = kernel();
+    register(&reader, "workforce", bytes, &read, Some(dir.path())).await;
+    let prepared = worker(
+        &reader,
+        "analyst",
+        &read,
+        json!({
+            "work":"prepare_advice","instruction":instruction,"generation":1,
+            "task":item["task"],"revision":item["revision"],"request":"first"
+        }),
+    )
+    .await;
+    drop(reader);
+    assert_eq!(prepared, json!({"ticket":expected}));
+    let ticket = prepared["ticket"].clone();
     let auth = digest(
         &serde_json::to_vec(&json!([
             "advice-v1",
