@@ -165,7 +165,7 @@ async fn packaged_worker_dispatch() {
             Default::default(),
         )
         .await;
-    let checks = capture.0.lock().unwrap();
+    let checks = capture.0.lock().unwrap().clone();
     assert_eq!(checks.len(), 1, "{result:?}");
     let c = &checks[0];
     assert_eq!(c.application, digest(&worker));
@@ -184,10 +184,67 @@ async fn packaged_worker_dispatch() {
         fs::write(partition.join(&pin), passage).unwrap();
         let doc = json!({"schema":1,"revision":1,"expires":now()+1200,
         "actors":[{"tenant":"acme","id":"alice","kind":"human","roles":["reader"]}],
-        "resources":[{"tenant":"acme","owner":"alice","class":"private","operation":"dispatch","target":"buyer_model","application":c.application,"inputs":[c.input_digest],
+        "resources":[
+        {"tenant":"acme","owner":"alice","class":"private","operation":"invoke","target":"buyer_analyst","application":c.application},
+        {"tenant":"acme","owner":"alice","class":"private","operation":"effect","target":"buyer_model","application":target},
+        {"tenant":"acme","owner":"alice","class":"private","operation":"dispatch","target":"buyer_model","application":c.application,"inputs":[c.input_digest],
         "evidence":[{"request":request_digest(c),"original":pin,"extraction":pin,"dispatch":{"effect":"model-turn-0","contract":"local.model@1","target_sha256":target,"field":"prompt","prefix":prefix,"suffix":"","constants_json":constants.to_string()}}]}],
         "policies":["permit(principal,action,resource);"]});
         let engine=serde_json::from_value::<Profile>(json!({"minimum_revision":1,"public_key":public(&k),"envelope":signed(&k,&doc),"evidence_root":root.path()})).unwrap().engine().unwrap();
         assert_eq!(engine.permit(c), passage == text);
+        struct Probe {
+            engine: Engine,
+            path: PathBuf,
+            decisions: Mutex<Vec<bool>>,
+        }
+        impl AccessPolicy for Probe {
+            fn permit(&self, check: &Check) -> bool {
+                let allowed = self.engine.permit(check);
+                if check.action == "dispatch" {
+                    self.decisions.lock().unwrap().push(allowed);
+                    if allowed {
+                        // Withdraw this disposable fixture before callee admission.
+                        fs::remove_file(&self.path).unwrap();
+                    }
+                }
+                allowed
+            }
+        }
+        let probe = Arc::new(Probe {
+            engine,
+            path: partition.join(&pin),
+            decisions: Mutex::default(),
+        });
+        let governed = kernel.clone().governed(probe.clone());
+        let direct = governed
+            .invoke(
+                fixtures::actor("buyer_model", &[]),
+                "buyer_model".into(),
+                "local.model@1".into(),
+                "direct".into(),
+                b"{}".to_vec(),
+                Default::default(),
+            )
+            .await;
+        assert!(
+            matches!(direct,fastgentic_kernel::contracts::StepResult::Failed(f) if f.code==fastgentic_kernel::contracts::ErrorCode::Denied)
+        );
+        let response = governed
+            .invoke(
+                fixtures::actor("buyer_analyst", &grants),
+                "buyer_analyst".into(),
+                contract.into(),
+                "case".into(),
+                bytes(&json!({"prompt":text})),
+                Default::default(),
+            )
+            .await;
+        assert_eq!(fixtures::value(response)["code"], "denied");
+        let expected = if passage == text {
+            vec![true, false]
+        } else {
+            vec![false]
+        };
+        assert_eq!(*probe.decisions.lock().unwrap(), expected);
     }
 }

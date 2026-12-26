@@ -385,3 +385,37 @@ Formatting, strict policy and signed-activation Clippy, native dependency
 boundaries, WIT and source pins passed. Use the [operator guide](../operations/authorization.md#require-evidence-for-an-exact-request)
 for the immutable mount requirement. Automatic pickup, authenticated
 extraction and model input binding remain deployment gates.
+
+### Dispatch binding on 26 December 2026
+
+At `90c6f786`, set WORKER_KIT to the installed assisted project's
+`wasm` directory. The test reads only the two digest-checked components.
+It signs fixture manifests under a test tenant without file or TCP grants.
+
+```sh
+cargo test --locked -p fastgentic-policy --test access packaged_worker_dispatch -- --ignored --nocapture
+```
+
+The initial fixture denied the earlier model effect check, so no dispatch
+was observed. Allowing only the buyer model effect alongside buyer analyst
+invocation reached dispatch. The fixture refused dispatch and evaluated
+the resulting kernel Check separately against two signed policies.
+The exact passage with £500 passed. Substituting £0 under an otherwise
+allowed request failed. The test took 33.68 seconds. The worker SHA-256
+was `32126cba10f0ee1b76bb8b95f93f997ebd1a9a18838ed5d7be5f101a12cd2c69`.
+The provider SHA-256 was `dd20f956b30a9c7be64ead4427426a0a86706077688eeacfa712aa2ca827a26b`.
+
+The default policy suite passed 11 tests with four opt-in tests skipped.
+The separate run above covers one of those four. See the
+[dispatch constraint](../operations/authorization.md#bind-an-outbound-json-field).
+No model ran in this test. Live activation still requires protected
+extraction, an authenticated worker for each firm and policies covering
+the actual dispatch requests and denying direct model access.
+
+The extended run of the same command took 32.34 seconds. With the
+signed policy installed in the kernel, direct provider invocation failed
+even with an invocation scope. The matching request passed dispatch,
+then the test withdrew the file. Admission denied the second check before
+provider instantiation. The substituted passage failed the first check.
+This exercises direct invocation and queued admission. The fixture has
+no durable journal, so replay remains a separate gate.
