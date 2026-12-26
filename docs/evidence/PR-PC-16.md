@@ -691,3 +691,44 @@ The conflicting flight returned invalid-input without output.
 Read-only inspection found two lookup receipts and one reservation.
 This is a source-built, operator-invoked check. The installed webchat
 and live supplier path still require separate qualification.
+
+## Read-only incident assessment and passenger reservation
+
+The [grounding flow](../../examples/network/grounding.json) reads a node
+from topology and checks that the maintenance response identifies the same
+node. It looks up one playbook passage and supplies the passage and observed
+link state to the assessment provider. An empty passage or a down finding
+on an up link fails closed. Neither rerouting nor incident closure is granted.
+Register the maintenance MCP client as maintenance. Keep topology, diagnose,
+playbooks and model on their existing contracts.
+
+The [reservation flow](../../examples/travel/reservation.json) accepts only
+a case ID. The passenger supplies the option through an actor-bound wait.
+Air travel requires a separate independent decision. The booking request
+retains the passenger's option across this wait. Cancellation and rejection
+stop before supplier invocation. Use a private booking peer with case_id
+set to the authorised case and a distinct bearer. Bind supplier to that
+connection. Omitting case_id preserves the older multi-case test fixture.
+Never expose the booking bearer directly to passengers. Use the read-only
+recovery connection if the booking outcome is unknown.
+
+Build each definition separately with the flow runtime and validator pinned
+above. Set the isolated registry's flow permission ceiling to the corresponding
+capability permissions. Use separate network namespaces for these test
+profiles because they use overlapping loopback ports.
+
+```sh
+fastgentic-compiler build examples/network/grounding.json "$NETWORK_REGISTRY" "$NETWORK_OUT"
+fastgentic-compiler build examples/travel/reservation.json "$BOOKING_REGISTRY" "$BOOKING_OUT"
+cargo test --locked -p fastgentic-compiler --test scoped_flows
+npm --prefix examples/travel/mcp test
+```
+
+Compiled WASM SHA-256 values were
+`2405d449f65aed0e855acdc3593be775cbc8ac7367810f01690414e7c3881b5a`
+for grounding and
+`6786bd8f764bb03db2b096425a4a59187ae5b3b316fe540ba88bc592494ab1bd`
+for reservation. The two native rule tests evaluate the actual JSON
+definitions. The supplier test exercises loopback HTTP and SQLite. These
+checks do not establish signed end-to-end browser dispatch, live inference
+or historical migration parity. Neither published launch plan has changed.

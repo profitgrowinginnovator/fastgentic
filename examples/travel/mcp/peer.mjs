@@ -48,6 +48,10 @@ const cases = z.string().regex(/^[A-Za-z0-9]{1,40}$/);
 const flight = z.enum(["FG101", "FG216"]);
 // Synthetic supplier only. A recovery credential can inspect one existing
 // booking after restart, without holding a booking credential.
+const bookingCase =
+  config.role === "booking" && Object.hasOwn(config, "case_id")
+    ? cases.parse(config.case_id)
+    : null;
 const recoveryCase =
   config.role === "recovery" ? cases.parse(config.case_id) : null;
 const db =
@@ -117,6 +121,8 @@ function register(server) {
     "book_option",
     { inputSchema: { case_id: cases, option: options } },
     async ({ case_id, option }) => {
+      if (bookingCase && bookingCase !== case_id)
+        throw new Error("booking unavailable");
       db.exec("BEGIN IMMEDIATE");
       let previous;
       try {

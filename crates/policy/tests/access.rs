@@ -925,6 +925,16 @@ async fn evidence_on_signed_reservation() {
     let signer = key();
     for case in advice::CASES {
         let (store, instruction, ticket, grants) = advice::admission(&guest, case).await;
+        let assignment: fastgentic_policy::advice::Assignment = serde_json::from_value(json!({
+            "tenant":"acme","actor":"analyst",
+            "instruction_pin":digest(&serde_json::to_vec(&json!(["acme",instruction])).unwrap()),
+            "generation":1,"task":ticket["task"],"revision":ticket["revision"],"request":"first"
+        }))
+        .unwrap();
+        let prepared = serde_json::from_value(ticket.clone()).unwrap();
+        let computed = assignment.scopes(Some(&prepared)).unwrap();
+        assert_eq!(computed.as_slice(), grants.as_slice());
+        let grants = computed.to_vec();
         let request = bytes(
             &json!({"work":"advice","instruction":instruction,"ticket":ticket,"action":{"op":"reserve"}}),
         );

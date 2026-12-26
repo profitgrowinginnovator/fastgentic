@@ -12,14 +12,14 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
 const work = await mkdtemp(join(tmpdir(), "fg-supplier-"));
-async function exercise(role, restart = false) {
+async function exercise(role, restart = false, scoped = false) {
   const bearer = randomBytes(32).toString("hex");
   const settings = join(work, role + ".json");
   await writeFile(
     settings,
     JSON.stringify({
       role,
-      case_id: role === "recovery" ? "C1" : undefined,
+      case_id: role === "recovery" || scoped ? "C1" : undefined,
       bearer,
       port: 0,
       unavailable_at_booking: restart ? ["train-1840"] : [],
@@ -102,6 +102,10 @@ async function exercise(role, restart = false) {
         "DEMO-C1",
       );
       assert.equal((await book("C1", "flight-1930")).isError, true);
+      if (scoped) {
+        assert.equal((await book("C2", "flight-1930")).isError, true);
+        assert.equal((await book("C3", "train-1840")).isError, true);
+      }
       if (restart) {
         assert.equal((await book("C2", "train-1840")).isError, true);
         assert.equal(
@@ -118,6 +122,7 @@ async function exercise(role, restart = false) {
 }
 try {
   await exercise("research");
+  await exercise("booking", false, true);
   await exercise("booking");
   await exercise("booking", true);
   await exercise("recovery");
