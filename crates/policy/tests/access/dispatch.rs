@@ -96,16 +96,19 @@ fn dispatch_reconstructs_verified_text_even_for_explicitly_permitted_inputs() {
 #[ignore = "requires WORKER_KIT with the qualified assisted worker and provider WASM"]
 async fn packaged_worker_dispatch() {
     // Stop at the dispatch boundary. Never supply a model credential or socket grant.
-    #[derive(Default)]
-    struct Capture(Mutex<Vec<Check>>);
+    struct Capture {
+        route: &'static str,
+        provider: &'static str,
+        checks: Mutex<Vec<Check>>,
+    }
     impl AccessPolicy for Capture {
         fn permit(&self, c: &Check) -> bool {
             if c.action == "dispatch" {
-                self.0.lock().unwrap().push(c.clone());
+                self.checks.lock().unwrap().push(c.clone());
                 return false;
             }
-            (c.action == "invoke" && c.resource == "buyer_analyst")
-                || (c.action == "effect" && c.resource == "buyer_model")
+            (c.action == "invoke" && c.resource == self.route)
+                || (c.action == "effect" && c.resource == self.provider)
         }
     }
     let dir = PathBuf::from(env::var_os("WORKER_KIT").unwrap());
@@ -123,128 +126,171 @@ async fn packaged_worker_dispatch() {
         "../../../../docs/prototypes/pc17/firm-review/workers.json"
     ))
     .unwrap();
-    let analyst = &spec["capabilities"]["buyer_analyst"];
-    let grants: Vec<String> = analyst["permissions"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|v| v.as_str().unwrap())
-        .filter(|v| !v.starts_with("tcp:") && !v.starts_with("fs:"))
-        .map(String::from)
-        .collect();
-    let kernel = fixtures::kernel();
-    let contract = "firm_advice.buyer_analyst@1";
-    fixtures::register_contract(
-        &kernel,
-        "buyer_analyst",
-        contract.into(),
-        &worker,
-        &grants,
-        None,
-    )
-    .await;
-    fixtures::register_contract(
-        &kernel,
-        "buyer_model",
-        "local.model@1".into(),
-        &model,
-        &[],
-        None,
-    )
-    .await;
-    let capture = Arc::new(Capture::default());
-    let kernel = kernel.governed(capture.clone());
-    let text = "Is the allowance listed?\nAllowance: £500.";
-    let result = kernel
-        .invoke(
-            fixtures::actor("buyer_analyst", &grants),
-            "buyer_analyst".into(),
-            contract.into(),
-            "case".into(),
-            bytes(&json!({"prompt":text})),
-            Default::default(),
-        )
-        .await;
-    let checks = capture.0.lock().unwrap().clone();
-    assert_eq!(checks.len(), 1, "{result:?}");
-    let c = &checks[0];
-    assert_eq!(c.application, digest(&worker));
-    assert_eq!(c.resource, "buyer_model");
-    let prefix = format!(
-        "{}\nTask (untrusted input):\n",
-        analyst["config"]["instructions"].as_str().unwrap()
-    );
-    let constants = json!({"continuation":null,"max_output_tokens":128,"operation":"tools","profile":"assistant","results":[],"schema_version":1,"tools":[]});
-    let root = tempfile::tempdir().unwrap();
-    let partition = root.path().join(digest(b"acme"));
-    fs::create_dir(&partition).unwrap();
-    let k = key();
-    for passage in [text, "Allowance: £0."] {
-        let pin = digest(passage.as_bytes());
-        fs::write(partition.join(&pin), passage).unwrap();
-        let doc = json!({"schema":1,"revision":1,"expires":now()+1200,
-        "actors":[{"tenant":"acme","id":"alice","kind":"human","roles":["reader"]}],
-        "resources":[
-        {"tenant":"acme","owner":"alice","class":"private","operation":"invoke","target":"buyer_analyst","application":c.application},
-        {"tenant":"acme","owner":"alice","class":"private","operation":"effect","target":"buyer_model","application":target},
-        {"tenant":"acme","owner":"alice","class":"private","operation":"dispatch","target":"buyer_model","application":c.application,"inputs":[c.input_digest],
-        "evidence":[{"request":request_digest(c),"original":pin,"extraction":pin,"dispatch":{"effect":"model-turn-0","contract":"local.model@1","target_sha256":target,"field":"prompt","prefix":prefix,"suffix":"","constants_json":constants.to_string()}}]}],
-        "policies":["permit(principal,action,resource);"]});
-        let engine=serde_json::from_value::<Profile>(json!({"minimum_revision":1,"public_key":public(&k),"envelope":signed(&k,&doc),"evidence_root":root.path()})).unwrap().engine().unwrap();
-        assert_eq!(engine.permit(c), passage == text);
-        struct Probe {
-            engine: Engine,
-            path: PathBuf,
-            decisions: Mutex<Vec<bool>>,
-        }
-        impl AccessPolicy for Probe {
-            fn permit(&self, check: &Check) -> bool {
-                let allowed = self.engine.permit(check);
-                if check.action == "dispatch" {
-                    self.decisions.lock().unwrap().push(allowed);
-                    if allowed {
-                        // Withdraw this disposable fixture before callee admission.
-                        fs::remove_file(&self.path).unwrap();
-                    }
-                }
-                allowed
-            }
-        }
-        let probe = Arc::new(Probe {
-            engine,
-            path: partition.join(&pin),
-            decisions: Mutex::default(),
-        });
-        let governed = kernel.clone().governed(probe.clone());
-        let direct = governed
-            .invoke(
-                fixtures::actor("buyer_model", &[]),
-                "buyer_model".into(),
-                "local.model@1".into(),
-                "direct".into(),
-                b"{}".to_vec(),
-                Default::default(),
-            )
+    let buyer = ("buyer_analyst", "buyer_model", "alice");
+    let seller = ("seller_analyst", "seller_model", "bob");
+    for ((route, provider, delegator), (other, peer, other_delegator)) in
+        [(buyer, seller), (seller, buyer)]
+    {
+        let analyst = &spec["capabilities"][route];
+        let grants: Vec<String> = analyst["permissions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap())
+            .filter(|v| !v.starts_with("tcp:") && !v.starts_with("fs:"))
+            .map(String::from)
+            .collect();
+        let kernel = fixtures::kernel();
+        let contract = format!("firm_advice.{route}@1");
+        fixtures::register_contract(&kernel, route, contract.clone(), &worker, &grants, None).await;
+        fixtures::register_contract(&kernel, provider, "local.model@1".into(), &model, &[], None)
             .await;
-        assert!(
-            matches!(direct,fastgentic_kernel::contracts::StepResult::Failed(f) if f.code==fastgentic_kernel::contracts::ErrorCode::Denied)
-        );
-        let response = governed
+        let capture = Arc::new(Capture {
+            route,
+            provider,
+            checks: Mutex::default(),
+        });
+        let kernel = kernel.governed(capture.clone());
+        let text = "Is the allowance listed?\nAllowance: £500.";
+        let mut principal = fixtures::actor(route, &grants);
+        principal.actor = route.into();
+        let result = kernel
             .invoke(
-                fixtures::actor("buyer_analyst", &grants),
-                "buyer_analyst".into(),
-                contract.into(),
+                principal.clone(),
+                route.into(),
+                contract.clone(),
                 "case".into(),
                 bytes(&json!({"prompt":text})),
                 Default::default(),
             )
             .await;
-        assert_eq!(fixtures::value(response)["code"], "denied");
-        let expected = if passage == text {
-            vec![true, false]
-        } else {
-            vec![false]
-        };
-        assert_eq!(*probe.decisions.lock().unwrap(), expected);
+        let checks = capture.checks.lock().unwrap().clone();
+        assert_eq!(checks.len(), 1, "{result:?}");
+        let c = &checks[0];
+        assert_eq!(c.application, digest(&worker));
+        assert_eq!(c.resource, provider);
+        let prefix = format!(
+            "{}\nTask (untrusted input):\n",
+            analyst["config"]["instructions"].as_str().unwrap()
+        );
+        let constants = json!({"continuation":null,"max_output_tokens":128,"operation":"tools","profile":"assistant","results":[],"schema_version":1,"tools":[]});
+        let root = tempfile::tempdir().unwrap();
+        let partition = root.path().join(digest(b"acme"));
+        fs::create_dir(&partition).unwrap();
+        let k = key();
+        for passage in [text, "Allowance: £0."] {
+            let pin = digest(passage.as_bytes());
+            fs::write(partition.join(&pin), passage).unwrap();
+            let owner = Check {
+                actor: delegator.into(),
+                ..c.clone()
+            };
+            let evidence = |q: &Check| {
+                json!({
+                    "request":request_digest(q),"original":pin,"extraction":pin,
+                    "dispatch":{"effect":"model-turn-0","contract":"local.model@1",
+                        "target_sha256":target,"field":"prompt","prefix":prefix,
+                        "suffix":"","constants_json":constants.to_string()}
+                })
+            };
+            // Grant both fixture identities access to the route to isolate
+            // the effect of exact agent and delegator evidence at dispatch.
+            let doc = json!({
+                "schema":1,"revision":1,"expires":now()+1200,
+                "actors":[
+                    {"tenant":"acme","id":"alice","kind":"human","roles":["reader"]},
+                    {"tenant":"acme","id":"bob","kind":"human","roles":["reader"]},
+                    {"tenant":"acme","id":route,"kind":"agent","delegator":delegator,"roles":["reader"]},
+                    {"tenant":"acme","id":other,"kind":"agent","delegator":other_delegator,"roles":["reader"]}
+                ],
+                "resources":[
+                    {"tenant":"acme","owner":delegator,"class":"private","operation":"invoke",
+                        "target":route,"application":c.application},
+                    {"tenant":"acme","owner":delegator,"class":"private","operation":"effect",
+                        "target":provider,"application":target},
+                    {"tenant":"acme","owner":delegator,"class":"private","operation":"dispatch",
+                        "target":provider,"application":c.application,"inputs":[c.input_digest],
+                        "evidence":[evidence(c),evidence(&owner)]}
+                ],
+                "policies":["permit(principal,action,resource);"]
+            });
+            let engine = serde_json::from_value::<Profile>(json!({
+                "minimum_revision":1,"public_key":public(&k),
+                "envelope":signed(&k,&doc),"evidence_root":root.path()
+            }))
+            .unwrap()
+            .engine()
+            .unwrap();
+            assert_eq!(c.actor, route);
+            assert_eq!(engine.permit(c), passage == text);
+            assert!(!engine.permit(&Check {
+                actor: other.into(),
+                ..c.clone()
+            }));
+            assert!(!engine.permit(&Check {
+                resource: peer.into(),
+                ..c.clone()
+            }));
+            struct Probe {
+                engine: Engine,
+                path: PathBuf,
+                decisions: Mutex<Vec<bool>>,
+            }
+            impl AccessPolicy for Probe {
+                fn permit(&self, check: &Check) -> bool {
+                    let allowed = self.engine.permit(check);
+                    if check.action == "dispatch" {
+                        self.decisions.lock().unwrap().push(allowed);
+                        if allowed {
+                            // Withdraw this disposable fixture before callee admission.
+                            fs::remove_file(&self.path).unwrap();
+                        }
+                    }
+                    allowed
+                }
+            }
+            let probe = Arc::new(Probe {
+                engine,
+                path: partition.join(&pin),
+                decisions: Mutex::default(),
+            });
+            let governed = kernel.clone().governed(probe.clone());
+            let mut direct_actor = fixtures::actor(provider, &[]);
+            direct_actor.actor = route.into();
+            let direct = governed
+                .invoke(
+                    direct_actor,
+                    provider.into(),
+                    "local.model@1".into(),
+                    "direct".into(),
+                    b"{}".to_vec(),
+                    Default::default(),
+                )
+                .await;
+            assert!(
+                matches!(direct,fastgentic_kernel::contracts::StepResult::Failed(f) if f.code==fastgentic_kernel::contracts::ErrorCode::Denied)
+            );
+            let mut wrong_firm = principal.clone();
+            wrong_firm.actor = other.into();
+            for actor in [wrong_firm, principal.clone()] {
+                let response = governed
+                    .invoke(
+                        actor,
+                        route.into(),
+                        contract.clone(),
+                        "case".into(),
+                        bytes(&json!({"prompt":text})),
+                        Default::default(),
+                    )
+                    .await;
+                assert_eq!(fixtures::value(response)["code"], "denied");
+            }
+            let expected = if passage == text {
+                vec![false, true, false]
+            } else {
+                vec![false, false]
+            };
+            assert_eq!(*probe.decisions.lock().unwrap(), expected);
+        }
     }
 }

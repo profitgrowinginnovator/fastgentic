@@ -482,3 +482,25 @@ executable 1228 was missing. Set CHROMIUM to the installed Chromium
 script and WORK_SHOTS to a new directory. Two discount dark captures
 differed by 30 and 26 pixels, within the existing 40-pixel threshold.
 No references changed.
+
+### Cross-firm dispatch on 26 December 2026
+
+Repeat the packaged worker command above using the same two WASM digests.
+The extended test runs both buyer and seller analyst contracts, each
+in its own fixture kernel. The principals are two synthetic agents
+delegated by different human identities in the same tenant. It grants
+the other agent the same route scopes during the negative test so the
+evidence check has to distinguish the identities.
+
+In both directions the other agent reached dispatch and was denied.
+The authorized agent passed the first dispatch check with matching text.
+Withdrawing the evidence before admission stopped the second check.
+Substituting the wrong amount denied both agents at the first check.
+A direct provider invocation also failed, and changing only the provider
+route failed policy evaluation. The opt-in test took 62.07 seconds.
+The default policy suite passed eleven tests and excluded four opt-in tests.
+Formatting and strict policy Clippy passed.
+
+This verifies both contracts with fixture signatures, a synthetic passage
+and no model credential. It does not test simultaneous sessions, automatic
+pickup, real firm credentials, successful inference or journal replay.
