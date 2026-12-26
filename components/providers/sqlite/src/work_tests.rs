@@ -350,8 +350,6 @@ fn eligibility_precedes_paging() {
 #[test]
 #[ignore = "requires Node, Playwright and axe-core"]
 fn browser_work() {
-    use std::io::{BufRead, BufReader, Write};
-    use std::process::{Command as Process, Stdio};
     let mut db = Connection::open_in_memory().unwrap();
     let sale = policy("sale");
     let discount = policy("discount");
@@ -396,25 +394,7 @@ fn browser_work() {
     }
     db.execute("INSERT INTO worker_role VALUES('acme','bob','manager')", [])
         .unwrap();
-    let mut child = Process::new("node")
-        .current_dir("../../../sdk")
-        .arg("tests/work-browser.mjs")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .unwrap();
-    let mut out = child.stdin.take().unwrap();
-    for line in BufReader::new(child.stdout.take().unwrap())
-        .lines()
-        .take(120)
-    {
-        let request: Value = serde_json::from_str(&line.unwrap()).unwrap();
-        assert_eq!(request["work"], "screen");
-        let answer = call(&mut db, &reviewer, request, now).unwrap();
-        writeln!(out, "{answer}").unwrap();
-    }
-    drop(out);
-    assert!(child.wait().unwrap().success());
+    exercise_browser(&mut db, &reviewer, now, &[]);
     assert_eq!(
         db.query_row("select count(*) from work_event", [], |r| r
             .get::<_, u32>(0))
@@ -842,4 +822,235 @@ fn changed_authority_after_decision_requires_a_fresh_parent() {
         assert_eq!(receipt["proposal"]["document"], current);
         assert!(call(&mut db, &ctx("alice", &p), read, 11).is_err());
     }
+}
+
+#[test]
+fn activation_is_bound_to_one_case_release_and_distinct_live_actors() {
+    for kind in ["sale", "discount"] {
+        let p = policy(kind);
+        let mut db = Connection::open_in_memory().unwrap();
+        setup(&db, &p);
+        let original = start(&mut db, &p);
+        let mut workers = vec![json!({"actor":"bob","firm":"office","policy":p.digest()})];
+        if kind == "sale" {
+            db.execute("UPDATE worker SET firm='other' WHERE actor='chris'", [])
+                .unwrap();
+            workers.push(json!({"actor":"chris","firm":"other","policy":"a".repeat(64)}));
+        }
+        let instruction = json!({"controller":"dispatcher","subject":"record","release":"d".repeat(64),"expires_ms":1000,"workers":workers});
+        let pin = digest(&json!(["acme", instruction])).unwrap();
+        let identity = |name: &str, permission: &str| {
+            let mut c = ctx(name, &p);
+            c.scopes = vec![
+                "fs:workforce".into(),
+                format!("workforce:{permission}:{pin}"),
+            ];
+            c
+        };
+        let controller = identity("dispatcher", "activate");
+        let worker = identity("bob", "observe");
+        let toggle = |expected, active| json!({"work":"activation","instruction":instruction,"expected":expected,"active":active});
+        let check = |generation| json!({"work":"check_activation","instruction":instruction,"generation":generation});
+        let enrollment: activation::Instruction =
+            serde_json::from_value(instruction.clone()).unwrap();
+        assert!(matches!(
+            call(&mut db, &controller, toggle(0, true), 2),
+            Err(E::Denied)
+        ));
+        assert!(matches!(enrollment.enroll(&db, "acme"), Err(E::Denied)));
+        for binding in instruction["workers"].as_array().unwrap() {
+            let actor = binding["actor"].as_str().unwrap();
+            db.execute(
+                "DELETE FROM worker_role WHERE tenant='acme' AND actor=?",
+                [actor],
+            )
+            .unwrap();
+            assert!(matches!(enrollment.enroll(&db, "acme"), Err(E::Denied)));
+            db.execute(
+                "DELETE FROM qualification WHERE tenant='acme' AND actor=?",
+                [actor],
+            )
+            .unwrap();
+        }
+        enrollment.enroll(&db, "acme").unwrap();
+        assert!(matches!(
+            call(&mut db, &worker, check(1), 2),
+            Err(E::Denied)
+        ));
+        for unauthorized in [
+            &worker,
+            &identity("dispatcher", "observe"),
+            &identity("bob", "activate"),
+        ] {
+            assert!(matches!(
+                call(&mut db, unauthorized, toggle(0, true), 2),
+                Err(E::Denied)
+            ));
+        }
+        // Even an otherwise matching grant cannot start a different enrollment.
+        let mut alternate = toggle(0, true);
+        alternate["instruction"]["release"] = json!("b".repeat(64));
+        let mut other = identity("dispatcher", "activate");
+        other.scopes = vec![
+            "fs:workforce".into(),
+            format!(
+                "workforce:activate:{}",
+                digest(&json!(["acme", alternate["instruction"]])).unwrap()
+            ),
+        ];
+        assert!(matches!(
+            call(&mut db, &other, alternate, 2),
+            Err(E::Denied)
+        ));
+        let first = call(&mut db, &controller, toggle(0, true), 3).unwrap();
+        assert_eq!(
+            first,
+            call(&mut db, &controller, toggle(0, true), 4).unwrap()
+        );
+        let mut stale = identity("dispatcher", "activate");
+        stale.execution = "second".into();
+        assert!(call(&mut db, &stale, toggle(0, true), 4).is_err());
+        assert_eq!(
+            call(&mut db, &worker, check(1), 4).unwrap()["policy"],
+            p.digest()
+        );
+        assert!(call(&mut db, &worker, claim(&original), 4).is_err());
+        assert!(
+            call(&mut db, &identity("chris", "observe"), check(1), 4).is_ok() == (kind == "sale")
+        );
+        let mut foreign = identity("bob", "observe");
+        foreign.tenant = "foreign".into();
+        assert!(call(&mut db, &foreign, check(1), 4).is_err());
+        for field in ["release", "subject", "controller"] {
+            let mut forged = check(1);
+            forged["instruction"][field] = json!("a".repeat(64));
+            assert!(call(&mut db, &worker, forged, 4).is_err());
+        }
+        call(&mut db, &controller, toggle(1, false), 5).unwrap();
+        assert!(call(&mut db, &worker, check(1), 5).is_err());
+        assert!(call(&mut db, &controller, toggle(0, true), 5).is_err());
+        call(&mut db, &controller, toggle(2, true), 6).unwrap();
+        assert!(call(&mut db, &worker, check(1), 6).is_err());
+        assert!(call(&mut db, &worker, check(3), 6).is_ok());
+        assert!(call(&mut db, &worker, check(3), 1000).is_err());
+        let (admin, revoke) = directory_command(
+            "directory",
+            &p,
+            json!({"op":"revoke","worker":"bob","subject":"record"}),
+        );
+        call(&mut db, &admin, revoke, 7).unwrap();
+        assert!(call(&mut db, &worker, check(3), 8).is_err());
+        call(&mut db, &controller, toggle(3, false), 9).unwrap();
+        assert!(call(&mut db, &controller, toggle(4, true), 10).is_err());
+        let current = load(&db, "acme", original["task"].as_str().unwrap())
+            .unwrap()
+            .unwrap();
+        assert!(current.owner.is_none() && current.votes.is_empty() && current.outcome.is_none());
+    }
+}
+
+#[test]
+fn controller_screen_revalidates_each_click_and_directory_clearance() {
+    let (mut db, mut operator, init, seed) = activation_fixture("record");
+    let p = policy("sale");
+    let screen = json!({"work":"screen","queues":["@authorized"],"history":false,"page":0});
+    let submit = |page: &Value, label: &str| {
+        let mut request = screen.clone();
+        request["submit"] = json!({"reference":offered(page,label)});
+        request
+    };
+    let initial = call(&mut db, &operator, screen.clone(), 1).unwrap();
+    let start = submit(&initial, "Start automation");
+    let active = call(&mut db, &operator, start.clone(), 2).unwrap();
+    assert!(matches!(
+        call(&mut db, &operator, start, 2),
+        Err(E::Conflict)
+    ));
+    let pause = submit(&active, "Pause automation");
+    let paused = call(&mut db, &operator, pause, 3).unwrap();
+    let resume = submit(&paused, "Resume automation");
+    let (admin, revoke) = directory_command(
+        "directory",
+        &p,
+        json!({"op":"revoke","worker":"analyst_b","subject":"record"}),
+    );
+    call(&mut db, &admin, revoke, 4).unwrap();
+    call(&mut db, &init, seed, 5).unwrap();
+    assert!(matches!(
+        call(&mut db, &operator, resume, 6),
+        Err(E::Denied)
+    ));
+    let latest = call(&mut db, &operator, screen.clone(), 6).unwrap();
+    assert_eq!(latest["actions"], json!([]));
+    operator.scopes.pop();
+    assert!(matches!(
+        call(&mut db, &operator, screen, 7),
+        Err(E::Denied)
+    ));
+}
+
+fn exercise_browser(db: &mut Connection, reviewer: &Context, now: i64, mode: &[&str]) {
+    use std::io::{BufRead, BufReader, Write};
+    use std::process::{Command as Process, Stdio};
+    let mut child = Process::new("node")
+        .current_dir("../../../sdk")
+        .arg("tests/work-browser.mjs")
+        .args(mode)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut out = child.stdin.take().unwrap();
+    for line in BufReader::new(child.stdout.take().unwrap())
+        .lines()
+        .take(120)
+    {
+        let request: Value = serde_json::from_str(&line.unwrap()).unwrap();
+        assert_eq!(request["work"], "screen");
+        let answer = call(db, reviewer, request, now).unwrap();
+        writeln!(out, "{answer}").unwrap();
+    }
+    drop(out);
+    assert!(child.wait().unwrap().success());
+}
+
+fn activation_fixture(subject: &str) -> (Connection, Context, Context, Value) {
+    let mut db = Connection::open_in_memory().unwrap();
+    let p = policy("sale");
+    let instruction = json!({"controller":"operator","subject":subject,"release":"c".repeat(64),"expires_ms":999,
+      "workers":[{"actor":"analyst_a","firm":"east","policy":p.digest()},{"actor":"analyst_b","firm":"west","policy":policy("discount").digest()}]});
+    let directory = json!({"activation":instruction,"evidence":[],"workers":[
+        {"actor":"analyst_a","firm":"east","capacity":1,"roles":[],"qualifications":[],"clearance":[subject]},
+        {"actor":"analyst_b","firm":"west","capacity":1,"roles":[],"qualifications":[],"clearance":[subject]}]});
+    let mut init = ctx("directory", &p);
+    init.scopes = vec![
+        "fs:workforce".into(),
+        format!("workforce:initialize:{}", digest(&directory).unwrap()),
+    ];
+    let seed = json!({"work":"initialize","directory":directory});
+    call(&mut db, &init, seed.clone(), 1).unwrap();
+    let mut operator = ctx("operator", &p);
+    operator.scopes = vec![
+        "fs:workforce".into(),
+        format!(
+            "workforce:activate:{}",
+            digest(&json!(["acme", instruction])).unwrap()
+        ),
+    ];
+    (db, operator, init, seed)
+}
+
+#[test]
+#[ignore = "requires Node, Playwright and axe-core"]
+fn browser_activation() {
+    let (mut db, operator, _, _) = activation_fixture("18 Willow Avenue");
+    exercise_browser(&mut db, &operator, 3, &["--activation"]);
+    let count: u32 = db
+        .query_row(
+            "SELECT COUNT(*) FROM review_receipt WHERE request_id GLOB 'activation:*:*'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(count, 3);
 }

@@ -5,6 +5,7 @@ use super::*;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Directory {
+    activation: Option<activation::Instruction>,
     workers: Vec<Worker>,
     evidence: Vec<Evidence>,
 }
@@ -230,6 +231,9 @@ pub(super) fn initialize(db: &Connection, c: &Context, data: Value) -> Result<Va
             )
             .map_err(db_error)?;
         }
+    }
+    if let Some(instruction) = directory.activation {
+        instruction.enroll(db, tenant)?;
     }
     for e in directory.evidence {
         if !text(&e.subject, 256) || !text(&e.title, 120) || !text(&e.preview, 2000) {

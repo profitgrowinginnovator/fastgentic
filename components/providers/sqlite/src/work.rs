@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::time::{SystemTime, UNIX_EPOCH};
+#[path = "work_activation.rs"]
+mod activation;
 #[path = "work_directory.rs"]
 mod directory;
 #[path = "work_screen.rs"]
@@ -35,6 +37,15 @@ fn grant(ctx: &Context, key: &str) -> Result<()> {
 #[derive(Deserialize)]
 #[serde(tag = "work", rename_all = "snake_case", deny_unknown_fields)]
 enum Command {
+    Activation {
+        instruction: activation::Instruction,
+        expected: u32,
+        active: bool,
+    },
+    CheckActivation {
+        instruction: activation::Instruction,
+        generation: u32,
+    },
     Initialize {
         directory: Value,
     },
@@ -314,6 +325,15 @@ fn evidence(
 fn run(db: &Connection, c: &Context, cmd: Command, now: i64) -> Result<Value> {
     let tenant = &c.tenant;
     match cmd {
+        Command::Activation {
+            instruction,
+            expected,
+            active,
+        } => instruction.transition(db, c, expected, active, now),
+        Command::CheckActivation {
+            instruction,
+            generation,
+        } => instruction.check(db, c, generation, now),
         Command::Initialize { directory } => directory::initialize(db, c, directory),
         Command::DirectoryChange { change } => directory::apply(db, c, change, now),
         Command::Screen {

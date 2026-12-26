@@ -207,3 +207,83 @@ code with different route names, revision inputs and permission flags.
 Axe reported zero violations across both firm case lists at 320, 390 and
 1440 pixels in both themes. These checks do not qualify autonomous queue
 pickup, visual regression or the outstanding release gates.
+
+## One-click conveyancing design decision · 25 December 2026
+
+The owner approved the interactive Home moves preview for implementation.
+One property gets five participant sessions. One start activates the two
+separately authorised firms' agents for present and future work. The
+preview showed pause, resume and escalation to clients. Each firm retains
+control of its delegation. Private evidence stays inside its firm. Offers,
+exchange consent, signatures, independent attestations and payment authority
+remain with the assigned humans. The preview used simulated transitions
+and the shared presentation renderer at 1440, 390 and 320 pixels.
+This decision covers design only. Product acceptance is outstanding.
+
+At 6fc6b16e the assisted walkthrough still requires both reviewers to
+request and confirm findings. The child execution in ADR 0012 inherits
+the parent actor. A child alone cannot represent a separately authenticated
+firm. The existing workforce provider checks membership and qualification,
+but its claim and decision operations grant powers that an advisory worker
+does not need.
+
+### Admission control qualification
+
+The optional directory instruction exposes start, pause and resume through
+the existing workforce screen. No house profile enables it yet. An active
+generation records permission only. ADR 0076 lists the dispatch and
+evidence requirements still outstanding.
+
+On macOS the workforce provider suite passed 25 tests. The ignored
+browser_activation test exercised a disconnected session, reload and three
+states with Chromium 1255, axe and the native provider. At widths 320,
+390, 1024 and 1440 in both themes, all 24 captures passed a second run
+using WORK_ACTIVATION_BASELINE set to the first WORK_SHOTS directory.
+These are repeatability checks pending human review. The separate
+browser_work test stopped at discount-390-light.png with 42 changed
+pixels against a limit of 40, also with the original 6fc6b16e browser
+script and the same provider. The threshold and references are unchanged.
+
+With WORK_BUILD set to the P3 build directory, the command
+`cargo test --locked -p fastgentic --test signed_activation -- --ignored --nocapture`
+passed in 365.84 seconds on the test-signed guest with SHA-256
+`8710f6d079d0019234ffba7c09733522e45efd9a143d1ba635fa9d06191aeb64`.
+The first CLI run was denied because its JSON serializer preserved insertion
+order. The fixture now sorts the directory and instruction keys to match
+the guest before computing grant digests. Sale and discount each accepted
+one of two simultaneous starts. Separate kernel instances checked worker
+access, pause, denial of the old generation and resume. These tests use
+synthetic observation policies and the guest digest as a fixture pin.
+They do not demonstrate application release provenance or model dispatch.
+
+The 42 changed mobile pixels each differed by one RGB level at most.
+The documented audited workforce feature set reproduced the failure.
+
+### Enrollment and separation · 26 December 2026
+
+The signed activation and restart test above passed again in 437.58 seconds
+after enforcing enrollment and excluding human credentials, with P3 guest
+SHA-256 `067159d02c35d3802bce00bcc8f064c85c1d9a103e3be1f775bc28214540a4dc`.
+The 24 browser captures matched within the existing tolerance. Independent
+review led to additional native assertions after enrollment, including
+the right grant carried by the wrong actor, the right actor with the wrong
+grant, and a different release with its own matching grant. All 25 enabled
+provider tests passed. These results cover authorization only.
+
+### Controller screenshots · 26 December 2026
+
+The browser fixture now uses the preview's synthetic property address.
+With Chromium 1255, AXE_CORE and a fresh WORK_SHOTS directory run
+`cargo test --locked -p fastgentic-sqlite-provider --features workforce --bin sqlite-provider browser_activation -- --ignored --nocapture`.
+Each state has four widths and two themes. The harness now always checks
+the [24 references](pc17/activation) and uses the shared 40-pixel limit.
+The separate existing inbox test passed all 40 references after the
+[approved discount reference update](pc15-5/README.md). The two browser
+runs took 3.41 and 5.81 seconds. Both include reconnect, keyboard
+interaction, overflow and serious or critical accessibility checks.
+
+| Case control | Desktop | Mobile |
+| --- | --- | --- |
+| Ready | [Light](pc17/activation/ready-1440-light.png) | [Dark](pc17/activation/ready-390-dark.png) |
+| Active | [Dark](pc17/activation/active-1440-dark.png) | [Light](pc17/activation/active-390-light.png) |
+| Paused | [Light](pc17/activation/paused-1440-light.png) | [Dark](pc17/activation/paused-390-dark.png) |
