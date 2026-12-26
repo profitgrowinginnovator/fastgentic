@@ -102,3 +102,32 @@ test("demo signing credentials belong only to the release environment", () => {
     assert.match(job, new RegExp(`permission-contents: ${permission}$`, "m"));
   }
 });
+
+test("assisted sale ties each analyst passage to a reviewed document and assigned role", async () => {
+  const { default: fixture } = await import("../../sdk/tests/house-portfolio-fixture.cjs");
+  const actors = { analyst: ["invoke:reader"] };
+  const document = { review: true, roles: ["analyst"], title: "Offer", rev: 2, body: "Evidence" };
+  const documents = new Map([["pin", document]]);
+  const prompt = { op: "set", into: "prompt", value: "Question?\nPassage from Offer, revision 2:\nEvidence" };
+  const call = { op: "call", target: "reader", input: { prompt: "prompt" } };
+  const branch = (field, equals, yes) => ({ op: "branch", field, equals, yes, no: [] });
+  const verify = () => fixture.checkPassages(documents, [
+    branch("actor", "analyst", [branch("pmd_sha256", "pin", [prompt, call])]),
+  ], actors);
+  verify();
+  for (const [object, key, value] of [
+    [document, "roles", ["another"]],
+    [document, "body", "Replaced"],
+    [document, "rev", 1],
+    [document, "review", false],
+    [call, "target", "another"],
+    [prompt, "value", "Question?\nEvidence"],
+  ]) {
+    const previous = object[key];
+    object[key] = value;
+    assert.throws(verify, /Unverified synthetic analyst/);
+    object[key] = previous;
+  }
+  documents.clear();
+  assert.throws(verify, /Unverified synthetic analyst/);
+});

@@ -140,3 +140,25 @@ cargo test --locked -p fastgentic-policy --test access reservation_requires_the_
 The test rotates from a general permission through a mismatched but valid
 evidence pair to the exact pair. The CLI returns the approved bytes and
 subsequently refuses the superseded profile with empty stdout.
+
+The planner accepts the guest instruction schema only. The controller
+and worker identities must be distinct, workers must be in strictly
+ascending actor order, and there must be one to eight bindings. It rejects
+an expired instruction and any serialized request larger than 16 KiB.
+The original test request used insertion order and failed exact matching.
+After canonical ordering the signed sale and discount run passed in
+559.79 seconds. The test uses synthetic documents and grants.
+
+## Synthetic passage consistency
+
+The sale fixture now checks the document hash produced by the PMD compiler,
+the review assignment, the analyst route and the passage in the review
+overlay before emitting a package. This is fixture validation only.
+The application still uses synthetic fixed prompts for manual requests.
+This check neither extracts live client documents nor authorises inference.
+
+Run `node --test scripts/orchestration/demo-inputs.test.mjs` for mismatched
+text, role, revision, route, review eligibility and missing document tests.
+All five tests passed. The assisted package built with the 0.5.4 tools
+and root application SHA-256
+`df6d16ded4664a7ab2a18ab6ea492ccf5d1dc58b0ea3ad9952a0b471a2566975`.
