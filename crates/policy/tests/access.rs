@@ -1189,3 +1189,90 @@ fn reservation_requires_the_selected_ticket_evidence_even_when_cedar_permits() {
     assert!(!revoked.status.success());
     assert!(revoked.stdout.is_empty());
 }
+
+#[test]
+fn pickup_binds_the_selected_policy_to_one_discovered_revision() {
+    let signer = key();
+    let mut instruction = json!({"controller":"operator","subject":"record","release":digest(b"workforce"),"expires_ms":(now()+600)*1000,"workers":[{"actor":"analyst","firm":"office","policy":digest(b"policy")}]});
+    instruction.sort_all_objects();
+    let pin = digest(&bytes(&json!(["acme", instruction])));
+    let request = digest(&bytes(&json!([
+        "pickup-v1",
+        "acme",
+        "analyst",
+        pin,
+        1,
+        "item",
+        0
+    ])));
+    let mut expected = json!({"work":"prepare_advice","instruction":instruction,"generation":1,"request":request,"task":"item","revision":0});
+    expected.sort_all_objects();
+    let payload = bytes(&expected);
+    let d = json!({"schema":1,"revision":1,"expires":now()+1800,
+          "actors":[{"id":"analyst","tenant":"acme","kind":"service","roles":["analyst"]}],
+          "resources":[{"tenant":"acme","owner":"analyst","class":"advice","target":"workforce","operation":"invoke","application":instruction["release"],"inputs":[digest(&payload)]}],
+          "policies":[r#"permit(principal,action,resource) when {principal.roles.contains("analyst")};"#]});
+    let profile = || {
+        serde_json::from_value::<Profile>(json!({"public_key":public(&signer),"minimum_revision":1,"envelope":signed(&signer,&d)})).unwrap()
+    };
+    let floor = tempfile::tempdir().unwrap();
+    profile().install_floor(floor.path(), 0).unwrap();
+    let input = json!({"discovery":{"actor":"analyst","tenant":"acme","instruction_pin":pin,"generation":1},"candidate":{"available":true,"task":"item","revision":0},"instruction":instruction});
+    let plan = |v| {
+        serde_json::from_value::<fastgentic_policy::advice::Preparation>(v)
+            .unwrap()
+            .plan(profile(), floor.path())
+    };
+    let result = plan(input.clone()).unwrap();
+    let preview = serde_json::from_value::<fastgentic_policy::advice::Preparation>(input.clone())
+        .unwrap()
+        .preview()
+        .unwrap();
+    assert_eq!(json!(preview), result["check"]);
+    for field in ["application", "inputs", "kind"] {
+        let mut loose = d.clone();
+        if field == "kind" {
+            loose["actors"][0]["kind"] = json!("human");
+        } else {
+            loose["resources"][0].as_object_mut().unwrap().remove(field);
+        }
+        let weaker = || {
+            serde_json::from_value::<Profile>(json!({"public_key":public(&signer),"minimum_revision":1,"envelope":signed(&signer,&loose)})).unwrap()
+        };
+        let alternate = tempfile::tempdir().unwrap();
+        weaker().install_floor(alternate.path(), 0).unwrap();
+        assert!(
+            serde_json::from_value::<fastgentic_policy::advice::Preparation>(input.clone())
+                .unwrap()
+                .plan(weaker(), alternate.path())
+                .is_err()
+        );
+    }
+    assert_eq!(result, plan(input.clone()).unwrap());
+    assert_eq!(result["input_json"].as_str().unwrap().as_bytes(), payload);
+    assert_eq!(result["assignment"]["request"], request);
+    assert_eq!(
+        result["permissions"],
+        json!(
+            serde_json::from_value::<fastgentic_policy::advice::Assignment>(
+                result["assignment"].clone()
+            )
+            .unwrap()
+            .scopes(None)
+            .unwrap()
+        )
+    );
+    for (path, value) in [
+        ("/discovery/actor", json!("other")),
+        ("/discovery/tenant", json!("other")),
+        ("/candidate/available", json!(false)),
+        ("/candidate/revision", json!(1)),
+        ("/candidate/task", json!("other")),
+        ("/discovery/generation", json!(2)),
+        ("/instruction/subject", json!("other")),
+    ] {
+        let mut changed = input.clone();
+        *changed.pointer_mut(path).unwrap() = value;
+        assert!(plan(changed).is_err(), "{path}");
+    }
+}

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "application_id": "reservation",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "exports": {
     "reserve": {}
   },
@@ -10,9 +10,12 @@
       "kind": "fastgentic.flow@1",
       "permissions": [
         "fs:mcp-client",
+        "invoke:receipt_reader",
         "invoke:supplier",
         "mcp:tool:book_option",
-        "tcp:connect:127.0.0.1:49313"
+        "mcp:tool:lookup_booking",
+        "tcp:connect:127.0.0.1:49313",
+        "tcp:connect:127.0.0.1:49314"
       ],
       "config": {
         "fields": {
@@ -25,7 +28,8 @@
           "matches": "boolean",
           "choice": "text",
           "requires_manager": "boolean",
-          "authorized": "boolean"
+          "authorized": "boolean",
+          "booked_reference": "text"
         },
         "inputs": [
           "case_id"
@@ -124,6 +128,60 @@
               "matches": {
                 "kind": "cel",
                 "source": "!failed && case_id == reported_case && approved == reported_option && reference != \"\" && (approved == \"train-1840\" || approved == \"flight-1930\")"
+              }
+            }
+          },
+          {
+            "op": "branch",
+            "field": "matches",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "booked_reference": {
+                "kind": "cel",
+                "source": "reference"
+              }
+            }
+          },
+          {
+            "op": "call",
+            "target": "receipt_reader",
+            "contract": "local.mcp-client@1",
+            "input": {},
+            "request": {
+              "method": "tools/call",
+              "params": {
+                "name": "lookup_booking",
+                "arguments": {
+                  "case_id": {
+                    "$field": "case_id"
+                  }
+                }
+              }
+            },
+            "output": {
+              "isError": "failed",
+              "/structuredContent/case_id": "reported_case",
+              "/structuredContent/option": "reported_option",
+              "/structuredContent/reference": "reference"
+            }
+          },
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "matches": {
+                "kind": "cel",
+                "source": "!failed && case_id == reported_case && approved == reported_option && reference != \"\" && (approved == \"train-1840\" || approved == \"flight-1930\") && reference == booked_reference"
               }
             }
           },

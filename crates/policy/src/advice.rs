@@ -31,7 +31,7 @@ impl Discovery {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Assignment {
     tenant: String,
@@ -173,6 +173,144 @@ impl Instruction {
     }
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Candidate {
+    available: bool,
+    task: String,
+    revision: u32,
+}
+
+/// Bind a discovery reply to the operator's enrollment. The reply is
+/// untrusted until both the selected policy and workforce guest check it.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Preparation {
+    discovery: Discovery,
+    instruction: Instruction,
+    candidate: Candidate,
+}
+
+impl Preparation {
+    /// A digest for the policy issuer. No grant or task contents.
+    pub fn preview(self) -> Result<Check, Invalid> {
+        self.request().map(|(_, check, _)| check)
+    }
+
+    pub fn plan(self, profile: Profile, floor: &std::path::Path) -> Result<Value, Invalid> {
+        let (assignment, check, payload) = self.request()?;
+        let permissions = assignment.scopes(None).ok_or(Invalid)?;
+        let (_lock, engine) = profile.selected_engine(floor)?;
+        {
+            let active = engine.active.read().map_err(|_| Invalid)?;
+            let actor = active
+                .actors
+                .get(&(check.tenant.clone(), check.actor.clone()))
+                .ok_or(Invalid)?;
+            let resource = active
+                .resources
+                .get(&(
+                    check.tenant.clone(),
+                    check.action.clone(),
+                    check.resource.clone(),
+                ))
+                .ok_or(Invalid)?;
+            if actor.kind != "service"
+                || resource.application.as_ref() != Some(&check.application)
+                || !resource
+                    .inputs
+                    .as_ref()
+                    .is_some_and(|inputs| inputs.contains(&check.input_digest))
+            {
+                return Err(Invalid);
+            }
+        }
+        if !engine.permit(&check) {
+            return Err(Invalid);
+        }
+        Ok(
+            json!({"assignment":assignment,"check":check,"input_json":payload,"permissions":permissions}),
+        )
+    }
+
+    fn request(self) -> Result<(Assignment, Check, String), Invalid> {
+        let Self {
+            discovery,
+            instruction,
+            candidate,
+        } = self;
+        discovery.scopes().ok_or(Invalid)?;
+        if !candidate.available || !valid(&candidate.task) {
+            return Err(Invalid);
+        }
+        let Discovery {
+            tenant,
+            actor,
+            instruction_pin,
+            generation,
+        } = discovery;
+        let application = instruction.release.clone();
+        let instruction = instruction.verified(&tenant, &actor, &instruction_pin)?;
+        // Keep a stable request identity when a delivery repeats. A new
+        // activation or human revision must never inherit that identity.
+        let request = digest(
+            &serde_json::to_vec(&(
+                "pickup-v1",
+                &tenant,
+                &actor,
+                &instruction_pin,
+                generation,
+                &candidate.task,
+                candidate.revision,
+            ))
+            .map_err(|_| Invalid)?,
+        );
+        let assignment = Assignment {
+            tenant,
+            actor,
+            instruction_pin,
+            generation,
+            task: candidate.task,
+            revision: candidate.revision,
+            request,
+        };
+        let mut input = json!({"work":"prepare_advice","instruction":instruction,"generation":generation,"request":assignment.request,"task":assignment.task,"revision":assignment.revision});
+        input.sort_all_objects();
+        let payload = serde_json::to_string(&input).map_err(|_| Invalid)?;
+        if payload.len() > 16 * 1024 {
+            return Err(Invalid);
+        }
+        let check = Check {
+            tenant: assignment.tenant.clone(),
+            actor: assignment.actor.clone(),
+            action: "invoke".into(),
+            resource: "workforce".into(),
+            application,
+            execution: format!("prepare-{}", assignment.request),
+            input_digest: digest(payload.as_bytes()),
+        };
+        Ok((assignment, check, payload))
+    }
+}
+
+impl Instruction {
+    fn verified(self, tenant: &str, actor: &str, pin: &str) -> Result<Value, Invalid> {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|_| Invalid)?
+            .as_millis();
+        if !self.admits(actor, now) {
+            return Err(Invalid);
+        }
+        let mut instruction = serde_json::to_value(self).map_err(|_| Invalid)?;
+        instruction.sort_all_objects();
+        if digest(&serde_json::to_vec(&(tenant, &instruction)).map_err(|_| Invalid)?) != pin {
+            return Err(Invalid);
+        }
+        Ok(instruction)
+    }
+}
+
 /// Operator inputs for a single signed invocation. The guest remains the
 /// authority for task revision, enrollment and current activation.
 #[derive(Deserialize)]
@@ -193,20 +331,11 @@ impl Reservation {
             execution,
         } = self;
         let permissions = a.scopes(Some(&ticket)).ok_or(Invalid)?;
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_err(|_| Invalid)?
-            .as_millis();
-        if !instruction.admits(&a.actor, now) || !valid(&execution) {
+        if !valid(&execution) {
             return Err(Invalid);
         }
         let application = instruction.release.clone();
-        let mut instruction = serde_json::to_value(instruction).map_err(|_| Invalid)?;
-        instruction.sort_all_objects();
-        let pin = serde_json::to_vec(&(&a.tenant, &instruction)).map_err(|_| Invalid)?;
-        if digest(&pin) != a.instruction_pin {
-            return Err(Invalid);
-        }
+        let instruction = instruction.verified(&a.tenant, &a.actor, &a.instruction_pin)?;
         let mut input = json!({"work":"advice","instruction":instruction,"ticket":ticket,"action":{"op":"reserve"}});
         input.sort_all_objects();
         let payload = serde_json::to_string(&input).map_err(|_| Invalid)?;

@@ -790,3 +790,31 @@ local Network and Travel candidate application hashes are respectively
 and `6555af4104857e3cd96b6e198ab0e40d694729b953b16e7db02f27b16a30c233`.
 These are simulated local transactions. External integration, legacy
 ownership migration and retirement remain separate gates.
+
+### Independent review and supplier confirmation
+
+The standalone Network grounding and Travel reservation flows at 1.0.1
+use the existing signed flow contract. Compile with the private registries
+described above, updating each permission ceiling from its JSON capability.
+Network requires a separate Alex Morgan identity with
+`deliver:verify_incident`. Recovery requires a healthy observed link,
+no maintenance window, no adverse finding and explicit confirmation.
+Every other accepted combination escalates. This assessment cannot itself
+change a route. The local WASM SHA-256 was
+`98e5620fb6478f8525aa3ba8cdae7bc7f61422e05e29b0a9668e8a505887247c`.
+
+Travel now also needs the case-scoped recovery peer at port 49314.
+Mount a separate read-only connection directory for `receipt_reader`.
+Grant only the MCP client filesystem, the lookup tool and its loopback
+destination to that route. The original booking route retains only its
+write tool and endpoint. Start the booking peer after approval and then
+the recovery peer against the same synthetic ledger. A different reference,
+case or option or an error stops confirmation. Reconcile an uncertain
+result with the read-only recovery flow before considering any new booking.
+The local reservation WASM SHA-256 was
+`8abdc6132aa4ae00d4d083b1bb71f649400a4a23a0a92ec43d338c655fe7b9d0`.
+
+All six scoped-flow tests and the MCP peer test passed. Preserve the old
+deployment and its trust bindings for existing sessions. These changes
+cover the connector profiles. The portable browser simulations retain
+their local durable transactions.

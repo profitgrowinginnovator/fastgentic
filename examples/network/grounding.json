@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "application_id": "grounding",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "exports": {
     "assess": {}
   },
@@ -44,7 +44,9 @@
           "scheduled": "boolean",
           "failed": "boolean",
           "valid": "boolean",
-          "version": "integer"
+          "version": "integer",
+          "decision": "text",
+          "disposition": "text"
         },
         "inputs": [
           "node"
@@ -254,6 +256,28 @@
                 "op": "reject"
               }
             ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "alex_morgan",
+            "subscription": "verify_incident",
+            "choices": [
+              "confirm_recovery",
+              "escalate"
+            ],
+            "into": "decision",
+            "timeout_ms": 3600000,
+            "independent": true
+          },
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "disposition": {
+                "kind": "cel",
+                "source": "decision == \"confirm_recovery\" && link == \"up\" && finding == \"none\" && !scheduled ? \"recovered\" : \"escalated\""
+              }
+            }
           }
         ],
         "outputs": {
@@ -266,7 +290,9 @@
           "version": "version",
           "embedding": "embedding",
           "finding": "finding",
-          "model": "model"
+          "model": "model",
+          "decision": "decision",
+          "disposition": "disposition"
         }
       }
     }
