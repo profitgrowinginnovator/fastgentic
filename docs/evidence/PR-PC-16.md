@@ -581,6 +581,50 @@ and replaying preserved the snapshot, event order and single receipt.
 The read-only source remained unchanged. The suite passed 30 default tests
 in 0.18 seconds, excluding two opt-in browser tests.
 
-Keep histories over 512 bytes in the original store until a lossless
+For this original plan, keep histories over 512 bytes in the source until a lossless
 migration is available. Never truncate a history or split it into
 independent writes without a verified ordering and recovery contract.
+
+### Bounded long-history rehearsal on 26 December 2026
+
+Use the [full archive plan](../../examples/travel/history-archive.json)
+only with a fresh, isolated destination. Existing imports and the signed
+demo continue to use their existing schemas. Keep the original read-only
+snapshot and operator-approved mapping of each case to tenant and owner.
+Never choose a second destination to retry an uncertain write.
+
+```sh
+cargo build --locked --manifest-path scripts/inventory/Cargo.toml --bin archive-text
+tool=scripts/inventory/target/debug/archive-text
+"$tool" pack history < export.json > packed.json
+"$tool" unpack history < packed.json > recovered.json
+cargo test --locked --manifest-path scripts/inventory/Cargo.toml
+cargo test --locked -p fastgentic-sqlite-provider --features workforce --bin sqlite-provider
+```
+
+Use private scratch files and distinct paths. Supply one exported JSON
+object of string fields. The selected field must contain the exact ordered
+history JSON as a string. Other values remain limited to 512 UTF-8 bytes.
+The offline converter checks for duplicate keys and reserves `part_*` and
+`text_sha256`. Nine ordered fields accommodate a 4,096-byte string even
+when a code point spans the 512-byte boundary. Unpacking checks all nine
+fields, the canonical split and the SHA-256 digest. Compare **every**
+recovered field to the trusted source. A digest supplied by the writer
+cannot prove ownership, provenance or approval. The tool never writes to
+a service or grants access. Keep larger inputs in their original store.
+
+The provider rehearsal adds a request ID and supplies the operator-mapped
+principal separately. A single finalized transaction binds the itinerary
+and all fragments. The historical passenger test retained the original
+thirteen cases and added both schema variants at 513 and 4,096 bytes.
+It checked exact reconstruction, one receipt after reopening and replay,
+tenant and actor isolation, changed fragments with both reused and new
+request IDs, and recovery against unchanged source snapshots. These
+are synthetic SQLite transactions. No live supplier or signed installer
+cutover was performed.
+
+All 23 inventory tests and 31 default provider tests passed. Two opt-in
+browser tests were excluded from this backend run. An executable check
+round-tripped a 4,096-byte string containing a four-byte character at the
+first boundary. A changed fragment, 4,097-byte input and duplicate keys
+failed without printing a record.
