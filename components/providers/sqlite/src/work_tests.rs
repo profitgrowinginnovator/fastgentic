@@ -851,9 +851,6 @@ fn activation_is_bound_to_one_case_release_and_distinct_live_actors() {
         let worker = identity("bob", "observe");
         let toggle = |expected, active| json!({"work":"activation","instruction":instruction,"expected":expected,"active":active});
         let check = |generation| json!({"work":"check_activation","instruction":instruction,"generation":generation});
-        assert!(call(&mut db, &worker, check(1), 2).is_err());
-        assert!(call(&mut db, &worker, toggle(0, true), 2).is_err());
-        assert!(call(&mut db, &identity("bob", "activate"), toggle(0, true), 2).is_err());
         let enrollment: activation::Instruction =
             serde_json::from_value(instruction.clone()).unwrap();
         assert!(matches!(
@@ -876,6 +873,35 @@ fn activation_is_bound_to_one_case_release_and_distinct_live_actors() {
             .unwrap();
         }
         enrollment.enroll(&db, "acme").unwrap();
+        assert!(matches!(
+            call(&mut db, &worker, check(1), 2),
+            Err(E::Denied)
+        ));
+        for unauthorized in [
+            &worker,
+            &identity("dispatcher", "observe"),
+            &identity("bob", "activate"),
+        ] {
+            assert!(matches!(
+                call(&mut db, unauthorized, toggle(0, true), 2),
+                Err(E::Denied)
+            ));
+        }
+        // Even an otherwise matching grant cannot start a different enrollment.
+        let mut alternate = toggle(0, true);
+        alternate["instruction"]["release"] = json!("b".repeat(64));
+        let mut other = identity("dispatcher", "activate");
+        other.scopes = vec![
+            "fs:workforce".into(),
+            format!(
+                "workforce:activate:{}",
+                digest(&json!(["acme", alternate["instruction"]])).unwrap()
+            ),
+        ];
+        assert!(matches!(
+            call(&mut db, &other, alternate, 2),
+            Err(E::Denied)
+        ));
         let first = call(&mut db, &controller, toggle(0, true), 3).unwrap();
         assert_eq!(
             first,

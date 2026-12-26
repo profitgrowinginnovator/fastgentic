@@ -258,3 +258,14 @@ They do not demonstrate application release provenance or model dispatch.
 
 The 42 changed mobile pixels each differed by one RGB level at most.
 The documented audited workforce feature set reproduced the failure.
+
+### Enrollment and separation · 26 December 2026
+
+The signed activation and restart test above passed again in 437.58 seconds
+after enforcing enrollment and excluding human credentials, with P3 guest
+SHA-256 `067159d02c35d3802bce00bcc8f064c85c1d9a103e3be1f775bc28214540a4dc`.
+The 24 browser captures matched within the existing tolerance. Independent
+review led to additional native assertions after enrollment, including
+the right grant carried by the wrong actor, the right actor with the wrong
+grant, and a different release with its own matching grant. All 25 enabled
+provider tests passed. These results cover authorization only.

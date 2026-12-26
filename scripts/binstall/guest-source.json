@@ -137,7 +137,7 @@
     "components/providers/sqlite/src/work_activation.rs": "2f759169ed97579728ce2ae07b894018e84756982de010eadb194e4e5ce328cf",
     "components/providers/sqlite/src/work_directory.rs": "48da59df479a5a89b20c33117c76a7f77551e4aa207229f45bb99d732a5b0ec4",
     "components/providers/sqlite/src/work_screen.rs": "b5848de3f75e796c71fb9d171423c9c3a6d0aa2d2f5eab3e9106a4510700ef37",
-    "components/providers/sqlite/src/work_tests.rs": "5baed90038369592a354cfea1b4e7fa228a8e4eb68b43bf001a1ed3f2a38a37e",
+    "components/providers/sqlite/src/work_tests.rs": "52acee18e0614e3a9d951ab7b26080ced299755aab93a6ddf8a57303914d5190",
     "components/providers/sqlite/src/workforce.rs": "e105efcbe3bda00ebce09c52973b58aba3adff7f59c8ab6b8e6be36cf0cfa51a",
     "components/providers/sqlite/vendor/README.md": "b286495d0e4bd93cd3d49a3e1faff00b06f86c16a28d6ec25c5465e67452a1c5",
     "components/providers/sqlite/vendor/wasm32-wasi-vfs.c": "2858ca8e2369879f4e0e0d179db51678186c8edba2ee55a7830fd36d9d2eadff",
