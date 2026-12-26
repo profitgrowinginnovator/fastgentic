@@ -312,8 +312,13 @@ if (sample) {
     validator: publish ? path.resolve(validatorPath) : assets + "/bin/pmd",
   });
   if (assisted) {
-    const { actors } = require("../../docs/prototypes/pc17/firm-review/access.json");
-    seed.checkPassages(documents, apps[0].app.capabilities.review.config.steps, actors);
+    const dir = path.resolve(__dirname, "../../docs/prototypes/pc17/firm-review");
+    seed.checkPassages(
+      documents,
+      apps[0].app.capabilities.review.config.steps,
+      require(path.join(dir, "access.json")),
+      require(path.join(dir, "workers.json")).capabilities,
+    );
   }
 } else
   for (let n = 1; n <= 30; n++) {

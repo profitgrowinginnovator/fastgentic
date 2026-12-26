@@ -137,7 +137,8 @@ module.exports = function seed({ sample, db, root, put, hash, validator }) {
 
 // Fixture-only consistency check before publishing the synthetic sale.
 // This does not replace the signed worker grants or live evidence checks.
-module.exports.checkPassages = function checkPassages(documents, steps, actors) {
+module.exports.checkPassages = function checkPassages(documents, steps, access, workers) {
+  const { actors, routes, bindings } = access;
   const seen = new Set();
   function visit(block, actor, pin) {
     for (const [index, step] of block.entries()) {
@@ -150,6 +151,8 @@ module.exports.checkPassages = function checkPassages(documents, steps, actors) 
         visit(step.no, actor, pin);
       }
       if (step.op !== "call" || !Object.hasOwn(step.input, "prompt")) continue;
+      const worker = workers[step.target];
+      const model = worker?.config?.model_route;
       const doc = documents.get(pin);
       const prompt = block[index - 1];
       if (
@@ -157,6 +160,10 @@ module.exports.checkPassages = function checkPassages(documents, steps, actors) 
         !doc.roles.includes(actor) ||
         !Object.hasOwn(actors, actor) ||
         !actors[actor].includes("invoke:" + step.target) ||
+        routes[step.target]?.infrastructure !== false ||
+        worker?.kind !== "fastgentic.worker@1" ||
+        bindings[model]?.actor !== actor ||
+        !actors[actor].includes("invoke:" + model) ||
         prompt?.op !== "set" ||
         prompt.into !== step.input.prompt ||
         typeof prompt.value !== "string" ||

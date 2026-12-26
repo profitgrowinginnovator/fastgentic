@@ -105,7 +105,12 @@ test("demo signing credentials belong only to the release environment", () => {
 
 test("assisted sale ties each analyst passage to a reviewed document and assigned role", async () => {
   const { default: fixture } = await import("../../sdk/tests/house-portfolio-fixture.cjs");
-  const actors = { analyst: ["invoke:reader"] };
+  const access = {
+    actors: { analyst: ["invoke:reader", "invoke:model"] },
+    bindings: { model: { actor: "analyst" } },
+    routes: { reader: { infrastructure: false }, model: { infrastructure: true } },
+  };
+  const workers = { reader: { kind: "fastgentic.worker@1", config: { model_route: "model" } } };
   const document = { review: true, roles: ["analyst"], title: "Offer", rev: 2, body: "Evidence" };
   const documents = new Map([["pin", document]]);
   const prompt = { op: "set", into: "prompt", value: "Question?\nPassage from Offer, revision 2:\nEvidence" };
@@ -113,7 +118,7 @@ test("assisted sale ties each analyst passage to a reviewed document and assigne
   const branch = (field, equals, yes) => ({ op: "branch", field, equals, yes, no: [] });
   const verify = () => fixture.checkPassages(documents, [
     branch("actor", "analyst", [branch("pmd_sha256", "pin", [prompt, call])]),
-  ], actors);
+  ], access, workers);
   verify();
   for (const [object, key, value] of [
     [document, "roles", ["another"]],
@@ -121,6 +126,8 @@ test("assisted sale ties each analyst passage to a reviewed document and assigne
     [document, "rev", 1],
     [document, "review", false],
     [call, "target", "another"],
+    [call, "target", "model"],
+    [access.bindings.model, "actor", "another"],
     [prompt, "value", "Question?\nEvidence"],
   ]) {
     const previous = object[key];
