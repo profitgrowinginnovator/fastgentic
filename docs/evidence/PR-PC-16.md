@@ -720,7 +720,7 @@ profiles because they use overlapping loopback ports.
 ```sh
 fastgentic-compiler build examples/network/grounding.json "$NETWORK_REGISTRY" "$NETWORK_OUT"
 fastgentic-compiler build examples/travel/reservation.json "$BOOKING_REGISTRY" "$BOOKING_OUT"
-cargo test --locked -p fastgentic-compiler --test scoped_flows
+cargo test --locked -p fastgentic-events --test scoped_flows
 npm --prefix examples/travel/mcp test
 ```
 
