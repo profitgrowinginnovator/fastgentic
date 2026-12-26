@@ -748,3 +748,37 @@ with Chromium 1255. Both journeys passed, including journal isolation,
 revocation and reopening. The second run used the revised POST observer.
 This local reproduction does not replace the failed hosted browser result
 or demonstrate revocation of the publication App.
+
+### Independent acceptance and writer retirement · 26 December 2026
+
+The original release job remains red after publication. The [read-only
+hosted check](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51913791702/job/160504894668)
+passed public-smoke on Ubuntu with checkout access disabled. This is a
+separate consumer result, with no second signing or publication. The
+initial read-only run stopped at the aggregate workflow guard. At
+413c0424 the acceptance workflow admits tool discovery and isolated smoke
+only for the enrolled source. The distribution suite passed 58 tests
+with 13 opt-in cases skipped. Strict Clippy passed.
+
+Using the signed 0.5.4 CLI on macOS arm64, prepare the independent mirror
+above in a disposable home. Launch Review Desk, wait for readiness, stop
+it, and save the session record, active pointer and sequence. Repreparing
+the identical release used verified cache. An older signed mirror was
+rejected as a rollback. During preparation of the separately signed
+Fastgentic Review Desk at 6fc6b16e0dfecd8a0adec8a72e39f77d38cf306b62c33d1d8081e4c0fb0f39e3,
+terminate only the test process after files appear in the temporary
+version directory. The initial session resumed with HTTP success and all
+three saved records matched byte for byte.
+
+After owner approval, verified installation 197327308 of App 6391212
+selected only repository 1511176573. Removed that installation. The App
+then received HTTP 404 for both the repository installation lookup and
+a token request. Removed the qualification key and ID from the controller
+release environment. The original signer remained present and the public
+branch remained at c560d21ea355621c2901060de3fea86d38e1ad7c.
+
+The same profile then returned verified cache for the exact independent
+installation a5a6ebc1255ab1372bc8e5b0e8c42182d8c54641a14ac770de5cc441a110a8d5.
+The original session resumed again with HTTP success and byte-identical
+session, active pointer and sequence. No editor, reviewer or signing
+credential was copied into the external repository.

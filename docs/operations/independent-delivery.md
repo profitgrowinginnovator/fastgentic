@@ -232,3 +232,14 @@ records in runs 51792970531 and 51793132005. The model
 credential is passed separately. If the initial check fails, verify the
 environment names, selected branch and workflow declarations before
 rotating any key. A credential presence check cannot prove key validity.
+
+### Recheck an existing independent publication
+
+Run **Verify published independent demo** on main. It reads the enrolled
+commit and demo from scripts/demos/independent-origin.json, installs the
+signed stable CLI and runs public-smoke with checkout access disabled.
+It needs no release environment or destination writer. It cannot sign,
+publish or change the previous workflow result. A consumer failure after
+publication can be investigated this way without repeating the write.
+The qualification App was uninstalled after the December 2026 exercise.
+Keep that writer disabled for consumer checks.
