@@ -43,6 +43,18 @@ fn body(status: u16, mime: &str, bytes: Vec<u8>) -> Response<Body> {
 fn reply(status: u16, value: Value) -> Response<Body> {
     body(status, "application/json", value.to_string().into_bytes())
 }
+// Legacy document reviews use op/action. Tagged workforce commands share
+// the route, but service and flow operations must stay off the browser channel.
+fn browser_review(data: &Value) -> bool {
+    match data.get("work") {
+        None => data.is_object(),
+        Some(tag) => matches!(
+            tag.as_str(),
+            Some("screen" | "directory_change" | "list" | "act")
+        ),
+    }
+}
+
 // Keep observer operations fixed; caller input cannot select a provider operation.
 fn observation_query(path: &str, data: &Value, execution: &str) -> Option<Value> {
     let fields = data.as_object()?;
@@ -1598,8 +1610,10 @@ impl Server {
                     json!({"op":"download_original"})
                 };
                 json!({"task":data["task"],"revision":data["revision"],"original":data["original"],"action":action})
-            } else {
+            } else if browser_review(&data) {
                 data
+            } else {
+                return Ok(reply(403, json!({})));
             };
             (
                 "workspace",
@@ -2238,6 +2252,29 @@ pub(super) async fn serve(
 #[cfg(test)]
 mod inspection_tests {
     use super::*;
+
+    #[test]
+    fn review_transport_excludes_service_commands() {
+        for work in ["screen", "directory_change", "list", "act"] {
+            assert!(browser_review(&json!({"work":work})));
+        }
+        assert!(browser_review(&json!({"op":"list_tasks"})));
+        assert!(browser_review(&json!({"action":{"op":"open"}})));
+        for work in [
+            "initialize",
+            "activation",
+            "check_activation",
+            "start",
+            "collect",
+            "advice",
+            "reconcile_advice",
+            "unknown",
+        ] {
+            assert!(!browser_review(&json!({"work":work,"op":"list_tasks"})));
+        }
+        assert!(!browser_review(&json!({"work":null})));
+        assert!(!browser_review(&json!([])));
+    }
 
     #[tokio::test(flavor = "current_thread")]
     async fn workspace_authorization_restricts_resident_event_scopes() {
