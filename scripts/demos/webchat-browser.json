@@ -1,6 +1,15 @@
 {
   "network": {
     "records": {
+      "outcome": {
+        "entity": "resolution",
+        "fields": ["id", "link", "priority", "impact", "status"],
+        "rows": [
+          ["alex_morgan", "NOC42", "edge-a", "P1", 184, "escalated"],
+          ["mina_lee", "NOC42", "edge-b", "P1", 184, "recovered"],
+          ["omar_diaz", "NOC42", "edge-a", "P1", 184, "rolled_back"]
+        ]
+      },
       "namespace": "incidents",
       "entity": "incident",
       "route": "optical",
@@ -88,6 +97,14 @@
   },
   "travel": {
     "records": {
+      "outcome": {
+        "entity": "reservation",
+        "fields": ["id", "option", "fare", "reference"],
+        "rows": [
+          ["alex_morgan", "FG101", "flight-1930", 385, "DEMO-FG101"],
+          ["mina_lee", "FG101", "train-1840", 145, "DEMO-FG101"]
+        ]
+      },
       "namespace": "journeys",
       "entity": "disruption",
       "route": "journey",

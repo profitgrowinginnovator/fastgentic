@@ -1422,3 +1422,39 @@ fn prepare_advice_requires_exact_event_and_never_reissues_reserved_work() {
         assert!(matches!(call(&mut db, &worker, cmd, 3), Err(E::Conflict)));
     }
 }
+
+#[test]
+fn discover_only_live_authorized_unreserved_work() {
+    for name in ["sale", "discount"] {
+        let p = policy(name);
+        let mut db = Connection::open_in_memory().unwrap();
+        let (instruction, operator, item) = advice_fixture(&mut db, &p);
+        let (mut actor, reserve) = advice_request(&p, "analyst_a", &instruction, &item, "first", 1);
+        let query =
+            json!({"work":"next_advice","instruction":instruction,"generation":1,"policy":p});
+        assert_eq!(call(&mut db, &actor, query.clone(), 2), Err(E::Denied));
+        let pin = digest(&json!(["acme", instruction])).unwrap();
+        let key = digest(&("discover-v1", "acme", "analyst_a", pin, 1)).unwrap();
+        actor.scopes.push(format!("workforce:discover:{key}"));
+        assert_eq!(
+            call(&mut db, &actor, query.clone(), 2).unwrap(),
+            json!({"available":true,"task":item["task"],"revision":item["revision"]})
+        );
+        actor.actor = "analyst_b".into();
+        assert_eq!(call(&mut db, &actor, query.clone(), 2), Err(E::Denied));
+        actor.actor = "analyst_a".into();
+        call(&mut db, &actor, reserve, 3).unwrap();
+        assert_eq!(
+            call(&mut db, &actor, query.clone(), 4).unwrap(),
+            json!({"available":false,"task":"","revision":0})
+        );
+        call(
+            &mut db,
+            &operator,
+            json!({"work":"activation","instruction":instruction,"expected":1,"active":false}),
+            5,
+        )
+        .unwrap();
+        assert!(call(&mut db, &actor, query, 6).is_err());
+    }
+}

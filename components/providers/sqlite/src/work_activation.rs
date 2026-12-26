@@ -5,7 +5,7 @@ use super::*;
 #[serde(deny_unknown_fields)]
 pub(super) struct Instruction {
     controller: String,
-    subject: String,
+    pub(super) subject: String,
     release: String,
     expires_ms: i64,
     workers: Vec<Binding>,

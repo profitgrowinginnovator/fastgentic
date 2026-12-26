@@ -151,3 +151,88 @@ fn published_decisions_require_durable_acknowledgement() {
         );
     }
 }
+
+#[test]
+fn each_final_receipt_rejects_a_single_substituted_field() {
+    fn visit(steps: &[Action], flow: &Flow, route: &str, original: &Value) -> usize {
+        let mut count = 0;
+        for (i, step) in steps.iter().enumerate() {
+            match step {
+                Action::Branch { yes, no, .. } => {
+                    count += visit(yes, flow, route, original) + visit(no, flow, route, original)
+                }
+                Action::Call { target, output, .. } if target == route => {
+                    let Action::Rules { version, bindings } = &steps[i + 1] else {
+                        panic!("missing readback rule")
+                    };
+                    assert!(
+                        matches!(&steps[i+2], Action::Branch{field,equals,yes,no} if field=="matched" && equals==true && yes.is_empty() && matches!(no.as_slice(),[Action::Reject]))
+                    );
+                    let mut vars: Vars = serde_json::from_value(original.clone()).unwrap();
+                    assert_eq!(output.len(), vars.len());
+                    for (column, destination) in output {
+                        let source = match column.as_str() {
+                            "option" => "selection",
+                            "summary" => "result",
+                            name => name,
+                        };
+                        vars.insert(destination.clone(), vars[source].clone());
+                    }
+                    let rule = rules::prepare(
+                        *version,
+                        bindings,
+                        &flow.fields,
+                        &vars.keys().cloned().collect(),
+                    )
+                    .unwrap();
+                    assert_eq!(rule.evaluate(&vars, &mut 4096).unwrap()["matched"], true);
+                    for field in output.values() {
+                        let mut modified = vars.clone();
+                        modified.insert(
+                            field.clone(),
+                            if vars[field].is_number() {
+                                json!(0)
+                            } else {
+                                json!("substitution")
+                            },
+                        );
+                        assert_eq!(
+                            rule.evaluate(&modified, &mut 4096).unwrap()["matched"],
+                            false,
+                            "{field}"
+                        );
+                    }
+                    count += 1;
+                }
+                _ => (),
+            }
+        }
+        count
+    }
+    let network = load(
+        include_str!("../../../examples/network/decisions.json"),
+        "optical",
+    );
+    assert_eq!(
+        visit(
+            &network.steps,
+            &network,
+            "resolution_receipt",
+            &json!({"link":"edge-b","status":"recovered","impact":184,"priority":"P1","signal":"Optical link down","result":"Recovered"})
+        ),
+        3
+    );
+    let travel = load(
+        include_str!("../../../examples/travel/decisions.json"),
+        "journey",
+    );
+    assert_eq!(
+        visit(
+            &travel.steps,
+            &travel,
+            "booking_receipt",
+            &json!({"selection":"flight-1930","reference":"DEMO-FG101","itinerary":"Flight","fare":385})
+        ),
+        2
+    );
+}

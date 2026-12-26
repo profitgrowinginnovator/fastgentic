@@ -162,3 +162,23 @@ text, role, revision, route, review eligibility and missing document tests.
 All five tests passed. The assisted package built with the 0.5.4 tools
 and root application SHA-256
 `df6d16ded4664a7ab2a18ab6ea492ccf5d1dc58b0ea3ad9952a0b471a2566975`.
+
+## Finding the next eligible request
+
+Run `fastgentic-policy discover-scopes discovery.json` with exactly
+`tenant`, `actor`, `instruction_pin` and a positive `generation`.
+The operator signs the resulting observation and discovery permissions
+only for the enrolled service identity. The discovery digest covers
+`["discover-v1",tenant,actor,instruction_pin,generation]` as compact JSON.
+
+Use the internal workforce command `next_advice` with the enrolled
+`instruction`, current `generation` and matching `policy`. The guest
+checks the active worker, firm, clearance and instruction. It selects
+the earliest due eligible request, breaking ties by task ID. The reply
+contains only `available`, `task` and `revision`. When unavailable the
+task is empty and revision is zero. Ignore both in that case.
+
+A candidate does not lock the task. Issue a separate preparation grant
+for that revision. If a human intervenes, the preparation or reservation
+may fail. Reconcile existing reservations before dispatching any model.
+The shared browser cannot issue service commands.

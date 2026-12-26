@@ -47,6 +47,37 @@
                 ]
               }
             }
+          },
+          {
+            "version": 2,
+            "entities": {
+              "incident": {
+                "fields": {
+                  "node": "text",
+                  "link": "text",
+                  "engineer": "text",
+                  "status": "text",
+                  "utilisation": "integer",
+                  "demand": "integer",
+                  "capacity": "integer"
+                },
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100",
+                "indexes": [
+                  "status"
+                ]
+              },
+              "resolution": {
+                "fields": {
+                  "link": "text",
+                  "status": "text",
+                  "impact": "integer",
+                  "priority": "text",
+                  "signal": "text",
+                  "summary": "text"
+                },
+                "invariant": "impact > 0 && priority != \"\" && signal != \"\" && summary != \"\" && ((status == \"recovered\" && link == \"edge-b\") || ((status == \"rolled_back\" || status == \"escalated\") && link == \"edge-a\"))"
+              }
+            }
           }
         ],
         "operation": {

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "application_id": "network",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "exports": {
     "optical": {},
     "latency": {},
@@ -17,15 +17,17 @@
         "invoke:approve_route",
         "invoke:open_record",
         "invoke:page_lead",
+        "invoke:resolution_receipt",
         "invoke:sql",
         "invoke:undo_route",
         "invoke:verify_route",
-        "sql:plan:286ce27c3cf1bd28810a3a6a36a4c1ecdb45c71dcd77734ecc9f1f92ad896712",
-        "sql:plan:7412c103a686e7a20effff7a12425c92c116478cda9b137aed463d48a03551c0",
-        "sql:plan:78589750b845949d63de6547e3d4bab57519ca3e7932d478957a6722f5cb0e99",
-        "sql:plan:b1c56549ca3ef25d00df390c2b29df6074d087305704a664c16ee3426d85a721",
-        "sql:plan:c51d2caa311334e831197dd40464dac124a2ca75e31fb9d734c5a3ef97411db4",
-        "sql:plan:f5177106e8c27ffd2e7614baddf8afe2aa741baf8abd1baf4918c131b7f2e46e"
+        "sql:plan:18cc12f1f959347d053781998eaafc2f29f7f09c355f77ea1068098486f680fe",
+        "sql:plan:45042be81147a99a973e8779d518dd113bebba4c1cb8c20456593b95dc21c8ef",
+        "sql:plan:65caf950e43273a34eccaa441196285ebc577af4e5de450750ea0f24b818dc74",
+        "sql:plan:9f0f0fab3ea5087e9e1bbb71259e965353485ede577677a0e15a9ee4fef17db8",
+        "sql:plan:a307b488e5fbc41e5d4e053444ca796a2d7efeb12407f3a636c5b71b6acc2f5a",
+        "sql:plan:ad6a6a556f3ffa7e74d852e987e53fdb586eb0821349315acad976cc8ac0cb65",
+        "sql:plan:b20937de351e8f127fd58a7c3b8fe92376b0be6323de5268d605bed216a43ec8"
       ],
       "config": {
         "fields": {
@@ -49,7 +51,14 @@
           "capacity": "integer",
           "request_id": "text",
           "revision": "integer",
-          "saved": "boolean"
+          "saved": "boolean",
+          "received_link": "text",
+          "received_status": "text",
+          "received_impact": "integer",
+          "received_priority": "text",
+          "received_signal": "text",
+          "received_summary": "text",
+          "matched": "boolean"
         },
         "inputs": [
           "case_id",
@@ -364,7 +373,11 @@
                   "capacity": "capacity",
                   "case_id": "case_id",
                   "request_id": "request_id",
-                  "revision": "revision"
+                  "revision": "revision",
+                  "impact": "impact",
+                  "priority": "priority",
+                  "signal": "signal",
+                  "summary": "result"
                 },
                 "output": {
                   "committed": "saved"
@@ -373,6 +386,43 @@
               {
                 "op": "branch",
                 "field": "saved",
+                "equals": true,
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "call",
+                "target": "resolution_receipt",
+                "contract": "network.resolution_receipt@1",
+                "input": {
+                  "id": "case_id"
+                },
+                "output": {
+                  "link": "received_link",
+                  "status": "received_status",
+                  "impact": "received_impact",
+                  "priority": "received_priority",
+                  "signal": "received_signal",
+                  "summary": "received_summary"
+                }
+              },
+              {
+                "op": "rules",
+                "version": 1,
+                "bindings": {
+                  "matched": {
+                    "kind": "cel",
+                    "source": "received_link == link && received_status == status && received_impact == impact && received_priority == priority && received_signal == signal && received_summary == result"
+                  }
+                }
+              },
+              {
+                "op": "branch",
+                "field": "matched",
                 "equals": true,
                 "yes": [],
                 "no": [
@@ -439,7 +489,11 @@
                       "capacity": "capacity",
                       "case_id": "case_id",
                       "request_id": "request_id",
-                      "revision": "revision"
+                      "revision": "revision",
+                      "impact": "impact",
+                      "priority": "priority",
+                      "signal": "signal",
+                      "summary": "result"
                     },
                     "output": {
                       "committed": "saved"
@@ -448,6 +502,43 @@
                   {
                     "op": "branch",
                     "field": "saved",
+                    "equals": true,
+                    "yes": [],
+                    "no": [
+                      {
+                        "op": "reject"
+                      }
+                    ]
+                  },
+                  {
+                    "op": "call",
+                    "target": "resolution_receipt",
+                    "contract": "network.resolution_receipt@1",
+                    "input": {
+                      "id": "case_id"
+                    },
+                    "output": {
+                      "link": "received_link",
+                      "status": "received_status",
+                      "impact": "received_impact",
+                      "priority": "received_priority",
+                      "signal": "received_signal",
+                      "summary": "received_summary"
+                    }
+                  },
+                  {
+                    "op": "rules",
+                    "version": 1,
+                    "bindings": {
+                      "matched": {
+                        "kind": "cel",
+                        "source": "received_link == link && received_status == status && received_impact == impact && received_priority == priority && received_signal == signal && received_summary == result"
+                      }
+                    }
+                  },
+                  {
+                    "op": "branch",
+                    "field": "matched",
                     "equals": true,
                     "yes": [],
                     "no": [
@@ -502,7 +593,11 @@
                       "capacity": "capacity",
                       "case_id": "case_id",
                       "request_id": "request_id",
-                      "revision": "revision"
+                      "revision": "revision",
+                      "impact": "impact",
+                      "priority": "priority",
+                      "signal": "signal",
+                      "summary": "result"
                     },
                     "output": {
                       "committed": "saved"
@@ -511,6 +606,43 @@
                   {
                     "op": "branch",
                     "field": "saved",
+                    "equals": true,
+                    "yes": [],
+                    "no": [
+                      {
+                        "op": "reject"
+                      }
+                    ]
+                  },
+                  {
+                    "op": "call",
+                    "target": "resolution_receipt",
+                    "contract": "network.resolution_receipt@1",
+                    "input": {
+                      "id": "case_id"
+                    },
+                    "output": {
+                      "link": "received_link",
+                      "status": "received_status",
+                      "impact": "received_impact",
+                      "priority": "received_priority",
+                      "signal": "received_signal",
+                      "summary": "received_summary"
+                    }
+                  },
+                  {
+                    "op": "rules",
+                    "version": 1,
+                    "bindings": {
+                      "matched": {
+                        "kind": "cel",
+                        "source": "received_link == link && received_status == status && received_impact == impact && received_priority == priority && received_signal == signal && received_summary == result"
+                      }
+                    }
+                  },
+                  {
+                    "op": "branch",
+                    "field": "matched",
                     "equals": true,
                     "yes": [],
                     "no": [
@@ -1010,24 +1142,55 @@
       "config": {
         "history": [
           {
+            "version": 1,
             "entities": {
               "incident": {
                 "fields": {
-                  "capacity": "integer",
-                  "demand": "integer",
-                  "engineer": "text",
-                  "link": "text",
                   "node": "text",
+                  "link": "text",
+                  "engineer": "text",
                   "status": "text",
-                  "utilisation": "integer"
+                  "utilisation": "integer",
+                  "demand": "integer",
+                  "capacity": "integer"
                 },
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100",
                 "indexes": [
                   "status"
-                ],
-                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100"
+                ]
               }
-            },
-            "version": 1
+            }
+          },
+          {
+            "version": 2,
+            "entities": {
+              "incident": {
+                "fields": {
+                  "node": "text",
+                  "link": "text",
+                  "engineer": "text",
+                  "status": "text",
+                  "utilisation": "integer",
+                  "demand": "integer",
+                  "capacity": "integer"
+                },
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100",
+                "indexes": [
+                  "status"
+                ]
+              },
+              "resolution": {
+                "fields": {
+                  "link": "text",
+                  "status": "text",
+                  "impact": "integer",
+                  "priority": "text",
+                  "signal": "text",
+                  "summary": "text"
+                },
+                "invariant": "impact > 0 && priority != \"\" && signal != \"\" && summary != \"\" && ((status == \"recovered\" && link == \"edge-b\") || ((status == \"rolled_back\" || status == \"escalated\") && link == \"edge-a\"))"
+              }
+            }
           }
         ],
         "namespace": "incidents",
@@ -1056,31 +1219,62 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:plan:286ce27c3cf1bd28810a3a6a36a4c1ecdb45c71dcd77734ecc9f1f92ad896712"
+        "sql:plan:18cc12f1f959347d053781998eaafc2f29f7f09c355f77ea1068098486f680fe"
       ]
     },
     "approve_route": {
       "config": {
         "history": [
           {
+            "version": 1,
             "entities": {
               "incident": {
                 "fields": {
-                  "capacity": "integer",
-                  "demand": "integer",
-                  "engineer": "text",
-                  "link": "text",
                   "node": "text",
+                  "link": "text",
+                  "engineer": "text",
                   "status": "text",
-                  "utilisation": "integer"
+                  "utilisation": "integer",
+                  "demand": "integer",
+                  "capacity": "integer"
                 },
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100",
                 "indexes": [
                   "status"
-                ],
-                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100"
+                ]
               }
-            },
-            "version": 1
+            }
+          },
+          {
+            "version": 2,
+            "entities": {
+              "incident": {
+                "fields": {
+                  "node": "text",
+                  "link": "text",
+                  "engineer": "text",
+                  "status": "text",
+                  "utilisation": "integer",
+                  "demand": "integer",
+                  "capacity": "integer"
+                },
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100",
+                "indexes": [
+                  "status"
+                ]
+              },
+              "resolution": {
+                "fields": {
+                  "link": "text",
+                  "status": "text",
+                  "impact": "integer",
+                  "priority": "text",
+                  "signal": "text",
+                  "summary": "text"
+                },
+                "invariant": "impact > 0 && priority != \"\" && signal != \"\" && summary != \"\" && ((status == \"recovered\" && link == \"edge-b\") || ((status == \"rolled_back\" || status == \"escalated\") && link == \"edge-a\"))"
+              }
+            }
           }
         ],
         "namespace": "incidents",
@@ -1110,31 +1304,62 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:plan:c51d2caa311334e831197dd40464dac124a2ca75e31fb9d734c5a3ef97411db4"
+        "sql:plan:9f0f0fab3ea5087e9e1bbb71259e965353485ede577677a0e15a9ee4fef17db8"
       ]
     },
     "apply_route": {
       "config": {
         "history": [
           {
+            "version": 1,
             "entities": {
               "incident": {
                 "fields": {
-                  "capacity": "integer",
-                  "demand": "integer",
-                  "engineer": "text",
-                  "link": "text",
                   "node": "text",
+                  "link": "text",
+                  "engineer": "text",
                   "status": "text",
-                  "utilisation": "integer"
+                  "utilisation": "integer",
+                  "demand": "integer",
+                  "capacity": "integer"
                 },
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100",
                 "indexes": [
                   "status"
-                ],
-                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100"
+                ]
               }
-            },
-            "version": 1
+            }
+          },
+          {
+            "version": 2,
+            "entities": {
+              "incident": {
+                "fields": {
+                  "node": "text",
+                  "link": "text",
+                  "engineer": "text",
+                  "status": "text",
+                  "utilisation": "integer",
+                  "demand": "integer",
+                  "capacity": "integer"
+                },
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100",
+                "indexes": [
+                  "status"
+                ]
+              },
+              "resolution": {
+                "fields": {
+                  "link": "text",
+                  "status": "text",
+                  "impact": "integer",
+                  "priority": "text",
+                  "signal": "text",
+                  "summary": "text"
+                },
+                "invariant": "impact > 0 && priority != \"\" && signal != \"\" && summary != \"\" && ((status == \"recovered\" && link == \"edge-b\") || ((status == \"rolled_back\" || status == \"escalated\") && link == \"edge-a\"))"
+              }
+            }
           }
         ],
         "namespace": "incidents",
@@ -1164,31 +1389,62 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:plan:f5177106e8c27ffd2e7614baddf8afe2aa741baf8abd1baf4918c131b7f2e46e"
+        "sql:plan:b20937de351e8f127fd58a7c3b8fe92376b0be6323de5268d605bed216a43ec8"
       ]
     },
     "page_lead": {
       "config": {
         "history": [
           {
+            "version": 1,
             "entities": {
               "incident": {
                 "fields": {
-                  "capacity": "integer",
-                  "demand": "integer",
-                  "engineer": "text",
-                  "link": "text",
                   "node": "text",
+                  "link": "text",
+                  "engineer": "text",
                   "status": "text",
-                  "utilisation": "integer"
+                  "utilisation": "integer",
+                  "demand": "integer",
+                  "capacity": "integer"
                 },
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100",
                 "indexes": [
                   "status"
-                ],
-                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100"
+                ]
               }
-            },
-            "version": 1
+            }
+          },
+          {
+            "version": 2,
+            "entities": {
+              "incident": {
+                "fields": {
+                  "node": "text",
+                  "link": "text",
+                  "engineer": "text",
+                  "status": "text",
+                  "utilisation": "integer",
+                  "demand": "integer",
+                  "capacity": "integer"
+                },
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100",
+                "indexes": [
+                  "status"
+                ]
+              },
+              "resolution": {
+                "fields": {
+                  "link": "text",
+                  "status": "text",
+                  "impact": "integer",
+                  "priority": "text",
+                  "signal": "text",
+                  "summary": "text"
+                },
+                "invariant": "impact > 0 && priority != \"\" && signal != \"\" && summary != \"\" && ((status == \"recovered\" && link == \"edge-b\") || ((status == \"rolled_back\" || status == \"escalated\") && link == \"edge-a\"))"
+              }
+            }
           }
         ],
         "namespace": "incidents",
@@ -1209,6 +1465,20 @@
                 "utilisation": "utilisation"
               },
               "when": "before_status == \"alert\" && after_status == \"escalated\" && before_link == after_link"
+            },
+            {
+              "entity": "resolution",
+              "id": "case_id",
+              "values": {
+                "link": "link",
+                "status": "status",
+                "impact": "impact",
+                "priority": "priority",
+                "signal": "signal",
+                "summary": "summary"
+              },
+              "when": "after_status == \"escalated\"",
+              "finalize": true
             }
           ],
           "op": "transaction"
@@ -1218,31 +1488,62 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:plan:78589750b845949d63de6547e3d4bab57519ca3e7932d478957a6722f5cb0e99"
+        "sql:plan:a307b488e5fbc41e5d4e053444ca796a2d7efeb12407f3a636c5b71b6acc2f5a"
       ]
     },
     "verify_route": {
       "config": {
         "history": [
           {
+            "version": 1,
             "entities": {
               "incident": {
                 "fields": {
-                  "capacity": "integer",
-                  "demand": "integer",
-                  "engineer": "text",
-                  "link": "text",
                   "node": "text",
+                  "link": "text",
+                  "engineer": "text",
                   "status": "text",
-                  "utilisation": "integer"
+                  "utilisation": "integer",
+                  "demand": "integer",
+                  "capacity": "integer"
                 },
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100",
                 "indexes": [
                   "status"
-                ],
-                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100"
+                ]
               }
-            },
-            "version": 1
+            }
+          },
+          {
+            "version": 2,
+            "entities": {
+              "incident": {
+                "fields": {
+                  "node": "text",
+                  "link": "text",
+                  "engineer": "text",
+                  "status": "text",
+                  "utilisation": "integer",
+                  "demand": "integer",
+                  "capacity": "integer"
+                },
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100",
+                "indexes": [
+                  "status"
+                ]
+              },
+              "resolution": {
+                "fields": {
+                  "link": "text",
+                  "status": "text",
+                  "impact": "integer",
+                  "priority": "text",
+                  "signal": "text",
+                  "summary": "text"
+                },
+                "invariant": "impact > 0 && priority != \"\" && signal != \"\" && summary != \"\" && ((status == \"recovered\" && link == \"edge-b\") || ((status == \"rolled_back\" || status == \"escalated\") && link == \"edge-a\"))"
+              }
+            }
           }
         ],
         "namespace": "incidents",
@@ -1263,6 +1564,20 @@
                 "utilisation": "utilisation"
               },
               "when": "before_status == \"rerouted\" && after_status == \"recovered\" && before_link == after_link"
+            },
+            {
+              "entity": "resolution",
+              "id": "case_id",
+              "values": {
+                "link": "link",
+                "status": "status",
+                "impact": "impact",
+                "priority": "priority",
+                "signal": "signal",
+                "summary": "summary"
+              },
+              "when": "after_status == \"recovered\"",
+              "finalize": true
             }
           ],
           "op": "transaction"
@@ -1272,31 +1587,62 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:plan:7412c103a686e7a20effff7a12425c92c116478cda9b137aed463d48a03551c0"
+        "sql:plan:45042be81147a99a973e8779d518dd113bebba4c1cb8c20456593b95dc21c8ef"
       ]
     },
     "undo_route": {
       "config": {
         "history": [
           {
+            "version": 1,
             "entities": {
               "incident": {
                 "fields": {
-                  "capacity": "integer",
-                  "demand": "integer",
-                  "engineer": "text",
-                  "link": "text",
                   "node": "text",
+                  "link": "text",
+                  "engineer": "text",
                   "status": "text",
-                  "utilisation": "integer"
+                  "utilisation": "integer",
+                  "demand": "integer",
+                  "capacity": "integer"
                 },
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100",
                 "indexes": [
                   "status"
-                ],
-                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100"
+                ]
               }
-            },
-            "version": 1
+            }
+          },
+          {
+            "version": 2,
+            "entities": {
+              "incident": {
+                "fields": {
+                  "node": "text",
+                  "link": "text",
+                  "engineer": "text",
+                  "status": "text",
+                  "utilisation": "integer",
+                  "demand": "integer",
+                  "capacity": "integer"
+                },
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100",
+                "indexes": [
+                  "status"
+                ]
+              },
+              "resolution": {
+                "fields": {
+                  "link": "text",
+                  "status": "text",
+                  "impact": "integer",
+                  "priority": "text",
+                  "signal": "text",
+                  "summary": "text"
+                },
+                "invariant": "impact > 0 && priority != \"\" && signal != \"\" && summary != \"\" && ((status == \"recovered\" && link == \"edge-b\") || ((status == \"rolled_back\" || status == \"escalated\") && link == \"edge-a\"))"
+              }
+            }
           }
         ],
         "namespace": "incidents",
@@ -1317,6 +1663,20 @@
                 "utilisation": "utilisation"
               },
               "when": "before_status == \"rerouted\" && after_status == \"rolled_back\" && after_link == \"edge-a\""
+            },
+            {
+              "entity": "resolution",
+              "id": "case_id",
+              "values": {
+                "link": "link",
+                "status": "status",
+                "impact": "impact",
+                "priority": "priority",
+                "signal": "signal",
+                "summary": "summary"
+              },
+              "when": "after_status == \"rolled_back\"",
+              "finalize": true
             }
           ],
           "op": "transaction"
@@ -1326,8 +1686,84 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:plan:b1c56549ca3ef25d00df390c2b29df6074d087305704a664c16ee3426d85a721"
+        "sql:plan:ad6a6a556f3ffa7e74d852e987e53fdb586eb0821349315acad976cc8ac0cb65"
       ]
+    },
+    "resolution_receipt": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:65caf950e43273a34eccaa441196285ebc577af4e5de450750ea0f24b818dc74"
+      ],
+      "config": {
+        "namespace": "incidents",
+        "history": [
+          {
+            "version": 1,
+            "entities": {
+              "incident": {
+                "fields": {
+                  "node": "text",
+                  "link": "text",
+                  "engineer": "text",
+                  "status": "text",
+                  "utilisation": "integer",
+                  "demand": "integer",
+                  "capacity": "integer"
+                },
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100",
+                "indexes": [
+                  "status"
+                ]
+              }
+            }
+          },
+          {
+            "version": 2,
+            "entities": {
+              "incident": {
+                "fields": {
+                  "node": "text",
+                  "link": "text",
+                  "engineer": "text",
+                  "status": "text",
+                  "utilisation": "integer",
+                  "demand": "integer",
+                  "capacity": "integer"
+                },
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100",
+                "indexes": [
+                  "status"
+                ]
+              },
+              "resolution": {
+                "fields": {
+                  "link": "text",
+                  "status": "text",
+                  "impact": "integer",
+                  "priority": "text",
+                  "signal": "text",
+                  "summary": "text"
+                },
+                "invariant": "impact > 0 && priority != \"\" && signal != \"\" && summary != \"\" && ((status == \"recovered\" && link == \"edge-b\") || ((status == \"rolled_back\" || status == \"escalated\") && link == \"edge-a\"))"
+              }
+            }
+          }
+        ],
+        "operation": {
+          "op": "get",
+          "entity": "resolution",
+          "projection": {
+            "link": "link",
+            "status": "status",
+            "impact": "impact",
+            "priority": "priority",
+            "signal": "signal",
+            "summary": "summary"
+          }
+        }
+      }
     }
   },
   "ui": {

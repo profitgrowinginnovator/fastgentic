@@ -7,7 +7,7 @@
         "scopes": [
           "fs:sql",
           "invoke:sql",
-          "sql:plan:dfc60e5ec9e6dfc397f26471b670c3a23ece088477838a68b5a8508bdb9c7340"
+          "sql:plan:2eafb1dcb512e3dfffef2ba2e81dbbc119feb69053e84716175ef65b2910552d"
         ]
       },
       "alex_morgan": {
@@ -25,6 +25,7 @@
           "invoke:access",
           "invoke:approve_air",
           "invoke:book",
+          "invoke:booking_receipt",
           "invoke:decline_air",
           "invoke:detail",
           "invoke:entry",
@@ -35,22 +36,23 @@
           "invoke:request_air",
           "invoke:sql",
           "invoke:updates",
-          "sql:plan:58063eda1b32887d460b890b0be860f08692678d48f0736aee0365b59f66270e",
-          "sql:plan:67629cc474044ce18fbbd4ef5ba2cdfdbe6dd22554ae34705d8df40dbacfe700",
-          "sql:plan:6c2b7c41e15d861fae96c1d00cf9a19dc0d853319e61063362fa49e9d2fe15a0",
-          "sql:plan:93c04136d09b7b1e7f52e1fa7003e452953d7649c6bbbce6058f494d31006e2b",
-          "sql:plan:bbd1e5070580e26277ae7107d87d04f54cfde2759598babe870374f7f521fba1",
-          "sql:plan:c795dacd432971fd09c7f22427f7495de741131efd2eadea882fd7daa161f933",
-          "sql:plan:d3e647273624d80bd3e07b188d407dc91225c8370606b604d0f3f63ce0161410"
+          "sql:plan:1230b776e2a2766fe273d1dcd6cf1e7cbcd59b9cd692bcdfadb84423085fe7cb",
+          "sql:plan:4b37c66b08e965f7f454f97493648df3394bf81062f1bb5434b33d212aeaa30d",
+          "sql:plan:694290bcd123af0b01eeb81637b5749e365081bfc52c75489199f2e4ffdd14cf",
+          "sql:plan:803412343a4e4afa33f03c2cc42991c1df123cf047a907ac371e6afcfd06cf81",
+          "sql:plan:879fa100896089ac2c13c1268b6eaf073eea815b8c669163b71aba86939a335d",
+          "sql:plan:94806a32b71fb847a5174f9427796a4e4612d47d81fea747337bd9482ee53ee6",
+          "sql:plan:bca0544dea4e29f164e00a2127e7c0c178765a39e2a3f759d7db54969910d5b5",
+          "sql:plan:e8e1a83129c9dd16b379678672c9cb6fb4d9e1c26128d6b72d3156ab85b42450"
         ]
       },
       "store": {
         "actor": "store",
         "tenant": "local",
         "scopes": [
-          "invoke:execution-store",
           "execution-store.manage",
-          "fs:state"
+          "fs:state",
+          "invoke:execution-store"
         ]
       },
       "mina_lee": {
@@ -68,6 +70,7 @@
           "invoke:access",
           "invoke:approve_air",
           "invoke:book",
+          "invoke:booking_receipt",
           "invoke:decline_air",
           "invoke:detail",
           "invoke:entry",
@@ -78,13 +81,14 @@
           "invoke:request_air",
           "invoke:sql",
           "invoke:updates",
-          "sql:plan:58063eda1b32887d460b890b0be860f08692678d48f0736aee0365b59f66270e",
-          "sql:plan:67629cc474044ce18fbbd4ef5ba2cdfdbe6dd22554ae34705d8df40dbacfe700",
-          "sql:plan:6c2b7c41e15d861fae96c1d00cf9a19dc0d853319e61063362fa49e9d2fe15a0",
-          "sql:plan:93c04136d09b7b1e7f52e1fa7003e452953d7649c6bbbce6058f494d31006e2b",
-          "sql:plan:bbd1e5070580e26277ae7107d87d04f54cfde2759598babe870374f7f521fba1",
-          "sql:plan:c795dacd432971fd09c7f22427f7495de741131efd2eadea882fd7daa161f933",
-          "sql:plan:d3e647273624d80bd3e07b188d407dc91225c8370606b604d0f3f63ce0161410"
+          "sql:plan:1230b776e2a2766fe273d1dcd6cf1e7cbcd59b9cd692bcdfadb84423085fe7cb",
+          "sql:plan:4b37c66b08e965f7f454f97493648df3394bf81062f1bb5434b33d212aeaa30d",
+          "sql:plan:694290bcd123af0b01eeb81637b5749e365081bfc52c75489199f2e4ffdd14cf",
+          "sql:plan:803412343a4e4afa33f03c2cc42991c1df123cf047a907ac371e6afcfd06cf81",
+          "sql:plan:879fa100896089ac2c13c1268b6eaf073eea815b8c669163b71aba86939a335d",
+          "sql:plan:94806a32b71fb847a5174f9427796a4e4612d47d81fea747337bd9482ee53ee6",
+          "sql:plan:bca0544dea4e29f164e00a2127e7c0c178765a39e2a3f759d7db54969910d5b5",
+          "sql:plan:e8e1a83129c9dd16b379678672c9cb6fb4d9e1c26128d6b72d3156ab85b42450"
         ]
       },
       "omar_diaz": {
@@ -102,6 +106,7 @@
           "invoke:access",
           "invoke:approve_air",
           "invoke:book",
+          "invoke:booking_receipt",
           "invoke:decline_air",
           "invoke:detail",
           "invoke:entry",
@@ -112,13 +117,14 @@
           "invoke:request_air",
           "invoke:sql",
           "invoke:updates",
-          "sql:plan:58063eda1b32887d460b890b0be860f08692678d48f0736aee0365b59f66270e",
-          "sql:plan:67629cc474044ce18fbbd4ef5ba2cdfdbe6dd22554ae34705d8df40dbacfe700",
-          "sql:plan:6c2b7c41e15d861fae96c1d00cf9a19dc0d853319e61063362fa49e9d2fe15a0",
-          "sql:plan:93c04136d09b7b1e7f52e1fa7003e452953d7649c6bbbce6058f494d31006e2b",
-          "sql:plan:bbd1e5070580e26277ae7107d87d04f54cfde2759598babe870374f7f521fba1",
-          "sql:plan:c795dacd432971fd09c7f22427f7495de741131efd2eadea882fd7daa161f933",
-          "sql:plan:d3e647273624d80bd3e07b188d407dc91225c8370606b604d0f3f63ce0161410"
+          "sql:plan:1230b776e2a2766fe273d1dcd6cf1e7cbcd59b9cd692bcdfadb84423085fe7cb",
+          "sql:plan:4b37c66b08e965f7f454f97493648df3394bf81062f1bb5434b33d212aeaa30d",
+          "sql:plan:694290bcd123af0b01eeb81637b5749e365081bfc52c75489199f2e4ffdd14cf",
+          "sql:plan:803412343a4e4afa33f03c2cc42991c1df123cf047a907ac371e6afcfd06cf81",
+          "sql:plan:879fa100896089ac2c13c1268b6eaf073eea815b8c669163b71aba86939a335d",
+          "sql:plan:94806a32b71fb847a5174f9427796a4e4612d47d81fea747337bd9482ee53ee6",
+          "sql:plan:bca0544dea4e29f164e00a2127e7c0c178765a39e2a3f759d7db54969910d5b5",
+          "sql:plan:e8e1a83129c9dd16b379678672c9cb6fb4d9e1c26128d6b72d3156ab85b42450"
         ]
       },
       "zoe_chen": {
@@ -136,6 +142,7 @@
           "invoke:access",
           "invoke:approve_air",
           "invoke:book",
+          "invoke:booking_receipt",
           "invoke:decline_air",
           "invoke:detail",
           "invoke:entry",
@@ -146,13 +153,14 @@
           "invoke:request_air",
           "invoke:sql",
           "invoke:updates",
-          "sql:plan:58063eda1b32887d460b890b0be860f08692678d48f0736aee0365b59f66270e",
-          "sql:plan:67629cc474044ce18fbbd4ef5ba2cdfdbe6dd22554ae34705d8df40dbacfe700",
-          "sql:plan:6c2b7c41e15d861fae96c1d00cf9a19dc0d853319e61063362fa49e9d2fe15a0",
-          "sql:plan:93c04136d09b7b1e7f52e1fa7003e452953d7649c6bbbce6058f494d31006e2b",
-          "sql:plan:bbd1e5070580e26277ae7107d87d04f54cfde2759598babe870374f7f521fba1",
-          "sql:plan:c795dacd432971fd09c7f22427f7495de741131efd2eadea882fd7daa161f933",
-          "sql:plan:d3e647273624d80bd3e07b188d407dc91225c8370606b604d0f3f63ce0161410"
+          "sql:plan:1230b776e2a2766fe273d1dcd6cf1e7cbcd59b9cd692bcdfadb84423085fe7cb",
+          "sql:plan:4b37c66b08e965f7f454f97493648df3394bf81062f1bb5434b33d212aeaa30d",
+          "sql:plan:694290bcd123af0b01eeb81637b5749e365081bfc52c75489199f2e4ffdd14cf",
+          "sql:plan:803412343a4e4afa33f03c2cc42991c1df123cf047a907ac371e6afcfd06cf81",
+          "sql:plan:879fa100896089ac2c13c1268b6eaf073eea815b8c669163b71aba86939a335d",
+          "sql:plan:94806a32b71fb847a5174f9427796a4e4612d47d81fea747337bd9482ee53ee6",
+          "sql:plan:bca0544dea4e29f164e00a2127e7c0c178765a39e2a3f759d7db54969910d5b5",
+          "sql:plan:e8e1a83129c9dd16b379678672c9cb6fb4d9e1c26128d6b72d3156ab85b42450"
         ]
       },
       "jordan_blake": {
@@ -237,6 +245,10 @@
       "decline_air": {
         "component": "{{session}}/project/travel.wasm",
         "release": "{{session}}/project/decline_air.signed.json"
+      },
+      "booking_receipt": {
+        "component": "{{session}}/project/travel.wasm",
+        "release": "{{session}}/project/booking_receipt.signed.json"
       }
     },
     "trust_roots": {

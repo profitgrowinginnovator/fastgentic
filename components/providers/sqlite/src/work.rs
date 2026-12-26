@@ -39,6 +39,11 @@ fn grant(ctx: &Context, key: &str) -> Result<()> {
 #[derive(Deserialize)]
 #[serde(tag = "work", rename_all = "snake_case", deny_unknown_fields)]
 enum Command {
+    NextAdvice {
+        instruction: activation::Instruction,
+        generation: u32,
+        policy: Box<Policy>,
+    },
     PrepareAdvice {
         instruction: activation::Instruction,
         generation: u32,
@@ -343,6 +348,11 @@ fn evidence(
 fn run(db: &Connection, c: &Context, cmd: Command, now: i64) -> Result<Value> {
     let tenant = &c.tenant;
     match cmd {
+        Command::NextAdvice {
+            instruction,
+            generation,
+            policy,
+        } => advice::next(db, c, &instruction, generation, &policy, now),
         Command::PrepareAdvice {
             instruction,
             generation,
