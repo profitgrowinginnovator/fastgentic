@@ -154,3 +154,21 @@ root path on restart. Changing it requires a newer revision and operator
 selection. The operator must protect the mount behind that path from
 replacement. Unix checks the hard-link count at runtime. On other systems
 exclude hard links when provisioning the immutable tree.
+
+### Bind an outbound JSON field
+
+For a dispatch resource, set the same optional `dispatch` object on both
+the human and agent evidence entries. Supply `effect`, `contract`,
+`target_sha256`, `constants_json`, `field`, `prefix` and `suffix`.
+Use the actual effect ID and target component digest. Encode the constant
+object as compact JSON **inside a string**, with recursively sorted keys,
+integer numbers only, at most 12 nesting levels below the root and a
+32 KiB limit. Omit the variable field entirely. The two literal strings
+together may occupy up to 8 KiB. Keep secrets and case data out of them.
+
+The policy inserts the complete verified UTF-8 extraction (nonblank,
+at most 32 KiB) between those literals, preserving whitespace. The worker
+must serialize that object with the same sorted keys and compact encoding.
+Even an otherwise allowed request fails if its bytes differ. Deny direct
+model invocation independently. Omitting the constraint checks only the
+file digests. An explicit null is invalid.

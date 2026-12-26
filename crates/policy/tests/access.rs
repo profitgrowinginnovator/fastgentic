@@ -961,3 +961,6 @@ fn operator_selection_rejects_relocated_evidence() {
     assert!(!open(first.path()).unwrap().permit(&c));
     assert!(open(other.path()).is_err());
 }
+
+#[path = "access/dispatch.rs"]
+mod dispatch;

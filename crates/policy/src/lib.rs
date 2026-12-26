@@ -1,4 +1,5 @@
 //! Operator-signed Cedar profiles. This crate is outside the native kernel and guest ABI.
+mod dispatch;
 mod evidence;
 mod floor;
 use cedar_policy::{
@@ -409,7 +410,7 @@ impl Engine {
                     let verified = self.reads.lock().is_ok_and(|_guard| {
                         self.evidence_root
                             .as_deref()
-                            .is_some_and(|root| pair.verify(root, &c.tenant))
+                            .is_some_and(|root| pair.verify(root, &c.tenant, &c.input_digest))
                     });
                     let Ok(current) = self.active.read() else {
                         return false;

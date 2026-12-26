@@ -38,3 +38,23 @@ format. A changed path requires a new signed revision and explicit operator
 selection. This cannot detect a changed mount behind the same path. The
 operator controls that mount. Unix also rejects files with multiple hard
 links. On other platforms the operator must exclude hard links at provisioning.
+
+## Binding the extraction to a dispatched JSON field
+
+A signed evidence binding may include an additional `dispatch` constraint
+only on a dispatch resource. The operator specifies the effect, contract,
+target SHA-256, a JSON object of constant fields, one absent top-level
+field name and literal prefix and suffix strings. No business content,
+paths or credentials belong in the constants. For this mode, accept only
+a nonblank UTF-8 extraction up to 32 KiB. Insert it between the two
+literals as a single string value. Serialize the complete object in compact
+sorted-key order and reconstruct the kernel's dispatch digest. Compare
+with the kernel Check before permission, including on journal replay.
+The operator must bind the exact request and input as before. No inferred
+grants, URI lookup, interpolation language or new ABI is needed.
+
+This constrains an outbound request without disclosing file data to the
+guest. It cannot supply the extraction, determine its authenticity or
+approve outcomes. Existing resource bindings with no dispatch declaration
+only attest the presence of the named files. Require this stronger mode for
+automatic evidence-based inference and deny direct model routes separately.
