@@ -158,3 +158,51 @@ console.log(
   "additional paths classified",
   Object.fromEntries(counts),
 );
+
+// Match exact grants in the same authoring directory. Capability names
+// alone are ambiguous: settlement_open grants sql:settlement_check.
+const bindings = new Map();
+for (const path of tracked) {
+  if (!path.startsWith("examples/house-buying/") || !path.endsWith(".json"))
+    continue;
+  const directory = path.slice(0, path.lastIndexOf("/"));
+  const { capabilities = {} } = JSON.parse(read(path));
+  for (const [name, capability] of Object.entries(capabilities)) {
+    for (const grant of capability.permissions ?? []) {
+      if (!grant.startsWith("sql:")) continue;
+      const statement = directory + "/statements/" + grant.slice(4) + ".sql";
+      if (!bindings.has(statement)) bindings.set(statement, []);
+      bindings.get(statement).push(path + "#" + name);
+    }
+  }
+}
+const statements = buckets.get("PC-17").filter((p) => p.includes("/statements/"));
+const portfolio = "examples/house-buying/portfolio/";
+const probes = new Map([
+  ["matter_detail", "workspace-entry-check.mjs"],
+  ["matter_detail_sale", "settlement-check.mjs"],
+  ["matter_detail_tasks", "document-publication-check.mjs"],
+]);
+for (const [name, file] of probes) {
+  const source = read(portfolio + file);
+  assert.ok(
+    source.includes('source("./statements/' + name + '.sql")') ||
+      source.includes('query("' + name + '")'),
+    "Recheck portfolio probe " + file,
+  );
+}
+const pending = ["settlement_open", "settlement_receipt", "settlement_record"];
+assert.deepEqual(
+  statements.filter((path) => !bindings.has(path)).sort(),
+  [...probes.keys(), ...pending].map((name) => portfolio + "statements/" + name + ".sql").sort(),
+  "Reconcile house-buying SQL permissions and dynamic callers before retirement",
+);
+if (process.argv.includes("--statement-callers")) {
+  for (const path of statements.slice().sort()) {
+    const id = path.split("/").at(-1).slice(0, -4);
+    const callers = bindings.get(path) ??
+      (probes.has(id) ? [portfolio + probes.get(id)] : ["dynamic discovery unresolved"]);
+    console.log(path, callers.join(","));
+  }
+}
+console.log("PC-17 statements with local SQL grants", statements.filter((p) => bindings.has(p)).length);

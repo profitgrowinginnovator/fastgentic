@@ -419,3 +419,30 @@ then the test withdrew the file. Admission denied the second check before
 provider instantiation. The substituted passage failed the first check.
 This exercises direct invocation and queued admission. The fixture has
 no durable journal, so replay remains a separate gate.
+
+### House-buying SQL grant inventory
+
+With Node 24.18.0, run the following from the repository root.
+
+```sh
+node scripts/check-migration-inventory.mjs --statement-callers
+node examples/house-buying/portfolio/workspace-entry-check.mjs
+node examples/house-buying/portfolio/settlement-check.mjs
+node examples/house-buying/portfolio/document-publication-check.mjs
+```
+
+All four passed. Of 140 SQL files, 118 are in statement directories.
+112 have at least one exact SQL permission in a capability in the same
+authoring directory. The command prints the matching JSON files and
+capability names. A declared permission alone cannot prove invocation.
+
+Three portfolio probes read the detail queries directly. They passed
+entry and revocation, four audited settlement decisions with replay,
+and publication atomicity and retry using synthetic data.
+The three remaining portfolio files are `settlement_open.sql`,
+`settlement_record.sql` and `settlement_receipt.sql`. The current
+settlement capabilities grant check, apply and result instead.
+PC-17 retains all three pending dynamic loading, packaging and pinned
+recovery checks. The 22 files outside statement directories require
+separate schema and installer tracing. No retirement is authorized by
+this inventory.
