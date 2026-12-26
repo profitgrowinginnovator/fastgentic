@@ -500,3 +500,17 @@ Both controls used the pinned MiniLM model and synthetic business data.
 They establish historical behavior for comparison. The portable webchat
 does not yet perform the same model, connector or reconciliation calls.
 Retain the legacy paths until equivalent coverage passes.
+
+### Network inventory replay · 26 December 2026
+
+Run `cargo test --locked -p fastgentic-sqlite-provider --features workforce --bin sqlite-provider device_projection_matches_the_existing_lookup`.
+The test adds 32 synthetic devices to the historical seed, discovers all
+keys from a read-only snapshot and compares the original lookup with the
+shared records projection. It closes the destination after 11 commits,
+replays all 33 rows in reverse order, reopens and checks each projection.
+Changed retries conflict. A different tenant or owner cannot read the row.
+Exactly 33 outbox events remain. The original lookup still returns every
+row and the source snapshot is byte-identical. This exercises the local
+SQLite transaction adapter with explicit test ownership. It does not prove
+a live inventory connector, historical ownership inference or production
+cutover. Retain the five caller paths in the ledger.
