@@ -11,3 +11,7 @@
 | P3 source build fails | Use the qualified Rust guest nightly, SDK 34 P3 sysroot and matching WAC and wasm-tools. Release users can run the bundled guests without installing the guest toolchain. |
 | Cloud authentication or readiness fails | Inspect the explicit project, region, IAM invoker settings, runtime identity, external database, scheduler and mounted secret versions. |
 | Inference result differs | Verify the model digest, provider connection, retrieval ACLs, prompt budget and evaluation set. Preserve the model receipt. |
+
+## Restoring a signed demo
+
+If a cached assisted demo reports a missing file after switching from hosted inference, check that the operator has already prepared the pinned local model collection. Follow [cache and recovery](operations/self-describing-demos.md#cache-and-recovery) before starting a new session. Keep the existing installation and its settings generation for any pending case.

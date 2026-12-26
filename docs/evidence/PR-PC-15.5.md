@@ -905,3 +905,49 @@ Both sale upgrades to 6fc6b16e installed the same app.js as Network and Travel, 
 
 See the [Network and Travel journeys](PR-PC-16.md#published-browser-journeys-on-26-december-2026)
 and the [five-user sale checks](PR-PC-17.md#published-five-user-checks-on-26-december-2026).
+
+### Three-source comparison on 26 December 2026
+
+Stable CLI 0.5.4 on Apple Silicon prepared Network and Travel from
+GitHub at `6fc6b16e`. The [installed journeys](PR-PC-16.md#published-browser-journeys-on-26-december-2026)
+record the installation IDs. Repeat with a fresh home and a local mirror
+using the exact descriptor bytes, publication envelope and signed files
+from each installation. Do not generate a new signature. Generate the
+settings template and validate before preparing. Both templates contained
+empty config and secrets objects. Neither validation created an active
+pointer. Run each journey, move the mirror out of the way and prepare
+again using `cache:ID@INSTALLATION_DIGEST` with the same settings.
+
+All three sources resolved the same installation ID per demo. Cache
+preparation returned verified. With Chromium 1255 and axe-core 4.10.3,
+the two new browser logs for each demo matched the GitHub run byte for
+byte. Read-only SQLite comparisons across the six completed sessions used
+the fields and entities in [the browser scenarios](../../scripts/demos/webchat-browser.json).
+After sorting by principal, the tenant, principal, business fields,
+revision, status and finalization all matched. Network receipt counts were 2, 4 and 4.
+Travel counts were 4, 3, 3 and 3. These compare committed effects per
+participant. Execution IDs are private to each run.
+
+The [Network race](#network-rollback-and-failure-isolation-on-26-december-2026)
+and the earlier Review Desk race cover concurrent upgrades and pinned
+rollback in unrelated applications. The [independent publication](#independent-acceptance-and-writer-retirement--26-december-2026)
+and [installed settings checks](#installed-gateway-comparison-on-26-december-2026)
+exercise third-party hosting and conditional configuration separately.
+
+### Documentation review on 26 December 2026
+
+The [root guide](../../README.md), [example index](../../examples/README.md)
+and six catalogue READMEs describe signed preparation on stable 0.5.4.
+The [authoring guide](../application-authoring.md#make-a-release-discoverable),
+[discovery contract](../../CONTRACTS.md#application-deployment-discovery)
+and [catalogue](../../CATALOGUE.md#portable-demo-inputs) cover signed inputs.
+The [CLI reference](../cli.md#demo-prepare),
+[secret handling](../configuration-and-secrets.md),
+[CI settings](../operations/self-describing-demos.md#configure-inference),
+[recovery instructions](../troubleshooting.md#restoring-a-signed-demo)
+and [publication procedure](../operations/independent-delivery.md)
+cover deployment. The [migration matrix](../../prs/MIGRATION-MATRIX.md#pc-155-portable-delivery)
+keeps PC-16 and PC-17 domain retirement separate. This review adds no UI.
+The [approved shared controls](PR-PC-17.md) and
+[Network and Travel gallery](../demos/network-travel.md) remain distinct
+from acceptance of automated case processing.

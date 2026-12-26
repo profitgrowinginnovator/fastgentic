@@ -48,7 +48,7 @@ The [invoice](../examples/invoice/application-ai.json) demonstrates agent policy
 
 ## Make a release discoverable
 
-For the version 2 candidate, put the [deployment declaration](demos/deployment.schema.json) in the application JSON before compilation. The [webchat builder](../scripts/demos/webchat.mjs) embeds the launch plan. Scope each setting to its component, specify required and optional values, and declare conditions for provider-specific credentials. Supply only public defaults. Use [the assisted sale](../examples/house-buying-assisted/webchat.json) as a working example of provider selection.
+For a version 2 release, put the [deployment declaration](demos/deployment.schema.json) in the application JSON before compilation. The [webchat builder](../scripts/demos/webchat.mjs) embeds the launch plan. Scope each setting to its component, specify required and optional values, and declare conditions for provider-specific credentials. Supply only public defaults. Use [the assisted sale](../examples/house-buying-assisted/webchat.json) as a working example of provider selection.
 
 Publish the [descriptor](demos/descriptor.schema.json), compiled WASM and authenticated inventory together. The descriptor selects the application. The operator discovers its settings through the verified WASM. Neither the descriptor nor a client should copy a list of required keys. Follow the [publisher instructions](operations/self-describing-demos.md#publish-independently) and [validate a generated template](operations/self-describing-demos.md#inspect-before-preparing) with a clean installation. Validate both the active and inactive branches of each condition before promotion.
 

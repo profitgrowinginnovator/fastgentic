@@ -181,6 +181,13 @@ typed JSON seed. The original six SQL inputs are compatibility fixtures
 at their frozen source paths. Existing installed recipes stay pinned. PC-16 owns
 the network reader. [PC-15 local acceptance](../docs/evidence/PR-PC-15.md#local-acceptance) covers the six retained compatibility inputs. PC-16 and PC-17 retain their domain migrations.
 
-## PC-15.5 candidate
+## PC-15.5 portable delivery
 
-The [preparation guide](../docs/operations/self-describing-demos.md) covers four portable catalogue entries. Keep legacy signed installations and test fixtures available until parity and recovery pass. Network, travel and explorer still require compatible portable releases. No downstream milestone is accepted by this candidate.
+The [publication catalogue](../scripts/demos/catalog.json) has six webchat demos.
+Fastgentic 0.5.4 prepared Review Desk, Shared Inbox, Network, Travel and
+both house-buying modes. See the [operator guide](../docs/operations/self-describing-demos.md)
+and [qualification results](../docs/evidence/PR-PC-15.5.md#three-source-comparison-on-26-december-2026).
+Explorer is outside this catalogue. Keep legacy releases and compatibility
+fixtures available. Delivery checks do not retire the 21 Network and Travel
+SQL files or the 140 house-buying SQL files. PC-16 and PC-17 own those
+migrations and the corresponding recovery checks.

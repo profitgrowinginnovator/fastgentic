@@ -60,6 +60,8 @@ fastgentic demo run house-buying-assisted
 
 ## Cache and recovery
 
+Switching from hosted inference to Ollama requires the pinned local model collection. A cached application alone cannot supply it. If cache-only preparation reports a missing file, prepare from the original signed GitHub source with the local settings and review the model licence and download size. Once that succeeds, retry cache-only preparation with those settings.
+
 Use `fastgentic demo versions review-desk` to find the installation digest. For an unexpired publication, recheck the installed artifacts and prepare without contacting GitHub.
 
 ```sh
@@ -93,6 +95,6 @@ an applied migration in place.
 
 A publisher supplies the application definition, its deployment metadata and an installed-runtime launch plan. In this repository the [webchat builder](../../scripts/demos/webchat.mjs) takes the root and deployment from webchat.json and embeds launch.json into that root before compilation. The descriptor binds the SHA-256 of the compact serialized launch plan. Keep the field order and explicit empty actions and private ports of the [example plan](../../examples/review-desk/launch.json). Build-time inputs never substitute for WASM discovery at preparation.
 
-A third-party repository can use the same publication layout under its own GitHub origin. It needs a signature from an already trusted publisher. The production CLI currently uses the packaged public key. This candidate does not enroll arbitrary third-party signing keys. Use an independently trusted test signer only in isolated tests.
+A third-party repository can use the same publication layout under its own GitHub origin. It needs a signature from an already trusted publisher. The production CLI currently uses the packaged public key. The CLI does not enroll arbitrary third-party signing keys. Use an independently trusted test signer only in isolated tests.
 
 Follow [independent delivery](independent-delivery.md) for signing, qualification and promotion. An application-only change selects affected catalogue entries and uses the installed CLI. A new native capability requires a separately qualified runtime release. Do not publish a version 2 descriptor until the compatible runtime has shipped.
