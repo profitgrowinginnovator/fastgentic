@@ -16,7 +16,9 @@ export function checks(files) {
   const known = /^(?:src\/|crates\/|components\/|sdk\/|examples\/|scripts\/|spikes\/|\.github\/|docs\/prototypes\/)/;
   const full = !files.length || code.some(file => !known.test(file) || /[\\\x00-\x1f]/.test(file));
   const sdk = full || any(/^(?:sdk\/|examples\/embedded-|src\/operations\/(?:sdk|demo)|crates\/(?:contracts|provider-contracts)\/|scripts\/pr14\/|\.github\/workflows\/quality-security)/);
-  const rust = full || code.some(file => !(
+  // These JSON inputs also feed provider and historical recovery tests.
+  const migration = any(/^examples\/(?:travel\/history-(?:import|archive)|house-buying\/(?:buyerfunding\/review|clearance|coordinator|knowledge\/review|portfolio|sellerfirm)\/(?:application|records|workspace))\.json$/);
+  const rust = full || migration || code.some(file => !(
     /^(?:examples\/[a-z0-9-]+\/|docs\/prototypes\/).+\.json$/.test(file) &&
     !/(?:package|tsconfig|lock|schema)/.test(file)
     || /^sdk\/.+\.(?:tsx?|css)$/.test(file)

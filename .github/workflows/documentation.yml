@@ -55,8 +55,8 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           cargo fmt --manifest-path scripts/inventory/Cargo.toml --all --check
-          cargo clippy --locked --manifest-path scripts/inventory/Cargo.toml --bin ci-impact -- -D warnings
-          cargo test --locked --manifest-path scripts/inventory/Cargo.toml --bin ci-impact --test change_impact
+          cargo clippy --locked --manifest-path scripts/inventory/Cargo.toml --bin ci-impact --bin archive-text -- -D warnings
+          cargo test --locked --manifest-path scripts/inventory/Cargo.toml --bin ci-impact --bin archive-text --test change_impact
           if [[ -n "$PR_BASE" ]]; then
             cargo run --locked --offline --manifest-path scripts/inventory/Cargo.toml --bin ci-impact -- "$PR_BASE" >> "$GITHUB_STEP_SUMMARY"
           fi
