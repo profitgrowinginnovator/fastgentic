@@ -320,6 +320,18 @@ fn device_projection_matches_the_existing_lookup() {
     let old = Connection::open_in_memory().unwrap();
     old.execute_batch(fixture!("embedded-react/release/seed.sql"))
         .unwrap();
+    // Discover keys from the snapshot, including nodes unknown to the package.
+    for n in 0..32 {
+        old.execute(
+            "INSERT INTO device VALUES(?,?,?)",
+            params![
+                format!("node-{n}"),
+                if n % 2 == 0 { "up" } else { "down" },
+                format!("field-{}", n % 4)
+            ],
+        )
+        .unwrap();
+    }
     let directory = std::env::temp_dir().join(format!("fg-devices-{}", std::process::id()));
     std::fs::create_dir(&directory).unwrap();
     let source = directory.join("original.sqlite");
@@ -327,8 +339,8 @@ fn device_projection_matches_the_existing_lookup() {
     old.execute("VACUUM INTO ?1", params![source.to_str().unwrap()])
         .unwrap();
     let frozen = Connection::open_with_flags(&source, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
-    let read = |db: &Connection| {
-        db.query_row(fixture!("network/read_node.sql"), ["edge-a"], |r| {
+    let read = |db: &Connection, node: &str| {
+        db.query_row(fixture!("network/read_node.sql"), [node], |r| {
             Ok(json!({
                 "node": r.get::<_, String>(0)?,
                 "link": r.get::<_, String>(1)?,
@@ -337,7 +349,20 @@ fn device_projection_matches_the_existing_lookup() {
         })
         .unwrap()
     };
-    let previous = read(&frozen);
+    let inventory = |db: &Connection| {
+        db.prepare("SELECT node FROM device ORDER BY node")
+            .unwrap()
+            .query_map([], |row| row.get::<_, String>(0))
+            .unwrap()
+            .collect::<rusqlite::Result<Vec<_>>>()
+            .unwrap()
+            .into_iter()
+            .map(|key| read(db, &key))
+            .collect::<Vec<_>>()
+    };
+    let previous = inventory(&frozen);
+    assert_eq!(previous.len(), 33);
+    let backup = std::fs::read(&source).unwrap();
     let get: Value = serde_json::from_str(fixture!("network/records.json")).unwrap();
     let mut create = get.clone();
     create["operation"] = json!({"op":"transaction","changes":[{
@@ -345,26 +370,45 @@ fn device_projection_matches_the_existing_lookup() {
     }]});
     let mut target = Connection::open(&destination).unwrap();
     migrate(&mut target, &get);
-    let mut import = previous.clone();
-    import["request_id"] = json!("baseline-node");
-    run(&mut target, &create, import.clone()).unwrap();
+    let import = |row: &Value| {
+        let mut input = row.clone();
+        input["request_id"] = json!(format!("import-{}", row["node"].as_str().unwrap()));
+        input
+    };
+    // Simulate an interrupted import, then replay all rows in reverse order.
+    for row in previous.iter().take(11) {
+        run(&mut target, &create, import(row)).unwrap();
+    }
+    assert_eq!(events(&target, "devices"), 11);
     drop(target);
     let mut target = Connection::open(&destination).unwrap();
-    run(&mut target, &create, import.clone()).unwrap();
-    import["engineer"] = json!("other");
-    assert_eq!(run(&mut target, &create, import), Err(Error::Conflict));
-    let key = json!({"id":"edge-a"});
-    for (tenant, actor) in [("other", "owner"), ("tenant", "other")] {
-        assert_eq!(
-            apply(&mut target, &get, key.clone(), tenant, actor, &get),
-            Err(Error::Conflict)
-        );
+    for row in previous.iter().rev() {
+        run(&mut target, &create, import(row)).unwrap();
     }
-    assert_eq!(run(&mut target, &get, key).unwrap(), previous);
-    assert_eq!(events(&target, "devices"), 1);
     drop(target);
-    assert_eq!(read(&frozen), previous);
-    assert_eq!(read(&old), previous);
+    let mut target = Connection::open(&destination).unwrap();
+    for row in &previous {
+        let mut changed = import(row);
+        changed["engineer"] = json!("other");
+        assert_eq!(run(&mut target, &create, changed), Err(Error::Conflict));
+        let key = json!({"id":row["node"]});
+        for (tenant, actor) in [("other", "owner"), ("tenant", "other")] {
+            assert_eq!(
+                apply(&mut target, &get, key.clone(), tenant, actor, &get),
+                Err(Error::Conflict)
+            );
+        }
+        assert_eq!(&run(&mut target, &get, key).unwrap(), row);
+    }
+    assert_eq!(
+        run(&mut target, &get, json!({"id":"missing"})),
+        Err(Error::Conflict)
+    );
+    assert_eq!(events(&target, "devices"), previous.len() as i64);
+    drop(target);
+    assert_eq!(inventory(&frozen), previous);
+    assert_eq!(inventory(&old), previous);
+    assert_eq!(std::fs::read(&source).unwrap(), backup);
     drop(frozen);
     std::fs::remove_file(destination).unwrap();
     std::fs::remove_file(source).unwrap();
