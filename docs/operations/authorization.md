@@ -172,3 +172,27 @@ must serialize that object with the same sorted keys and compact encoding.
 Even an otherwise allowed request fails if its bytes differ. Deny direct
 model invocation independently. Omitting the constraint checks only the
 file digests. An explicit null is invalid.
+
+### Separate reservation from advice submission
+
+On a governed host, constrain the workforce resource to the exact
+reservation request first. A ticket grant permits the provider to check
+the reservation. By itself it does not distinguish candidate digests.
+Keep direct and alternative routes closed unless they enforce the same
+constraints. The provider cannot attest the caller's release on direct
+invocation.
+
+After the issuer verifies the candidate, add the exact proposal input
+digest and its own evidence binding in a higher signed policy revision.
+Keep the worker identity, original execution, ticket, task revision and
+source pair fixed. Use the same protected publication and revision floor
+as for the initial policy. For a delegated agent include the matching
+human binding. The model and browser must have no policy signing key.
+
+On revocation remove the submission input and its binding together.
+A subsequent denied request cannot determine whether an earlier attempt
+committed. Recover the original reservation status under its own authority.
+A closed slot says nothing about human approval. Reconcile uncertain
+effects before taking further action. The source-tree test exercises
+policy changes in memory and does not provision an issuer or automate
+policy distribution.

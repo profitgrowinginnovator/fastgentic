@@ -863,7 +863,10 @@ async fn evidence_on_signed_reservation() {
             .join("wasm32-wasip3/release/sqlite-provider.wasm"),
     )
     .unwrap();
-    println!("workforce {}", digest(&guest));
+    assert_eq!(
+        digest(&guest),
+        "bc9ef4dca2c44f5f3606c76713cfafeed0d23d6646589672e213218c0f772af8"
+    );
     let signer = key();
     for case in advice::CASES {
         let (store, instruction, ticket, grants) = advice::admission(&guest, case).await;
@@ -889,16 +892,16 @@ async fn evidence_on_signed_reservation() {
             b"fixture extraction",
         )
         .unwrap();
-        let d = json!({"schema":1,"revision":1,"expires":now()+1800,
+        let mut d = json!({"schema":1,"revision":1,"expires":now()+1800,
           "actors":[{"id":"analyst","tenant":"acme","kind":"service","roles":["analyst"]}],
           "resources":[{"tenant":"acme","owner":"analyst","class":"advice","target":"workforce","operation":"invoke",
             "application":check.application,"inputs":[check.input_digest],"evidence":[{"request":request_digest(&check),"original":ticket["original"],"extraction":ticket["extraction"]}]}],
           "policies":[r#"permit(principal,action,resource) when {principal.roles.contains("analyst")};"#]});
-        let policy=serde_json::from_value::<Profile>(json!({"public_key":public(&signer),"minimum_revision":1,"envelope":signed(&signer,&d),"evidence_root":evidence.path()})).unwrap().open().unwrap();
+        let policy=Arc::new(serde_json::from_value::<Profile>(json!({"public_key":public(&signer),"minimum_revision":1,"envelope":signed(&signer,&d),"evidence_root":evidence.path()})).unwrap().engine().unwrap());
         let k = fixtures::kernel();
         fixtures::register(&k, "workforce", &guest, &grants, Some(store.path())).await;
-        let k = k.governed(policy);
-        let submit = || {
+        let k = k.governed(policy.clone());
+        let submit = |payload: Vec<u8>| {
             let mut principal = fixtures::actor("workforce", &grants);
             principal.actor = "analyst".into();
             k.invoke(
@@ -906,21 +909,68 @@ async fn evidence_on_signed_reservation() {
                 "workforce".into(),
                 fixtures::contract("workforce"),
                 "first".into(),
-                request.clone(),
+                payload,
                 Default::default(),
             )
         };
         fs::write(&original, b"wrong original").unwrap();
-        assert!(matches!(submit().await,StepResult::Failed(e) if e.code==ErrorCode::Denied));
+        assert!(
+            matches!(submit(request.clone()).await,StepResult::Failed(e) if e.code==ErrorCode::Denied)
+        );
         fs::write(&original, b"fixture original").unwrap();
-        let first = fixtures::value(submit().await);
+        let first = fixtures::value(submit(request.clone()).await);
         assert_eq!(first["status"], "reserved");
         fs::remove_file(&original).unwrap();
-        assert!(matches!(submit().await,StepResult::Failed(e) if e.code==ErrorCode::Denied));
+        assert!(
+            matches!(submit(request.clone()).await,StepResult::Failed(e) if e.code==ErrorCode::Denied)
+        );
         fs::write(&original, b"fixture original").unwrap();
-        let replay = fixtures::value(submit().await);
+        let replay = fixtures::value(submit(request.clone()).await);
         assert_eq!(replay["status"], "pending");
         assert_eq!(replay["reservation"], first["reservation"]);
+
+        // Simulate the separate issuer verifying the candidate after reservation.
+        // No change to the worker's static grants, task, or execution.
+        let propose = |result: &[u8]| {
+            bytes(&json!({
+                "work":"advice","instruction":instruction,"ticket":ticket,
+                "action":{"op":"propose","digest":digest(result)}
+            }))
+        };
+        let approved = propose(b"synthetic advice");
+        let denied = |result| matches!(result,StepResult::Failed(e) if e.code==ErrorCode::Denied);
+        assert!(denied(submit(approved.clone()).await));
+        let proposal = Check {
+            input_digest: digest(&approved),
+            ..check.clone()
+        };
+        d["revision"] = json!(2);
+        let resource = &mut d["resources"][0];
+        resource["inputs"] = json!([check.input_digest, proposal.input_digest]);
+        let mut binding = resource["evidence"][0].clone();
+        binding["request"] = json!(request_digest(&proposal));
+        resource["evidence"].as_array_mut().unwrap().push(binding);
+        policy.activate(&bytes(&signed(&signer, &d))).unwrap();
+        assert!(denied(submit(propose(b"substituted advice")).await));
+        let extraction = dir.join(ticket["extraction"].as_str().unwrap());
+        fs::write(&extraction, b"changed extraction").unwrap();
+        assert!(denied(submit(approved.clone()).await));
+        fs::write(&extraction, b"fixture extraction").unwrap();
+        assert_eq!(fixtures::value(submit(request.clone()).await), replay);
+        let closed = fixtures::value(submit(approved.clone()).await);
+        assert_eq!(closed["status"], "closed");
+        assert_eq!(closed["reservation"], first["reservation"]);
+        assert_eq!(fixtures::value(submit(approved.clone()).await), closed);
+        assert_eq!(fixtures::value(submit(request.clone()).await), closed);
+        d["revision"] = json!(3);
+        d["resources"][0]["inputs"] = json!([check.input_digest]);
+        d["resources"][0]["evidence"]
+            .as_array_mut()
+            .unwrap()
+            .truncate(1);
+        policy.activate(&bytes(&signed(&signer, &d))).unwrap();
+        assert!(denied(submit(approved).await));
+        assert_eq!(fixtures::value(submit(request).await), closed);
     }
 }
 

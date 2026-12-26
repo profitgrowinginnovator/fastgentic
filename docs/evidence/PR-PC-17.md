@@ -504,3 +504,24 @@ Formatting and strict policy Clippy passed.
 This verifies both contracts with fixture signatures, a synthetic passage
 and no model credential. It does not test simultaneous sessions, automatic
 pickup, real firm credentials, successful inference or journal replay.
+
+### Separate submission authority on 26 December 2026
+
+The extended `evidence_on_signed_reservation` command above passed in
+262.95 seconds for both sale and discount. The test now requires guest
+`bc9ef4dca2c44f5f3606c76713cfafeed0d23d6646589672e213218c0f772af8`.
+It uses three signed policy revisions and unchanged provider grants.
+
+1. Reserve under the first revision. A submission under that same
+   reservation-only policy was denied.
+2. Authorize one exact synthetic advice digest. Substitution and changed
+   extraction bytes were denied. Restoring the extraction returned the same
+   pending reservation. The permitted submission and its retry returned
+   the same closed receipt.
+3. Withdraw submission authority. Replay was denied and the original
+   status check still returned the closed receipt.
+
+See [submission authority](../operations/authorization.md#separate-reservation-from-advice-submission).
+The test signer stands in for the issuer. The policy changes in memory.
+No production issuer, real model response, independent human approval or
+live unattended service was exercised.
