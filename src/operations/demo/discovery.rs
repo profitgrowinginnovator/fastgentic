@@ -725,6 +725,35 @@ mod tests {
 
     // Optional installed-runtime browser proof. The test publisher key
     // lives only inside this fixture. Resolve the session before each boot.
+    async fn start_retained_service(
+        runtime: &Path,
+        dir: &Path,
+        launch: &Path,
+        ready: &Path,
+        owned: &mut Owned,
+    ) {
+        let mut command = tokio::process::Command::new(runtime);
+        command
+            .args(["demo-service"])
+            .arg(launch)
+            .current_dir(dir)
+            .env_clear()
+            .stdin(Stdio::null())
+            .kill_on_drop(true);
+        #[cfg(unix)]
+        command.process_group(0);
+        let child = command.spawn().unwrap();
+        owned.0.push((child.id().unwrap(), child));
+        tokio::time::timeout(Duration::from_secs(600), async {
+            while !ready.exists() {
+                assert!(owned.0.last_mut().unwrap().1.try_wait().unwrap().is_none());
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+        })
+        .await
+        .unwrap();
+    }
+
     async fn retained_case(demo: &Path, id: &str, key: &str, stage: &str) {
         let Some(runtime) = std::env::var_os("FASTGENTIC_RETAINED_RUNTIME") else {
             eprintln!("skipped pending-case browser {stage}: set FASTGENTIC_RETAINED_RUNTIME");
@@ -778,29 +807,48 @@ mod tests {
             };
             let config = json!({"schema_version":1,"session":dir,"assets":tree.join("files"),"config":tree.join("files").join(&service.config),"runtime":runtime,"ports":ports,"service":service.id,"ready_file":ready,"models":models,"model_cache":model_cache,"ollama":ollama,"configuration":inputs.config,"migration_pin":migration_pin});
             atomic(&launch, &serde_json::to_vec(&config).unwrap()).unwrap();
-            let mut command = tokio::process::Command::new(&runtime);
-            command
-                .args(["demo-service"])
-                .arg(launch)
-                .current_dir(&dir)
-                .env_clear()
-                .stdin(Stdio::null())
-                .kill_on_drop(true);
-            #[cfg(unix)]
-            command.process_group(0);
             drop(listener);
-            let child = command.spawn().unwrap();
-            owned.0.push((child.id().unwrap(), child));
-            tokio::time::timeout(Duration::from_secs(600), async {
-                while !ready.exists() {
-                    assert!(owned.0.last_mut().unwrap().1.try_wait().unwrap().is_none());
-                    tokio::time::sleep(Duration::from_millis(200)).await;
-                }
-            })
+            start_retained_service(&runtime, &dir, &launch, &ready, &mut owned).await;
+        }
+        let restart = stage == "fresh" && profile.pointer("/continuations/activated").is_some();
+        // Restart only the gateway. Keep model processes, ports, private
+        // credentials and the signed factory workspace unchanged.
+        if restart {
+            assert!(install.manifest.services.last().unwrap().frontend);
+            let status = tokio::time::timeout(
+                Duration::from_secs(600),
+                tokio::process::Command::new("node")
+                    .arg("scripts/demos/webchat-browser.mjs")
+                    .arg(&dir)
+                    .env("FASTGENTIC_BROWSER_DEMO", &install.manifest.id)
+                    .env("FASTGENTIC_ACTIVATION_STAGE", "pause")
+                    .kill_on_drop(true)
+                    .status(),
+            )
             .await
+            .unwrap()
             .unwrap();
+            assert!(status.success());
+            let mut gateway = Owned(vec![owned.0.pop().unwrap()]);
+            gateway.stop().await;
+            gateway.0.clear();
+            let ready = dir.join("website.ready.json");
+            if ready.exists() {
+                fs::remove_file(&ready).unwrap();
+            }
+            start_retained_service(
+                &runtime,
+                &dir,
+                &dir.join("website-launch.json"),
+                &ready,
+                &mut owned,
+            )
+            .await;
         }
         let mut browser = tokio::process::Command::new("node");
+        if restart {
+            browser.env("FASTGENTIC_ACTIVATION_STAGE", "resume");
+        }
         if workspace {
             browser
                 .arg("scripts/demos/webchat-browser.mjs")

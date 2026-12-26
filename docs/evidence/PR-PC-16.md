@@ -838,3 +838,29 @@ a reviewed JSON update. Run the scoped flow tests and MCP suite above.
 Seven flow tests passed and the peer suite denied a second case and flight.
 Compiled local WASM SHA-256 was
 `771c24828c86a75b268cfa827f50d3268961fec86dbfef146a03ea70734a7f85`.
+
+### Rechecking external evidence after independent decisions
+
+Network grounding 1.0.2 checks the same node, link, assigned engineer
+and maintenance window again before reporting recovery. An inconsistent
+response escalates. A decision already requiring escalation skips those
+calls. The flow has no device write authority. The compiled WASM SHA-256
+was `67f7c602cbdc55d5c86790004b67dbd62adcc9887114a3de542c6550817e4287`.
+
+Travel reservation 1.1.1 checks the cancellation and both authorized offers
+again after passenger and manager approval. It rejects changed prices,
+currency, times, option IDs, case or flight before calling the supplier.
+The synthetic peer checks availability in its booking transaction. Keep the
+research connection alive until the booking stage. The signed local run
+waited at revisions 14 and 21, completed at revision 54, and returned
+DEMO-C1 for flight-1930. Independent SQLite inspection counted one booking.
+The compiled WASM SHA-256 was
+`ccf90384a28c0364b0788f5dcda15e8f7b093281289aef54e11823b8105ad914`.
+
+All eight tests passed with
+`cargo test --locked --offline -p fastgentic-events --test scoped_flows`.
+Use the existing separate build and local peer procedures above. Preserve
+the old signed releases for pinned executions. The Network result covers
+compilation and rule evaluation. The Travel rehearsal used separate
+loopback MCP peers and the signed host. The portable browser workflows
+still use simulated transactions.

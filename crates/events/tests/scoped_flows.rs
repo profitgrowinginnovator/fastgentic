@@ -53,7 +53,7 @@ fn passenger_and_independent_fare_approval() {
         assert_eq!(result["authorized"], allowed);
         if allowed {
             state.insert("case_id".into(), json!("C1"));
-            let Action::Call { input, request, .. } = &flow.steps[11] else {
+            let Action::Call { input, request, .. } = &flow.steps[17] else {
                 panic!()
             };
             let payload: Value =
@@ -252,7 +252,7 @@ fn supplier_confirmation_requires_independent_matching_readback() {
         input,
         request,
         ..
-    } = &flow.steps[15]
+    } = &flow.steps[21]
     else {
         panic!()
     };
@@ -265,7 +265,7 @@ fn supplier_confirmation_requires_independent_matching_readback() {
         json!({"method":"tools/call","params":{"name":"lookup_booking","arguments":{"case_id":"C1"}}})
     );
     let good = json!({"approved":"flight-1930","reported_option":"flight-1930","case_id":"C1","reported_case":"C1","failed":false,"reference":"DEMO-C1","booked_reference":"DEMO-C1"});
-    assert_eq!(evaluate(&flow, 16, good.clone())["matches"], true);
+    assert_eq!(evaluate(&flow, 22, good.clone())["matches"], true);
     for (field, value) in [
         ("failed", json!(true)),
         ("reported_case", json!("C2")),
@@ -274,10 +274,10 @@ fn supplier_confirmation_requires_independent_matching_readback() {
     ] {
         let mut bad = good.clone();
         bad[field] = value;
-        assert_eq!(evaluate(&flow, 16, bad)["matches"], false);
+        assert_eq!(evaluate(&flow, 22, bad)["matches"], false);
     }
     assert!(
-        matches!(&flow.steps[17],Action::Branch{field,equals,yes,no} if field=="matches" && equals==true && yes.is_empty() && matches!(no.as_slice(),[Action::Reject]))
+        matches!(&flow.steps[23],Action::Branch{field,equals,yes,no} if field=="matches" && equals==true && yes.is_empty() && matches!(no.as_slice(),[Action::Reject]))
     );
 }
 #[test]
@@ -329,7 +329,12 @@ fn passenger_wait_requires_current_disruption_and_matching_quotes() {
     );
     let status = json!({"case_id":"one","reported_case":"one","flight":"FG101","reported_flight":"FG101","failed":false,"disruption":"cancelled"});
     let offers = json!({"case_id":"one","reported_case":"one","flight":"FG101","offers_flight":"FG101","rail":"train-1840","air":"flight-1930","rail_cost":145,"air_cost":385,"rail_currency":"GBP","air_currency":"GBP","rail_arrival":"21:05","air_arrival":"20:50","failed":false});
-    for (index, valid) in [(1, status), (4, offers)] {
+    for (index, valid) in [
+        (1, status.clone()),
+        (4, offers.clone()),
+        (12, status),
+        (15, offers),
+    ] {
         assert!(matches!(&flow.steps[index-1],Action::Call{target,..} if target=="research"));
         assert_eq!(evaluate(&flow, index, valid.clone())["matches"], true);
         for field in valid.as_object().unwrap().keys() {
@@ -346,4 +351,45 @@ fn passenger_wait_requires_current_disruption_and_matching_quotes() {
         );
     }
     assert!(matches!(&flow.steps[6], Action::HumanChoice { .. }));
+}
+
+#[test]
+fn recovery_rechecks_the_same_node_after_review() {
+    let mut flow = load(
+        include_str!("../../../examples/network/grounding.json"),
+        "assess",
+    );
+    let Action::Branch {
+        field,
+        equals,
+        yes,
+        no,
+    } = &mut flow.steps[16]
+    else {
+        panic!()
+    };
+    assert_eq!(field, "disposition");
+    assert_eq!(equals, "recovered");
+    assert!(no.is_empty());
+    assert!(matches!(&yes[0],Action::Call{target,..} if target=="topology"));
+    assert!(matches!(&yes[1],Action::Call{target,..} if target=="maintenance"));
+    flow.steps = std::mem::take(yes);
+    let current = json!({"node":"a","engineer":"operator","current_observed":"a","current_engineer":"operator","current_link":"up","current_failed":false,"current_remote":"a","current_scheduled":false});
+    assert_eq!(
+        evaluate(&flow, 2, current.clone())["disposition"],
+        "recovered"
+    );
+    for field in current.as_object().unwrap().keys() {
+        let mut changed = current.clone();
+        changed[field] = if changed[field].is_boolean() {
+            json!(true)
+        } else {
+            json!("changed")
+        };
+        assert_eq!(
+            evaluate(&flow, 2, changed)["disposition"],
+            "escalated",
+            "{field}"
+        );
+    }
 }

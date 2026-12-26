@@ -88,10 +88,58 @@ pub(super) async fn serve(launch: &Launch, port: u16, settings: &str, server: &s
         &launch.ready_file,
         &serde_json::to_vec(&json!({"ready":true,"port":port}))?,
     )?;
+    supervise(&mut child, tokio::signal::ctrl_c()).await
+}
+
+async fn supervise(
+    child: &mut tokio::process::Child,
+    stop: impl std::future::Future<Output = std::io::Result<()>>,
+) -> Result<()> {
+    tokio::pin!(stop);
     tokio::select! {
-        stopped=tokio::signal::ctrl_c()=>{stopped?;child.kill().await?;Ok(())},
-        _=child.wait()=>Err("private model adapter exited".into()),
+        biased;
+        stopped = &mut stop => {
+            stopped?;
+            if child.try_wait()?.is_none() {
+                child.kill().await?;
+            }
+            Ok(())
+        },
+        status = child.wait() => {
+            status?;
+            // Owned::stop interrupts the entire process group. The OS can
+            // reap the adapter before Tokio delivers our matching signal.
+            // Never infer intentional shutdown from the exit status alone.
+            match tokio::time::timeout(Duration::from_millis(100), stop).await {
+                Ok(result) => Ok(result?),
+                Err(_) => Err("private model adapter exited".into()),
+            }
+        },
     }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn adapter_exit_requires_a_supervisor_stop() {
+    let exited = || {
+        tokio::process::Command::new("/usr/bin/true")
+            .spawn()
+            .unwrap()
+    };
+    let mut unexpected = exited();
+    assert!(
+        supervise(&mut unexpected, std::future::pending())
+            .await
+            .is_err()
+    );
+    let mut concurrent = exited();
+    concurrent.wait().await.unwrap();
+    supervise(&mut concurrent, async {
+        tokio::task::yield_now().await;
+        Ok(())
+    })
+    .await
+    .unwrap();
 }
 
 pub(super) fn authority(raw: &str) -> Result<String> {

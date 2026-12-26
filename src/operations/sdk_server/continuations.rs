@@ -21,6 +21,27 @@ struct Start {
     contract: String,
     key: String,
     input: Value,
+    #[serde(default)]
+    evidence: Option<Evidence>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Evidence {
+    component: String,
+    publication: String,
+}
+
+impl Evidence {
+    fn verify(&self, root: Option<&Path>) -> Result<()> {
+        verified_publication(
+            root.ok_or("missing evidence store")?,
+            &self.publication,
+            None,
+        )
+        .ok_or("missing or changed publication")?;
+        Ok(())
+    }
 }
 
 impl Continuations {
@@ -36,6 +57,16 @@ impl Continuations {
         if config.get("activated").is_some() && config.as_object().is_some_and(|o| o.len() == 1) {
             return Ok(None);
         }
+        Self::parse(config, profile, workspace, credentials, false).map(Some)
+    }
+
+    fn parse(
+        config: &Value,
+        profile: &Value,
+        workspace: &Value,
+        credentials: &Credentials,
+        activated: bool,
+    ) -> Result<Self> {
         let set: Self = serde_json::from_value(config.clone())?;
         id(&set.runner)?;
         let identities = &workspace["identities"];
@@ -67,7 +98,8 @@ impl Continuations {
         for start in &set.starts {
             id(&start.route)?;
             id(&start.key)?;
-            if !keys.insert(&start.key)
+            if start.evidence.is_some() != activated
+                || !keys.insert(&start.key)
                 || start.contract.is_empty()
                 || start.contract.len() > 128
                 || !start.input.is_object()
@@ -81,7 +113,7 @@ impl Continuations {
                 return Err("invalid initial execution binding".into());
             }
         }
-        Ok(Some(set))
+        Ok(set)
     }
 
     async fn advance(&self, host: &ResidentHost, execution: &str) -> Result<bool> {
@@ -227,10 +259,18 @@ impl Activated {
         let mut actors = BTreeSet::new();
         let mut result = vec![];
         for value in groups {
-            let mut scoped = profile.clone();
-            scoped["continuations"] = value.clone();
-            let jobs =
-                Continuations::prepare(&scoped, workspace, credentials)?.ok_or("invalid runner")?;
+            let jobs = Continuations::parse(value, profile, workspace, credentials, true)?;
+            for start in &jobs.starts {
+                let evidence = start
+                    .evidence
+                    .as_ref()
+                    .ok_or("missing activated job evidence")?;
+                let component = string(&workspace["routes"][&start.route], "component")?;
+                let expected = string(&profile["activated_components"], &evidence.component)?;
+                if hex::encode(Sha256::digest(fs::read(component)?)) != expected {
+                    return Err("activated worker release changed".into());
+                }
+            }
             let identity = &workspace["identities"][&jobs.runner];
             let actor = string(identity, "actor")?;
             let worker = workers
@@ -323,7 +363,7 @@ impl Activated {
         Ok(true)
     }
 
-    pub(super) async fn run(&self, host: &ResidentHost) -> Result<()> {
+    pub(super) async fn run(&self, host: &ResidentHost, publications: Option<&Path>) -> Result<()> {
         // Ordered per service, concurrent across services. A pause stops
         // new admissions at the next boundary. Resume reuses the saved key.
         for start in &self.jobs.starts {
@@ -333,6 +373,12 @@ impl Activated {
                     tokio::time::sleep(Duration::from_secs(1)).await;
                     continue;
                 }
+                // Check the exact immutable source before every start and resume.
+                start
+                    .evidence
+                    .as_ref()
+                    .ok_or("missing evidence")?
+                    .verify(publications)?;
                 if let Some(id) = execution.as_deref() {
                     if self.jobs.advance(host, id).await? {
                         break;
@@ -357,14 +403,14 @@ mod tests {
             v.sort_all_objects();
             hex::encode(Sha256::digest(serde_json::to_vec(&v).unwrap()))
         };
-        let job = json!({"runner":"agent","dedicated_timer_store":"state","executions":[],"starts":[{"route":"analyse","contract":"test.analyse@1","key":"once","input":{"prompt":"sample"}}]});
+        let job = json!({"runner":"agent","dedicated_timer_store":"state","executions":[],"starts":[{"route":"analyse","contract":"test.analyse@1","key":"once","evidence":{"component":hex::encode(Sha256::digest([])),"publication":hex::encode(Sha256::digest(b"source"))},"input":{"prompt":"sample"}}]});
         let instruction = json!({"workers":[{"actor":"bot","policy":digest(job.clone())}],"release":hex::encode(Sha256::digest([]))});
         let grant = format!(
             "workforce:observe:{}",
             digest(json!(["local", instruction]))
         );
-        let profile = json!({"actor":"owner","workspace_deployment":"workspace.json","continuations":{"activated":[job]},"workforce_directory":{"activation":instruction},"workforce_review":["workforce","local.workforce@1","fs:workforce"]});
-        let workspace = json!({"execution_store":{"identity":"store","route":"state"},"routes":{"workforce":{"infrastructure":true,"component":file.path()},"analyse":{}},"identities":{
+        let profile = json!({"activated_components":{(hex::encode(Sha256::digest([]))):hex::encode(Sha256::digest([]))},"actor":"owner","workspace_deployment":"workspace.json","continuations":{"activated":[job]},"workforce_directory":{"activation":instruction},"workforce_review":["workforce","local.workforce@1","fs:workforce"]});
+        let workspace = json!({"execution_store":{"identity":"store","route":"state"},"routes":{"workforce":{"infrastructure":true,"component":file.path()},"analyse":{"component":file.path()}},"identities":{
             "store":{"actor":"store","tenant":"local","scopes":["execution-store.manage"]},
             "owner":{"actor":"owner"},"alias":{"actor":"bot"},
             "agent":{"actor":"bot","tenant":"local","scopes":[grant,"invoke:analyse","invoke:workforce","fs:workforce"]}}});
@@ -394,6 +440,20 @@ mod tests {
                 .push(json!(extra));
             assert!(Activated::prepare(&profile, &changed, &credentials).is_err());
         }
+        let alternate = tempfile::NamedTempFile::new().unwrap();
+        fs::write(alternate.path(), b"other").unwrap();
+        let mut substituted = workspace.clone();
+        substituted["routes"]["analyse"]["component"] = json!(alternate.path());
+        assert!(Activated::prepare(&profile, &substituted, &credentials).is_err());
+        let root = tempfile::tempdir().unwrap();
+        let agents = Activated::prepare(&profile, &workspace, &credentials).unwrap();
+        let evidence = agents[0].jobs.starts[0].evidence.as_ref().unwrap();
+        let path = root.path().join(&evidence.publication);
+        assert!(evidence.verify(Some(root.path())).is_err());
+        fs::write(&path, b"source").unwrap();
+        evidence.verify(Some(root.path())).unwrap();
+        fs::write(&path, b"forged").unwrap();
+        assert!(evidence.verify(Some(root.path())).is_err());
         let mut changed = profile.clone();
         changed["continuations"]["activated"][0]["starts"][0]["input"]["prompt"] = json!("changed");
         assert!(Activated::prepare(&changed, &workspace, &credentials).is_err());

@@ -27,6 +27,7 @@ module.exports = function enroll({
   plan,
   steps,
   release,
+  component,
   participants,
 }) {
   const { controller, subject, services } = plan;
@@ -75,6 +76,7 @@ module.exports = function enroll({
           route,
           contract: workers.application_id + "." + route + "@1",
           key: "doc_" + pin([document, route, prompt.value]).slice(0, 60),
+          evidence: { component, publication: document },
           input: { prompt: prompt.value },
         });
       }
@@ -136,6 +138,9 @@ module.exports = function enroll({
     );
   profile.workforce_directory = sorted(directory);
   profile.workforce_review = ["workforce", "local.workforce@1", "fs:workforce"];
+  // Ports are private to the session. The authenticated factory binds the
+  // enrolled source digest to the component built for those ports.
+  profile.activated_components = { [component]: "{{component:" + component + "}}" };
   profile.continuations = { activated: jobs };
   recipe.requires_activated_continuations = true;
   recipe.directories.push("project/workforce");

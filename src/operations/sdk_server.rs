@@ -198,12 +198,7 @@ fn authorized_revision(root: &Path, receipt: &Value, part: &str) -> Option<Respo
 }
 
 const DOCX_MEDIA: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-fn artifact_bytes(
-    root: &Path,
-    digest: &str,
-    expected: Option<usize>,
-    media_type: &str,
-) -> Option<Response<Body>> {
+fn verified_publication(root: &Path, digest: &str, expected: Option<usize>) -> Option<Vec<u8>> {
     use std::io::Read;
     if digest.len() != 64
         || !digest
@@ -219,14 +214,6 @@ fn artifact_bytes(
     {
         return None;
     }
-    let mime = match media_type {
-        DOCX_MEDIA => DOCX_MEDIA,
-        "image/svg+xml" => "image/svg+xml",
-        "application/pdf" => "application/pdf",
-        "text/plain" => "text/plain",
-        "text/html" => "text/html",
-        _ => return None,
-    };
     let mut bytes = Vec::with_capacity(size);
     fs::File::open(candidate)
         .ok()?
@@ -236,6 +223,24 @@ fn artifact_bytes(
     if bytes.len() != size || hex::encode(Sha256::digest(&bytes)) != digest {
         return None;
     }
+    Some(bytes)
+}
+
+fn artifact_bytes(
+    root: &Path,
+    digest: &str,
+    expected: Option<usize>,
+    media_type: &str,
+) -> Option<Response<Body>> {
+    let mime = match media_type {
+        DOCX_MEDIA => DOCX_MEDIA,
+        "image/svg+xml" => "image/svg+xml",
+        "application/pdf" => "application/pdf",
+        "text/plain" => "text/plain",
+        "text/html" => "text/html",
+        _ => return None,
+    };
+    let bytes = verified_publication(root, digest, expected)?;
     let mut response = body(200, mime, bytes);
     response.headers_mut().insert(
         "content-disposition",
@@ -2131,7 +2136,7 @@ pub(super) async fn serve(
             for index in 0..server.activated.len(){
                 let owner=server.clone();
                 tokio::task::spawn_local(async move {
-                    if let Some(host)=owner.workspace_host.get() && owner.activated[index].run(host).await.is_err(){
+                    if let Some(host)=owner.workspace_host.get() && owner.activated[index].run(host,owner.artifact_root.as_deref()).await.is_err(){
                         eprintln!("Activated service suspended. Check the enrollment, grants and saved execution.");
                     }
                 });

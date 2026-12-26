@@ -2,7 +2,7 @@
 // profile. Never retry an invocation after an uncertain model response.
 import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
-import { readFileSync, mkdirSync } from "node:fs";
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright";
 const [root, url, out, mode] = process.argv.slice(2);
@@ -110,7 +110,12 @@ try {
     await controller.bringToFront();
     const control = (name) =>
       controller.getByRole("button", { name, exact: true });
-    await control("Start automation").waitFor();
+    const stage = process.env.FASTGENTIC_ACTIVATION_STAGE;
+    const checkpoint = join(root, "activation-checkpoint.json");
+    const resuming = stage === "resume";
+    await control(
+      resuming ? "Resume automation" : "Start automation",
+    ).waitFor();
     for (const page of Object.values(tabs)) {
       if (page !== controller)
         assert.equal(
@@ -156,20 +161,28 @@ try {
           await controller.waitForTimeout(100);
         }
       };
-      assert.equal((await rows()).length, 0);
-      await control("Start automation").click();
-      await control("Pause automation").waitFor();
-      const deadline = Date.now() + 240000;
-      while (Date.now() < deadline) {
-        const current = await rows();
-        assert(current.length <= 4);
-        assert(!current.some((r) => /failed|cancelled/i.test(r.status)));
-        if (
-          current.length === 4 &&
-          current.every((r) => r.status === "Completed")
-        )
-          break;
-        await controller.waitForTimeout(500);
+      if (resuming) {
+        const saved = JSON.parse(readFileSync(checkpoint, "utf8"));
+        assert.equal(
+          JSON.stringify({ completed: await rows(), before }),
+          JSON.stringify(saved),
+        );
+      } else {
+        assert.equal((await rows()).length, 0);
+        await control("Start automation").click();
+        await control("Pause automation").waitFor();
+        const deadline = Date.now() + 240000;
+        while (Date.now() < deadline) {
+          const current = await rows();
+          assert(current.length <= 4);
+          assert(!current.some((r) => /failed|cancelled/i.test(r.status)));
+          if (
+            current.length === 4 &&
+            current.every((r) => r.status === "Completed")
+          )
+            break;
+          await controller.waitForTimeout(500);
+        }
       }
       const completed = await rows();
       assert.deepEqual(
@@ -180,17 +193,32 @@ try {
           "Completed",
         ]),
       );
-      await control("Pause automation").click();
-      await control("Resume automation").click();
-      await control("Pause automation").waitFor();
-      await controller.waitForTimeout(2200);
-      assert.deepEqual(await rows(), completed);
+      if (!resuming) await control("Pause automation").click();
+      await control("Resume automation").waitFor();
+      assert.deepEqual(decisions(), before);
+      if (stage === "pause") {
+        writeFileSync(checkpoint, JSON.stringify({ completed, before }), {
+          flag: "wx",
+          mode: 0o600,
+        });
+        console.log("Paused before gateway restart", completed.length);
+      } else {
+        await control("Resume automation").click();
+        await control("Pause automation").waitFor();
+        await controller.waitForTimeout(2200);
+        assert.deepEqual(await rows(), completed);
+        if (resuming)
+          console.log(
+            "Verified retained analyses after gateway restart",
+            completed.length,
+          );
+      }
       assert.deepEqual(decisions(), before);
     } finally {
       business.close();
     }
   }
-  for (const [side, doc, privateTitle, expected] of [
+  const reviewsToConfirm = [
     [
       "buyer",
       "Mortgage offer summary",
@@ -203,7 +231,14 @@ try {
       "Mortgage offer summary",
       "AI found exclusions",
     ],
-  ]) {
+  ];
+  if (
+    !manual &&
+    prepared &&
+    process.env.FASTGENTIC_ACTIVATION_STAGE === "pause"
+  )
+    reviewsToConfirm.length = 0;
+  for (const [side, doc, privateTitle, expected] of reviewsToConfirm) {
     const page = tabs[side + "_conveyancer"];
     await page.bringToFront();
     const button = (name) => page.getByRole("button", { name });
@@ -276,7 +311,10 @@ try {
     if (!manual)
       assert.equal(await button("Record document review").count(), 0);
     for (const width of [1440, 390]) {
-      await page.setViewportSize({ width, height: width === 1440 ? 990 : 844 });
+      await page.setViewportSize({
+        width,
+        height: width === 1440 ? 990 : 844,
+      });
       await finding.scrollIntoViewIfNeeded();
       assert(
         await page.evaluate(

@@ -195,6 +195,7 @@ if (automation) {
     plan: require(automation),
     steps: apps[0].app.capabilities.review.config.steps,
     release: hash(read(workforce)),
+    component: hash(read(workerWasm)),
     participants: roles,
   });
 }

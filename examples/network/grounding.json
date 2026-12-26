@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "application_id": "grounding",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "exports": {
     "assess": {}
   },
@@ -46,7 +46,13 @@
           "valid": "boolean",
           "version": "integer",
           "decision": "text",
-          "disposition": "text"
+          "disposition": "text",
+          "current_observed": "text",
+          "current_link": "text",
+          "current_engineer": "text",
+          "current_failed": "boolean",
+          "current_remote": "text",
+          "current_scheduled": "boolean"
         },
         "inputs": [
           "node"
@@ -278,6 +284,62 @@
                 "source": "decision == \"confirm_recovery\" && link == \"up\" && finding == \"none\" && !scheduled ? \"recovered\" : \"escalated\""
               }
             }
+          },
+          {
+            "op": "branch",
+            "field": "disposition",
+            "equals": "recovered",
+            "yes": [
+              {
+                "op": "call",
+                "target": "topology",
+                "contract": "network.topology@1",
+                "input": {},
+                "request": {
+                  "node": {
+                    "$field": "node"
+                  }
+                },
+                "output": {
+                  "node": "current_observed",
+                  "link": "current_link",
+                  "engineer": "current_engineer"
+                }
+              },
+              {
+                "op": "call",
+                "target": "maintenance",
+                "contract": "local.mcp-client@1",
+                "input": {},
+                "request": {
+                  "method": "tools/call",
+                  "params": {
+                    "name": "maintenance_window",
+                    "arguments": {
+                      "node": {
+                        "$field": "node"
+                      }
+                    }
+                  }
+                },
+                "output": {
+                  "isError": "current_failed",
+                  "/structuredContent/node": "current_remote",
+                  "/structuredContent/scheduled": "current_scheduled"
+                }
+              },
+              {
+                "op": "rules",
+                "version": 1,
+                "bindings": {
+                  "disposition": {
+                    "kind": "cel",
+                    "source": "current_observed == node && current_engineer == engineer && current_link == \"up\" && !current_failed && current_remote == node && !current_scheduled ? \"recovered\" : \"escalated\""
+                  }
+                }
+              }
+            ],
+            "no": []
           }
         ],
         "outputs": {

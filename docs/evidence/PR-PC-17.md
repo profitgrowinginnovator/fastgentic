@@ -644,3 +644,41 @@ no such diagnostic. Both signed activation and advice reservation restart
 tests passed in 1,484.63 seconds. These exercise the provider separately.
 The browser toggled pause after completion. It did not interrupt active
 inference or restart a live five-user session.
+
+### Five-role gateway recovery and document integrity
+
+The assisted fixture now pins both the worker source component and the
+published PMD digest for every enrolled start. Private loopback port
+allocation changes the compiled component. Comparing its digest directly
+with the public WASM failed during the first integrity rehearsal.
+The authenticated factory now supplies the per-session digest for each
+enrolled component. Startup compares it with the installed route bytes.
+Each active start and resume checks the published file again using the
+same bounded reader as document delivery. Missing or substituted bytes
+suspend dispatch. The fixture checks the synthetic passage at packaging.
+This does not establish that a newly uploaded revision has been enrolled.
+
+The earlier private adapter exit diagnostic could occur when the parent
+and child received a group interrupt in either order. The supervisor
+now allows 100 ms for a matching stop after child exit. A standalone
+child exit still fails. The supervisor unit test covers both outcomes.
+
+The rebuilt portable browser test above passed in 289.33 seconds with
+2,046 files and the same application WASM digest. The five Chrome tabs
+opened twice. After the four analyses completed the controller paused
+automation. The test stopped only the gateway, retaining the model
+processes and session. On restart the controller saw Resume and the test
+verified identical execution IDs and review rows before and after resume.
+Both people then recorded their own decisions. No unexpected adapter
+exit appeared. This leaves interrupted inference, dynamic intake and
+delivery of the automatic results to the reviewers unverified.
+
+Additional checks passed with the following commands.
+
+```sh
+cargo test --locked --offline -p fastgentic --bin fastgentic continuations
+cargo test --locked --offline -p fastgentic --bin fastgentic adapter_exit_requires
+cargo clippy --locked --offline -p fastgentic --bin fastgentic --tests -- -D warnings
+node scripts/check-house-migration.mjs
+node --test scripts/orchestration/demo-inputs.test.mjs
+```
