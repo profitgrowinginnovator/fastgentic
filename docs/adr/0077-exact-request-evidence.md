@@ -1,0 +1,33 @@
+# 0077 · File evidence for an exact policy request
+
+Proposed for independent review under PC-17.
+
+## Decision
+
+Use the existing operator-signed policy and kernel Check. A resource may
+require a nonempty list of evidence bindings. Each binds the full request
+digest to original and extraction SHA-256 values. Require a pinned
+application, an input allowlist and a nonempty execution. Limit this mode
+to invoke, dispatch and consume. For dispatch the kernel supplies the origin
+application digest and hashes the effect, contract, target digest and input
+digest together. A directly invoked provider has no such origin. Do not
+treat its digest as proof of a calling worker.
+
+The operator supplies an absolute, immutable local evidence directory
+outside deployment assets, writable only by the trusted evidence publisher.
+Use a subdirectory named by the SHA-256 of the tenant identifier, then a
+file named by its content digest. Recheck both regular files on every
+otherwise permitted request. Limit each to 8 MiB and refuse empty files,
+links, missing objects and changed bytes. Keep the mount private from
+guests. Never put paths or contents in policy audit records. This assumes
+trusted ancestors and a read-only mount throughout the check. Do not
+configure network filesystems or user-writable trees.
+
+Existing profiles retain their behavior. An evidence requirement can only
+narrow a Cedar permit. Require the same pair for the human delegator's
+separate request. Keep existing expiry, approval and policy revision rules.
+No new worker permission, credential or execution is created. An operator
+must authenticate the derivation of the extraction before signing. A byte
+match alone cannot prove derivation. Model input must use the verified
+content digests and remain subject to a separate dispatch check. Durable
+reservation and effect replay protection remain mandatory.

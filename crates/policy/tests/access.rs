@@ -743,3 +743,183 @@ fn installed_operator_floor_survives_restarts_and_rejects_replacement() {
     assert!(load(&owner, &first).install_floor(dir, 0).is_err());
     assert!(load(&owner, &next).open_pinned(dir).is_err());
 }
+
+#[test]
+fn signed_evidence_requires_current_bytes_and_exact_delegation() {
+    let k = key();
+    let base = tempfile::tempdir().unwrap();
+    let dir = base.path().join(digest(b"local"));
+    fs::create_dir(&dir).unwrap();
+    let load = |d: &Value| {
+        serde_json::from_value::<Profile>(json!({
+        "minimum_revision":1,"public_key":public(&k),"envelope":signed(&k,d),"evidence_root":base.path()
+    })).unwrap().engine()
+    };
+    for (target, source, summary) in [
+        ("title", b"registered title".as_slice(), b"terms".as_slice()),
+        ("fare", b"rail itinerary", b"arrival"),
+    ] {
+        let mut d = profile();
+        let c = Check {
+            actor: "helper".into(),
+            action: "dispatch".into(),
+            resource: target.into(),
+            ..check()
+        };
+        let owner = Check {
+            actor: "developer".into(),
+            ..c.clone()
+        };
+        let binding = |q: &Check| json!({"request":request_digest(q),"original":digest(source),"extraction":digest(summary)});
+        d["policies"] = json!(["permit(principal,action,resource);"]);
+        d["resources"][0] = resource("dispatch", target);
+        d["resources"][0]["application"] = json!(c.application);
+        d["resources"][0]["inputs"] = json!([c.input_digest]);
+        d["resources"][0]["evidence"] = json!([binding(&owner), binding(&c)]);
+        let original = dir.join(digest(source));
+        let extraction = dir.join(digest(summary));
+        assert!(Engine::new(&public(&k), 1, &bytes(&signed(&k, &d)), |_| true).is_err());
+        let engine = load(&d).unwrap();
+        assert!(!engine.simulate(&c));
+        fs::write(&original, source).unwrap();
+        assert!(!engine.permit(&c));
+        fs::write(&extraction, summary).unwrap();
+        assert!(engine.permit(&c) && engine.simulate(&c));
+        for invalid in [
+            Check {
+                application: digest(b"other"),
+                ..c.clone()
+            },
+            Check {
+                execution: "other".into(),
+                ..c.clone()
+            },
+            Check {
+                input_digest: digest(b"other"),
+                ..c.clone()
+            },
+            Check {
+                actor: "store".into(),
+                ..c.clone()
+            },
+            Check {
+                tenant: "other".into(),
+                ..c.clone()
+            },
+        ] {
+            assert!(!engine.permit(&invalid));
+        }
+        for (file, contents) in [(&original, source), (&extraction, summary)] {
+            fs::write(file, vec![0; contents.len()]).unwrap();
+            assert!(!engine.permit(&c) && !engine.simulate(&c));
+            fs::write(file, contents).unwrap();
+        }
+        let mut wrong = d.clone();
+        wrong["resources"][0]["evidence"][0]["extraction"] = json!(digest(source));
+        assert!(!load(&wrong).unwrap().permit(&c));
+        wrong["resources"][0]["evidence"] = json!([binding(&c)]);
+        assert!(!load(&wrong).unwrap().permit(&c));
+        for bad in [
+            Value::Null,
+            json!([]),
+            json!([binding(&c), binding(&c)]),
+            json!([{"request":"../escape"}]),
+        ] {
+            wrong["resources"][0]["evidence"] = bad;
+            assert!(load(&wrong).is_err());
+        }
+        for field in ["inputs", "application"] {
+            let mut wrong = d.clone();
+            wrong["resources"][0][field] = Value::Null;
+            assert!(load(&wrong).is_err());
+        }
+        #[cfg(unix)]
+        {
+            let saved = dir.join("saved");
+            fs::rename(&original, &saved).unwrap();
+            std::os::unix::fs::symlink(&saved, &original).unwrap();
+            assert!(!engine.permit(&c));
+            fs::remove_file(&original).unwrap();
+            fs::rename(&saved, &original).unwrap();
+        }
+        assert!(engine.permit(&c));
+        d["revision"] = json!(2);
+        d["policies"] = json!(["forbid(principal,action,resource);"]);
+        engine.activate(&bytes(&signed(&k, &d))).unwrap();
+        assert!(!engine.permit(&c));
+    }
+}
+
+use fixtures as support;
+#[path = "../../../tests/support/advice.rs"]
+mod advice;
+
+#[tokio::test]
+#[ignore = "requires WORK_BUILD with the WASI P3 workforce component"]
+async fn evidence_on_signed_reservation() {
+    use fastgentic_kernel::contracts::{ErrorCode, StepResult};
+    let guest = fs::read(
+        PathBuf::from(env::var_os("WORK_BUILD").unwrap())
+            .join("wasm32-wasip3/release/sqlite-provider.wasm"),
+    )
+    .unwrap();
+    println!("workforce {}", digest(&guest));
+    let signer = key();
+    for case in advice::CASES {
+        let (store, instruction, ticket, grants) = advice::admission(&guest, case).await;
+        let request = bytes(
+            &json!({"work":"advice","instruction":instruction,"ticket":ticket,"action":{"op":"reserve"}}),
+        );
+        let check = Check {
+            tenant: "acme".into(),
+            actor: "analyst".into(),
+            action: "invoke".into(),
+            resource: "workforce".into(),
+            application: digest(&guest),
+            execution: "first".into(),
+            input_digest: digest(&request),
+        };
+        let evidence = tempfile::tempdir().unwrap();
+        let dir = evidence.path().join(digest(b"acme"));
+        fs::create_dir(&dir).unwrap();
+        let original = dir.join(ticket["original"].as_str().unwrap());
+        fs::write(&original, b"fixture original").unwrap();
+        fs::write(
+            dir.join(ticket["extraction"].as_str().unwrap()),
+            b"fixture extraction",
+        )
+        .unwrap();
+        let d = json!({"schema":1,"revision":1,"expires":now()+1800,
+          "actors":[{"id":"analyst","tenant":"acme","kind":"service","roles":["analyst"]}],
+          "resources":[{"tenant":"acme","owner":"analyst","class":"advice","target":"workforce","operation":"invoke",
+            "application":check.application,"inputs":[check.input_digest],"evidence":[{"request":request_digest(&check),"original":ticket["original"],"extraction":ticket["extraction"]}]}],
+          "policies":[r#"permit(principal,action,resource) when {principal.roles.contains("analyst")};"#]});
+        let policy=serde_json::from_value::<Profile>(json!({"public_key":public(&signer),"minimum_revision":1,"envelope":signed(&signer,&d),"evidence_root":evidence.path()})).unwrap().open().unwrap();
+        let k = fixtures::kernel();
+        fixtures::register(&k, "workforce", &guest, &grants, Some(store.path())).await;
+        let k = k.governed(policy);
+        let submit = || {
+            let mut principal = fixtures::actor("workforce", &grants);
+            principal.actor = "analyst".into();
+            k.invoke(
+                principal,
+                "workforce".into(),
+                fixtures::contract("workforce"),
+                "first".into(),
+                request.clone(),
+                Default::default(),
+            )
+        };
+        fs::write(&original, b"wrong original").unwrap();
+        assert!(matches!(submit().await,StepResult::Failed(e) if e.code==ErrorCode::Denied));
+        fs::write(&original, b"fixture original").unwrap();
+        let first = fixtures::value(submit().await);
+        assert_eq!(first["status"], "reserved");
+        fs::remove_file(&original).unwrap();
+        assert!(matches!(submit().await,StepResult::Failed(e) if e.code==ErrorCode::Denied));
+        fs::write(&original, b"fixture original").unwrap();
+        let replay = fixtures::value(submit().await);
+        assert_eq!(replay["status"], "pending");
+        assert_eq!(replay["reservation"], first["reservation"]);
+    }
+}

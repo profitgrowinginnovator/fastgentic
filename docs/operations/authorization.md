@@ -117,3 +117,34 @@ Each contains the revision, policy and request digests, outcome and reason.
 A write failure denies the operation. For durable acknowledgement supply an
 Engine audit callback that returns true only after successful persistence.
 Retain signed profiles for incident review. Never log raw tokens or inputs.
+
+## Require evidence for an exact request
+
+This source-tree option requires the policy engine described in
+[ADR 0077](../adr/0077-exact-request-evidence.md). It is not in CLI 0.5.4.
+Use it only with a governed host and a protected policy profile. Set
+`evidence_root` beside `public_key` in that profile. Mount an absolute,
+immutable local directory read-only to the host and outside all guest
+mounts. The directory and its ancestors must be controlled by the operator.
+
+For each trusted original and extraction, place the bytes at
+`<root>/<sha256(tenant UTF-8)>/<sha256(bytes)>`. Use regular files between
+1 byte and 8 MiB each. Do not use links. Authenticate which extraction
+belongs to the original before signing. Remove read access or revoke
+the policy if that relationship changes.
+
+In the signed resource, pin `application`, allowlist `inputs` and add
+`evidence`, a nonempty array of objects with three lowercase SHA-256 strings.
+Each `request` is the result of `fastgentic_policy::request_digest` on the
+exact kernel Check. The other two fields are `original` and `extraction`.
+For an agent, sign its request and the request with its human delegator's
+actor ID separately. Both must bind the same two digests.
+
+The event consumer checks the raw event key. Invocation uses the execution
+ID with its `evt-` prefix for event deliveries. Dispatch binds the calling
+application to the effect, contract, target digest and input digest. Pin
+each operation separately. A direct invoke proves the target release only.
+A permitted check does not issue a service credential, reserve work or
+deliver any evidence to a model. Keep the signed policy floor and the
+provider's own grants in force. Use simulation to check denial after
+removing an object in an isolated test deployment.

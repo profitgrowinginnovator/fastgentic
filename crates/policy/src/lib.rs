@@ -1,4 +1,5 @@
 //! Operator-signed Cedar profiles. This crate is outside the native kernel and guest ABI.
+mod evidence;
 mod floor;
 use cedar_policy::{
     Authorizer, Context, Decision, Entities, EntityUid, PolicySet, Request, Schema, ValidationMode,
@@ -53,6 +54,8 @@ struct Resource {
     inputs: Option<BTreeSet<String>>,
     #[serde(default)]
     approval: bool,
+    #[serde(default)]
+    evidence: evidence::Bindings,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -333,6 +336,8 @@ impl Active {
     }
 }
 pub struct Engine {
+    evidence_root: Option<std::path::PathBuf>,
+    reads: std::sync::Mutex<()>,
     root: VerifyingKey,
     active: RwLock<Active>,
     audit: Box<dyn Fn(&str) -> bool + Send + Sync>,
@@ -344,18 +349,33 @@ impl Engine {
         profile: &[u8],
         audit: impl Fn(&str) -> bool + Send + Sync + 'static,
     ) -> Result<Self, Invalid> {
+        Self::configured(public, minimum, profile, None, audit)
+    }
+    fn configured(
+        public: &str,
+        minimum: u64,
+        profile: &[u8],
+        evidence_root: Option<std::path::PathBuf>,
+        audit: impl Fn(&str) -> bool + Send + Sync + 'static,
+    ) -> Result<Self, Invalid> {
         let root = key(public).ok_or(Invalid)?;
         let active = Active::parse(&root, profile)
-            .filter(|p| p.revision >= minimum && minimum > 0)
+            .filter(|p| {
+                p.revision >= minimum && minimum > 0 && p.valid_store(evidence_root.as_deref())
+            })
             .ok_or(Invalid)?;
         Ok(Self {
             root,
+            evidence_root,
+            reads: std::sync::Mutex::new(()),
             active: RwLock::new(active),
             audit: Box::new(audit),
         })
     }
     pub fn activate(&self, profile: &[u8]) -> Result<(), Invalid> {
-        let next = Active::parse(&self.root, profile).ok_or(Invalid)?;
+        let next = Active::parse(&self.root, profile)
+            .filter(|p| p.valid_store(self.evidence_root.as_deref()))
+            .ok_or(Invalid)?;
         let mut active = self.active.write().map_err(|_| Invalid)?;
         if next.revision <= active.revision {
             return Err(Invalid);
@@ -364,22 +384,49 @@ impl Engine {
         Ok(())
     }
     pub fn simulate(&self, c: &Check) -> bool {
-        self.active
-            .read()
-            .ok()
-            .and_then(|p| p.decide(c, &request_digest(c)))
-            .is_some_and(|v| v.0)
+        self.evaluate(c, false)
     }
-}
-impl AccessPolicy for Engine {
-    fn permit(&self, c: &Check) -> bool {
-        let Ok(active) = self.active.read() else {
+
+    fn evaluate(&self, c: &Check, audit: bool) -> bool {
+        let Ok(mut active) = self.active.read() else {
             return false;
         };
         let id = request_digest(c);
-        let (allowed, reason) = active
-            .decide(c, &id)
-            .unwrap_or((false, "invalid-or-unmapped"));
+        let decide = |policy: &Active| {
+            policy
+                .decide(c, &id)
+                .unwrap_or((false, "invalid-or-unmapped"))
+        };
+        let mut result = decide(&active);
+        if result.0 {
+            match active.evidence_for(c, &id) {
+                None => result = (false, "evidence"),
+                Some(None) => {}
+                Some(Some(pair)) => {
+                    let revision = active.revision;
+                    drop(active);
+                    // Serialize bounded file buffers without obstructing revocation.
+                    let verified = self.reads.lock().is_ok_and(|_guard| {
+                        self.evidence_root
+                            .as_deref()
+                            .is_some_and(|root| pair.verify(root, &c.tenant))
+                    });
+                    let Ok(current) = self.active.read() else {
+                        return false;
+                    };
+                    active = current;
+                    result = if !verified || active.revision != revision {
+                        (false, "evidence")
+                    } else {
+                        decide(&active)
+                    };
+                }
+            }
+        }
+        let (allowed, reason) = result;
+        if !audit {
+            return allowed;
+        }
         let line = json!({
             "event":"policy","revision":active.revision,"policy":active.pin,
             "request":id,"reason":reason,"allow":allowed
@@ -388,9 +435,15 @@ impl AccessPolicy for Engine {
         (self.audit)(&line) && allowed
     }
 }
+impl AccessPolicy for Engine {
+    fn permit(&self, c: &Check) -> bool {
+        self.evaluate(c, true)
+    }
+}
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Profile {
+    evidence_root: Option<std::path::PathBuf>,
     public_key: String,
     minimum_revision: u64,
     envelope: serde_json::Value,
@@ -400,10 +453,11 @@ impl Profile {
         Ok(Arc::new(self.engine()?))
     }
     pub fn engine(self) -> Result<Engine, Invalid> {
-        Engine::new(
+        Engine::configured(
             &self.public_key,
             self.minimum_revision,
             &serde_json::to_vec(&self.envelope).map_err(|_| Invalid)?,
+            self.evidence_root,
             |line| writeln!(std::io::stderr().lock(), "{line}").is_ok(),
         )
     }
