@@ -25,7 +25,7 @@ examples/house-buying/restart-check.mjs	b2a1e5d2779e42e1b47208e6506203503b24867f
 examples/parallel/advice/warehouse.json	fa8e61cca350b880dd5726b32069c4d8946263266a0fb648e42d3d0f72c171de	PC-15	metadata	Select is ordinary language in warehouse handling instructions
 examples/scenarios/check.mjs	5829db053da10a6e783cbf1e5fc168244c6e92302032ea5f4488bef7631de18a	PC-15	probe	Count actual authenticated executions for each scenario
 examples/travel/centre/recovery-check.mjs	cfeec45fee38b8e8faabef034cf1b68f1e408d5288f2fce38b1ad2797b08477b	PC-16	probe	Compare booking and execution counts across recovery
-examples/travel/mcp/check.mjs	19acd5ec8b70ce7caff15d8bbe582de2bce33e05b6be6cfaab5ccb6a0280ec66	PC-16	probe	Inspect bookings after MCP actions
+examples/travel/mcp/check.mjs	dfca9976c51ba28f19625b187f93eae4d108d1ed04337f2387a4965fc3446d96	PC-16	probe	Verify case and flight isolation and inspect bookings after MCP actions
 scripts/demos/export-factory.mjs	b2501bdb83b630d4d534a7f7b26f04795a2889b629e24ea101da86f3d385e477	PC-15	packaging	Inspect and exclude execution databases from exported session templates
 scripts/evaluation/src/work.rs	1c0eef33bc0dd25b38d3d907460bbbb760f9899e55fec1c8c355090d9ac2b6d8	PC-15	probe	Independent outcome scorer reads execution and workforce receipts
 scripts/pr09/check-cancellation.py	070681d6d7eb470faadeb7d870f63d56236955c005e9cdb82db2689c0e1a57eb	PC-15	probe	Verify cancelled execution state

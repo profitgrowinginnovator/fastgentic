@@ -41,7 +41,7 @@
     },
     {
       "path": "crates/events/src/schema.sql",
-      "hash": "ba6584818d8c98ebca88fe0995e8f22a3e8e75f7ee46e58568c62497e3500dcd"
+      "hash": "55d0c032ac345c582c3b7b738f2b9ad827cba8feee1699655b2bf20733aca5b8"
     },
     {
       "path": "deployment/dispatcher/ready.sql",
@@ -81,6 +81,12 @@
     }
   ],
   "compatibilityReaders": [
+    {
+      "path": "examples/travel/mcp/peer.mjs",
+      "prior": "0af94edd57c30b8b6ebe95ccb52b8d11b39c3baef59b527c3c4f086eb84f1d7e",
+      "hash": "78217a79b3ffb8e496889369baa02e592cee73df0607882af79a81223e7a7d53",
+      "reason": "PC-16 synthetic MCP peer isolates case-scoped research, booking and read-only recovery. Retain the legacy fixture for existing clients."
+    },
     {
       "path": "examples/travel/runtime.mjs",
       "prior": "2a81a8bf461630c90248a9efe883992a1dd13624851c392928fb1936c0e41ef4",
