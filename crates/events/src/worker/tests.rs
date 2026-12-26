@@ -176,6 +176,25 @@ async fn recovery_fencing_order_and_follow_up() {
         dest.forward(&h, "admin", "stock", &id).await.unwrap(),
         Admission::Duplicate(_)
     ));
+    for who in ["other", "reader", "revoked"] {
+        assert!(dest.forward_next(&h, who, "stock").await.is_err());
+    }
+    assert!(dest.forward_next(&h, "admin", "orders").await.is_err());
+    // Simulate a stop after the admission above but before recording the offset.
+    assert!(dest.forward_next(&h, "admin", "stock").await.unwrap());
+    drop(dest);
+    let mut dest = Journal::open(&path, "t", "orders", key().verifying_key()).unwrap();
+    assert!(!dest.forward_next(&h, "admin", "stock").await.unwrap());
+    assert!(dest.transfer_local().unwrap());
+    assert!(!dest.transfer_local().unwrap());
+    let second = j.claim(now().unwrap() + 120_500).unwrap().unwrap();
+    let event = serde_json::from_str(&second.body).unwrap();
+    let receipt = json!({"status":"completed","output_json":"{\"article\":\"b\"}"});
+    j.finish(second, &j.plan(&pin).unwrap(), &event, Ok(receipt))
+        .unwrap();
+    assert!(dest.forward_next(&h, "admin", "stock").await.unwrap());
+    assert!(dest.transfer_local().unwrap());
+    assert!(!dest.forward_next(&h, "admin", "stock").await.unwrap());
 }
 #[tokio::test]
 async fn scheduled_delivery_and_audited_replay() {

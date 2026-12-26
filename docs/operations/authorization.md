@@ -259,3 +259,32 @@ the selected profile after verification.
 The command checks bytes against a trusted pairing. The operator must
 authenticate the source, verify how the extraction was produced and approve
 the pairing independently. Staging issues no worker grant or signature.
+
+### Forward committed events in the resident runner
+
+The trusted SDK profile can add a `forward_from` object to `schedules`.
+Each key is a destination subscription and its value is the originating
+subscription. For example, `{"checks":"intake","notice":"checks"}`
+routes an intake emission through checks and then to notice. Keep
+`intake` in `labels`, and keep the other two outside it. Only scheduled
+roots appear in the browser control list. At most 32 additional links
+are allowed. Every chain must lead to a labelled root. Cycles are refused.
+
+Install the destination as a signed nonscheduled subscription with
+source `urn:fastgentic:ORIGIN`. The configured runner must be the
+destination's emitter and hold `events:inspect:ORIGIN`,
+`events:forward:DESTINATION`, `events:transfer:DESTINATION` and
+`events:step:DESTINATION`. Policy checks cover both polling and the
+specific emission. Execution uses the destination's signed consumer
+identity. Never give the runner the consumer's credentials.
+
+Use a fresh journal if prior results must stay out of scope. The first
+cycle starts at the earliest committed emission for that pair. Each
+cycle advances at most one emission per link. A signed filter mismatch
+advances with an audited disposition. Invalid input, lost authority
+and capacity errors leave the offset in place. Repair the underlying
+condition before restarting. An interruption after enqueue can repeat
+admission of the same event ID. The journal deduplicates it. Removing a
+link stops automatic processing and retains its offset and pending work.
+Pausing the source does not revoke previously queued work. Revoke worker
+authority separately and keep per-task generation checks in force.

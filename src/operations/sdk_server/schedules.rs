@@ -11,6 +11,8 @@ use std::collections::BTreeMap;
 pub(super) struct Board {
     database: PathBuf,
     runner: Option<String>,
+    #[serde(default)]
+    forward_from: BTreeMap<String, String>,
     #[serde(default = "default_layout")]
     layout: Vec<String>,
     tenant: String,
@@ -53,10 +55,34 @@ impl Board {
         {
             return Err("invalid schedule profile".into());
         }
-        for id in b.labels.keys() {
+        if !b.forward_from.is_empty() && (b.runner.is_none() || !b.valid_links()) {
+            return Err("invalid scheduled follow-up".into());
+        }
+        for id in b.labels.keys().chain(b.forward_from.keys()) {
             b.open(id)?;
         }
         Ok(Some(b))
+    }
+    // Only acyclic chains rooted at an operator-selected schedule. The
+    // destination is never added to the browser's list of controls.
+    fn valid_links(&self) -> bool {
+        self.forward_from.len() <= 32
+            && self.forward_from.keys().all(|id| {
+                if self.labels.contains_key(id) {
+                    return false;
+                }
+                let mut cursor = id;
+                for _ in 0..self.forward_from.len() {
+                    let Some(parent) = self.forward_from.get(cursor) else {
+                        return false;
+                    };
+                    if self.labels.contains_key(parent) {
+                        return true;
+                    }
+                    cursor = parent;
+                }
+                false
+            })
     }
     pub(super) fn runs_locally(&self) -> bool {
         self.runner.is_some()
@@ -82,7 +108,7 @@ impl Board {
         loop {
             timer.tick().await;
             let mut failed = false;
-            for id in self.labels.keys() {
+            for id in self.labels.keys().chain(self.forward_from.keys()) {
                 if self.cycle(host, identity, id).await.is_err() {
                     failed = true
                 }
@@ -101,7 +127,14 @@ impl Board {
                 .await?;
         }
         let mut journal = self.open(id)?;
-        let admission = journal.tick(host, identity).await;
+        let admission = if let Some(origin) = self.forward_from.get(id) {
+            journal
+                .forward_next(host, identity, origin)
+                .await
+                .map(|_| ())
+        } else {
+            journal.tick(host, identity).await.map(|_| ())
+        };
         journal.transfer_local()?;
         journal.step(host).await?;
         admission?;
@@ -154,6 +187,35 @@ impl Board {
                     Err(_) => Ok(reply(503, json!({}))),
                 }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn follow_ups_require_a_bound_acyclic_chain() {
+        let board = |links: Value| {
+            serde_json::from_value::<Board>(json!({
+                "database":"events.db","tenant":"demo","runner":"operator",
+                "public_key":"unused","labels":{"start":"Daily intake"},
+                "forward_from":links
+            }))
+            .unwrap()
+        };
+        let accepted = board(json!({"buyer":"start","seller":"start","notify":"buyer"}));
+        assert!(accepted.valid_links());
+        assert!(!accepted.labels.contains_key("buyer"));
+        for bad in [
+            json!({"buyer":"unknown"}),
+            json!({"start":"start"}),
+            json!({"a":"b","b":"a"}),
+            json!({"a":"a"}),
+            json!({"start":"a","a":"start"}),
+        ] {
+            assert!(!board(bad).valid_links());
         }
     }
 }
