@@ -226,7 +226,7 @@ async fn signed_ticket_projection() {
     let guest = fs::read(build.join("sqlite-provider.wasm")).unwrap();
     assert_eq!(
         digest(&guest),
-        "807d5c46eb94b624093db3a19737de3c6c31b0e0cd59c7fbfd7523ea3a9d9fbb"
+        "443b7a9a8c0c8d1cffe88cbafcdce420b9e59b03cd71151a1633dbaf0bd435da"
     );
     let root = tempfile::tempdir().unwrap();
     let registry = root.path().join("registry");

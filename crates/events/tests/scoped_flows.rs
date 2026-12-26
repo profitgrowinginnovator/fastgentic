@@ -33,7 +33,7 @@ fn passenger_and_independent_fare_approval() {
         "reserve",
     );
     assert!(
-        matches!(&flow.steps[2],Action::HumanChoice{independent:true,when:Some(flag),..} if flag=="requires_manager")
+        matches!(&flow.steps[8],Action::HumanChoice{independent:true,when:Some(flag),..} if flag=="requires_manager")
     );
     for (offer, decision, allowed) in [
         ("train-1840", "train-1840", true),
@@ -43,13 +43,17 @@ fn passenger_and_independent_fare_approval() {
         ("cancel", "cancel", false),
         ("unknown", "approve_exception", false),
     ] {
-        let mut state = evaluate(&flow, 1, json!({"choice":offer}));
+        let mut state = evaluate(
+            &flow,
+            7,
+            json!({"choice":offer,"air":"flight-1930","rail":"train-1840","rail_cost":145,"air_cost":385,"rail_arrival":"21:05","air_arrival":"20:50"}),
+        );
         state.insert("choice".into(), json!(decision));
-        let result = evaluate(&flow, 3, json!(state));
+        let result = evaluate(&flow, 9, json!(state));
         assert_eq!(result["authorized"], allowed);
         if allowed {
             state.insert("case_id".into(), json!("C1"));
-            let Action::Call { input, request, .. } = &flow.steps[5] else {
+            let Action::Call { input, request, .. } = &flow.steps[11] else {
                 panic!()
             };
             let payload: Value =
@@ -248,7 +252,7 @@ fn supplier_confirmation_requires_independent_matching_readback() {
         input,
         request,
         ..
-    } = &flow.steps[9]
+    } = &flow.steps[15]
     else {
         panic!()
     };
@@ -261,7 +265,7 @@ fn supplier_confirmation_requires_independent_matching_readback() {
         json!({"method":"tools/call","params":{"name":"lookup_booking","arguments":{"case_id":"C1"}}})
     );
     let good = json!({"approved":"flight-1930","reported_option":"flight-1930","case_id":"C1","reported_case":"C1","failed":false,"reference":"DEMO-C1","booked_reference":"DEMO-C1"});
-    assert_eq!(evaluate(&flow, 10, good.clone())["matches"], true);
+    assert_eq!(evaluate(&flow, 16, good.clone())["matches"], true);
     for (field, value) in [
         ("failed", json!(true)),
         ("reported_case", json!("C2")),
@@ -270,10 +274,10 @@ fn supplier_confirmation_requires_independent_matching_readback() {
     ] {
         let mut bad = good.clone();
         bad[field] = value;
-        assert_eq!(evaluate(&flow, 10, bad)["matches"], false);
+        assert_eq!(evaluate(&flow, 16, bad)["matches"], false);
     }
     assert!(
-        matches!(&flow.steps[11],Action::Branch{field,equals,yes,no} if field=="matches" && equals==true && yes.is_empty() && matches!(no.as_slice(),[Action::Reject]))
+        matches!(&flow.steps[17],Action::Branch{field,equals,yes,no} if field=="matches" && equals==true && yes.is_empty() && matches!(no.as_slice(),[Action::Reject]))
     );
 }
 #[test]
@@ -315,4 +319,31 @@ fn human_confirmation_never_overrides_negative_link_evidence() {
             }
         }
     }
+}
+
+#[test]
+fn passenger_wait_requires_current_disruption_and_matching_quotes() {
+    let flow = load(
+        include_str!("../../../examples/travel/reservation.json"),
+        "reserve",
+    );
+    let status = json!({"case_id":"one","reported_case":"one","flight":"FG101","reported_flight":"FG101","failed":false,"disruption":"cancelled"});
+    let offers = json!({"case_id":"one","reported_case":"one","flight":"FG101","offers_flight":"FG101","rail":"train-1840","air":"flight-1930","rail_cost":145,"air_cost":385,"rail_currency":"GBP","air_currency":"GBP","rail_arrival":"21:05","air_arrival":"20:50","failed":false});
+    for (index, valid) in [(1, status), (4, offers)] {
+        assert!(matches!(&flow.steps[index-1],Action::Call{target,..} if target=="research"));
+        assert_eq!(evaluate(&flow, index, valid.clone())["matches"], true);
+        for field in valid.as_object().unwrap().keys() {
+            let mut changed = valid.clone();
+            changed[field] = match &valid[field] {
+                Value::Bool(_) => json!(true),
+                Value::Number(_) => json!(1),
+                _ => json!("other"),
+            };
+            assert_eq!(evaluate(&flow, index, changed)["matches"], false, "{field}");
+        }
+        assert!(
+            matches!(&flow.steps[index+1],Action::Branch{field,equals,yes,no} if field=="matches" && equals==true && yes.is_empty() && matches!(no.as_slice(),[Action::Reject]))
+        );
+    }
+    assert!(matches!(&flow.steps[6], Action::HumanChoice { .. }));
 }

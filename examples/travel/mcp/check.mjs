@@ -22,6 +22,7 @@ async function exercise(role, restart = false, scoped = false) {
       case_id: role === "recovery" || scoped ? "C1" : undefined,
       bearer,
       port: 0,
+      flight: role === "research" && scoped ? "FG101" : undefined,
       simulate_sold_out: scoped,
       unavailable_at_booking: restart ? ["train-1840"] : [],
     }),
@@ -88,6 +89,21 @@ async function exercise(role, restart = false, scoped = false) {
           .isError,
         true,
       );
+    } else if (role === "research" && scoped) {
+      assert.deepEqual(names, ["flight_status", "search_alternatives"]);
+      for (const tool of names) {
+        const valid = { case_id: "C1", flight: "FG101" };
+        const result = await call(tool, valid);
+        assert.equal(result.isError, false);
+        assert.equal(result.structuredContent.case_id, "C1");
+        assert.equal(result.structuredContent.flight, "FG101");
+        for (const invalid of [
+          { ...valid, case_id: "C2" },
+          { ...valid, flight: "FG216" },
+        ]) {
+          assert.equal((await call(tool, invalid)).isError, true);
+        }
+      }
     } else if (role === "research") {
       assert.deepEqual(names, ["flight_status", "search_alternatives"]);
       assert.equal(
@@ -135,6 +151,7 @@ async function exercise(role, restart = false, scoped = false) {
 try {
   await exercise("calendar");
   await exercise("research");
+  await exercise("research", false, true);
   await exercise("booking", false, true);
   await exercise("booking");
   await exercise("booking", true);

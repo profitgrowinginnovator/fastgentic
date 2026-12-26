@@ -19,11 +19,21 @@ struct Worker {
     roles: Vec<String>,
     clearance: Vec<String>,
 }
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-struct Source {
+pub(super) struct Source {
     original: String,
     extraction: String,
+}
+impl Source {
+    fn record(&self, db: &Connection, tenant: &str, subject: &str, document: &str) -> Result<()> {
+        if !activation::hash(&self.original) || !activation::hash(&self.extraction) {
+            return Err(E::InvalidInput);
+        }
+        db.execute("INSERT INTO work_source(tenant,subject,document,original,extraction) VALUES(?,?,?,?,?)",
+            params![tenant,subject,document,self.original,self.extraction]).map_err(db_error)?;
+        Ok(())
+    }
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -50,6 +60,9 @@ pub(super) enum Change {
         previous: String,
         title: String,
         preview: String,
+        // Omitting source preserves existing change pins and human-only directories.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        source: Option<Source>,
     },
 }
 
@@ -91,6 +104,7 @@ pub(super) fn apply(db: &Connection, c: &Context, change: Change, now: i64) -> R
             previous,
             title,
             preview,
+            source,
         } => {
             if !text(subject, 256)
                 || !text(title, 120)
@@ -108,6 +122,10 @@ pub(super) fn apply(db: &Connection, c: &Context, change: Change, now: i64) -> R
                 || db.execute("INSERT INTO work_evidence VALUES(?,?,?,?,?,1) ON CONFLICT(tenant,subject,document) DO NOTHING",
                     params![tenant,subject,next,title,preview]).map_err(db_error)? != 1 {
                 return Err(E::Conflict);
+            }
+            if let Some(source) = source {
+                advice::compatible(db, true)?;
+                source.record(db, tenant, subject, &next)?;
             }
             (subject, None, Some(previous), "supersede")
         }
@@ -254,14 +272,10 @@ pub(super) fn initialize(db: &Connection, c: &Context, data: Value) -> Result<Va
         )
         .map_err(db_error)?;
         if let Some(source) = e.source {
-            if directory.activation.is_none()
-                || !activation::hash(&source.original)
-                || !activation::hash(&source.extraction)
-            {
+            if directory.activation.is_none() {
                 return Err(E::InvalidInput);
             }
-            db.execute("INSERT INTO work_source(tenant,subject,document,original,extraction) VALUES(?,?,?,?,?)",
-                params![tenant,e.subject,hash,source.original,source.extraction]).map_err(db_error)?;
+            source.record(db, tenant, &e.subject, &hash)?;
         }
     }
     db.execute_batch(

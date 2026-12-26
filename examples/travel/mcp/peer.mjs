@@ -84,6 +84,22 @@ function register(server) {
     );
     return;
   }
+  if (config.role === "research" && Object.hasOwn(config, "case_id")) {
+    const id = cases.parse(config.case_id);
+    const original = flight.parse(config.flight);
+    const inputSchema = { case_id: z.literal(id), flight: z.literal(original) };
+    const reply = (data) => ({
+      ...result({ case_id: id, flight: original, ...data }),
+      isError: false,
+    });
+    server.registerTool("flight_status", { inputSchema }, async () =>
+      reply({ status: "cancelled" }),
+    );
+    server.registerTool("search_alternatives", { inputSchema }, async () =>
+      reply({ offers }),
+    );
+    return;
+  }
   if (config.role === "research") {
     server.registerTool(
       "flight_status",

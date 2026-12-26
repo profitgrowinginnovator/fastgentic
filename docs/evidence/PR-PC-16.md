@@ -818,3 +818,23 @@ All six scoped-flow tests and the MCP peer test passed. Preserve the old
 deployment and its trust bindings for existing sessions. These changes
 cover the connector profiles. The portable browser simulations retain
 their local durable transactions.
+
+### Case-bound research before booking
+
+The standalone reservation 1.1.0 profile takes both case_id and flight.
+Use a separate synthetic research connection at 127.0.0.1 port 49312,
+with the same case_id as the booking and recovery peers and the exact
+original flight. Assign its own bearer and connection directory. Bind
+research to local.mcp-client@1 with only the MCP filesystem, its endpoint,
+flight_status and search_alternatives. Keep booking credentials separate.
+Legacy unscoped research clients retain the previous response format.
+Retain 1.0.1 for existing sessions and callers using the prior input shape.
+
+The flow rejects a mismatched case or flight, an active flight and
+unapproved option, GBP price or arrival changes before asking the passenger.
+The selected fare and arrival come from the authenticated response.
+The deployment uses synthetic fixed quotes. A new fare schedule requires
+a reviewed JSON update. Run the scoped flow tests and MCP suite above.
+Seven flow tests passed and the peer suite denied a second case and flight.
+Compiled local WASM SHA-256 was
+`771c24828c86a75b268cfa827f50d3268961fec86dbfef146a03ea70734a7f85`.

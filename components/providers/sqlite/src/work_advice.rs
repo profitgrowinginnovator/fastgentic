@@ -46,7 +46,7 @@ pub(super) fn install(db: &Connection) -> Result<()> {
     .map_err(db_error)
 }
 
-fn compatible(db: &Connection, require_source: bool) -> Result<()> {
+pub(super) fn compatible(db: &Connection, require_source: bool) -> Result<()> {
     let ready: bool = db
         .query_row(
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='work_advice') AND (NOT ? OR EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='work_source'))",

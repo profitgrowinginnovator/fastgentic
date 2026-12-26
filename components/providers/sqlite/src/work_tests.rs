@@ -1458,3 +1458,57 @@ fn discover_only_live_authorized_unreserved_work() {
         assert!(call(&mut db, &actor, query, 6).is_err());
     }
 }
+
+#[test]
+fn replacement_requires_its_own_source_and_fresh_assignment() {
+    for name in ["sale", "discount"] {
+        let p = policy(name);
+        let mut db = Connection::open_in_memory().unwrap();
+        let (instruction, _, old) = advice_fixture(&mut db, &p);
+        let (mut actor, old_request) =
+            advice_request(&p, "analyst_a", &instruction, &old, "before", 1);
+        let previous = hex::encode(Sha256::digest("Verified version"));
+        let next = hex::encode(Sha256::digest("Updated terms"));
+        let change = json!({"op":"supersede","previous":previous,"subject":"record","title":"Amendment","preview":"Updated terms","source":{"original":"a".repeat(64),"extraction":"b".repeat(64)}});
+        let (admin, update) = directory_command("directory", &p, change.clone());
+        let mut bad = change;
+        bad["source"]["original"] = json!("invalid");
+        let (other, bad) = directory_command("directory", &p, bad);
+        assert_eq!(call(&mut db, &admin, bad.clone(), 2), Err(E::Denied));
+        assert_eq!(call(&mut db, &other, bad, 2), Err(E::InvalidInput));
+        let receipt = call(&mut db, &admin, update.clone(), 3).unwrap();
+        assert_eq!(receipt["affected"], 1);
+        assert_eq!(call(&mut db, &admin, update, 4).unwrap(), receipt);
+        assert_eq!(call(&mut db, &actor, old_request, 5), Err(E::Conflict));
+        let pin = digest(&json!(["acme", instruction])).unwrap();
+        let key = digest(&("discover-v1", "acme", "analyst_a", &pin, 1)).unwrap();
+        actor.scopes.push(format!("workforce:discover:{key}"));
+        let discover =
+            json!({"work":"next_advice","instruction":instruction,"policy":p,"generation":1});
+        assert_eq!(
+            call(&mut db, &actor, discover.clone(), 6).unwrap()["available"],
+            false
+        );
+        let mut requester = ctx("alice", &p);
+        requester.execution = "amended".into();
+        let field = p.fields.keys().next().unwrap();
+        let current=call(&mut db,&requester,json!({"work":"start","step":0,"policy":p,"proposal":{"subject":"record","document":next,"effect":"c".repeat(64),"facts":{(field):15}}}),7).unwrap();
+        let found = call(&mut db, &actor, discover, 8).unwrap();
+        assert_eq!(found["task"], current["task"]);
+        let auth = digest(&json!([
+            "prepare-v1",
+            "acme",
+            "analyst_a",
+            pin,
+            1,
+            found["task"],
+            found["revision"],
+            "after"
+        ]))
+        .unwrap();
+        actor.scopes.push(format!("workforce:prepare:{auth}"));
+        let response=call(&mut db,&actor,json!({"work":"prepare_advice","instruction":instruction,"generation":1,"task":found["task"],"revision":found["revision"],"request":"after"}),9).unwrap();
+        assert_eq!(response["ticket"]["original"], "a".repeat(64));
+        assert_eq!(response["ticket"]["extraction"], "b".repeat(64));
+    }
+}
