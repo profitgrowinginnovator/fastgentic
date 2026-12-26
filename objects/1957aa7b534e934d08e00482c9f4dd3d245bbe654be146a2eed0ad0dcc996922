@@ -1,0 +1,24 @@
+{
+  "key_id": "development",
+  "manifest": {
+    "abi": "fastgentic:runtime/application@0.1.0",
+    "capability": "accept_delivery",
+    "contract": "receipt_delivery.accept_delivery@1",
+    "max_grants": [
+      "fs:enrolment",
+      "fs:sql",
+      "invoke:check_receipt",
+      "invoke:delivery_pair",
+      "invoke:delivery_record",
+      "invoke:sql",
+      "sql:delivery_pair",
+      "sql:delivery_record",
+      "sql:delivery_result",
+      "verify:receipt"
+    ],
+    "schema": 1,
+    "tenant": "local",
+    "sha256": "2555a73e02b022a210e12df8a0d13c3f6674ab42f474b584cd4ac94ac20f01bf",
+    "valid_until_unix_ms": "{{expires_unix_ms}}"
+  }
+}

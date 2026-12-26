@@ -1,0 +1,17 @@
+{
+  "key_id": "development",
+  "manifest": {
+    "abi": "fastgentic:runtime/application@0.1.0",
+    "capability": "execution-store",
+    "contract": "local.execution-store@1",
+    "max_grants": [
+      "execution-store.manage",
+      "execution.reconcile",
+      "fs:state"
+    ],
+    "schema": 1,
+    "tenant": "local",
+    "sha256": "52c712e665a6a6f193a8d53bf2396939f6e069e70013b96842716cc9a35d5783",
+    "valid_until_unix_ms": "{{expires_unix_ms}}"
+  }
+}

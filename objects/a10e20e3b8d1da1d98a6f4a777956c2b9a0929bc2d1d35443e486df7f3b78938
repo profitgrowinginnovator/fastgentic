@@ -1,0 +1,17 @@
+{
+  "key_id": "development",
+  "manifest": {
+    "abi": "fastgentic:runtime/application@0.1.0",
+    "capability": "signature_tasks",
+    "contract": "document_signing.signature_tasks@1",
+    "max_grants": [
+      "fs:sql",
+      "invoke:sql",
+      "sql:signature_tasks"
+    ],
+    "schema": 1,
+    "tenant": "local",
+    "sha256": "aa37626ae06d38d9f8db1fae8557f88dfd559930ddcfdffe423c1e96c20219b8",
+    "valid_until_unix_ms": "{{expires_unix_ms}}"
+  }
+}
