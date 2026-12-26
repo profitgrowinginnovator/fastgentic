@@ -46,11 +46,11 @@ pub(super) fn install(db: &Connection) -> Result<()> {
     .map_err(db_error)
 }
 
-fn compatible(db: &Connection) -> Result<()> {
+fn compatible(db: &Connection, require_source: bool) -> Result<()> {
     let ready: bool = db
         .query_row(
-            "SELECT count(*)=2 FROM sqlite_master WHERE type='table' AND name IN ('work_advice','work_source')",
-            [],
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='work_advice') AND (NOT ? OR EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='work_source'))",
+            [require_source],
             |r| r.get(0),
         )
         .map_err(db_error)?;
@@ -98,7 +98,7 @@ pub(super) fn apply(
     let authorization = t.grant_pin(c, &pin)?;
     grant(c, &format!("workforce:reserve:{authorization}"))?;
     instruction.check(db, c, t.generation, now)?;
-    compatible(db)?;
+    compatible(db, true)?;
     let item = load(db, &c.tenant, &t.task)?.ok_or(E::Denied)?;
     if item.requester == c.actor || !instruction.matches_task(&c.actor, &item) {
         return Err(E::Denied);
@@ -208,7 +208,8 @@ pub(super) fn reconcile(
         return Err(E::Denied);
     }
     let pin = instruction.enrolled_pin(db, &c.tenant)?;
-    compatible(db)?;
+    // Recovery closes a slot without disclosing evidence, even on older ledgers.
+    compatible(db, false)?;
     close(db, c, &pin, reservation, "reconciled", now)?;
     Ok(json!({"status":"reconciled"}))
 }

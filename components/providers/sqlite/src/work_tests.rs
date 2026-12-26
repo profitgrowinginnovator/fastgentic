@@ -1333,3 +1333,27 @@ fn advice_requires_directory_source_even_with_exact_grant() {
     db.execute("DELETE FROM work_source", []).unwrap();
     assert!(matches!(call(&mut db, &worker, v, 3), Err(E::Conflict)));
 }
+
+#[test]
+fn older_ledger_allows_reconciliation_only() {
+    let p = policy("discount");
+    let mut db = Connection::open_in_memory().unwrap();
+    let (instruction, mut op, item) = advice_fixture(&mut db, &p);
+    let (worker, v) = advice_request(&p, "analyst_a", &instruction, &item, "first", 1);
+    let receipt = call(&mut db, &worker, v.clone(), 2).unwrap();
+    db.execute_batch("DROP TABLE work_source").unwrap();
+    assert!(matches!(call(&mut db, &worker, v, 3), Err(E::Incompatible)));
+    let command = json!({"work":"reconcile_advice","instruction":instruction,"reservation":receipt["reservation"]});
+    assert!(matches!(
+        call(&mut db, &op, command.clone(), 4),
+        Err(E::Denied)
+    ));
+    op.scopes.push(format!(
+        "workforce:reconcile:{}",
+        receipt["reservation"].as_str().unwrap()
+    ));
+    assert_eq!(
+        call(&mut db, &op, command, 5).unwrap()["status"],
+        "reconciled"
+    );
+}
