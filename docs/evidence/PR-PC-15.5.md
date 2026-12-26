@@ -853,3 +853,31 @@ for id in 51797096549 51801055371 51811380623; do
   done
 done
 ```
+
+### Network rollback and failure isolation on 26 December 2026
+
+At `9089851c` the concurrent preparation command above passed for Network
+in 116.08 seconds after an earlier inspection timeout. The rerun used the
+original deadline and the same two signed fixture packages. The first
+application was `72a80e62db8a4411a261fbc3396d530a0bc11d6382df9ff3edf522adbbed6ed0`
+and the second was `ed77510fd774ae2f3febe427742a6ff97325eb5710dd318652a5598cc9e0df3b`.
+The test verified 1,749 files, concurrent activation, refusal of a moving
+source downgrade, explicit cache rollback and both retained session pins.
+The optional browser resume was skipped. The separate Review Desk browser
+results above cover that path. All four CLI settings tests passed, including
+template round trips, duplicate input rejection and conditional secrets.
+
+In a new private home on macOS with stable 0.5.4, prepare the signed
+independent Review Desk mirror at commit `224787dd4a220b3b9e660aa6308a751d8d09351f`.
+Save its active pointer and sequence. Run the following intentional failure.
+
+```sh
+fastgentic --json demo prepare github:profitgrowinginnovator/fastgentic@6fc6b16e0dfecd8a0adec8a72e39f77d38cf306b62c33d1d8081e4c0fb0f39e3:examples/network/demo.json --yes --non-interactive --max-download-bytes 1
+```
+
+The CLI reported that component transport exceeded the download budget.
+Network had no active pointer. Both saved Review Desk files compared
+byte for byte. Launching Review Desk with the same CLI and home passed
+the Chromium 1255 two-user journey, private journal isolation, revocation
+during delivery and reopening. This covers consumer-side failure isolation.
+It does not inject a failure into a protected publication job.
