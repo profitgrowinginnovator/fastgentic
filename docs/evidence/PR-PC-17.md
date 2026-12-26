@@ -356,3 +356,32 @@ The pinned GitHub source initialized the model collection using existing
 verified Gemma layers. Offline preparation then succeeded. The model
 manifest SHA-256 was `a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a`.
 These individual timings cannot establish tail latency or unattended intake.
+
+### Signed evidence checks on 26 December 2026
+
+At `6a304ad9`, run the following with WORK_BUILD set as in the
+reservation recovery test above.
+
+```sh
+cargo test --locked -p fastgentic-policy --test access evidence_on_signed_reservation -- --ignored --nocapture
+```
+
+The test passed in 265.45 seconds using SQLite guest
+`bc9ef4dca2c44f5f3606c76713cfafeed0d23d6646589672e213218c0f772af8`.
+The sale and discount fixtures used synthetic files outside the guest
+mount. The operator policy rejected changed original bytes before the
+first reservation. After correcting the file the worker reserved the
+revision. Deleting the file denied replay. Restoring it returned the
+same pending receipt. This exercised a signed direct invocation, so the
+application pin identifies the provider. A calling worker needs an
+independent dispatch binding. No model received document bytes here.
+
+Independent review identified an unpinned evidence directory. The
+correction at `3ce4053b` binds the configured path to the operator floor.
+The selection test rejected a different root containing identical bytes
+after the selected object was withdrawn. The standard policy suite passed
+10 tests with three opt-in skips including the separate test above.
+Formatting, strict policy and signed-activation Clippy, native dependency
+boundaries, WIT and source pins passed. Use the [operator guide](../operations/authorization.md#require-evidence-for-an-exact-request)
+for the immutable mount requirement. Automatic pickup, authenticated
+extraction and model input binding remain deployment gates.
