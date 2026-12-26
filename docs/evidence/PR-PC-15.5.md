@@ -782,3 +782,7 @@ installation a5a6ebc1255ab1372bc8e5b0e8c42182d8c54641a14ac770de5cc441a110a8d5.
 The original session resumed again with HTTP success and byte-identical
 session, active pointer and sequence. No editor, reviewer or signing
 credential was copied into the external repository.
+
+The [post-removal hosted run](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51914602379/job/160507461582)
+also passed public browser acceptance without the App installation or
+its release settings.

@@ -287,3 +287,9 @@ interaction, overflow and serious or critical accessibility checks.
 | Ready | [Light](pc17/activation/ready-1440-light.png) | [Dark](pc17/activation/ready-390-dark.png) |
 | Active | [Dark](pc17/activation/active-1440-dark.png) | [Light](pc17/activation/active-390-light.png) |
 | Paused | [Light](pc17/activation/paused-1440-light.png) | [Dark](pc17/activation/paused-390-dark.png) |
+
+The owner accepted these controls in both themes on 26 December 2026.
+This covers only the shared inbox control. The [separate worker delivery
+test](pc17/worker-delivery.md) passed in 184.82 seconds. Case activation
+and delivery are still separate tests. The five-user sale has no live
+connection between them yet.
