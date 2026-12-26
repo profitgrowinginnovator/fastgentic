@@ -49,6 +49,35 @@
                 ]
               }
             }
+          },
+          {
+            "version": 2,
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "original_flight": "text",
+                  "preference": "text",
+                  "choice": "text",
+                  "status": "text",
+                  "reference": "text",
+                  "train": "boolean",
+                  "flight": "boolean"
+                },
+                "invariant": "(choice == \"\" || choice == \"train-1840\" || choice == \"flight-1930\") && ((status == \"booked\" && reference != \"\") || (status != \"booked\" && reference == \"\"))",
+                "indexes": [
+                  "status"
+                ]
+              },
+              "reservation": {
+                "fields": {
+                  "option": "text",
+                  "reference": "text",
+                  "fare": "integer",
+                  "itinerary": "text"
+                },
+                "invariant": "reference != \"\" && itinerary != \"\" && ((option == \"train-1840\" && fare == 145) || (option == \"flight-1930\" && fare == 385))"
+              }
+            }
           }
         ],
         "operation": {

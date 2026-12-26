@@ -220,15 +220,7 @@ pub(super) fn apply(
     }
     // Service identities cannot own human assignments. Count all unresolved
     // slots, including earlier generations and work awaiting reconciliation.
-    let available: bool = db
-        .query_row(
-            "SELECT capacity >
-        (SELECT count(*) FROM work_advice WHERE tenant=?1 AND actor=?2 AND closed IS NULL)
-        FROM worker WHERE tenant=?1 AND actor=?2",
-            params![c.tenant, c.actor],
-            |r| r.get(0),
-        )
-        .map_err(db_error)?;
+    let available = capacity(db, c)?;
     if !available {
         return Err(E::Exhausted);
     }
@@ -277,4 +269,55 @@ pub(super) fn reconcile(
     compatible(db, false)?;
     close(db, c, &pin, reservation, "reconciled", now)?;
     Ok(json!({"status":"reconciled"}))
+}
+
+fn capacity(db: &Connection, c: &Context) -> Result<bool> {
+    db.query_row(
+        "SELECT capacity >
+        (SELECT count(*) FROM work_advice WHERE tenant=?1 AND actor=?2 AND closed IS NULL)
+        FROM worker WHERE tenant=?1 AND actor=?2",
+        params![c.tenant, c.actor],
+        |r| r.get(0),
+    )
+    .map_err(db_error)
+}
+
+// Discovery only supplies a candidate. Preparation and reservation each
+// require separate event grants and recheck the current human revision.
+pub(super) fn next(
+    db: &Connection,
+    c: &Context,
+    instruction: &Instruction,
+    generation: u32,
+    policy: &Policy,
+    now: i64,
+) -> Result<Value> {
+    let pin = instruction.enrolled_pin(db, &c.tenant)?;
+    let key = digest(&("discover-v1", &c.tenant, &c.actor, pin, generation))?;
+    grant(c, &format!("workforce:discover:{key}"))?;
+    let active = instruction.check(db, c, generation, now)?;
+    if !policy.valid() || active["policy"] != policy.digest() {
+        return Err(E::Denied);
+    }
+    compatible(db, true)?;
+    let empty = json!({"available":false,"task":"","revision":0});
+    if !capacity(db, c)? {
+        return Ok(empty);
+    }
+    let candidate:Option<(String,u32)>=db.query_row(
+ "SELECT i.task,i.revision FROM work_item i
+ JOIN work_evidence e ON e.tenant=i.tenant AND e.subject=?5 AND e.current=1
+ AND e.document=json_extract(i.state,'$.proposal.document')
+ JOIN work_source s ON s.tenant=e.tenant AND s.subject=e.subject AND s.document=e.document
+ WHERE i.tenant=?1 AND i.queue=?2 AND i.requester<>?3 AND i.terminal=0
+ AND i.assignee IS NULL AND i.due>?4 AND i.expiry>?4
+ AND json_extract(i.state,'$.proposal.subject')=?5 AND json_extract(i.state,'$.policy')=?6
+ AND json_extract(i.state,'$.escalated')=0 AND json_array_length(i.state,'$.votes')=0
+ AND NOT EXISTS (SELECT 1 FROM work_advice a WHERE a.tenant=i.tenant AND a.task=i.task AND a.revision=i.revision)
+ ORDER BY i.due,i.task LIMIT 1",params![c.tenant,policy.queue,c.actor,now,instruction.subject,encode(policy)?],|r|Ok((r.get(0)?,r.get(1)?))).optional().map_err(db_error)?;
+    let Some((task, revision)) = candidate else {
+        return Ok(empty);
+    };
+    eligible(db, c, instruction, generation, &task, revision, now)?;
+    Ok(json!({"available":true,"task":task,"revision":revision}))
 }

@@ -770,3 +770,23 @@ flow before it can report a successful outcome. Run
 `cargo test --locked -p fastgentic-events --test scoped_flows` to verify
 the actual JSON graphs including nested branches. The three tests passed
 and covered six Network and eight Travel writes.
+
+## Reading back final decisions
+
+The 1.0.2 JSON applications retain schema version one and append version
+two. The final transaction creates a private, finalized resolution or
+reservation alongside the existing record update. Before reporting success,
+the flow checks the commit and compares each stored field with its decision.
+Declined and released journeys must have no reservation. Existing version
+one records retain their original history. No old receipt is synthesized.
+Keep old artifacts for pinned sessions. Preserve both tables on rollback.
+
+Run `cargo test --locked -p fastgentic-events --test scoped_flows` for the
+branch checks and substitution cases. The initial browser run timed out on
+both applications because the transaction arguments differed from the
+flow variables. The corrected mappings use summary and choice. The signed
+local Network and Travel candidate application hashes are respectively
+`b2a676e1e30e2086766adaf65f886d4f2aeae2148f231588af2f340ff9a848fb`
+and `6555af4104857e3cd96b6e198ab0e40d694729b953b16e7db02f27b16a30c233`.
+These are simulated local transactions. External integration, legacy
+ownership migration and retirement remain separate gates.

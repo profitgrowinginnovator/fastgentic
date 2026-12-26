@@ -457,6 +457,35 @@ if (beforeRestart) {
           ]),
           rows,
         );
+        const outcome = scenario.records.outcome;
+        if (outcome) {
+          for (const key of [outcome.entity, ...outcome.fields])
+            assert.match(key, /^[a-z][a-z0-9_]{0,19}$/);
+          const columns = outcome.fields.map((key) => "c_" + key);
+          const decisions = db
+            .prepare(
+              `SELECT tenant, principal, c_finalized, c_revision, ${columns.join(",")}
+             FROM ${prefix}_e_${outcome.entity} ORDER BY principal`,
+            )
+            .all();
+          assert.deepEqual(
+            decisions.map((row) => [
+              row.tenant,
+              row.principal,
+              row.c_finalized,
+              row.c_revision,
+              ...columns.map((column) => row[column]),
+            ]),
+            outcome.rows.map(([actor, ...values]) => [
+              "local",
+              actor,
+              1,
+              1,
+              ...values,
+            ]),
+          );
+          console.log("Verified finalized outcomes", decisions.length);
+        }
         const receipts = db
           .prepare(
             `SELECT tenant, principal, COUNT(*) AS count FROM ${prefix}_outbox

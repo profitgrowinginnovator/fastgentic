@@ -142,8 +142,10 @@ fn over_limit_fare_requires_one_current_decision_before_booking() {
         args["reference"] = json!("DEMO-FG101");
         args["request_id"] = json!("book");
         let mut booking = args.clone();
+        booking["fare"] = json!(385);
+        booking["itinerary"] = json!("Edinburgh to Heathrow");
         assert_eq!(
-            run(&mut db, plan("book"), args.clone()),
+            run(&mut db, plan("book"), booking.clone()),
             Err(Error::Conflict)
         );
         args["reference"] = json!("");
@@ -270,14 +272,28 @@ fn webchat_migrations_are_operator_only_and_changes_are_private() {
             let plan = &cap["config"];
             assert_eq!(plan["history"], migration["history"]);
             assert_eq!(plan["namespace"], migration["namespace"]);
-            assert_eq!(plan["operation"]["op"], "transaction");
-            assert!(
-                plan["operation"]["changes"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .all(|c| c["when"].is_string())
-            );
+            if plan["operation"]["op"] == "get" {
+                assert!(matches!(
+                    name.as_str(),
+                    "resolution_receipt" | "booking_receipt"
+                ));
+                assert_eq!(plan["history"].as_array().unwrap().len(), 2);
+                assert!(
+                    !plan["operation"]["projection"]
+                        .as_object()
+                        .unwrap()
+                        .is_empty()
+                );
+            } else {
+                assert_eq!(plan["operation"]["op"], "transaction");
+                assert!(
+                    plan["operation"]["changes"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .all(|c| c["when"].is_string())
+                );
+            }
             assert!(
                 cap["permissions"]
                     .as_array()

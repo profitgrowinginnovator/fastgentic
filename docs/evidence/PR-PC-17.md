@@ -567,3 +567,14 @@ The second passed 84 tests and excluded five opt-in tests. Formatting
 and strict Clippy on the CLI and event operator passed. These tests cover
 policy selection and the host event boundary. Live agent delivery and
 integrated browser testing on a governed deployment remain open.
+
+### Finding pending work under an active instruction
+
+The [service procedure](pc17/worker-delivery.md#finding-the-next-eligible-request)
+separates discovery from document access, reservation and submission.
+The sale and discount fixtures exercise grant copying, capacity and pause.
+The workforce SQLite P3 build has SHA-256
+`807d5c46eb94b624093db3a19737de3c6c31b0e0cd59c7fbfd7523ea3a9d9fbb`.
+Run `cargo test --locked -p fastgentic-sqlite-provider --features workforce --bin sqlite-provider`.
+The local run passed 33 tests and skipped two opt-in tests. Live dispatch,
+document editing and the five-role settlement rehearsal remain open.

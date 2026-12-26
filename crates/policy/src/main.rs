@@ -26,6 +26,16 @@ fn main() -> Result<(), &'static str> {
         return Ok(());
     }
     if let [op, file] = args.as_slice()
+        && op == "discover-scopes"
+    {
+        let discovery: fastgentic_policy::advice::Discovery =
+            input(File::open(file).map_err(|_| "cannot open discovery")?, 8192)
+                .ok_or("invalid discovery")?;
+        let scopes = discovery.scopes().ok_or("invalid discovery")?;
+        println!("{}", serde_json::json!({"permissions":scopes}));
+        return Ok(());
+    }
+    if let [op, file] = args.as_slice()
         && (op == "prepare-scopes" || op == "reserve-scopes")
     {
         use fastgentic_policy::advice::{Assignment, Ticket};
@@ -81,7 +91,7 @@ fn main() -> Result<(), &'static str> {
     }
     let [op, file] = args.as_slice() else {
         return Err(
-            "usage: fastgentic-policy plan-reservation PROFILE DIRECTORY < RESERVATION or fastgentic-policy prepare-scopes ASSIGNMENT or fastgentic-policy reserve-scopes ASSIGNMENT < TICKET or fastgentic-policy simulate PROFILE < CHECK or fastgentic-policy install-floor PROFILE DIRECTORY EXPECTED_REVISION or fastgentic-policy stage-evidence PROFILE DIRECTORY ORIGINAL EXTRACTION < CHECK",
+            "usage: fastgentic-policy plan-reservation PROFILE DIRECTORY < RESERVATION or fastgentic-policy discover-scopes DISCOVERY or fastgentic-policy prepare-scopes ASSIGNMENT or fastgentic-policy reserve-scopes ASSIGNMENT < TICKET or fastgentic-policy simulate PROFILE < CHECK or fastgentic-policy install-floor PROFILE DIRECTORY EXPECTED_REVISION or fastgentic-policy stage-evidence PROFILE DIRECTORY ORIGINAL EXTRACTION < CHECK",
         );
     };
     if op != "simulate" {

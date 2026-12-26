@@ -5,6 +5,34 @@ use serde_json::{Value, json};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Discovery {
+    tenant: String,
+    actor: String,
+    instruction_pin: String,
+    generation: u32,
+}
+impl Discovery {
+    pub fn scopes(&self) -> Option<[String; 3]> {
+        let Self {
+            tenant,
+            actor,
+            instruction_pin: pin,
+            generation,
+        } = self;
+        if !valid(tenant) || !valid(actor) || !hash(pin) || *generation == 0 {
+            return None;
+        }
+        let bytes = serde_json::to_vec(&("discover-v1", tenant, actor, pin, generation)).ok()?;
+        Some([
+            "fs:workforce".into(),
+            format!("workforce:observe:{pin}"),
+            format!("workforce:discover:{}", digest(&bytes)),
+        ])
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Assignment {
     tenant: String,
     actor: String,
@@ -213,6 +241,36 @@ impl Reservation {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn discovery_scopes_are_distinct_and_generation_bound() {
+        let mut d = Discovery {
+            tenant: "acme".into(),
+            actor: "analyst".into(),
+            instruction_pin: "a".repeat(64),
+            generation: 1,
+        };
+        let scopes = d.scopes().unwrap();
+        assert_eq!(scopes[0], "fs:workforce");
+        assert_eq!(
+            scopes[1],
+            format!("workforce:observe:{}", d.instruction_pin)
+        );
+        let key = digest(
+            &serde_json::to_vec(&json!([
+                "discover-v1",
+                "acme",
+                "analyst",
+                d.instruction_pin,
+                1
+            ]))
+            .unwrap(),
+        );
+        assert_eq!(scopes[2], format!("workforce:discover:{key}"));
+        d.generation = 2;
+        assert_ne!(d.scopes().unwrap(), scopes);
+        d.generation = 0;
+        assert!(d.scopes().is_none());
+    }
     #[test]
     fn guest_instruction_limits() {
         let worker = json!({"actor":"agent","firm":"office","policy":"a".repeat(64)});

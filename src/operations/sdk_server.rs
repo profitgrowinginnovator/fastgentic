@@ -2270,6 +2270,8 @@ mod inspection_tests {
             "start",
             "collect",
             "advice",
+            "next_advice",
+            "prepare_advice",
             "reconcile_advice",
             "unknown",
         ] {

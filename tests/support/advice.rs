@@ -82,6 +82,23 @@ pub async fn admission(
     let item=worker(&k,"requester",&start,json!({"work":"start","step":0,"policy":policy,"proposal":{"subject":"record","document":digest(b"Verified version"),"effect":"a".repeat(64),"facts":{(field):15}}})).await;
     drop(k);
     let expected = json!({"task":item["task"],"revision":item["revision"],"binding":item["binding"],"request":"first","generation":1,"original":digest(b"fixture original"),"extraction":digest(b"fixture extraction")});
+    let key = digest(&serde_json::to_vec(&("discover-v1", "acme", "analyst", &pin, 1)).unwrap());
+    let mut discovery = scopes(format!("workforce:observe:{pin}"));
+    discovery.push(format!("workforce:discover:{key}"));
+    let finder = kernel();
+    register(&finder, "workforce", bytes, &discovery, Some(dir.path())).await;
+    let candidate = worker(
+        &finder,
+        "analyst",
+        &discovery,
+        json!({"work":"next_advice","instruction":instruction,"generation":1,"policy":policy}),
+    )
+    .await;
+    drop(finder);
+    assert_eq!(
+        candidate,
+        json!({"available":true,"task":item["task"],"revision":item["revision"]})
+    );
     let event = digest(
         &serde_json::to_vec(&json!([
             "prepare-v1",
@@ -89,8 +106,8 @@ pub async fn admission(
             "analyst",
             pin,
             1,
-            item["task"],
-            item["revision"],
+            candidate["task"],
+            candidate["revision"],
             "first"
         ]))
         .unwrap(),
@@ -105,7 +122,7 @@ pub async fn admission(
         &read,
         json!({
             "work":"prepare_advice","instruction":instruction,"generation":1,
-            "task":item["task"],"revision":item["revision"],"request":"first"
+            "task":candidate["task"],"revision":candidate["revision"],"request":"first"
         }),
     )
     .await;
