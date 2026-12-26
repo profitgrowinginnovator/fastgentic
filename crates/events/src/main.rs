@@ -126,24 +126,10 @@ async fn main() -> Result<()> {
     let host = match (config.authorization, floor) {
         (Some(profile), directory) => {
             let policy = if let Some(dir) = directory {
-                let deployment = config
-                    .deployment
-                    .canonicalize()
-                    .map_err(|_| Error::Denied)?;
-                if !dir.is_absolute()
-                    || !dir.symlink_metadata().is_ok_and(|m| m.is_dir())
-                    || dir
-                        .canonicalize()
-                        .map_err(|_| Error::Denied)?
-                        .starts_with(deployment.parent().ok_or(Error::Denied)?)
-                {
-                    return Err(Error::Denied);
-                }
-                profile.open_pinned(&dir)
+                fastgentic_events::operator::pinned_batch(profile, &dir, &config.deployment)?
             } else {
-                profile.open()
-            }
-            .map_err(|_| Error::Denied)?;
+                profile.open().map_err(|_| Error::Denied)?
+            };
             ResidentHost::load_governed(&config.deployment, None, policy).await
         }
         (None, Some(_)) => return Err(Error::Denied),

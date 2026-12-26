@@ -58,3 +58,24 @@ guest. It cannot supply the extraction, determine its authenticity or
 approve outcomes. Existing resource bindings with no dispatch declaration
 only attest the presence of the named files. Require this stronger mode for
 automatic evidence-based inference and deny direct model routes separately.
+
+## Resident workspace and event operator selection
+
+Extend the [native policy boundary](0055-authorization.md) to the SDK
+workspace host and event batch. Resolve the floor from trusted startup
+configuration. No credential, evidence path, policy revision or alternate
+principal is selected by the browser. A governed SDK workspace requires
+both the deployment flag and an operator-selected floor. Only a signed
+profile matching that selection can authorize the host. Reject deployment
+or web trees overlapping the operator directory. Preserve the original
+registry base for relocated deployment copies. Resolve the host before
+issuing launch tickets.
+
+The signed profile and the independent floor serve different purposes.
+The signature authenticates the policy. The floor selects the permitted
+version and prevents rollback after restart. A batch reads its profile
+from the operator configuration and checks the same selection when
+configured. Pin it for every service that can process delegated work.
+Keep policy rollover outside the application, drain before restart and
+restrict profile and deployment writes to the trusted operator.
+This does not create a service principal or enable unattended processing.

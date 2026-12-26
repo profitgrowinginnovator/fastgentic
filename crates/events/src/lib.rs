@@ -2,6 +2,7 @@
 //! Network transport carries opaque receipts only. No SQL transaction crosses an await.
 mod calendar;
 mod observations;
+pub mod operator;
 pub use observations::{DeliveryObservation, DeliverySummary, HealthObservation};
 mod schedule;
 pub use schedule::{Control, Schedule, ScheduleStatus, Target};

@@ -65,7 +65,7 @@ or `agent` matching the verified kind. A delegated agent names a human in
 
 ## Pin a policy across restarts
 
-This candidate feature applies to native ingress and the trusted local event batch runner. The operator owns a durable directory outside the application image. Use a separate directory per deployment and grant replicas read-only access. The writer needs exclusive control and a filesystem supporting advisory locks and atomic rename. Treat the directory, the orchestrator settings and the startup environment as trusted operator inputs.
+This candidate feature applies to native ingress, the trusted local event batch runner and governed SDK workspaces. The operator owns a durable directory outside the application image. Use a separate directory per deployment and grant replicas read-only access. The writer needs exclusive control and a filesystem supporting advisory locks and atomic rename. Treat the directory, the orchestrator settings and the startup environment as trusted operator inputs.
 
 Verify the signing public key independently before selecting the first profile. From a trusted operator host with the matching policy tool, run the following commands using the real absolute directory.
 
@@ -84,7 +84,24 @@ the journal opens. Each new batch checks the floor once at startup.
 Drain active batches before rotating policy. Removing the environment
 setting restores legacy profile validation, so protect it independently
 of the batch and set `authorization_required` in the deployment.
-These instructions do not enable policy loading in the local SDK server.
+For the source-tree SDK server, use an existing `workspace_deployment`
+whose deployment JSON declares `"authorization_required": true`. Put the
+signed profile in `authorization.json` beside the operator-installed
+`current.json`. Set `FASTGENTIC_POLICY_FLOOR` on this server to that
+absolute directory. Keep it outside both the workspace and web root,
+with neither tree inside the policy directory. Protect all ancestors
+and keep the mount read-only. Use a regular file of at most 256 KiB.
+The server checks the signed profile against the independent selection
+before loading the resident workspace. Scheduled consumers and browser
+operations on that host use the same policy. Do not put signing keys,
+policy files or floor paths in an application descriptor or a request.
+
+A workspace declaring authorization without the setting cannot start.
+The inverse mismatch is also rejected. Seed-based streaming profiles
+cannot use this opt-in. Legacy workspaces with neither setting keep their
+existing route grants. The SDK server checks the selection at startup.
+Drain and restart it when changing policy. This setting is unavailable
+in the published 0.5.4 CLI.
 
 For an upgrade from revision 1, first verify the replacement and drain the existing replicas. Run `fastgentic-policy install-floor next-authorization.json /var/lib/fastgentic/policy 1` and start the new image with its matching signed profile. The last argument is the expected current revision. Confirm the printed revision and check health before restoring traffic. A stale writer fails. If interrupted, inspect `current.json` before retrying. A leftover `install.partial` is ignored. Restore the last rules by signing them at a higher revision. Preserve the floor when restoring application backups. Never reset it to recover an old image. Changes take effect at startup and do not revoke already-running replicas.
 

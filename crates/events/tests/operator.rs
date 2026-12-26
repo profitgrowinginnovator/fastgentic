@@ -35,6 +35,7 @@ fn operator_restart() {
     );
     for (expected, transferred) in [("Queued", "true"), ("Duplicate", "false")] {
         let output = Command::new(env!("CARGO_BIN_EXE_fastgentic-events"))
+            .env_remove("FASTGENTIC_POLICY_FLOOR")
             .current_dir(root.path())
             .args(["profile", "batch"])
             .output()
@@ -54,6 +55,7 @@ fn operator_restart() {
     );
     let inspect = || {
         Command::new(env!("CARGO_BIN_EXE_fastgentic-events"))
+            .env_remove("FASTGENTIC_POLICY_FLOOR")
             .current_dir(root.path())
             .args(["profile", "batch"])
             .output()
@@ -430,6 +432,25 @@ fn pinned_operator_checks_selection_before_journal_creation() {
     let dir = floor.path();
     assert!(!run(Some(1), dir, "missing").status.success());
     install(dir, 1);
+    let web = tempfile::tempdir().unwrap();
+    let workspace_policy =
+        || fastgentic_events::operator::pinned_workspace(dir, root.path(), web.path());
+    assert!(workspace_policy().is_err());
+    let authorization_path = dir.join("authorization.json");
+    fs::write(&authorization_path, authorization(1).to_string()).unwrap();
+    assert!(workspace_policy().is_ok());
+    assert!(fastgentic_events::operator::pinned_workspace(dir, root.path(), dir).is_err());
+    assert!(fastgentic_events::operator::pinned_workspace(dir, dir, web.path()).is_err());
+    #[cfg(unix)]
+    {
+        let link = dir.join("actual.json");
+        fs::rename(&authorization_path, &link).unwrap();
+        std::os::unix::fs::symlink(&link, &authorization_path).unwrap();
+        assert!(workspace_policy().is_err());
+        fs::remove_file(&authorization_path).unwrap();
+        fs::rename(&link, &authorization_path).unwrap();
+    }
+
     assert!(!run(None, dir, "unsigned").status.success());
     assert!(!run(Some(2), dir, "future").status.success());
     let inside = root.path().join("floor");
@@ -451,6 +472,9 @@ fn pinned_operator_checks_selection_before_journal_creation() {
         String::from_utf8_lossy(&first.stderr)
     );
     install(dir, 2);
+    assert!(workspace_policy().is_err());
+    fs::write(&authorization_path, authorization(2).to_string()).unwrap();
+    assert!(workspace_policy().is_ok());
     assert!(!run(Some(1), dir, "stale").status.success());
     let restarted = run(Some(2), dir, "bus");
     assert!(restarted.status.success());

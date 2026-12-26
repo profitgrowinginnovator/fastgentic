@@ -545,3 +545,25 @@ revisions, a corrupted selection, relative and deployment-local paths
 and a terminal directory symlink on macOS. Each denied startup left the
 new journal path absent. This covers operator batch startup. In-process
 rotation, webchat integration and unattended delivery remain separate.
+
+### Shared SDK authorization on 26 December 2026
+
+The source-tree SDK now loads the pinned workspace policy before it
+accepts a governed workspace. A temporary signed policy and an actual
+resident host allowed inspection and denied replay to a principal with
+both event scopes. No model or external route was used. The same fixture
+rejected startup without the independent selection and with a corrupted
+selection. The event operator suite also checked a stale workspace policy
+after rotation and rejected a linked profile and overlap with application
+or web roots.
+
+```sh
+cargo test --locked -p fastgentic-events --lib --test operator
+cargo test --locked -p fastgentic --bin fastgentic --bin fastgentic-travel-demo
+```
+
+The first command passed 15 tests and excluded one opt-in benchmark.
+The second passed 84 tests and excluded five opt-in tests. Formatting
+and strict Clippy on the CLI and event operator passed. These tests cover
+policy selection and the host event boundary. Live agent delivery and
+integrated browser testing on a governed deployment remain open.
