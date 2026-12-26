@@ -1060,7 +1060,7 @@ fn advice_fixture(db: &mut Connection, p: &Policy) -> (Value, Context, Value) {
         "workers":(["analyst_a","analyst_b"]).map(|actor| json!({"actor":actor,"firm":p.firm,"policy":p.digest()}))});
     let mut workers:Vec<_>=["analyst_a","analyst_b"].into_iter().map(|actor|json!({"actor":actor,"firm":p.firm,"capacity":1,"qualifications":[],"roles":[],"clearance":["record"]})).collect();
     workers.push(json!({"actor":"reviewer","firm":p.firm,"capacity":1,"roles":[p.role],"qualifications":[["GB",p.skill]],"clearance":["record"]}));
-    let directory = json!({"activation":instruction,"workers":workers,"evidence":[{"subject":"record","title":"Terms","preview":"Verified version"}]});
+    let directory = json!({"activation":instruction,"workers":workers,"evidence":[{"subject":"record","title":"Terms","preview":"Verified version","source":{"original":"d".repeat(64),"extraction":"e".repeat(64)}}]});
     let mut init = ctx("directory", p);
     init.scopes = vec![
         "fs:workforce".into(),
@@ -1307,4 +1307,29 @@ fn advice_rechecks_current_evidence_and_revocation() {
         ));
         call(&mut db,&operator,json!({"work":"reconcile_advice","instruction":instruction,"reservation":reserved["reservation"]}),5).unwrap();
     }
+}
+
+#[test]
+fn advice_requires_directory_source_even_with_exact_grant() {
+    let p = policy("sale");
+    let mut db = Connection::open_in_memory().unwrap();
+    let (instruction, _, item) = advice_fixture(&mut db, &p);
+    let (mut worker, v) = advice_request(&p, "analyst_a", &instruction, &item, "first", 1);
+    let pin = digest(&json!(["acme", instruction])).unwrap();
+    for field in ["original", "extraction"] {
+        let mut altered = v.clone();
+        altered["ticket"][field] = json!("f".repeat(64));
+        let ticket: advice::Ticket = serde_json::from_value(altered["ticket"].clone()).unwrap();
+        worker.scopes.push(format!(
+            "workforce:reserve:{}",
+            ticket.grant_pin(&worker, &pin).unwrap()
+        ));
+        assert!(matches!(
+            call(&mut db, &worker, altered, 2),
+            Err(E::Conflict)
+        ));
+    }
+    call(&mut db, &worker, v.clone(), 2).unwrap();
+    db.execute("DELETE FROM work_source", []).unwrap();
+    assert!(matches!(call(&mut db, &worker, v, 3), Err(E::Conflict)));
 }

@@ -109,3 +109,16 @@ the release and original documents, issue or withdraw the exact grant
 and revalidate both before any disclosure, model dispatch or use of advice.
 Exercise the ledger with synthetic trusted grants only until that
 authority is qualified. This does not authorize enabling live dispatch.
+
+### Independent directory pins
+
+An activation directory may include a source object on each evidence
+entry with lowercase SHA-256 fields `original` and `extraction`. The
+initialization grant binds the entire directory. Store the pair by tenant,
+subject and preview digest in the initialization transaction. Check both
+values against every advisory ticket, including retries and submissions.
+A worker grant alone cannot substitute another source. A missing source
+or superseding preview without a new trusted binding permits no advice.
+Directories without the source table remain usable for human work.
+Keep the live host byte check mandatory. Two matching declarations
+cannot authenticate the bytes read at dispatch.

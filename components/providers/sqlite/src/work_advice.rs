@@ -25,7 +25,13 @@ pub(super) enum Action {
 
 pub(super) fn install(db: &Connection) -> Result<()> {
     db.execute_batch(
-        "CREATE TABLE work_advice(
+        "CREATE TABLE work_source(
+        tenant TEXT NOT NULL, subject TEXT NOT NULL, document TEXT NOT NULL,
+        original TEXT NOT NULL, extraction TEXT NOT NULL,
+        PRIMARY KEY(tenant,subject,document),
+        FOREIGN KEY(tenant,subject,document) REFERENCES work_evidence(tenant,subject,document)
+    );
+    CREATE TABLE work_advice(
         tenant TEXT NOT NULL,task TEXT NOT NULL,revision INTEGER NOT NULL,
         actor TEXT NOT NULL,execution TEXT NOT NULL,request TEXT NOT NULL,
         instruction TEXT NOT NULL,ticket TEXT NOT NULL,reservation TEXT NOT NULL,
@@ -43,7 +49,7 @@ pub(super) fn install(db: &Connection) -> Result<()> {
 fn compatible(db: &Connection) -> Result<()> {
     let ready: bool = db
         .query_row(
-            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='work_advice')",
+            "SELECT count(*)=2 FROM sqlite_master WHERE type='table' AND name IN ('work_advice','work_source')",
             [],
             |r| r.get(0),
         )
@@ -109,6 +115,13 @@ pub(super) fn apply(
         return Err(E::Conflict);
     }
     evidence(db, &c.tenant, &item.proposal, true)?;
+    let matches:bool=db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM work_source WHERE tenant=? AND subject=? AND document=? AND original=? AND extraction=?)",
+        params![c.tenant,item.proposal.subject,item.proposal.document,t.original,t.extraction], |row|row.get(0)
+    ).map_err(db_error)?;
+    if !matches {
+        return Err(E::Conflict);
+    }
     let reservation = digest(&("reservation-v1", &authorization, &c.execution))?;
     let prior:Option<(String,Option<String>)>=db.query_row(
         "SELECT reservation,disposition FROM work_advice WHERE tenant=? AND task=? AND revision=?",

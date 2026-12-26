@@ -205,7 +205,7 @@ async fn signed_advice_reservation_restart() {
         instruction.sort_all_objects();
         let pin = digest(&serde_json::to_vec(&json!(["acme", instruction])).unwrap());
         let mut directory = json!({"activation":instruction,"workers":[{"actor":"analyst","firm":"office","capacity":1,"roles":[],"qualifications":[],"clearance":["record"]}],
-            "evidence":[{"subject":"record","title":"Summary","preview":"Verified version"}]});
+            "evidence":[{"subject":"record","title":"Summary","preview":"Verified version","source":{"original":digest(b"fixture original"),"extraction":digest(b"fixture extraction")}}]});
         directory.sort_all_objects();
         let scopes = |s: String| vec!["fs:workforce".to_string(), s];
         let init = scopes(format!(

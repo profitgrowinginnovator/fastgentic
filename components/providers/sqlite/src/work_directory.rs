@@ -21,7 +21,14 @@ struct Worker {
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct Source {
+    original: String,
+    extraction: String,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Evidence {
+    source: Option<Source>,
     subject: String,
     title: String,
     preview: String,
@@ -232,7 +239,7 @@ pub(super) fn initialize(db: &Connection, c: &Context, data: Value) -> Result<Va
             .map_err(db_error)?;
         }
     }
-    if let Some(instruction) = directory.activation {
+    if let Some(instruction) = &directory.activation {
         instruction.enroll(db, tenant)?;
         advice::install(db)?;
     }
@@ -246,6 +253,16 @@ pub(super) fn initialize(db: &Connection, c: &Context, data: Value) -> Result<Va
             params![tenant, e.subject, hash, e.title, e.preview],
         )
         .map_err(db_error)?;
+        if let Some(source) = e.source {
+            if directory.activation.is_none()
+                || !activation::hash(&source.original)
+                || !activation::hash(&source.extraction)
+            {
+                return Err(E::InvalidInput);
+            }
+            db.execute("INSERT INTO work_source(tenant,subject,document,original,extraction) VALUES(?,?,?,?,?)",
+                params![tenant,e.subject,hash,source.original,source.extraction]).map_err(db_error)?;
+        }
     }
     db.execute_batch(
         "CREATE TABLE work_directory_seed(tenant TEXT PRIMARY KEY,digest TEXT NOT NULL)",
