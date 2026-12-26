@@ -1,0 +1,106 @@
+// The expected digest comes from the operator's separately approved manifest.
+// No tenant or actor is inferred from the exported record.
+use super::{Row, convert};
+use serde::de::Deserializer;
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::collections::BTreeSet;
+
+fn digest(b: &[u8]) -> String {
+    hex::encode(Sha256::digest(b))
+}
+
+pub(super) fn batch(input: &[u8], manifest: &[u8], expected: &str) -> Option<Value> {
+    if input.len() > 4_194_304 || manifest.len() > 262_144 || digest(manifest) != expected {
+        return None;
+    }
+    let mut rows = std::str::from_utf8(input).ok()?.lines();
+    let mut seen = BTreeSet::new();
+    let mut results = Vec::new();
+    let mut fields = None;
+    for line in std::str::from_utf8(manifest).ok()?.lines() {
+        if results.len() >= 512 || line.len() > 2048 {
+            return None;
+        }
+        let mut de = serde_json::Deserializer::from_str(line);
+        let m = de.deserialize_map(Row).ok()?;
+        de.end().ok()?;
+        if m.as_object()?.len() != 6 {
+            return None;
+        }
+        let get = |k: &str| {
+            m.get(k)?.as_str().filter(|v| {
+                !v.is_empty()
+                    && v.len() <= 256
+                    && v.trim() == *v
+                    && !v.chars().any(char::is_control)
+            })
+        };
+        let (id, tenant, owner, key, field) = (
+            get("id")?,
+            get("tenant")?,
+            get("owner")?,
+            get("key")?,
+            get("field")?,
+        );
+        let schema = (key.to_owned(), field.to_owned());
+        if fields.get_or_insert(schema.clone()) != &schema
+            || key == field
+            || !seen.insert(id.to_owned())
+        {
+            return None;
+        }
+        let raw = rows.next()?.as_bytes();
+        if digest(raw) != get("sha256")? {
+            return None;
+        }
+        let record = convert(raw, "pack", field)?;
+        if record.get(key)?.as_str()? != id {
+            return None;
+        }
+        results.push(json!({"tenant":tenant,"owner":owner,"record":record}));
+    }
+    (!results.is_empty() && rows.next().is_none()).then_some(Value::Array(results))
+}
+
+#[test]
+fn complete_ordered_snapshot_only() {
+    let a = r#"{"case_id":"a","history":"[]"}"#;
+    let b = r#"{"case_id":"b","history":"[1]"}"#;
+    let entry = |id: &str, row: &str| {
+        json!({"id":id,"owner":"sam","tenant":"example","key":"case_id","field":"history","sha256":digest(row.as_bytes())}).to_string()
+    };
+    let ma = entry("a", a);
+    let mb = entry("b", b);
+    let m = format!("{ma}\n{mb}");
+    let input = format!("{a}\n{b}\n");
+    let pin = digest(m.as_bytes());
+    let run = |s: &str, m: &str| batch(s.as_bytes(), m.as_bytes(), &pin);
+    let result = run(&input, &m).unwrap();
+    assert_eq!(result[1]["owner"], "sam");
+    assert_eq!(result[1]["record"]["case_id"], "b");
+    for changed in [
+        a.to_string(),
+        format!("{b}\n{a}"),
+        format!("{input}{a}"),
+        input.replace("[1]", "[2]"),
+    ] {
+        assert!(run(&changed, &m).is_none());
+    }
+    assert!(run(&input, &m.replace("sam", "alex")).is_none());
+    for invalid in [format!("{ma}\n{ma}"), entry("b", a), ma.replace("sam", " ")] {
+        let rows = if invalid.contains('\n') {
+            format!("{a}\n{a}")
+        } else {
+            a.to_string()
+        };
+        assert!(
+            batch(
+                rows.as_bytes(),
+                invalid.as_bytes(),
+                &digest(invalid.as_bytes())
+            )
+            .is_none()
+        );
+    }
+}

@@ -1,5 +1,6 @@
 //! Offline qualification only. No database, credential or network access.
 mod archive_codec;
+mod archive_map;
 use archive_codec::{pack_text, restore_text};
 use serde::de::{Deserializer, MapAccess, Visitor};
 use serde_json::{Value, json};
@@ -54,7 +55,19 @@ fn convert(input: &[u8], mode: &str, field: &str) -> Option<Value> {
 
 fn main() -> ExitCode {
     let mut bytes = Vec::new();
+    let mut manifest = Vec::new();
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if let [mode, path, pin] = args.as_slice()
+        && mode == "batch"
+        && let Ok(file) = std::fs::File::open(path)
+        && file.metadata().is_ok_and(|m| m.is_file())
+        && file.take(262145).read_to_end(&mut manifest).is_ok()
+        && io::stdin().take(4194305).read_to_end(&mut bytes).is_ok()
+        && let Some(rows) = archive_map::batch(&bytes, &manifest, pin)
+        && writeln!(io::stdout().lock(), "{rows}").is_ok()
+    {
+        return ExitCode::SUCCESS;
+    }
     if let [mode, field] = args.as_slice()
         && io::stdin().take(65537).read_to_end(&mut bytes).is_ok()
         && let Some(row) = convert(&bytes, mode, field)
@@ -62,7 +75,7 @@ fn main() -> ExitCode {
     {
         return ExitCode::SUCCESS;
     }
-    eprintln!("archive-text pack|unpack FIELD requires one bounded, valid text record on stdin");
+    eprintln!("invalid archive input or mapping; use pack|unpack FIELD or batch MANIFEST SHA256");
     ExitCode::FAILURE
 }
 

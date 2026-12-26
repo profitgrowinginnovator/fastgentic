@@ -628,3 +628,22 @@ browser tests were excluded from this backend run. An executable check
 round-tripped a 4,096-byte string containing a four-byte character at the
 first boundary. A changed fragment, 4,097-byte input and duplicate keys
 failed without printing a record.
+
+### Verify ownership before packing an offline snapshot
+
+Use `archive-text batch mapping.ndjson "$APPROVED_MAPPING_SHA256" < rows.ndjson`
+in a private scratch directory. Take the SHA-256 of the entire mapping
+from an independently approved record. Computing it from the file under
+test defeats the approval check. Each mapping line has exactly six string
+fields. For Travel set `key` to `case_id` and `field` to `history`.
+Set `id`, `tenant` and `owner` from the reviewed assignment and
+`sha256` to the digest of the exact corresponding UTF-8 export line
+excluding its LF or CRLF terminator. Use one consistent key and field
+per snapshot and unique IDs across the batch.
+
+The converter validates the full batch before emitting an array of
+tenant, owner and packed record envelopes. Only consume a complete output
+after exit zero. Limits are 512 rows, 4 MiB of source and 256 KiB of
+mapping. A reordered, missing, extra or changed record fails the batch.
+The converter cannot establish who owns a case. It checks an existing
+decision and never grants access, writes a database or contacts a supplier.
