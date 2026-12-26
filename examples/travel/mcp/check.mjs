@@ -58,7 +58,19 @@ async function exercise(role, restart = false, scoped = false) {
     );
     const names = (await client.listTools({})).tools.map((t) => t.name).sort();
     const call = (name, args) => client.callTool({ name, arguments: args });
-    if (role === "recovery") {
+    if (role === "calendar") {
+      assert.deepEqual(names, ["maintenance_window"]);
+      const window = await call("maintenance_window", { node: "edge-a" });
+      assert.equal(window.isError, false);
+      assert.deepEqual(window.structuredContent, {
+        node: "edge-a",
+        scheduled: false,
+      });
+      assert.equal(
+        (await call("maintenance_window", { node: "edge-b" })).isError,
+        true,
+      );
+    } else if (role === "recovery") {
       assert.deepEqual(names, ["lookup_booking"]);
       const lookup = (case_id) => call("lookup_booking", { case_id });
       for (let i = 0; i < 2; i++) {
@@ -121,10 +133,12 @@ async function exercise(role, restart = false, scoped = false) {
   }
 }
 try {
+  await exercise("calendar");
   await exercise("research");
   await exercise("booking", false, true);
   await exercise("booking");
   await exercise("booking", true);
+  await exercise("booking", false, true);
   await exercise("recovery");
   const db = new DatabaseSync(join(work, "bookings.sqlite"), {
     readOnly: true,

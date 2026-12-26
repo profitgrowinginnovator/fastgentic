@@ -77,7 +77,10 @@ function register(server) {
     server.registerTool(
       "maintenance_window",
       { inputSchema: { node: z.literal("edge-a") } },
-      async ({ node }) => result({ node, scheduled: false }),
+      async ({ node }) => ({
+        ...result({ node, scheduled: false }),
+        isError: false,
+      }),
     );
     return;
   }
