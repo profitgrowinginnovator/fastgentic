@@ -28,7 +28,7 @@ struct State {
     execution: String,
 }
 
-fn hash(s: &str) -> bool {
+pub(super) fn hash(s: &str) -> bool {
     s.len() == 64
         && s.bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
@@ -57,7 +57,7 @@ impl Instruction {
     }
 
     // The same enrollment governs both the screen and direct requests.
-    fn enrolled_pin(&self, db: &Connection, tenant: &str) -> Result<String> {
+    pub(super) fn enrolled_pin(&self, db: &Connection, tenant: &str) -> Result<String> {
         let pin = self.pin(tenant)?;
         let enrolled: bool = db
             .query_row(
@@ -160,6 +160,17 @@ impl Instruction {
         )
         .map_err(db_error)?;
         Ok(json!(state))
+    }
+
+    pub(super) fn controller(&self) -> &str {
+        &self.controller
+    }
+
+    pub(super) fn matches_task(&self, actor: &str, item: &Item) -> bool {
+        self.subject == item.proposal.subject
+            && self.workers.iter().any(|w| {
+                w.actor == actor && w.firm == item.policy.firm && w.policy == item.policy.digest()
+            })
     }
 
     pub(super) fn check(

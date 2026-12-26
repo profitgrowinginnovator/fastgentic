@@ -1054,3 +1054,257 @@ fn browser_activation() {
         .unwrap();
     assert_eq!(count, 3);
 }
+
+fn advice_fixture(db: &mut Connection, p: &Policy) -> (Value, Context, Value) {
+    let instruction = json!({"controller":"operator","subject":"record","release":"c".repeat(64),"expires_ms":9999999,
+        "workers":(["analyst_a","analyst_b"]).map(|actor| json!({"actor":actor,"firm":p.firm,"policy":p.digest()}))});
+    let mut workers:Vec<_>=["analyst_a","analyst_b"].into_iter().map(|actor|json!({"actor":actor,"firm":p.firm,"capacity":1,"qualifications":[],"roles":[],"clearance":["record"]})).collect();
+    workers.push(json!({"actor":"reviewer","firm":p.firm,"capacity":1,"roles":[p.role],"qualifications":[["GB",p.skill]],"clearance":["record"]}));
+    let directory = json!({"activation":instruction,"workers":workers,"evidence":[{"subject":"record","title":"Terms","preview":"Verified version"}]});
+    let mut init = ctx("directory", p);
+    init.scopes = vec![
+        "fs:workforce".into(),
+        format!("workforce:initialize:{}", digest(&directory).unwrap()),
+    ];
+    call(
+        db,
+        &init,
+        json!({"work":"initialize","directory":directory}),
+        1,
+    )
+    .unwrap();
+    let mut operator = ctx("operator", p);
+    operator.scopes = vec![
+        "fs:workforce".into(),
+        format!(
+            "workforce:activate:{}",
+            digest(&json!(["acme", instruction])).unwrap()
+        ),
+    ];
+    call(
+        db,
+        &operator,
+        json!({"work":"activation","instruction":instruction,"expected":0,"active":true}),
+        1,
+    )
+    .unwrap();
+    (instruction, operator, start(db, p))
+}
+
+fn advice_request(
+    p: &Policy,
+    actor: &str,
+    instruction: &Value,
+    item: &Value,
+    request: &str,
+    generation: u32,
+) -> (Context, Value) {
+    let mut worker = ctx(actor, p);
+    worker.execution = format!("job-{request}");
+    let ticket = json!({"generation":generation,"request":request,"task":item["task"],"revision":item["revision"],"binding":item["binding"],"original":"d".repeat(64),"extraction":"e".repeat(64)});
+    let pin = digest(&json!(["acme", instruction])).unwrap();
+    let authorization = serde_json::from_value::<advice::Ticket>(ticket.clone())
+        .unwrap()
+        .grant_pin(&worker, &pin)
+        .unwrap();
+    worker.scopes = vec![
+        "fs:workforce".into(),
+        format!("workforce:observe:{pin}"),
+        format!("workforce:reserve:{authorization}"),
+    ];
+    (
+        worker,
+        json!({"work":"advice","instruction":instruction,"ticket":ticket,"action":{"op":"reserve"}}),
+    )
+}
+
+#[test]
+fn advice_race_recovery_and_human_priority() {
+    for name in ["sale", "discount"] {
+        let p = policy(name);
+        let path = std::env::temp_dir().join(format!(
+            "advice-{}-{}.sqlite",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let mut db = Connection::open(&path).unwrap();
+        let (instruction, _, item) = advice_fixture(&mut db, &p);
+        let snapshot = |db: &Connection| {
+            db.query_row("SELECT state FROM work_item", [], |r| r.get::<_, String>(0))
+                .unwrap()
+        };
+        let initial = snapshot(&db);
+        drop(db);
+        let barrier = std::sync::Barrier::new(2);
+        let winner = std::thread::scope(|scope| {
+            let handles = ["analyst_a", "analyst_b"].map(|actor| {
+                let (worker, v) = advice_request(&p, actor, &instruction, &item, "first", 1);
+                let mut db = Connection::open(&path).unwrap();
+                let barrier = &barrier;
+                scope.spawn(move || {
+                    barrier.wait();
+                    (actor, call(&mut db, &worker, v, 2))
+                })
+            });
+            let mut winners = vec![];
+            for h in handles {
+                let (actor, result) = h.join().unwrap();
+                match result {
+                    Ok(v) => {
+                        assert_eq!(v["status"], "reserved");
+                        assert_eq!(v.as_object().unwrap().len(), 2);
+                        winners.push(actor)
+                    }
+                    Err(E::Conflict) => {}
+                    _ => panic!("unexpected reservation result"),
+                }
+            }
+            assert_eq!(winners.len(), 1);
+            winners[0]
+        });
+        let mut db = Connection::open(&path).unwrap();
+        let (mut worker, mut v) = advice_request(&p, winner, &instruction, &item, "first", 1);
+        assert_eq!(
+            call(&mut db, &worker, v.clone(), 3).unwrap()["status"],
+            "pending"
+        );
+        worker.execution.push('x');
+        assert!(matches!(
+            call(&mut db, &worker, v.clone(), 3),
+            Err(E::Conflict)
+        ));
+        worker.execution.pop();
+        let mut tampered = v.clone();
+        tampered["ticket"]["original"] = json!("a".repeat(64));
+        assert!(matches!(
+            call(&mut db, &worker, tampered, 3),
+            Err(E::Denied)
+        ));
+        worker.tenant = "foreign".into();
+        assert!(matches!(
+            call(&mut db, &worker, v.clone(), 3),
+            Err(E::Denied)
+        ));
+        worker.tenant = "acme".into();
+        assert_eq!(snapshot(&db), initial);
+        assert!(matches!(
+            call(&mut db, &worker, v.clone(), item["due"].as_i64().unwrap()),
+            Err(E::Conflict)
+        ));
+        call(&mut db, &ctx("reviewer", &p), claim(&item), 4).unwrap();
+        v["action"] = json!({"op":"propose","digest":"f".repeat(64)});
+        assert!(matches!(call(&mut db, &worker, v, 5), Err(E::Conflict)));
+        drop(db);
+        std::fs::remove_file(path).unwrap();
+    }
+}
+
+#[test]
+fn advice_generation_capacity_and_reconciliation() {
+    let p = policy("sale");
+    let mut db = Connection::open_in_memory().unwrap();
+    let (instruction, mut op, item) = advice_fixture(&mut db, &p);
+    let (worker, mut v) = advice_request(&p, "analyst_a", &instruction, &item, "first", 1);
+    let reserved = call(&mut db, &worker, v.clone(), 2).unwrap();
+    let toggle = |expected, active| json!({"work":"activation","instruction":instruction,"expected":expected,"active":active});
+    call(&mut db, &op, toggle(1, false), 3).unwrap();
+    v["action"] = json!({"op":"refer"});
+    assert!(matches!(
+        call(&mut db, &worker, v.clone(), 4),
+        Err(E::Denied)
+    ));
+    call(&mut db, &op, toggle(2, true), 5).unwrap();
+    assert!(matches!(call(&mut db, &worker, v, 6), Err(E::Denied)));
+    let (other, attempt) = advice_request(&p, "analyst_b", &instruction, &item, "second", 3);
+    assert!(matches!(
+        call(&mut db, &other, attempt, 6),
+        Err(E::Conflict)
+    ));
+    let mut requester = ctx("alice", &p);
+    requester.execution = "later".into();
+    let next = call(
+        &mut db,
+        &requester,
+        json!({"work":"start","step":0,"policy":p,"proposal":item["proposal"]}),
+        7,
+    )
+    .unwrap();
+    let (worker, mut request) = advice_request(&p, "analyst_a", &instruction, &next, "later", 3);
+    assert!(matches!(
+        call(&mut db, &worker, request.clone(), 8),
+        Err(E::Exhausted)
+    ));
+    let reconcile = json!({"work":"reconcile_advice","instruction":instruction,"reservation":reserved["reservation"]});
+    assert!(matches!(
+        call(&mut db, &op, reconcile.clone(), 9),
+        Err(E::Denied)
+    ));
+    op.scopes.push(format!(
+        "workforce:reconcile:{}",
+        reserved["reservation"].as_str().unwrap()
+    ));
+    call(&mut db, &op, reconcile.clone(), 10).unwrap();
+    assert!(matches!(
+        call(&mut db, &op, reconcile, 10),
+        Err(E::Conflict)
+    ));
+    assert_eq!(
+        call(&mut db, &worker, request.clone(), 11).unwrap()["status"],
+        "reserved"
+    );
+    request["action"] = json!({"op":"propose","digest":"a".repeat(64)});
+    assert_eq!(
+        call(&mut db, &worker, request.clone(), 12).unwrap()["status"],
+        "closed"
+    );
+    assert_eq!(
+        call(&mut db, &worker, request.clone(), 13).unwrap()["status"],
+        "closed"
+    );
+    request["action"] = json!({"op":"refer"});
+    assert!(matches!(
+        call(&mut db, &worker, request.clone(), 14),
+        Err(E::Conflict)
+    ));
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM work_event", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+    db.execute_batch("DROP TABLE work_advice").unwrap();
+    assert!(matches!(
+        call(&mut db, &worker, request, 15),
+        Err(E::Incompatible)
+    ));
+}
+
+#[test]
+fn advice_rechecks_current_evidence_and_revocation() {
+    let p = policy("discount");
+    for change in [
+        json!({"op":"revoke","worker":"analyst_a","subject":"record"}),
+        json!({"op":"supersede","subject":"record","previous":hex::encode(Sha256::digest("Verified version")),"title":"Updated","preview":"Changed"}),
+    ] {
+        let mut db = Connection::open_in_memory().unwrap();
+        let (instruction, mut operator, item) = advice_fixture(&mut db, &p);
+        let (worker, mut request) =
+            advice_request(&p, "analyst_a", &instruction, &item, "first", 1);
+        let reserved = call(&mut db, &worker, request.clone(), 2).unwrap();
+        let (admin, v) = directory_command("directory", &p, change);
+        call(&mut db, &admin, v, 3).unwrap();
+        request["action"] = json!({"op":"refer"});
+        assert!(matches!(
+            call(&mut db, &worker, request, 4),
+            Err(E::Denied | E::Conflict)
+        ));
+        operator.scopes.push(format!(
+            "workforce:reconcile:{}",
+            reserved["reservation"].as_str().unwrap()
+        ));
+        call(&mut db,&operator,json!({"work":"reconcile_advice","instruction":instruction,"reservation":reserved["reservation"]}),5).unwrap();
+    }
+}

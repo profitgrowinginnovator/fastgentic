@@ -21,9 +21,10 @@ capacity inside the same immediate transaction before disclosing work.
 A worker cannot be the requester. A paused instruction cannot issue new
 work. Preserve release pins and prior task records on restart.
 
-Reserve each eligible revision once per mandate and worker before model
-dispatch. The bound execution can recover its input by the same request
-key. Other deliveries cannot take the same task revision. A superseded
+Reserve each eligible revision once per tenant and task across mandates
+and workers. The bound execution can recover only its opaque receipt,
+never model input or a second start authorization. This supersedes the
+previous per-worker proposal. A superseded
 document, revoked member, stale decision, paused mandate, failed worker
 or uncertain external effect requires reconciliation. Never turn a model
 response into a human decision. Existing human review remains available.
@@ -70,3 +71,41 @@ human qualifications. Check this exclusion during enrollment, start,
 resume and worker access. Pausing an existing generation remains possible
 after a worker loses clearance. Future service eligibility must be checked
 against its own signed policy without borrowing a human qualification.
+
+### Advisory reservation boundary
+
+The worker needs a single durable answer to whether this task revision
+has already been taken for advice. A reservation conveys no document,
+model, evidence, claim or voting rights. It never modifies human task
+state. The signed directory may opt into a separate reservation ledger
+when first initialized with a case instruction. A database without this
+ledger must reject reservation commands as incompatible. Existing inbox,
+pause, resume and rollback paths require no schema migration.
+
+Use an immediate transaction with one primary key per tenant, task and
+revision across all workers and generations. Bind each entry to the
+case instruction, generation, worker, execution, request ID, item binding,
+task policy and two digests for the original and extracted evidence.
+The service must have the observation grant and a separate exact ticket
+grant over the tenant, worker, instruction digest and ticket. The queue
+policy digest must match its enrollment. Reject an assigned, voted,
+escalated, expired, mismatched or self-requested task. Check firm,
+subject, active service, current preview and capacity in the transaction.
+Each outstanding reservation occupies one service slot, including after
+a crash or pause. Reject delivery reuse under another execution.
+A retry can inspect the original reservation but must never receive a
+second instruction to start work.
+
+A worker can return a referral or a digest of its proposed advice for
+this reservation after the same live checks. Neither result releases
+the underlying human decision. Preserve immutable closed rows. A separate
+reconciliation grant for the exact reservation allows the controller to
+retire an uncertain slot after investigation, even when the worker is
+revoked. Record the disposition. Do not retry uncertain effects.
+
+The provider cannot certify actual source bytes or the executing release
+from user fields. The upstream authority must separately authenticate
+the release and original documents, issue or withdraw the exact grant
+and revalidate both before any disclosure, model dispatch or use of advice.
+Exercise the ledger with synthetic trusted grants only until that
+authority is qualified. This does not authorize enabling live dispatch.

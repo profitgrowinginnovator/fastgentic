@@ -12,6 +12,8 @@ use sha2::{Digest, Sha256};
 use std::time::{SystemTime, UNIX_EPOCH};
 #[path = "work_activation.rs"]
 mod activation;
+#[path = "work_advice.rs"]
+mod advice;
 #[path = "work_directory.rs"]
 mod directory;
 #[path = "work_screen.rs"]
@@ -37,6 +39,15 @@ fn grant(ctx: &Context, key: &str) -> Result<()> {
 #[derive(Deserialize)]
 #[serde(tag = "work", rename_all = "snake_case", deny_unknown_fields)]
 enum Command {
+    Advice {
+        instruction: activation::Instruction,
+        ticket: advice::Ticket,
+        action: advice::Action,
+    },
+    ReconcileAdvice {
+        instruction: activation::Instruction,
+        reservation: String,
+    },
     Activation {
         instruction: activation::Instruction,
         expected: u32,
@@ -325,6 +336,15 @@ fn evidence(
 fn run(db: &Connection, c: &Context, cmd: Command, now: i64) -> Result<Value> {
     let tenant = &c.tenant;
     match cmd {
+        Command::Advice {
+            instruction,
+            ticket,
+            action,
+        } => advice::apply(db, c, &instruction, ticket, action, now),
+        Command::ReconcileAdvice {
+            instruction,
+            reservation,
+        } => advice::reconcile(db, c, &instruction, &reservation, now),
         Command::Activation {
             instruction,
             expected,
