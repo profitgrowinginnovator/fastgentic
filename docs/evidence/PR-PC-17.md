@@ -525,3 +525,23 @@ See [submission authority](../operations/authorization.md#separate-reservation-f
 The test signer stands in for the issuer. The policy changes in memory.
 No production issuer, real model response, independent human approval or
 live unattended service was exercised.
+
+### Event operator policy selection on 26 December 2026
+
+The trusted event batch executable now checks the operator-selected
+[policy floor](../operations/authorization.md#pin-a-policy-across-restarts)
+before opening its journal. Run the following with the locked toolchain.
+
+```sh
+cargo clippy --locked -p fastgentic-events --bin fastgentic-events --test operator -- -D warnings
+cargo test --locked -p fastgentic-events --lib --test operator
+```
+
+Strict Clippy, eleven library tests and four operator tests passed.
+The separate disk benchmark was excluded. The binary accepted the
+current selection and reopened its journal after an authorized upgrade.
+It rejected a missing profile or selection, stale and unapproved future
+revisions, a corrupted selection, relative and deployment-local paths
+and a terminal directory symlink on macOS. Each denied startup left the
+new journal path absent. This covers operator batch startup. In-process
+rotation, webchat integration and unattended delivery remain separate.
