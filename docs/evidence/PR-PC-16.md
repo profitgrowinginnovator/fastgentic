@@ -532,3 +532,32 @@ The local installation digests were
 The [runtime and upgrade comparison](PR-PC-15.5.md#installed-gateway-comparison-on-26-december-2026)
 covers all four installed examples. Live connectors and legacy cutover
 remain open.
+
+### Independent publication and migration checks
+
+The [Network](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51811383400)
+and [Travel](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51811391450)
+jobs each passed at `6fc6b16e`. The shared SDK change selected both.
+At `c06f46d2` the following test confirmed that changing only the Network
+decision definition selects Network, changing only the Travel descriptor
+selects Travel and the combination selects both.
+
+```sh
+cargo test --offline --locked --manifest-path scripts/inventory/Cargo.toml --bin ci-impact example_selection
+```
+
+The [comparison manifest](pc15-5/install-comparison.json) records matching
+webchat and CLI digests. Read-only inspection of each completed session's
+records database in all three installation modes found exactly one schema
+row, version 1. For each application, serialize its webchat.json migration
+history entry as the typed Schema in components/capabilities/records/src/catalog.rs
+including entity defaults and sorted fields. SHA-256 matched the stored
+digest in all six cases.
+
+| Schema table | Digest |
+| --- | --- |
+| fg9incidents_schema | `d95091561941ea52fc7b4bdc0a0c548e8c03f1df38a7a806f32f0826d17ba02d` |
+| fg8journeys_schema | `6657ccb97b8c86f204cd7eedfa6c5c5d7ea9d8294c1a6b33135c384a71642d76` |
+
+This covers signed startup migrations on the installed runtime. Historical
+ownership and live supplier cutover require separate qualification.

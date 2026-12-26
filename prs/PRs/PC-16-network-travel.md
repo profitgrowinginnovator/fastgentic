@@ -41,7 +41,7 @@ Apply [PC-15.5](../done/PC-15.5-self-describing-applications.md) to every suppor
 
 - [ ] Network declares the alert source, inventory and playbook references, scoped connector, diagnostic limits, Rig route and three operator sessions through its signed components. Verify a simulated alert needs no device key. A protected connector must declare its own credential and fail closed without a grant. Test missing knowledge, duplicate alerts and restart without modifying devices.
 - [ ] Travel declares the itinerary seed, policy, supplier adapter, optional inference and passenger and manager workspaces. Prepare four isolated passenger sessions and a manager queue. Verify simulation needs no supplier credential, protected adapters require scoped references and a missing or invalid credential cannot trigger a booking. Preserve pending approvals and idempotency through migration and rollback.
-- [ ] Publish Network and Travel independently. Verify signed startup migrations on the installed CLI, unchanged renderer and separate delivery selection. Keep the SQL and domain parity checks below.
+- [x] Publish Network and Travel independently. Verify signed startup migrations on the installed CLI, unchanged renderer and separate delivery selection. Keep the SQL and domain parity checks below.
 
 ## Objective
 
