@@ -72,6 +72,11 @@ impl Profile {
         original: &Path,
         extraction: &Path,
     ) -> Result<(), Invalid> {
+        let (_lock, engine) = self.selected_engine(dir)?;
+        engine.stage_files(check, original, extraction)
+    }
+
+    pub(super) fn selected_engine(self, dir: &Path) -> Result<(File, Engine), Invalid> {
         if !dir.symlink_metadata().is_ok_and(|m| m.is_dir()) {
             return Err(Invalid);
         }
@@ -89,7 +94,7 @@ impl Profile {
         if Selection::read(dir)? != Selection::from_engine(&engine)? {
             return Err(Invalid);
         }
-        engine.stage_files(check, original, extraction)
+        Ok((lock, engine))
     }
 
     /// Startup is read-only. Even a newer package needs independent operator selection.

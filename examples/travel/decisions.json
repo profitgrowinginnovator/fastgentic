@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "application_id": "travel",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "exports": {
     "journey": {},
     "updates": {},
@@ -156,6 +156,17 @@
             }
           },
           {
+            "op": "branch",
+            "field": "saved",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
             "op": "human_choice",
             "assignee": "$actor",
             "subscription": "decide_journey",
@@ -255,6 +266,17 @@
                 "output": {
                   "committed": "saved"
                 }
+              },
+              {
+                "op": "branch",
+                "field": "saved",
+                "equals": true,
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
               }
             ],
             "no": [
@@ -318,6 +340,17 @@
                 "output": {
                   "committed": "saved"
                 }
+              },
+              {
+                "op": "branch",
+                "field": "saved",
+                "equals": true,
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
               }
             ]
           },
@@ -419,6 +452,17 @@
                     "output": {
                       "committed": "saved"
                     }
+                  },
+                  {
+                    "op": "branch",
+                    "field": "saved",
+                    "equals": true,
+                    "yes": [],
+                    "no": [
+                      {
+                        "op": "reject"
+                      }
+                    ]
                   }
                 ],
                 "no": [
@@ -466,6 +510,17 @@
                     "output": {
                       "committed": "saved"
                     }
+                  },
+                  {
+                    "op": "branch",
+                    "field": "saved",
+                    "equals": true,
+                    "yes": [],
+                    "no": [
+                      {
+                        "op": "reject"
+                      }
+                    ]
                   }
                 ]
               }
@@ -542,6 +597,17 @@
                     }
                   },
                   {
+                    "op": "branch",
+                    "field": "saved",
+                    "equals": true,
+                    "yes": [],
+                    "no": [
+                      {
+                        "op": "reject"
+                      }
+                    ]
+                  },
+                  {
                     "op": "set",
                     "into": "booked",
                     "value": true
@@ -595,6 +661,17 @@
                     "output": {
                       "committed": "saved"
                     }
+                  },
+                  {
+                    "op": "branch",
+                    "field": "saved",
+                    "equals": true,
+                    "yes": [],
+                    "no": [
+                      {
+                        "op": "reject"
+                      }
+                    ]
                   }
                 ],
                 "no": [
@@ -642,6 +719,17 @@
                         "output": {
                           "committed": "saved"
                         }
+                      },
+                      {
+                        "op": "branch",
+                        "field": "saved",
+                        "equals": true,
+                        "yes": [],
+                        "no": [
+                          {
+                            "op": "reject"
+                          }
+                        ]
                       }
                     ],
                     "no": [

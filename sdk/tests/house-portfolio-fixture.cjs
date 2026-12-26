@@ -56,6 +56,7 @@ module.exports = function seed({ sample, db, root, put, hash, validator }) {
     compile(path.join(dir, request.file), request.markdown);
   }
   const stored = new Set();
+  const documents = new Map();
   for (const doc of sample.documents) {
     const fields = [doc.case_id, doc.id, doc.rev];
     const folder = path.join(dir, fields.join("-"));
@@ -75,11 +76,14 @@ module.exports = function seed({ sample, db, root, put, hash, validator }) {
     run("pdf", name + ".pmd", name + ".pdf");
     run("svg", name + ".pmd", pages);
     const pmd = fs.readFileSync(name + ".pmd");
+    const pin = hash(pmd);
+    if (documents.has(pin)) throw Error("Ambiguous synthetic document");
+    documents.set(pin, doc);
     insert(
       "matter_document(case_id,document_id,revision,title,pmd_sha256,body) VALUES(?,?,?,?,?,?)",
       ...fields,
       doc.title,
-      hash(pmd),
+      pin,
       doc.body,
     );
     function asset(format, bytes, page = 0) {
@@ -128,4 +132,49 @@ module.exports = function seed({ sample, db, root, put, hash, validator }) {
         );
     }
   }
+  return documents;
+};
+
+// Fixture-only consistency check before publishing the synthetic sale.
+// This does not replace the signed worker grants or live evidence checks.
+module.exports.checkPassages = function checkPassages(documents, steps, access, workers) {
+  const { actors, routes, bindings } = access;
+  const seen = new Set();
+  function visit(block, actor, pin) {
+    for (const [index, step] of block.entries()) {
+      if (step.op === "branch") {
+        visit(
+          step.yes,
+          step.field === "actor" ? step.equals : actor,
+          step.field === "pmd_sha256" ? step.equals : pin,
+        );
+        visit(step.no, actor, pin);
+      }
+      if (step.op !== "call" || !Object.hasOwn(step.input, "prompt")) continue;
+      const worker = workers[step.target];
+      const model = worker?.config?.model_route;
+      const doc = documents.get(pin);
+      const prompt = block[index - 1];
+      if (
+        !doc?.review ||
+        !doc.roles.includes(actor) ||
+        !Object.hasOwn(actors, actor) ||
+        !actors[actor].includes("invoke:" + step.target) ||
+        routes[step.target]?.infrastructure !== false ||
+        worker?.kind !== "fastgentic.worker@1" ||
+        bindings[model]?.actor !== actor ||
+        !actors[actor].includes("invoke:" + model) ||
+        prompt?.op !== "set" ||
+        prompt.into !== step.input.prompt ||
+        typeof prompt.value !== "string" ||
+        !prompt.value.includes("\n") ||
+        prompt.value.slice(prompt.value.indexOf("\n") + 1) !==
+          "Passage from " + doc.title + ", revision " + doc.rev + ":\n" + doc.body
+      ) throw Error("Unverified synthetic analyst passage or assignment");
+      seen.add(actor);
+    }
+  }
+  visit(steps);
+  if (seen.size !== Object.keys(actors).length)
+    throw Error("Missing synthetic analyst assignment");
 };

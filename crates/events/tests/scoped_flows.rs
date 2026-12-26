@@ -107,3 +107,47 @@ fn incident_evidence_is_bound_to_node_and_observation() {
         false
     );
 }
+
+#[test]
+fn published_decisions_require_durable_acknowledgement() {
+    fn check(steps: &[Action], app: &Value) -> usize {
+        let mut writes = 0;
+        for (index, step) in steps.iter().enumerate() {
+            match step {
+                Action::Call { target, output, .. }
+                    if app["capabilities"][target]["config"]["operation"]["op"]
+                        == "transaction" =>
+                {
+                    let field_name = output.get("committed").expect("missing durable receipt");
+                    assert!(
+                        matches!(steps.get(index+1),Some(Action::Branch{field,equals,yes,no}) if field==field_name && equals==true && yes.is_empty() && matches!(no.as_slice(),[Action::Reject])),
+                        "unchecked transaction {target}"
+                    );
+                    writes += 1;
+                }
+                Action::Branch { yes, no, .. } => writes += check(yes, app) + check(no, app),
+                Action::ForEach { body, .. } => writes += check(body, app),
+                _ => (),
+            }
+        }
+        writes
+    }
+    for (definition, name, count) in [
+        (
+            include_str!("../../../examples/network/decisions.json"),
+            "optical",
+            6,
+        ),
+        (
+            include_str!("../../../examples/travel/decisions.json"),
+            "journey",
+            8,
+        ),
+    ] {
+        let flow = load(definition, name);
+        assert_eq!(
+            check(&flow.steps, &serde_json::from_str(definition).unwrap()),
+            count
+        );
+    }
+}

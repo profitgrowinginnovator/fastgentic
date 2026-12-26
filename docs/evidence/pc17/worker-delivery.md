@@ -103,3 +103,62 @@ actor, task and evidence binding. A calculated digest does not authenticate
 the caller or establish that a ticket is genuine. The issuer must verify
 the assignment, ticket provenance and source evidence before signing.
 The commands do not install grants or start workers.
+
+## Verify a reservation against the selected policy
+
+An operator can construct the exact invocation from the active profile,
+the trusted assignment and the ticket supplied by the workforce guest.
+
+```sh
+fastgentic-policy plan-reservation PROFILE DIRECTORY < RESERVATION
+```
+
+DIRECTORY is the independently installed policy selection. RESERVATION is
+a JSON object with assignment, instruction, ticket and execution. Use the
+same enrolled instruction and execution ID as the signed permission. The
+instruction pin hashes the compact JSON array containing the tenant and
+instruction with recursively sorted object keys. The workforce component
+digest must equal the release in that instruction. This command supports
+the workforce route in profiles with per-request source evidence.
+
+The tool locks selection during verification. It checks that the actor is
+listed, the instruction has not expired, the task identifiers match, and
+the signed permission names exactly the ticket's original and extraction.
+It verifies the stored bytes before returning check, input_json and
+permissions. Preserve the UTF-8 bytes of the decoded input_json string.
+Reordering an object can change the input digest. Keep this output private.
+
+The result is a plan for one invocation. It neither signs a grant nor
+authorises a later invocation. The governed host must check current policy
+again and the workforce guest must check activation, capacity and revision.
+Never grant the worker a human signing identity.
+
+```sh
+cargo test --locked -p fastgentic-policy --test access reservation_requires_the_selected_ticket_evidence_even_when_cedar_permits
+```
+
+The test rotates from a general permission through a mismatched but valid
+evidence pair to the exact pair. The CLI returns the approved bytes and
+subsequently refuses the superseded profile with empty stdout.
+
+The planner accepts the guest instruction schema only. The controller
+and worker identities must be distinct, workers must be in strictly
+ascending actor order, and there must be one to eight bindings. It rejects
+an expired instruction and any serialized request larger than 16 KiB.
+The original test request used insertion order and failed exact matching.
+After canonical ordering the signed sale and discount run passed in
+559.79 seconds. The test uses synthetic documents and grants.
+
+## Synthetic passage consistency
+
+The sale fixture now checks the document hash produced by the PMD compiler,
+the review assignment, the analyst route and the passage in the review
+overlay before emitting a package. This is fixture validation only.
+The application still uses synthetic fixed prompts for manual requests.
+This check neither extracts live client documents nor authorises inference.
+
+Run `node --test scripts/orchestration/demo-inputs.test.mjs` for mismatched
+text, role, revision, route, review eligibility and missing document tests.
+All five tests passed. The assisted package built with the 0.5.4 tools
+and root application SHA-256
+`df6d16ded4664a7ab2a18ab6ea492ccf5d1dc58b0ea3ad9952a0b471a2566975`.

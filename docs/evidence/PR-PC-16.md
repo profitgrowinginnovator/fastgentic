@@ -732,3 +732,41 @@ for reservation. The two native rule tests evaluate the actual JSON
 definitions. The supplier test exercises loopback HTTP and SQLite. These
 checks do not establish signed end-to-end browser dispatch, live inference
 or historical migration parity. Neither published launch plan has changed.
+
+## Signed passenger booking across process restarts
+
+A private development publisher signed the reservation WASM above and
+the synthetic infrastructure with SHA-256
+`92a556ad75f71a89c147c90df4446bc2324e0c876f61743786f49a4d0b3b9dab`.
+The passenger had deliver:select_offer and the manager had only
+deliver:review_fare. Each host command ran in a new process. Keep the
+supplier offline until the independent decision is recorded.
+
+```sh
+fastgentic-host run "$DEPLOYMENT" verify reserve reservation.reserve@1 input.json
+fastgentic-host deliver "$DEPLOYMENT" verify "$ID" 2 select_offer passenger1 flight.json
+fastgentic-host resume "$DEPLOYMENT" verify "$ID"
+# Repeat resume only while runnable, until review_fare.
+fastgentic-host deliver "$DEPLOYMENT" manager "$ID" 9 review_fare manager1 approve.json
+# Start the private booking fixture for C1 on port 49313.
+fastgentic-host resume "$DEPLOYMENT" verify "$ID"
+# Repeat only while runnable.
+```
+
+The input contained case_id C1. The passenger chose flight-1930 and
+jordan_blake chose approve_exception. The execution waited at revisions
+2 and 9 and accepted those choices at 3 and 10. The supplier database
+was absent before approval. The host finished at revision 22 and returned
+DEMO-C1 for flight-1930. A separate read-only SQLite connection confirmed
+exactly one matching booking. This was a real loopback MCP call to the
+synthetic supplier using the offline host. The portable webchat still
+uses the simulated record transaction.
+
+## Confirming writes in webchat
+
+The Network and Travel decisions at version 1.0.1 require a positive
+commit receipt after every transaction. An unconfirmed write stops the
+flow before it can report a successful outcome. Run
+`cargo test --locked -p fastgentic-events --test scoped_flows` to verify
+the actual JSON graphs including nested branches. The three tests passed
+and covered six Network and eight Travel writes.

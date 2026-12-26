@@ -1,6 +1,7 @@
 //! Compute least-privilege scopes offline. Only the operator can sign a grant.
-use super::{digest, hash, valid};
-use serde::Deserialize;
+use super::{AccessPolicy, Check, Invalid, Profile, digest, hash, request_digest, valid};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -14,7 +15,7 @@ pub struct Assignment {
     request: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Ticket {
     generation: u32,
@@ -42,11 +43,7 @@ impl Assignment {
             || !hash(pin)
             || *generation == 0
             || !valid(task)
-            || request.is_empty()
-            || request.len() > 80
-            || !request
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+            || !identifier(request)
         {
             return None;
         }
@@ -101,10 +98,147 @@ impl Assignment {
     }
 }
 
+// Mirror the workforce guest's activation wire format. Reject duplicate
+// fields before converting to canonical JSON for the enrollment pin.
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Instruction {
+    controller: String,
+    subject: String,
+    release: String,
+    expires_ms: i64,
+    workers: Vec<Worker>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Worker {
+    actor: String,
+    firm: String,
+    policy: String,
+}
+
+fn identifier(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 80
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+impl Instruction {
+    fn admits(&self, actor: &str, now: u128) -> bool {
+        identifier(&self.controller)
+            && valid(&self.subject)
+            && !self.subject.trim().is_empty()
+            && hash(&self.release)
+            && u128::try_from(self.expires_ms).is_ok_and(|expires| expires > now)
+            && (1..=8).contains(&self.workers.len())
+            && self.workers.windows(2).all(|w| w[0].actor < w[1].actor)
+            && self.workers.iter().all(|w| {
+                identifier(&w.actor)
+                    && w.actor != self.controller
+                    && identifier(&w.firm)
+                    && hash(&w.policy)
+            })
+            && self.workers.iter().any(|w| w.actor == actor)
+    }
+}
+
+/// Operator inputs for a single signed invocation. The guest remains the
+/// authority for task revision, enrollment and current activation.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Reservation {
+    assignment: Assignment,
+    instruction: Instruction,
+    ticket: Ticket,
+    execution: String,
+}
+
+impl Reservation {
+    pub fn plan(self, profile: Profile, floor: &std::path::Path) -> Result<Value, Invalid> {
+        let Self {
+            assignment: a,
+            instruction,
+            ticket,
+            execution,
+        } = self;
+        let permissions = a.scopes(Some(&ticket)).ok_or(Invalid)?;
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|_| Invalid)?
+            .as_millis();
+        if !instruction.admits(&a.actor, now) || !valid(&execution) {
+            return Err(Invalid);
+        }
+        let application = instruction.release.clone();
+        let mut instruction = serde_json::to_value(instruction).map_err(|_| Invalid)?;
+        instruction.sort_all_objects();
+        let pin = serde_json::to_vec(&(&a.tenant, &instruction)).map_err(|_| Invalid)?;
+        if digest(&pin) != a.instruction_pin {
+            return Err(Invalid);
+        }
+        let mut input = json!({"work":"advice","instruction":instruction,"ticket":ticket,"action":{"op":"reserve"}});
+        input.sort_all_objects();
+        let payload = serde_json::to_string(&input).map_err(|_| Invalid)?;
+        if payload.len() > 16 * 1024 {
+            return Err(Invalid);
+        }
+        let check = Check {
+            tenant: a.tenant,
+            actor: a.actor,
+            action: "invoke".into(),
+            resource: "workforce".into(),
+            application,
+            execution,
+            input_digest: digest(payload.as_bytes()),
+        };
+        let (_lock, engine) = profile.selected_engine(floor)?;
+        let pair = engine
+            .active
+            .read()
+            .map_err(|_| Invalid)?
+            .evidence_for(&check, &request_digest(&check))
+            .flatten()
+            .ok_or(Invalid)?;
+        if !pair.matches_source(&ticket.original, &ticket.extraction) || !engine.permit(&check) {
+            return Err(Invalid);
+        }
+        Ok(json!({"check":check,"input_json":payload,"permissions":permissions}))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn guest_instruction_limits() {
+        let worker = json!({"actor":"agent","firm":"office","policy":"a".repeat(64)});
+        let valid = json!({"controller":"owner","subject":"one","release":"b".repeat(64),"expires_ms":100,"workers":[worker]});
+        let admits = |v: Value| {
+            serde_json::from_value::<Instruction>(v).is_ok_and(|i| i.admits("agent", 99))
+        };
+        assert!(admits(valid.clone()));
+        for (field, bad) in [
+            ("/controller", json!("agent")),
+            ("/subject", json!("  ")),
+            ("/expires_ms", json!(99)),
+            ("/workers/0/firm", json!("bad-name")),
+            ("/workers/0/policy", json!("bad")),
+            ("/workers", json!([worker, worker])),
+            ("/workers", json!([])),
+        ] {
+            let mut changed = valid.clone();
+            *changed.pointer_mut(field).unwrap() = bad;
+            assert!(!admits(changed));
+        }
+        let mut changed = valid;
+        changed["workers"][0]["extra"] = json!(true);
+        assert!(!admits(changed));
+    }
+
     #[test]
     fn exact_stage_and_identity() {
         let pin = "a".repeat(64);

@@ -302,7 +302,8 @@ for (const name of [
 ])
   db.exec(read(src + name + ".sql").toString());
 if (sample) {
-  require("./house-portfolio-fixture.cjs")({
+  const seed = require("./house-portfolio-fixture.cjs");
+  const documents = seed({
     sample,
     db,
     root,
@@ -310,6 +311,15 @@ if (sample) {
     hash,
     validator: publish ? path.resolve(validatorPath) : assets + "/bin/pmd",
   });
+  if (assisted) {
+    const dir = path.resolve(__dirname, "../../docs/prototypes/pc17/firm-review");
+    seed.checkPassages(
+      documents,
+      apps[0].app.capabilities.review.config.steps,
+      require(path.join(dir, "access.json")),
+      require(path.join(dir, "workers.json")).capabilities,
+    );
+  }
 } else
   for (let n = 1; n <= 30; n++) {
     const key = "CASE-" + String(n).padStart(2, "0");
