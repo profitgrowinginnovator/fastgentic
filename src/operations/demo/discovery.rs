@@ -709,7 +709,10 @@ mod tests {
         let scenarios: Value =
             serde_json::from_str(include_str!("../../../scripts/demos/webchat-browser.json"))
                 .unwrap();
-        let workspace = scenarios.get(&install.manifest.id).is_some();
+        let workspace = stage == "fresh" || scenarios.get(&install.manifest.id).is_some();
+        let models = &install.manifest.models;
+        let model_cache = model_collection(demo.parent().unwrap(), models).unwrap();
+        let ollama = (!models.is_empty()).then(|| external_ollama().unwrap());
         let inputs = bindings::resolve(
             &install,
             demo,
@@ -747,7 +750,7 @@ mod tests {
             } else {
                 (ready, launch)
             };
-            let config = json!({"schema_version":1,"session":dir,"assets":tree.join("files"),"config":tree.join("files").join(&service.config),"runtime":runtime,"ports":ports,"service":service.id,"ready_file":ready,"models":[],"configuration":inputs.config,"migration_pin":migration_pin});
+            let config = json!({"schema_version":1,"session":dir,"assets":tree.join("files"),"config":tree.join("files").join(&service.config),"runtime":runtime,"ports":ports,"service":service.id,"ready_file":ready,"models":models,"model_cache":model_cache,"ollama":ollama,"configuration":inputs.config,"migration_pin":migration_pin});
             atomic(&launch, &serde_json::to_vec(&config).unwrap()).unwrap();
             let mut command = tokio::process::Command::new(&runtime);
             command
@@ -869,8 +872,24 @@ mod tests {
             raw: "",
             key: &key,
         };
-        let root = temp.path().join("demos");
+        // Copy only selected local model objects. The normal installer rechecks
+        // their sizes and digests before making them available to a service.
+        fn seed_objects(root: &Path) {
+            if let Some(source) = std::env::var_os("FASTGENTIC_TEST_OBJECTS") {
+                let objects = root.join("objects");
+                private_dir(&objects).unwrap();
+                for entry in fs::read_dir(source).unwrap() {
+                    let entry = entry.unwrap();
+                    let name = entry.file_name();
+                    assert!(name.to_str().is_some_and(|n| n.len() == 64 && pin(n)));
+                    assert!(entry.file_type().unwrap().is_file());
+                    fs::copy(entry.path(), objects.join(name)).unwrap();
+                }
+            }
+        }
+        let root = temp.path().canonicalize().unwrap().join("demos");
         private_dir(&root).unwrap();
+        seed_objects(&root);
         let mut opts = settings::Options::default();
         if let Some(settings) = std::env::var_os("FASTGENTIC_TEST_SETTINGS") {
             opts.settings = Some(settings.into());
@@ -892,7 +911,11 @@ mod tests {
             serde_json::from_slice(&fs::read(tree.join("installation.json")).unwrap()).unwrap();
         validate_tree_with(&tree, &install, &key).unwrap();
         let inputs = bindings::resolve(&install, &demo, version, None).unwrap();
-        assert_eq!(inputs.route.is_some(), install.manifest.setup.is_some());
+        assert_eq!(
+            inputs.route.is_some(),
+            install.manifest.setup.is_some()
+                && inputs.config.get("inference").and_then(Value::as_str) != Some("ollama")
+        );
         if inputs.route.is_some() {
             let mut local = tempfile::NamedTempFile::new().unwrap();
             serde_json::to_writer(&mut local, &json!({"config":{"inference":"ollama"}})).unwrap();
@@ -933,6 +956,18 @@ mod tests {
             publication.artifacts.len()
         );
         if !upgrade {
+            if std::env::var_os("FASTGENTIC_LOCAL_BROWSER").is_some() {
+                assert!(std::env::var_os("FASTGENTIC_RETAINED_RUNTIME").is_some());
+                assert!(inputs.route.is_none());
+                let (mut session, dir, _, _) = select_session(&demo, None, None, &key).unwrap();
+                session.input_generation = inputs.generation.clone();
+                atomic(
+                    &dir.join("session.json"),
+                    &serde_json::to_vec(&session).unwrap(),
+                )
+                .unwrap();
+                retained_case(&demo, &session.id, &key, "fresh").await;
+            }
             // Exercise the actual portable package with an independent test publisher.
             // A loopback GitHub protocol fixture cannot attest to hosted publication.
             let (url, requests, server) =
@@ -946,6 +981,7 @@ mod tests {
             };
             let clean = temp.path().join("remote");
             private_dir(&clean).unwrap();
+            seed_objects(&clean);
             let published = prepare_using(
                 &clean,
                 "github:other/publisher@published:demo.json",

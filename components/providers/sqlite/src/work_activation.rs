@@ -173,6 +173,27 @@ impl Instruction {
             })
     }
 
+    // A service observer can discover the current generation only for
+    // its own enrollment. A paused or expired instruction grants no work.
+    pub(super) fn observe(&self, db: &Connection, c: &Context, now: i64) -> Result<Value> {
+        let pin = self.enrolled_pin(db, &c.tenant)?;
+        grant(c, &format!("workforce:observe:{pin}"))?;
+        let worker = self
+            .workers
+            .iter()
+            .find(|w| w.actor == c.actor)
+            .ok_or(E::Denied)?;
+        self.eligible(db, &c.tenant, worker)?;
+        let state = self.latest(db, &c.tenant, &pin)?;
+        if now >= self.expires_ms || !state.as_ref().is_some_and(|s| s.active) {
+            return Ok(json!({"active":false}));
+        }
+        let generation = state.ok_or(E::Denied)?.generation;
+        Ok(
+            json!({"active":true,"generation":generation,"release":self.release,"policy":worker.policy}),
+        )
+    }
+
     pub(super) fn check(
         &self,
         db: &Connection,
@@ -216,12 +237,24 @@ pub(super) fn screen(
     reference: Option<String>,
     now: i64,
 ) -> Result<Value> {
-    let (pin,raw):(String,String)=db.query_row("SELECT digest,reply FROM review_receipt WHERE tenant=? AND actor=? AND request_id='activation:instruction'",
-        params![c.tenant,c.actor],|r|Ok((r.get(0)?,r.get(1)?))).optional().map_err(db_error)?.ok_or(E::Denied)?;
-    grant(c, &format!("workforce:activate:{pin}"))?;
-    let instruction: Instruction = serde_json::from_str(&raw).map_err(|_| E::Internal)?;
-    if instruction.controller != c.actor || instruction.pin(&c.tenant)? != pin {
+    let watch = c
+        .scopes
+        .iter()
+        .find_map(|s| s.strip_prefix("workforce:watch:"));
+    if watch.is_some() && reference.is_some() {
         return Err(E::Denied);
+    }
+    let (pin,raw):(String,String)=db.query_row("SELECT digest,reply FROM review_receipt WHERE tenant=?1 AND request_id='activation:instruction' AND ((?3 IS NULL AND actor=?2) OR digest=?3)",
+        params![c.tenant,c.actor,watch],|r|Ok((r.get(0)?,r.get(1)?))).optional().map_err(db_error)?.ok_or(E::Denied)?;
+    let instruction: Instruction = serde_json::from_str(&raw).map_err(|_| E::Internal)?;
+    if instruction.pin(&c.tenant)? != pin {
+        return Err(E::Denied);
+    }
+    if watch.is_none() {
+        grant(c, &format!("workforce:activate:{pin}"))?;
+        if instruction.controller != c.actor {
+            return Err(E::Denied);
+        }
     }
     let mut state = instruction.latest(db, &c.tenant, &pin)?;
     let command = |state: &Option<State>| {
@@ -268,7 +301,7 @@ pub(super) fn screen(
         "detail":{"type":"Answer","props":{"text":format!("{} authorised agent roles. Decisions that require a person stay with that person.",instruction.workers.len())}}
     });
     let mut actions = vec![];
-    if ready || !start {
+    if watch.is_none() && (ready || !start) {
         let label = if !start {
             "Pause automation"
         } else if generation > 0 {

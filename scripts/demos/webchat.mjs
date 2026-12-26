@@ -61,7 +61,11 @@ if (existsSync(source) || existsSync(out))
   throw Error("Choose fresh package directories");
 mkdir(source);
 const web = join(source, "web");
-node("sdk/embed/build-workspace.mjs", config.workspace, web);
+if (config.workQueues) {
+  const workspace = join(source, "workspace.json");
+  save(workspace, { ...json(config.workspace), workQueues: config.workQueues });
+  node("sdk/embed/build-workspace.mjs", workspace, web);
+} else node("sdk/embed/build-workspace.mjs", config.workspace, web);
 // Match the reviewed JSON overlays, including action references and UI bindings.
 function merge(base, patch) {
   const object = (value) =>
@@ -92,7 +96,8 @@ for (const [id, file] of Object.entries(config.applications)) {
     definition.capabilities[to] = definition.capabilities[from];
     delete definition.capabilities[from];
     if (Object.hasOwn(definition.exports ?? {}, from)) {
-      if (Object.hasOwn(definition.exports, to)) throw Error("Duplicate export");
+      if (Object.hasOwn(definition.exports, to))
+        throw Error("Duplicate export");
       definition.exports[to] = definition.exports[from];
       delete definition.exports[from];
     }
@@ -224,6 +229,13 @@ if (config.fixture === "portfolio") {
   if (apps.workers)
     args.push("--firm-review", apps.workers.component, provider("model.wasm"));
   else args.push("--portfolio");
+  if (config.automation)
+    args.push(
+      resolve(config.automation),
+      resolve(config.access),
+      resolve(config.applications.workers),
+      provider("workforce.wasm"),
+    );
   node("sdk/tests/house-session-fixture.cjs", "--public-templates", ...args);
   cpSync(join(privateRoot, "assets"), out, { recursive: true });
   recipe = json(join(out, "recipe.json"));
@@ -360,7 +372,10 @@ if (config.fixture === "portfolio") {
     if (Object.hasOwn(profile, "record_migrations"))
       throw Error("Declare migrations only in the root WASM deployment");
     const plans = config.deployment.record_migrations;
-    if (Boolean(spec.requires?.includes("record-migrations")) !== Boolean(plans?.length))
+    if (
+      Boolean(spec.requires?.includes("record-migrations")) !==
+      Boolean(plans?.length)
+    )
       throw Error("Migration plans and launch requirements disagree");
     if (plans?.length) profile.record_migrations = plans;
   }

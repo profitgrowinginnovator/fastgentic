@@ -600,3 +600,36 @@ The native provider suite passed 34 tests with two opt-in exclusions.
 Sale and discount tests covered a substituted source, rollback, replay,
 stale reservation rejection and preparation with the new source pair.
 These checks use synthetic digests and do not establish live editing.
+
+### One-click analysis in the five-user assisted sale
+
+On 26 December 2026 the portable package test verified 2,046 files and
+opened all five roles in Chrome on macOS with local Gemma 3 and four
+private Rig bindings. One estate agent action started four signed worker
+executions for 18 Willow Avenue. Each firm handled its own document and
+the shared memorandum. The browser test compared execution IDs across
+pause and resume and checked the review table before human confirmation.
+Both conveyancers then used the existing manual analysis and confirmation
+path. The local, loopback publication and offline cache checks passed in
+250.60 seconds. This was a local test publisher.
+
+The application WASM digest was
+`24497d56ac00270a1a8167548fdabc4933c543d6284ed9f4ed6a0a3181737e95`.
+The workforce-only P3 test component digest was
+`abe07b69f812081af2aea8afa8486500913a8c28ec9117d131792904be2021e3`.
+The native provider suite passed 36 tests with two opt-in exclusions.
+Two gateway continuation tests passed. The gateway rejects changed plans,
+browser aliases, approval grants and changed workforce bytes.
+
+Run the ignored prepare_built_portable_package test with FASTGENTIC_PACKAGE,
+FASTGENTIC_DESCRIPTOR and FASTGENTIC_TEST_SETTINGS selecting local Ollama.
+Set FASTGENTIC_LOCAL_BROWSER=1 and FASTGENTIC_RETAINED_RUNTIME to the
+candidate executable in its runtime tree. CHROMIUM_PATH selects the browser.
+FASTGENTIC_TEST_OBJECTS optionally points to a directory containing only the
+model layers named by SHA-256. The installer verifies the copied objects.
+
+The signed demo binds a fixed set of synthetic passages at build time.
+The status control pauses new work at dispatch boundaries. It cannot cancel
+an in-flight inference. The automatic results remain private executions.
+Live document intake, revision-aware delivery of those results to the
+reviewer and replacement of manual inference still need qualification.

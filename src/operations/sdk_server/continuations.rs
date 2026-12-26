@@ -32,6 +32,10 @@ impl Continuations {
         let Some(config) = profile.get("continuations") else {
             return Ok(None);
         };
+        // Older gateways reject this variant through deny_unknown_fields.
+        if config.get("activated").is_some() && config.as_object().is_some_and(|o| o.len() == 1) {
+            return Ok(None);
+        }
         let set: Self = serde_json::from_value(config.clone())?;
         id(&set.runner)?;
         let identities = &workspace["identities"];
@@ -129,30 +133,33 @@ impl Continuations {
         }
         let mut executions = self.executions.clone();
         for start in &self.starts {
-            let answer = host
-                .dispatch(
-                    &self.runner,
-                    HostOperation::Run {
-                        route: start.route.clone(),
-                        contract: start.contract.clone(),
-                        input: serde_json::to_vec(&start.input)?,
-                        idempotency_key: Some(start.key.clone()),
-                    },
-                )
-                .await
-                .map_err(|_| "initial execution denied or unavailable")?;
-            let receipt: Value = serde_json::from_slice(&answer)?;
-            if !matches!(
-                string(&receipt, "status")?,
-                "runnable" | "running" | "waiting" | "completed" | "cancelled"
-            ) {
-                return Err("initial execution needs operator review".into());
-            }
-            executions.push(string(&receipt, "execution")?.into());
+            executions.push(self.start(host, start).await?);
         }
         Ok(executions)
     }
 
+    async fn start(&self, host: &ResidentHost, start: &Start) -> Result<String> {
+        let answer = host
+            .dispatch(
+                &self.runner,
+                HostOperation::Run {
+                    route: start.route.clone(),
+                    contract: start.contract.clone(),
+                    input: serde_json::to_vec(&start.input)?,
+                    idempotency_key: Some(start.key.clone()),
+                },
+            )
+            .await
+            .map_err(|_| "initial execution denied or unavailable")?;
+        let receipt: Value = serde_json::from_slice(&answer)?;
+        if !matches!(
+            string(&receipt, "status")?,
+            "runnable" | "running" | "waiting" | "completed" | "cancelled"
+        ) {
+            return Err("initial execution needs operator review".into());
+        }
+        Ok(string(&receipt, "execution")?.to_string())
+    }
     pub(super) async fn run(&self, host: &ResidentHost, executions: Vec<String>) {
         let mut pending: BTreeSet<_> = executions.iter().collect();
         let mut timer = tokio::time::interval(Duration::from_secs(2));
@@ -179,9 +186,224 @@ impl Continuations {
     }
 }
 
+// A controller may enable an enrolled set of signed demo jobs. Neither
+// identity, input nor invocation key can be supplied by a browser request.
+pub(super) struct Activated {
+    jobs: Continuations,
+    instruction: Value,
+    policy: String,
+}
+
+impl Activated {
+    pub(super) fn prepare(
+        profile: &Value,
+        workspace: &Value,
+        credentials: &Credentials,
+    ) -> Result<Vec<Self>> {
+        let Some(config) = profile["continuations"].get("activated") else {
+            return Ok(vec![]);
+        };
+        let groups = config
+            .as_array()
+            .filter(|v| (1..=8).contains(&v.len()))
+            .ok_or("invalid activated continuations")?;
+        let instruction = &profile["workforce_directory"]["activation"];
+        let workers = instruction["workers"]
+            .as_array()
+            .ok_or("missing instruction")?;
+        let provider = &workspace["routes"]["workforce"];
+        if profile["continuations"]
+            .as_object()
+            .is_none_or(|v| v.len() != 1)
+            || profile["workforce_review"]
+                != json!(["workforce", "local.workforce@1", "fs:workforce"])
+            || provider["infrastructure"] != true
+            || workers.len() != groups.len()
+            || hex::encode(Sha256::digest(fs::read(string(provider, "component")?)?))
+                != string(instruction, "release")?
+        {
+            return Err("incompatible workforce release or enrollment".into());
+        }
+        let mut actors = BTreeSet::new();
+        let mut result = vec![];
+        for value in groups {
+            let mut scoped = profile.clone();
+            scoped["continuations"] = value.clone();
+            let jobs =
+                Continuations::prepare(&scoped, workspace, credentials)?.ok_or("invalid runner")?;
+            let identity = &workspace["identities"][&jobs.runner];
+            let actor = string(identity, "actor")?;
+            let worker = workers
+                .iter()
+                .find(|w| w["actor"] == actor)
+                .ok_or("runner is not enrolled")?;
+            let mut canonical = value.clone();
+            canonical.sort_all_objects();
+            let policy = hex::encode(Sha256::digest(serde_json::to_vec(&canonical)?));
+            let mut pin = json!([identity["tenant"], instruction]);
+            pin.sort_all_objects();
+            let observe = format!(
+                "workforce:observe:{}",
+                hex::encode(Sha256::digest(serde_json::to_vec(&pin)?))
+            );
+            let scopes = identity["scopes"]
+                .as_array()
+                .ok_or("missing service grants")?;
+            if !actors.insert(actor)
+                || !jobs.executions.is_empty()
+                || worker["policy"] != policy
+                || ![observe.as_str(), "fs:workforce", "invoke:workforce"]
+                    .iter()
+                    .all(|s| scopes.contains(&json!(s)))
+                || scopes.iter().any(|s| {
+                    s.as_str().is_none_or(|v| {
+                        !(v == observe
+                            || matches!(
+                                v,
+                                "fs:workforce"
+                                    | "invoke:workforce"
+                                    | "fs:model"
+                                    | "model:tools"
+                                    | "model:continuations"
+                            )
+                            || v.starts_with("model:profile:")
+                            || v.starts_with("tool:plan:")
+                            || v.starts_with("tcp:connect:127.0.0.1:")
+                            || v.strip_prefix("invoke:").is_some_and(|route| {
+                                jobs.starts.iter().any(|start| start.route == route)
+                                    || workspace["routes"][route]["files"].as_array().is_some_and(
+                                        |files| {
+                                            !files.is_empty()
+                                                && files
+                                                    .iter()
+                                                    .all(|file| file["scope"] == "fs:model")
+                                        },
+                                    )
+                            }))
+                    })
+                })
+            {
+                return Err("invalid activated service grants or plan".into());
+            }
+            result.push(Self {
+                jobs,
+                instruction: instruction.clone(),
+                policy,
+            });
+        }
+        Ok(result)
+    }
+
+    async fn enabled(&self, host: &ResidentHost) -> Result<bool> {
+        let bytes = host
+            .dispatch_provider(
+                &self.jobs.runner,
+                HostOperation::Run {
+                    route: "workforce".into(),
+                    contract: "local.workforce@1".into(),
+                    input: serde_json::to_vec(
+                        &json!({"work":"observe_activation","instruction":self.instruction}),
+                    )?,
+                    idempotency_key: None,
+                },
+                "fs:workforce",
+            )
+            .await?;
+        let ack: Value = serde_json::from_slice(&bytes)?;
+        if ack == json!({"active":false}) {
+            return Ok(false);
+        }
+        if ack["active"] != true
+            || ack["generation"].as_u64().unwrap_or_default() == 0
+            || ack["release"] != self.instruction["release"]
+            || ack["policy"] != self.policy
+        {
+            return Err("unverified activation response".into());
+        }
+        Ok(true)
+    }
+
+    pub(super) async fn run(&self, host: &ResidentHost) -> Result<()> {
+        // Ordered per service, concurrent across services. A pause stops
+        // new admissions at the next boundary. Resume reuses the saved key.
+        for start in &self.jobs.starts {
+            let mut execution: Option<String> = None;
+            loop {
+                if !self.enabled(host).await? {
+                    tokio::time::sleep(Duration::from_secs(1)).await;
+                    continue;
+                }
+                if let Some(id) = execution.as_deref() {
+                    if self.jobs.advance(host, id).await? {
+                        break;
+                    }
+                    tokio::time::sleep(Duration::from_millis(250)).await;
+                } else {
+                    execution = Some(self.jobs.start(host, start).await?);
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn activation_binds_private_runner_release_and_input() {
+        let file = tempfile::NamedTempFile::new().unwrap();
+        let digest = |mut v: Value| {
+            v.sort_all_objects();
+            hex::encode(Sha256::digest(serde_json::to_vec(&v).unwrap()))
+        };
+        let job = json!({"runner":"agent","dedicated_timer_store":"state","executions":[],"starts":[{"route":"analyse","contract":"test.analyse@1","key":"once","input":{"prompt":"sample"}}]});
+        let instruction = json!({"workers":[{"actor":"bot","policy":digest(job.clone())}],"release":hex::encode(Sha256::digest([]))});
+        let grant = format!(
+            "workforce:observe:{}",
+            digest(json!(["local", instruction]))
+        );
+        let profile = json!({"actor":"owner","workspace_deployment":"workspace.json","continuations":{"activated":[job]},"workforce_directory":{"activation":instruction},"workforce_review":["workforce","local.workforce@1","fs:workforce"]});
+        let workspace = json!({"execution_store":{"identity":"store","route":"state"},"routes":{"workforce":{"infrastructure":true,"component":file.path()},"analyse":{}},"identities":{
+            "store":{"actor":"store","tenant":"local","scopes":["execution-store.manage"]},
+            "owner":{"actor":"owner"},"alias":{"actor":"bot"},
+            "agent":{"actor":"bot","tenant":"local","scopes":[grant,"invoke:analyse","invoke:workforce","fs:workforce"]}}});
+        let mut credentials = Credentials::new();
+        assert_eq!(
+            Activated::prepare(&profile, &workspace, &credentials)
+                .unwrap()
+                .len(),
+            1
+        );
+        assert!(
+            Continuations::prepare(&profile, &workspace, &credentials)
+                .unwrap()
+                .is_none()
+        );
+        for extra in [
+            "deliver:review",
+            "tool:approve:payment",
+            "workforce:activate:any",
+            "invoke:other",
+            "execution-store.manage",
+        ] {
+            let mut changed = workspace.clone();
+            changed["identities"]["agent"]["scopes"]
+                .as_array_mut()
+                .unwrap()
+                .push(json!(extra));
+            assert!(Activated::prepare(&profile, &changed, &credentials).is_err());
+        }
+        let mut changed = profile.clone();
+        changed["continuations"]["activated"][0]["starts"][0]["input"]["prompt"] = json!("changed");
+        assert!(Activated::prepare(&changed, &workspace, &credentials).is_err());
+        credentials.insert([0; 32], "alias".into());
+        assert!(Activated::prepare(&profile, &workspace, &credentials).is_err());
+        credentials.clear();
+        fs::write(file.path(), b"changed").unwrap();
+        assert!(Activated::prepare(&profile, &workspace, &credentials).is_err());
+    }
+
     #[test]
     fn only_a_separate_same_tenant_runner_can_resume_named_work() {
         let workspace = json!({"execution_store":{"identity":"store","route":"store-route"},"identities":{

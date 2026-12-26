@@ -100,6 +100,96 @@ try {
     assert.equal(reviews.length, 0);
     console.log(name, "ready");
   }
+  if (!manual && prepared) {
+    const jobs = read("profile.json").continuations?.activated;
+    assert.deepEqual(
+      jobs?.map((job) => job.runner),
+      ["buyer_service", "seller_service"],
+    );
+    const controller = tabs.estate_agent;
+    await controller.bringToFront();
+    const control = (name) =>
+      controller.getByRole("button", { name, exact: true });
+    await control("Start automation").waitFor();
+    for (const page of Object.values(tabs)) {
+      if (page !== controller)
+        assert.equal(
+          await page
+            .getByRole("button", { name: /^(Start|Pause|Resume) automation$/ })
+            .count(),
+          0,
+        );
+    }
+
+    const business = new DatabaseSync(join(project, "sql/business.sqlite"), {
+      readOnly: true,
+    });
+    try {
+      const decisions = () =>
+        business
+          .prepare(
+            "SELECT * FROM matter_document_review_current ORDER BY case_id,actor,document_id,revision",
+          )
+          .all();
+      const before = decisions();
+      const rows = async () => {
+        // A WASI writer can hold a rollback journal. Never recover it from
+        // the browser process. Retry only the read on a fresh connection.
+        for (let attempt = 0; ; attempt++) {
+          const db = new DatabaseSync(
+            join(project, "state/executions.sqlite"),
+            { readOnly: true },
+          );
+          try {
+            return db
+              .prepare(
+                `SELECT id,status,json_extract(record,'$.actor') actor,
+        json_extract(record,'$.route') route FROM executions
+        WHERE json_extract(record,'$.route') IN ('buyer_intake','seller_intake') ORDER BY actor,id`,
+              )
+              .all();
+          } catch (error) {
+            if (attempt >= 50 || ![5, 776].includes(error.errcode)) throw error;
+          } finally {
+            db.close();
+          }
+          await controller.waitForTimeout(100);
+        }
+      };
+      assert.equal((await rows()).length, 0);
+      await control("Start automation").click();
+      await control("Pause automation").waitFor();
+      const deadline = Date.now() + 240000;
+      while (Date.now() < deadline) {
+        const current = await rows();
+        assert(current.length <= 4);
+        assert(!current.some((r) => /failed|cancelled/i.test(r.status)));
+        if (
+          current.length === 4 &&
+          current.every((r) => r.status === "Completed")
+        )
+          break;
+        await controller.waitForTimeout(500);
+      }
+      const completed = await rows();
+      assert.deepEqual(
+        completed.map((r) => [r.actor, r.route, r.status]),
+        ["buyer", "buyer", "seller", "seller"].map((side) => [
+          side + "_service",
+          side + "_intake",
+          "Completed",
+        ]),
+      );
+      await control("Pause automation").click();
+      await control("Resume automation").click();
+      await control("Pause automation").waitFor();
+      await controller.waitForTimeout(2200);
+      assert.deepEqual(await rows(), completed);
+      assert.deepEqual(decisions(), before);
+    } finally {
+      business.close();
+    }
+  }
   for (const [side, doc, privateTitle, expected] of [
     [
       "buyer",

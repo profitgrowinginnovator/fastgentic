@@ -92,6 +92,7 @@
     },
     {
       "id": "house-buying-assisted",
+      "providers": ["workforce"],
       "delivery_inputs": ["examples/house-buying-assisted/", "examples/house-buying/portfolio/", "examples/house-buying/signing/", "examples/house-buying/clearance/", "examples/house-buying/receiver.json", "examples/house-buying/buyerlegal/documents/", "sdk/tests/fixtures/house-review/", "sdk/tests/house-session-fixture.cjs", "docs/prototypes/pc17/firm-review/", "scripts/demos/webchat", "sdk/tests/house-"],
       "manifest": "examples/house-buying-assisted/demo.json",
       "build_variants": ["webchat-providers"],
@@ -108,7 +109,7 @@
       "extra_browsers": [],
       "rig": {
         "server": "models",
-        "access": "docs/prototypes/pc17/firm-review/access.json"
+        "access": "examples/house-buying-assisted/access.json"
       },
       "qualification_min_memory_bytes": 17179869184,
       "verify_handoff": true

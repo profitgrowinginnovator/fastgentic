@@ -1,0 +1,21 @@
+{
+  "expires_ms": 1893456000000,
+  "controller": "estate_agent",
+  "subject": "18 Willow Avenue",
+  "services": [
+    {
+      "actor": "buyer_service",
+      "firm": "buyer",
+      "principal": "buyer_conveyancer",
+      "analyst": "buyer_analyst",
+      "route": "buyer_intake"
+    },
+    {
+      "actor": "seller_service",
+      "firm": "seller",
+      "principal": "seller_conveyancer",
+      "analyst": "seller_analyst",
+      "route": "seller_intake"
+    }
+  ]
+}

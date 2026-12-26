@@ -65,6 +65,9 @@ enum Command {
         expected: u32,
         active: bool,
     },
+    ObserveActivation {
+        instruction: activation::Instruction,
+    },
     CheckActivation {
         instruction: activation::Instruction,
         generation: u32,
@@ -380,6 +383,7 @@ fn run(db: &Connection, c: &Context, cmd: Command, now: i64) -> Result<Value> {
             expected,
             active,
         } => instruction.transition(db, c, expected, active, now),
+        Command::ObserveActivation { instruction } => instruction.observe(db, c, now),
         Command::CheckActivation {
             instruction,
             generation,

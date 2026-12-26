@@ -591,6 +591,7 @@ fn workspace_policy(
 struct Server {
     policy: Option<WorkspacePolicy>,
     continuations: Option<continuations::Continuations>,
+    activated: Vec<continuations::Activated>,
     schedules: Option<schedules::Board>,
     work: tempfile::TempDir,
     workspace_host: OnceCell<ResidentHost>,
@@ -820,6 +821,7 @@ impl Server {
         )?;
         let credentials = credentials(principal_digests, &workspace, string(&profile, "actor")?)?;
         Ok(Self {
+            activated: continuations::Activated::prepare(&profile, &workspace, &credentials)?,
             continuations: continuations::Continuations::prepare(
                 &profile,
                 &workspace,
@@ -2125,6 +2127,15 @@ pub(super) async fn serve(
                     .await
                     .map_err(|_| "demo record migration timed out")??;
             }
+            if !interactive && !server.activated.is_empty(){return Err("activated starts require an isolated demo workspace".into())}
+            for index in 0..server.activated.len(){
+                let owner=server.clone();
+                tokio::task::spawn_local(async move {
+                    if let Some(host)=owner.workspace_host.get() && owner.activated[index].run(host).await.is_err(){
+                        eprintln!("Activated service suspended. Check the enrollment, grants and saved execution.");
+                    }
+                });
+            }
             if let Some(set) = &server.continuations {
                 let host = server
                     .workspace_host
@@ -2267,6 +2278,7 @@ mod inspection_tests {
             "initialize",
             "activation",
             "check_activation",
+            "observe_activation",
             "start",
             "collect",
             "advice",
