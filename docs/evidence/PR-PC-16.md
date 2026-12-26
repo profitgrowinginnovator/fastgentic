@@ -514,3 +514,21 @@ row and the source snapshot is byte-identical. This exercises the local
 SQLite transaction adapter with explicit test ownership. It does not prove
 a live inventory connector, historical ownership inference or production
 cutover. Retain the five caller paths in the ledger.
+
+### Published browser journeys on 26 December 2026
+
+Network and Travel at 6fc6b16e passed the installed browser journeys, including reconnect, transaction receipts and scoped revisions for three operators and four travellers. Travel verified independent approval and refusal and rejected a conflicting stale decision. The first Network harness stopped before testing because the local SDK directory lacked axe-core. The retry used the locally installed pinned 4.10.3 and a fresh session. These are simulated operations.
+
+Use stable Fastgentic 0.5.4 and Chromium 1255. Prepare the descriptor
+at the pinned GitHub commit, run with `--no-open` and supply the private
+session directory to `scripts/demos/webchat-browser.mjs` with
+`FASTGENTIC_BROWSER_DEMO` set to the corresponding ID. The browser
+fixture expects a private copy of website.launch.json as website-launch.json.
+The local installation digests were
+
+- Network `6cdffb0a7285565ef9e215699d6fa63e4e6019aba56f6d4beb262f4d892e5df0`
+- Travel `a4b547680724bf3fd1e55d5553871417fd6c6dcc771ce0598875171aeb3877c5`
+
+The [runtime and upgrade comparison](PR-PC-15.5.md#installed-gateway-comparison-on-26-december-2026)
+covers all four installed examples. Live connectors and legacy cutover
+remain open.

@@ -342,3 +342,17 @@ passed 92 tests with 18 ignored in the standard runs. Formatting, source
 inventory and strict Clippy passed. Production dispatch still needs the
 host to authenticate actual bytes and release identity. No synthetic
 grant from these tests is suitable for deployment.
+
+### Published five-user checks on 26 December 2026
+
+Stable macOS CLI 0.5.4, Chromium 1255 and synthetic sale data. Browser tests ran against signed GitHub packages with a fresh home. Each sale opened buyer, seller, estate agent and both conveyancer sessions. The manual document reviews took 205 and 206 ms. With the pinned local Gemma model via Ollama, the buyer finding identified the fee allowance in 6,971 ms and the seller finding identified exclusions in 928 ms. Both required separate human confirmation. The webchat still starts each review on demand.
+
+Use the [installed comparison](PR-PC-15.5.md#installed-gateway-comparison-on-26-december-2026)
+for the signed application commits. Run `scripts/demos/webchat-browser.mjs`
+against each private session. For assisted review reprepare using
+`{"config":{"inference":"ollama"},"secrets":{}}`. A cache-only switch
+failed with an OS missing file error before local model preparation.
+The pinned GitHub source initialized the model collection using existing
+verified Gemma layers. Offline preparation then succeeded. The model
+manifest SHA-256 was `a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a`.
+These individual timings cannot establish tail latency or unattended intake.

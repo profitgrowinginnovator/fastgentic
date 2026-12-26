@@ -881,3 +881,27 @@ byte for byte. Launching Review Desk with the same CLI and home passed
 the Chromium 1255 two-user journey, private journal isolation, revocation
 during delivery and reopening. This covers consumer-side failure isolation.
 It does not inject a failure into a protected publication job.
+
+### Installed gateway comparison on 26 December 2026
+
+The [corrected observer](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51921578942)
+passed read-only hosted browser qualification on PR #114 at `cca7a064`.
+The [stable CLI acceptance](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51916424263)
+also passed on the main baseline. These runs predate the optional policy
+evidence change.
+
+On Apple Silicon with a new home and cache, use stable 0.5.4 to generate templates, validate and prepare house-buying at 2c746ac8 and house-buying-assisted at 0a81e321 from GitHub. The assisted blank template failed for missing inference as expected. Hosted configuration used model.invalid, explicit authenticated false and no credential. No model call ran. Preparation with cache:ID@DIGEST under network restrictions returned verified for both installations.
+
+| Artifact | Unchanged SHA-256 |
+| --- | --- |
+| CLI installer | f670fe06da4ebb1cbd16c974caa5b3bd4e5d34916e175dc61dec455f9ce43ea6 |
+| Unpacked CLI including SDK gateway | aff9fa0b01cab2699f6d4a68b235924ff62fe13e950ada734bfffae2498b313c |
+| Native host | c473f34a829a08588440d7ab7c2759bcb03ab315d5b7ac111d4afb76228a865e |
+| Shared app.js | 416a29b8d5eee5dd7394a8143f9bbc18b691e38333cc75dd8b649244225a656b |
+
+The installation digests were 86e293e6e492e2391307af555e6c67268f182d56c5aa1a9f0f5d762d6e806319 and a4b103df13ce572e04c4fefe6aebfb33b0aa17b1a1d3f2cc55d25be46b61f61a respectively.
+
+Both sale upgrades to 6fc6b16e installed the same app.js as Network and Travel, SHA-256 81009108b8b4471b2f3640dd25018bfac8024b40b6b567da2be339c97ebfc3a6. The installer, gateway and host remained unchanged. After upgrading, each prior session resumed on loopback and served HTML identical to its original signed version. The active pointers stayed on the upgrades. SHA-256 checks of each prior session.json, business.sqlite and application.wasm matched both before and after resume. This verifies retained cases, not an in-flight migration to a different schema.
+
+See the [Network and Travel journeys](PR-PC-16.md#published-browser-journeys-on-26-december-2026)
+and the [five-user sale checks](PR-PC-17.md#published-five-user-checks-on-26-december-2026).
