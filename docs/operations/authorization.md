@@ -191,7 +191,10 @@ human binding. The model and browser must have no policy signing key.
 
 On revocation remove the submission input and its binding together.
 A subsequent denied request cannot determine whether an earlier attempt
-committed. Recover the original reservation status under its own authority.
+committed. After a confirmed reservation, use only the exact original reserve
+request and execution to recover status under their own authority.
+Reserve can create a new slot. Treat an unexpected `reserved` response
+during recovery as a reconciliation case and never dispatch automatically.
 A closed slot says nothing about human approval. Reconcile uncertain
 effects before taking further action. The source-tree test exercises
 policy changes in memory and does not provision an issuer or automate
