@@ -236,3 +236,83 @@ fn each_final_receipt_rejects_a_single_substituted_field() {
         2
     );
 }
+
+#[test]
+fn supplier_confirmation_requires_independent_matching_readback() {
+    let flow = load(
+        include_str!("../../../examples/travel/reservation.json"),
+        "reserve",
+    );
+    let Action::Call {
+        target,
+        input,
+        request,
+        ..
+    } = &flow.steps[9]
+    else {
+        panic!()
+    };
+    assert_eq!(target, "receipt_reader");
+    let args = serde_json::from_value(json!({"case_id":"C1"})).unwrap();
+    let payload: Value =
+        serde_json::from_slice(&call_bytes(input, request.as_deref(), &args).unwrap()).unwrap();
+    assert_eq!(
+        payload,
+        json!({"method":"tools/call","params":{"name":"lookup_booking","arguments":{"case_id":"C1"}}})
+    );
+    let good = json!({"approved":"flight-1930","reported_option":"flight-1930","case_id":"C1","reported_case":"C1","failed":false,"reference":"DEMO-C1","booked_reference":"DEMO-C1"});
+    assert_eq!(evaluate(&flow, 10, good.clone())["matches"], true);
+    for (field, value) in [
+        ("failed", json!(true)),
+        ("reported_case", json!("C2")),
+        ("reference", json!("DEMO-C2")),
+        ("reported_option", json!("train-1840")),
+    ] {
+        let mut bad = good.clone();
+        bad[field] = value;
+        assert_eq!(evaluate(&flow, 10, bad)["matches"], false);
+    }
+    assert!(
+        matches!(&flow.steps[11],Action::Branch{field,equals,yes,no} if field=="matches" && equals==true && yes.is_empty() && matches!(no.as_slice(),[Action::Reject]))
+    );
+}
+#[test]
+fn human_confirmation_never_overrides_negative_link_evidence() {
+    let flow = load(
+        include_str!("../../../examples/network/grounding.json"),
+        "assess",
+    );
+    assert!(matches!(
+        &flow.steps[14],
+        Action::HumanChoice {
+            independent: true,
+            when: None,
+            ..
+        }
+    ));
+    for decision in ["escalate", "confirm_recovery"] {
+        for link in ["up", "down"] {
+            for scheduled in [true, false] {
+                for finding in ["none", "link_down"] {
+                    let disposition = evaluate(
+                        &flow,
+                        15,
+                        json!({"decision":decision,"link":link,"scheduled":scheduled,"finding":finding}),
+                    );
+                    assert_eq!(
+                        disposition["disposition"],
+                        if decision == "confirm_recovery"
+                            && link == "up"
+                            && !scheduled
+                            && finding == "none"
+                        {
+                            "recovered"
+                        } else {
+                            "escalated"
+                        }
+                    );
+                }
+            }
+        }
+    }
+}

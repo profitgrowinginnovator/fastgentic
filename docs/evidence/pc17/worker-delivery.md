@@ -182,3 +182,29 @@ A candidate does not lock the task. Issue a separate preparation grant
 for that revision. If a human intervenes, the preparation or reservation
 may fail. Reconcile existing reservations before dispatching any model.
 The shared browser cannot issue service commands.
+
+## Planning preparation from discovery
+
+Keep the trusted discovery configuration and enrolled instruction on the
+service side. Combine them with the authenticated candidate response in
+a JSON object with keys `discovery`, `instruction` and `candidate`.
+Skip empty responses. Do not accept these values from a browser.
+
+```sh
+fastgentic-policy preview-preparation < pickup.json
+fastgentic-policy plan-preparation profile.json floor < pickup.json
+```
+
+Preview computes the check for independent policy review. It grants
+nothing. The selected signed profile must name a service actor and pin
+the workforce release and exact input digest. The planner requires a
+current instruction and matching enrollment pin. It returns the assignment,
+check, permissions and canonical input JSON. Submit those exact bytes under
+the indicated execution, with service authorization. The guest still checks
+the live generation, clearance, document and human revision. A repeated
+pickup produces the same request ID. Pass the returned assignment and a
+verified preparation ticket to the reservation planner. Use a distinct
+execution for reservation. Never retry an uncertain dispatch under a new ID.
+
+The CLI computes plans offline. The caller remains responsible for signing,
+authenticated dispatch and reconciliation.

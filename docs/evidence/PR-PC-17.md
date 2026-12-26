@@ -578,3 +578,15 @@ The workforce SQLite P3 build has SHA-256
 Run `cargo test --locked -p fastgentic-sqlite-provider --features workforce --bin sqlite-provider`.
 The local run passed 33 tests and skipped two opt-in tests. Live dispatch,
 document editing and the five-role settlement rehearsal remain open.
+
+### Policy selection after pickup
+
+The [preparation planner](pc17/worker-delivery.md#planning-preparation-from-discovery)
+derives the assignment from the discovered revision. Run
+`cargo test --locked -p fastgentic-policy --test access pickup_binds`.
+The signed test policy permitted repeat planning of the same request.
+It denied a changed actor, tenant, subject, generation, task or revision,
+an empty response, a human service substitute and missing application
+or input constraints. This tests the operator handoff with synthetic
+enrollment data. The prior reservation planner remains available.
+Automatic service dispatch and live inference remain unqualified.
