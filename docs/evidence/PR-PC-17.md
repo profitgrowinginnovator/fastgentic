@@ -446,3 +446,39 @@ PC-17 retains all three pending dynamic loading, packaging and pinned
 recovery checks. The 22 files outside statement directories require
 separate schema and installer tracing. No retirement is authorized by
 this inventory.
+
+### Historical installer and recovery checks on 26 December 2026
+
+Run `node scripts/check-house-migration.mjs` with Node 24.18.0.
+The first temporary copy omitted the clearance fixture in
+`sdk/tests/fixtures/house-review/plan.sql`. After preserving that path,
+ten checks passed without the three unbound settlement statements.
+The script only copies tracked inputs into a fresh temporary directory.
+
+| Historical SQL outside statement directories | Checks |
+| --- | --- |
+| Buyer funding schema and assignments, knowledge review grants | Funding and research review checks |
+| Coordinator schema, clearance schema, signing assignments and delivery schema | Clearance fixture with synthetic proof and acknowledgment rows |
+| Ten portfolio schema files | Document, publication, review, offer, settlement and entry checks |
+| Seller firm schema | Prepare all 16 distinct locally granted seller statements |
+| Portal cursor, exchange view and update, assigned case query | Date installer, 256 exchange predicate cases and cursor recovery |
+
+A synthetic assignment returned only the configured case. Rolling back
+a date proposal restored sequence one. A committed proposal and its
+rejected duplicate left one row and sequence two after reopening.
+Restoring the earlier SQLite backup to another file retained both sales,
+hid the other case, returned sequence one and contained no proposals.
+Foreign key and integrity checks passed.
+
+This covers the 22 non-statement files in the fixture. Full signed
+installer and pinned release recovery, historical ownership and live
+five-user delivery remain open. The three excluded statements remain
+tracked until packaging and historical readers are independently cleared.
+
+The two opt-in provider browser tests passed in 10.00 seconds with
+`browser_ -- --ignored --test-threads=1`. The default Playwright
+executable 1228 was missing. Set CHROMIUM to the installed Chromium
+1255 headless shell, AXE_CORE to the SDK lockfile's axe-core 4.10.3
+script and WORK_SHOTS to a new directory. Two discount dark captures
+differed by 30 and 26 pixels, within the existing 40-pixel threshold.
+No references changed.

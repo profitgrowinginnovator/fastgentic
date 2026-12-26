@@ -1,0 +1,160 @@
+// Test only. Exercise historical readers without the three unbound files.
+// Nothing in this scratch tree is signed, installed or used by a running demo.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
+import { tmpdir } from "node:os";
+import { backup, DatabaseSync } from "node:sqlite";
+import { addDateProposals } from "../examples/house-buying/portal/date-records.mjs";
+
+const root = "examples/house-buying/";
+const omitted = new Set(
+  ["open", "receipt", "record"].map(
+    (name) => "portfolio/statements/settlement_" + name + ".sql",
+  ),
+);
+const checks = [
+  "buyerfunding/review/check.mjs",
+  "clearance/check.mjs",
+  "knowledge/review/check.mjs",
+  "portal/exchange-predicate-check.mjs",
+  ...[
+    "documents",
+    "document-publication",
+    "document-review",
+    "offer-decisions",
+    "settlement",
+    "workspace-entry",
+  ].map((name) => "portfolio/" + name + "-check.mjs"),
+];
+const scratch = mkdtempSync(join(tmpdir(), "house-migration-"));
+const stage = join(scratch, root);
+const read = (path) => readFileSync(join(stage, path), "utf8");
+try {
+  const plan = "sdk/tests/fixtures/house-review/plan.sql";
+  mkdirSync(join(scratch, dirname(plan)), { recursive: true });
+  copyFileSync(plan, join(scratch, plan));
+  const tracked = execFileSync("git", ["ls-files", "-z", "--", root], {
+    encoding: "utf8",
+  });
+  for (const file of tracked.split("\0").filter(Boolean)) {
+    const path = file.slice(root.length);
+    if (omitted.delete(path)) continue;
+    if (
+      !checks.includes(path) &&
+      !path.endsWith(".sql") &&
+      !path.endsWith(".json")
+    )
+      continue;
+    const dest = join(stage, path);
+    mkdirSync(dirname(dest), { recursive: true });
+    copyFileSync(file, dest);
+  }
+  assert.equal(omitted.size, 0, "Revisit the settlement exclusion list");
+  for (const check of checks)
+    execFileSync(process.execPath, [check], {
+      cwd: stage,
+      stdio: "inherit",
+      timeout: 30000,
+    });
+
+  const prepared = new Set();
+  const seller = new DatabaseSync(":memory:");
+  try {
+    seller.exec(read("sellerfirm/schema.sql"));
+    for (const name of ["application", "records"]) {
+      const caps = JSON.parse(
+        read("sellerfirm/" + name + ".json"),
+      ).capabilities;
+      for (const cap of Object.values(caps))
+        for (const grant of cap.permissions ?? [])
+          if (grant.startsWith("sql:")) {
+            prepared.add(grant);
+            seller.prepare(
+              read("sellerfirm/statements/" + grant.slice(4) + ".sql"),
+            );
+          }
+    }
+    assert.equal(prepared.size, 16);
+  } finally {
+    seller.close();
+  }
+
+  // The public cursor trigger depends on the legacy date installer.
+  addDateProposals(
+    join(stage, "coordinator"),
+    JSON.parse(read("coordinator/records.json")),
+  );
+  const database = join(stage, "cursor.sqlite");
+  const snapshot = join(scratch, "snapshot.sqlite");
+  const db = new DatabaseSync(database);
+  const query = read("portal/assigned_case_get.sql");
+  try {
+    db.exec(read("coordinator/schema.sql"));
+    db.exec(read("portal/case-cursor.sql"));
+    db.exec(read("portal/exchange-ready.sql"));
+    db.prepare(read("portal/exchange-set.sql"));
+    const insert = db.prepare("INSERT INTO sale VALUES(?,?,?,?)");
+    insert.run("FG-CONV-001", "demo", "assigned", 62500000);
+    insert.run("other", "demo", "unassigned", 62500000);
+    const lookup = db.prepare(query);
+    assert.equal(lookup.get("other"), undefined);
+    assert.equal(lookup.get("FG-CONV-001").sequence, 1);
+    await backup(db, snapshot);
+    const propose = db.prepare(
+      "INSERT INTO date_proposal VALUES('FG-CONV-001',1,'buyer',1,10)",
+    );
+    db.exec("BEGIN");
+    propose.run();
+    assert.equal(lookup.get("FG-CONV-001").sequence, 2);
+    db.exec("ROLLBACK");
+    assert.equal(lookup.get("FG-CONV-001").sequence, 1);
+    propose.run();
+    assert.throws(() => propose.run(), /UNIQUE constraint failed/);
+    assert.equal(lookup.get("FG-CONV-001").sequence, 2);
+  } finally {
+    db.close();
+  }
+  const committed = new DatabaseSync(database, { readOnly: true });
+  try {
+    assert.equal(committed.prepare(query).get("FG-CONV-001").sequence, 2);
+    assert.equal(
+      committed.prepare("SELECT count(*) AS n FROM date_proposal").get().n,
+      1,
+    );
+  } finally {
+    committed.close();
+  }
+  const restored = join(scratch, "restored.sqlite");
+  copyFileSync(snapshot, restored);
+  const reopened = new DatabaseSync(restored, { readOnly: true });
+  try {
+    const lookup = reopened.prepare(query);
+    assert.equal(lookup.get("FG-CONV-001").sequence, 1);
+    assert.equal(lookup.get("other"), undefined);
+    assert.equal(
+      reopened.prepare("SELECT count(*) AS n FROM date_proposal").get().n,
+      0,
+    );
+    assert.equal(reopened.prepare("SELECT count(*) AS n FROM sale").get().n, 2);
+    assert.deepEqual(reopened.prepare("PRAGMA foreign_key_check").all(), []);
+    assert.equal(
+      reopened.prepare("PRAGMA integrity_check").get().integrity_check,
+      "ok",
+    );
+  } finally {
+    reopened.close();
+  }
+  console.log(
+    "Seller statement preparation and assigned case cursor rollback, replay rejection and snapshot restore passed.",
+  );
+} finally {
+  rmSync(scratch, { recursive: true, force: true });
+}

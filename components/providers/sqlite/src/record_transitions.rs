@@ -418,7 +418,7 @@ fn device_projection_matches_the_existing_lookup() {
 #[test]
 fn historical_passengers_export_replay_and_rollback() {
     use rusqlite::{OpenFlags, params};
-    for (centre, choice, decision, status, retry) in [
+    let scenarios = [
         (false, "train-1840", "within_policy", "booked", false),
         (true, "train-1840", "within_policy", "booked", false),
         (false, "flight-1930", "approve", "booked", false),
@@ -430,7 +430,13 @@ fn historical_passengers_export_replay_and_rollback() {
         (true, "flight-1930", "reject", "booked", true),
         (true, "flight-1930", "approve", "booked", true),
         (true, "", "close", "closed", false),
-    ] {
+    ];
+    // Repeat the two rail scenarios with a full archive argument.
+    for (long, (centre, choice, decision, status, retry)) in scenarios
+        .into_iter()
+        .map(|row| (false, row))
+        .chain([scenarios[0], scenarios[1]].map(|row| (true, row)))
+    {
         let old = Connection::open_in_memory().unwrap();
         // Reproduce the historical variant selected in examples/travel/runtime.mjs.
         let schema = fixture!("travel/schema.sql");
@@ -552,6 +558,32 @@ fn historical_passengers_export_replay_and_rollback() {
             id
         );
 
+        // Synthetic history at the archive request limit, with independent order
+        // and byte accounting (including multibyte UTF-8).
+        let mut extra = Vec::new();
+        if long {
+            let current: String = old
+                .query_row(
+                    fixture!("travel/approval/statements/view_itinerary.sql"),
+                    [id],
+                    |r| r.get(10),
+                )
+                .unwrap();
+            let mut expected: Vec<String> = serde_json::from_str(&current).unwrap();
+            for n in 0..32 {
+                extra.push(format!("£-{n:03}"));
+            }
+            expected.extend(extra.clone());
+            let padding = 512 - serde_json::to_vec(&expected).unwrap().len() - 3;
+            extra.push("x".repeat(padding));
+            for event in &extra {
+                old.execute(
+                    "INSERT INTO case_history(case_id,event) VALUES(?1,?2)",
+                    params![id, event],
+                )
+                .unwrap();
+            }
+        }
         let backup =
             std::env::temp_dir().join(format!("fg-history-{}-{centre}", std::process::id()));
         std::fs::create_dir(&backup).unwrap();
@@ -589,7 +621,7 @@ fn historical_passengers_export_replay_and_rollback() {
         let snapshot = export(&frozen);
         let log: Vec<String> = serde_json::from_str(snapshot["history"].as_str().unwrap()).unwrap();
         assert_eq!(
-            log.len(),
+            log.len() - extra.len(),
             match (status, retry, decision) {
                 ("closed", _, _) => 3,
                 ("rejected", _, _) => 4,
@@ -619,6 +651,21 @@ fn historical_passengers_export_replay_and_rollback() {
         migrate(&mut target, &plan);
         let mut args = snapshot.clone();
         args["request_id"] = json!("import-1");
+        if !extra.is_empty() {
+            assert!(log.ends_with(&extra));
+            let history = snapshot["history"].as_str().unwrap();
+            assert_eq!(history.len(), 512);
+            let before = target.total_changes();
+            let mut oversized = args.clone();
+            oversized["history"] = json!(history.replacen("£-", "££", 1));
+            assert_eq!(oversized["history"].as_str().unwrap().len(), 513);
+            assert_eq!(
+                apply(&mut target, &plan, oversized, tenant, actor, &plan),
+                Err(Error::Invalid)
+            );
+            assert_eq!(target.total_changes(), before);
+            assert_eq!(events(&target, "archive"), 0);
+        }
         apply(&mut target, &plan, args.clone(), tenant, actor, &plan).unwrap();
         // Replay after reopening the imported database, before any reads.
         let archive = backup.join("archive.sqlite");

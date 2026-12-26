@@ -561,3 +561,26 @@ digest in all six cases.
 
 This covers signed startup migrations on the installed runtime. Historical
 ownership and live supplier cutover require separate qualification.
+
+### Archive request boundary on 26 December 2026
+
+Run the provider suite with the existing workforce feature.
+
+```sh
+cargo test --locked -p fastgentic-sqlite-provider --features workforce --bin sqlite-provider
+```
+
+The historical passenger test retains the eleven original cases and repeats
+both rail variants with 33 extra synthetic events, including multibyte
+text. A first attempt at 4,096 bytes failed. The generic text type accepts
+that size, but `Request::authorize` in the records catalogue enforces a
+stricter 512-byte maximum on each string argument. Both historical schemas
+rejected a 513-byte history with zero SQLite changes and zero outbox events.
+The same request ID then imported the exact 512-byte history. Reopening
+and replaying preserved the snapshot, event order and single receipt.
+The read-only source remained unchanged. The suite passed 30 default tests
+in 0.18 seconds, excluding two opt-in browser tests.
+
+Keep histories over 512 bytes in the original store until a lossless
+migration is available. Never truncate a history or split it into
+independent writes without a verified ordering and recovery contract.
