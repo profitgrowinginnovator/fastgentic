@@ -293,3 +293,30 @@ This covers only the shared inbox control. The [separate worker delivery
 test](pc17/worker-delivery.md) passed in 184.82 seconds. Case activation
 and delivery are still separate tests. The five-user sale has no live
 connection between them yet.
+
+### Advisory reservations · 26 December 2026
+
+At local revision 7ad7284f, the provider passed 28 enabled tests with
+two separate browser tests excluded. The new native cases cover competing
+workers, a human taking priority, capacity across generations, changed
+evidence, clearance revocation, reconciliation and compatibility with an
+older database. Formatting, strict Clippy for the provider and signed
+test, the source inventory and independent review passed.
+
+Build the SQLite provider with audited-workforce and execution-history
+for wasm32-wasip3. Set WORK_BUILD to the absolute Cargo target directory.
+Run `cargo test --locked -p fastgentic --test signed_activation signed_advice_reservation_restart -- --ignored --nocapture`.
+With nightly 2026-12-05 and WASI SDK 34, the test-signed guest had digest
+`6c40aa038eaff40c402644a605ce12e16aecf359f24613fe99d48ee0a7db3a58`.
+The test passed in 504.70 seconds including six kernel registrations.
+It exercised sale and discount separately, initialized each directory,
+activated the case and started human work. A synthetic issuer supplied
+an exact grant for each request. After reopening, a different execution
+was refused and the original one saw a pending receipt. Referral closed
+the slot. Repeating reserve returned closed. No model or human decision
+ran in this test.
+
+As specified in [ADR 0076](../adr/0076-delegated-queue.md), the
+reservation alone grants no access to a document. The issuer, pinned
+originals, real inference, and per-firm submission still require an
+integrated test before enabling automatic processing.
