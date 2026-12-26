@@ -1,4 +1,5 @@
 //! Operator-signed Cedar profiles. This crate is outside the native kernel and guest ABI.
+pub mod advice;
 mod dispatch;
 mod evidence;
 mod floor;

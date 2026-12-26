@@ -1,0 +1,274 @@
+{
+  "schema_version": "1.0",
+  "application_id": "grounding",
+  "version": "1.0.0",
+  "exports": {
+    "assess": {}
+  },
+  "capabilities": {
+    "assess": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "document:operations",
+        "fs:mcp-client",
+        "fs:policy-index",
+        "fs:sql",
+        "index:read",
+        "invoke:diagnose",
+        "invoke:maintenance",
+        "invoke:model",
+        "invoke:playbooks",
+        "invoke:policy-index",
+        "invoke:sql",
+        "invoke:topology",
+        "mcp:tool:maintenance_window",
+        "model:assess",
+        "sql:read_node",
+        "tcp:connect:127.0.0.1:49312",
+        "tcp:connect:127.0.0.1:49313"
+      ],
+      "config": {
+        "fields": {
+          "node": "text",
+          "observed": "text",
+          "link": "text",
+          "engineer": "text",
+          "diagnosis": "text",
+          "remote": "text",
+          "playbook": "text",
+          "passage": "text",
+          "embedding": "text",
+          "note": "text",
+          "finding": "text",
+          "model": "text",
+          "scheduled": "boolean",
+          "failed": "boolean",
+          "valid": "boolean",
+          "version": "integer"
+        },
+        "inputs": [
+          "node"
+        ],
+        "steps": [
+          {
+            "op": "call",
+            "target": "topology",
+            "contract": "network.topology@1",
+            "input": {},
+            "request": {
+              "node": {
+                "$field": "node"
+              }
+            },
+            "output": {
+              "node": "observed",
+              "link": "link",
+              "engineer": "engineer"
+            }
+          },
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "valid": {
+                "kind": "cel",
+                "source": "node != \"\" && node == observed && engineer != \"\" && (link == \"up\" || link == \"down\")"
+              }
+            }
+          },
+          {
+            "op": "branch",
+            "field": "valid",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "call",
+            "target": "maintenance",
+            "contract": "local.mcp-client@1",
+            "input": {},
+            "request": {
+              "method": "tools/call",
+              "params": {
+                "name": "maintenance_window",
+                "arguments": {
+                  "node": {
+                    "$field": "node"
+                  }
+                }
+              }
+            },
+            "output": {
+              "isError": "failed",
+              "/structuredContent/node": "remote",
+              "/structuredContent/scheduled": "scheduled"
+            }
+          },
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "valid": {
+                "kind": "cel",
+                "source": "!failed && remote == node"
+              }
+            }
+          },
+          {
+            "op": "branch",
+            "field": "valid",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "call",
+            "target": "diagnose",
+            "contract": "network.diagnose@1",
+            "input": {},
+            "request": {
+              "link": {
+                "$field": "link"
+              }
+            },
+            "output": {
+              "action": "diagnosis"
+            }
+          },
+          {
+            "op": "call",
+            "target": "playbooks",
+            "contract": "network.playbooks@1",
+            "input": {},
+            "request": {
+              "op": "search",
+              "query": {
+                "$field": "diagnosis"
+              }
+            },
+            "output": {
+              "/citations/0/id": "playbook",
+              "/citations/0/version": "version",
+              "/citations/0/text": "passage",
+              "/citations/0/embedding": "embedding"
+            }
+          },
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "valid": {
+                "kind": "cel",
+                "source": "playbook != \"\" && version > 0 && passage != \"\" && embedding != \"\""
+              }
+            }
+          },
+          {
+            "op": "branch",
+            "field": "valid",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "note": {
+                "kind": "cel",
+                "source": "link == \"down\" ? (scheduled ? \"Observed link down during maintenance\" : \"Observed link down outside maintenance\") : (scheduled ? \"Observed link up during maintenance\" : \"Observed link up outside maintenance\")"
+              }
+            }
+          },
+          {
+            "op": "call",
+            "target": "model",
+            "contract": "local.model@1",
+            "input": {},
+            "request": {
+              "op": "assess",
+              "facts": {
+                "note": {
+                  "$field": "note"
+                }
+              },
+              "citations": [
+                {
+                  "id": {
+                    "$field": "playbook"
+                  },
+                  "version": {
+                    "$field": "version"
+                  },
+                  "text": {
+                    "$field": "passage"
+                  },
+                  "embedding": {
+                    "$field": "embedding"
+                  }
+                }
+              ],
+              "policy": "Classify link_down only when the observed link is down. Field confirmation is required before closure.",
+              "findings": [
+                "link_down"
+              ],
+              "context_tokens": 1024,
+              "output_tokens": 64,
+              "max_tokens": 1088
+            },
+            "output": {
+              "/response/finding": "finding",
+              "model": "model"
+            }
+          },
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "valid": {
+                "kind": "cel",
+                "source": "model != \"\" && (finding == \"none\" || (finding == \"link_down\" && link == \"down\"))"
+              }
+            }
+          },
+          {
+            "op": "branch",
+            "field": "valid",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "node": "node",
+          "link": "link",
+          "engineer": "engineer",
+          "scheduled": "scheduled",
+          "diagnosis": "diagnosis",
+          "playbook": "playbook",
+          "version": "version",
+          "embedding": "embedding",
+          "finding": "finding",
+          "model": "model"
+        }
+      }
+    }
+  }
+}

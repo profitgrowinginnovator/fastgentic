@@ -12,16 +12,17 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
 const work = await mkdtemp(join(tmpdir(), "fg-supplier-"));
-async function exercise(role, restart = false) {
+async function exercise(role, restart = false, scoped = false) {
   const bearer = randomBytes(32).toString("hex");
   const settings = join(work, role + ".json");
   await writeFile(
     settings,
     JSON.stringify({
       role,
-      case_id: role === "recovery" ? "C1" : undefined,
+      case_id: role === "recovery" || scoped ? "C1" : undefined,
       bearer,
       port: 0,
+      simulate_sold_out: scoped,
       unavailable_at_booking: restart ? ["train-1840"] : [],
     }),
     { mode: 0o600 },
@@ -57,7 +58,19 @@ async function exercise(role, restart = false) {
     );
     const names = (await client.listTools({})).tools.map((t) => t.name).sort();
     const call = (name, args) => client.callTool({ name, arguments: args });
-    if (role === "recovery") {
+    if (role === "calendar") {
+      assert.deepEqual(names, ["maintenance_window"]);
+      const window = await call("maintenance_window", { node: "edge-a" });
+      assert.equal(window.isError, false);
+      assert.deepEqual(window.structuredContent, {
+        node: "edge-a",
+        scheduled: false,
+      });
+      assert.equal(
+        (await call("maintenance_window", { node: "edge-b" })).isError,
+        true,
+      );
+    } else if (role === "recovery") {
       assert.deepEqual(names, ["lookup_booking"]);
       const lookup = (case_id) => call("lookup_booking", { case_id });
       for (let i = 0; i < 2; i++) {
@@ -97,11 +110,14 @@ async function exercise(role, restart = false) {
       assert.deepEqual(names, ["book_option"]);
       const book = (case_id, option) =>
         call("book_option", { case_id, option });
-      assert.equal(
-        (await book("C1", "train-1840")).structuredContent.reference,
-        "DEMO-C1",
-      );
+      const first = await book("C1", "train-1840");
+      assert.equal(first.structuredContent.reference, "DEMO-C1");
+      if (scoped) assert.equal(first.isError, false);
       assert.equal((await book("C1", "flight-1930")).isError, true);
+      if (scoped) {
+        assert.equal((await book("C2", "flight-1930")).isError, true);
+        assert.equal((await book("C3", "train-1840")).isError, true);
+      }
       if (restart) {
         assert.equal((await book("C2", "train-1840")).isError, true);
         assert.equal(
@@ -117,9 +133,12 @@ async function exercise(role, restart = false) {
   }
 }
 try {
+  await exercise("calendar");
   await exercise("research");
+  await exercise("booking", false, true);
   await exercise("booking");
   await exercise("booking", true);
+  await exercise("booking", false, true);
   await exercise("recovery");
   const db = new DatabaseSync(join(work, "bookings.sqlite"), {
     readOnly: true,

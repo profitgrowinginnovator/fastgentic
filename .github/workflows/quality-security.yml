@@ -160,7 +160,7 @@ jobs:
       - run: cargo test --locked -p fastgentic-ingress --features cloud-jobs
       - name: Verify event operator policy selection and evidence checks
         run: |
-          cargo test --locked -p fastgentic-events --lib --test operator
+          cargo test --locked -p fastgentic-events --lib --test operator --test scoped_flows
           cargo test --locked -p fastgentic-policy
       - name: Check records, provider isolation and migration recovery
         run: cargo test --locked -p fastgentic-records -p fastgentic-sqlite-provider

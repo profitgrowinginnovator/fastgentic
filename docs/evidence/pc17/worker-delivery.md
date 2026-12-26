@@ -83,3 +83,23 @@ PMD and fare policy with independently supplied test extractions.
 These runs verify signed pair integrity, tenant scope, replay and refusal
 of stale selections. They do not generate authenticated extractions,
 dispatch models or replace human signatories.
+
+## Calculating the permissions for one assignment
+
+Use the trusted operator's assignment file with tenant, actor,
+instruction_pin, generation, task, revision and request. Keep this record
+outside the model and browser. The pin is the enrolled instruction digest.
+Use the ticket object inside the prepare response for the second command.
+
+```sh
+fastgentic-policy prepare-scopes assignment.json
+fastgentic-policy reserve-scopes assignment.json < ticket.json
+```
+
+Each command produces a permissions array for just its own stage.
+The reservation calculation rejects a different generation, task, revision
+or request identifier. The guest independently checks the current instruction,
+actor, task and evidence binding. A calculated digest does not authenticate
+the caller or establish that a ticket is genuine. The issuer must verify
+the assignment, ticket provenance and source evidence before signing.
+The commands do not install grants or start workers.

@@ -1,0 +1,150 @@
+{
+  "schema_version": "1.0",
+  "application_id": "reservation",
+  "version": "1.0.0",
+  "exports": {
+    "reserve": {}
+  },
+  "capabilities": {
+    "reserve": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:supplier",
+        "mcp:tool:book_option",
+        "tcp:connect:127.0.0.1:49313"
+      ],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "approved": "text",
+          "reported_case": "text",
+          "reported_option": "text",
+          "reference": "text",
+          "failed": "boolean",
+          "matches": "boolean",
+          "choice": "text",
+          "requires_manager": "boolean",
+          "authorized": "boolean"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "select_offer",
+            "choices": [
+              "train-1840",
+              "flight-1930",
+              "cancel"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "approved": {
+                "kind": "cel",
+                "source": "choice"
+              },
+              "requires_manager": {
+                "kind": "cel",
+                "source": "choice == \"flight-1930\""
+              }
+            }
+          },
+          {
+            "op": "human_choice",
+            "when": "requires_manager",
+            "assignee": "jordan_blake",
+            "subscription": "review_fare",
+            "choices": [
+              "approve_exception",
+              "decline_exception"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000,
+            "independent": true
+          },
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "authorized": {
+                "kind": "cel",
+                "source": "(approved == \"train-1840\" && choice == approved) || (requires_manager && choice == \"approve_exception\")"
+              }
+            }
+          },
+          {
+            "op": "branch",
+            "field": "authorized",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "call",
+            "target": "supplier",
+            "contract": "local.mcp-client@1",
+            "input": {},
+            "request": {
+              "method": "tools/call",
+              "params": {
+                "name": "book_option",
+                "arguments": {
+                  "case_id": {
+                    "$field": "case_id"
+                  },
+                  "option": {
+                    "$field": "approved"
+                  }
+                }
+              }
+            },
+            "output": {
+              "isError": "failed",
+              "/structuredContent/case_id": "reported_case",
+              "/structuredContent/option": "reported_option",
+              "/structuredContent/reference": "reference"
+            }
+          },
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "matches": {
+                "kind": "cel",
+                "source": "!failed && case_id == reported_case && approved == reported_option && reference != \"\" && (approved == \"train-1840\" || approved == \"flight-1930\")"
+              }
+            }
+          },
+          {
+            "op": "branch",
+            "field": "matches",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "case_id": "reported_case",
+          "option": "reported_option",
+          "reference": "reference"
+        }
+      }
+    }
+  }
+}
