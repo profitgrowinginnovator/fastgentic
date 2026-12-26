@@ -24,7 +24,7 @@ against reviewed main and owner decisions before implementation.
 | PR-26–27 | PC-13 owns the versioned catalogue, authoritative schemas, deterministic build and round-trip export. PC-20 verifies compatibility. |
 | PR-28–30 | [Worker authoring](AUTHORING.md) follows PC-20. Preserve all three briefs outside the current critical path. |
 
-[PC-15.5](PRs/PC-15.5-self-describing-applications.md) owns WASM discovery, JSON settings, scoped secrets, signed startup migrations and independent delivery for existing examples. PC-16 through PC-19 require its acceptance and retain their domain migration and retirement responsibilities.
+[PC-15.5](done/PC-15.5-self-describing-applications.md) owns WASM discovery, JSON settings, scoped secrets, signed startup migrations and independent delivery for existing examples. [Local acceptance](../docs/evidence/PR-PC-15.5.md#local-acceptance) satisfies the common prerequisite. PC-16 through PC-19 retain their domain migration and retirement responsibilities.
 
 ## Immediate home-buying release repair
 

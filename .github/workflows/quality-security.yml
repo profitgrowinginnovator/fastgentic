@@ -158,6 +158,10 @@ jobs:
           cargo build --locked -p fastgentic --bin fastgentic
           python3 scripts/pr13/documentation.py target/debug/fastgentic --check-help
       - run: cargo test --locked -p fastgentic-ingress --features cloud-jobs
+      - name: Verify event operator policy selection and evidence checks
+        run: |
+          cargo test --locked -p fastgentic-events --lib --test operator
+          cargo test --locked -p fastgentic-policy
       - name: Check records, provider isolation and migration recovery
         run: cargo test --locked -p fastgentic-records -p fastgentic-sqlite-provider
       - run: cargo test --locked -p fastgentic-local-infrastructure --test peer_proof --test mcp_arguments
@@ -165,6 +169,8 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      - name: Rehearse historical house-buying recovery
+        run: node scripts/check-house-migration.mjs
       - name: Verify isolated dependency boundaries
         run: cargo test --locked --manifest-path scripts/inventory/Cargo.toml --test isolated
       - name: Check example inputs, documentation routing and local links

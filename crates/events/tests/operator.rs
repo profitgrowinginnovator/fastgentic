@@ -35,6 +35,7 @@ fn operator_restart() {
     );
     for (expected, transferred) in [("Queued", "true"), ("Duplicate", "false")] {
         let output = Command::new(env!("CARGO_BIN_EXE_fastgentic-events"))
+            .env_remove("FASTGENTIC_POLICY_FLOOR")
             .current_dir(root.path())
             .args(["profile", "batch"])
             .output()
@@ -54,6 +55,7 @@ fn operator_restart() {
     );
     let inspect = || {
         Command::new(env!("CARGO_BIN_EXE_fastgentic-events"))
+            .env_remove("FASTGENTIC_POLICY_FLOOR")
             .current_dir(root.path())
             .args(["profile", "batch"])
             .output()
@@ -374,4 +376,113 @@ async fn signed_operational_subscriptions_retain_health_and_reject_untyped_data(
         assert!(!raw.contains("confidential") && !raw.contains("sensitive"));
         assert!(read("operator", Some(&receipt)).await.unwrap().is_empty());
     }
+}
+
+#[test]
+fn pinned_operator_checks_selection_before_journal_creation() {
+    let root = tempfile::tempdir().unwrap();
+    let floor = tempfile::tempdir().unwrap();
+    let mut secret = [0; 32];
+    getrandom::fill(&mut secret).unwrap();
+    let key = SigningKey::from_bytes(&secret);
+    let public = hex::encode(key.verifying_key().as_bytes());
+    let authorization = |revision: u64| {
+        let document=json!({"schema":1,"revision":revision,"expires":4102444800u64,
+            "actors":[{"id":"auditor","tenant":"local","kind":"service","roles":["audit"]}],
+            "resources":[{"operation":"event","tenant":"local","target":"events:inspect:journeys","class":"audit","owner":"auditor"}],
+            "policies":["permit(principal, action, resource);"]
+        }).to_string();
+        let signature = hex::encode(
+            key.sign(&fastgentic_policy::signing_message(&document))
+                .to_bytes(),
+        );
+        json!({"minimum_revision":1,"public_key":public,"envelope":{"document":document,"signature":signature}})
+    };
+    let install = |path: &std::path::Path, revision: u64| {
+        serde_json::from_value::<fastgentic_policy::Profile>(authorization(revision))
+            .unwrap()
+            .install_floor(path, revision - 1)
+            .unwrap();
+    };
+    let write =
+        |name: &str, value: Value| fs::write(root.path().join(name), value.to_string()).unwrap();
+    write(
+        "deployment",
+        json!({"identities":{"operator":{"actor":"auditor","tenant":"local","scopes":["events:inspect:journeys"]}},"trust_roots":{},"routes":{}}),
+    );
+    write("batch", json!([{"op":"emissions","after":0}]));
+    let run = |revision: Option<u64>, path: &std::path::Path, database: &str| {
+        let mut profile = json!({"deployment":"deployment","tenant":"local","subscription":"journeys","database":database,"identity":"operator","public_key":public});
+        if let Some(rev) = revision {
+            profile["authorization"] = authorization(rev);
+        }
+        write("profile", profile);
+        let output = Command::new(env!("CARGO_BIN_EXE_fastgentic-events"))
+            .current_dir(root.path())
+            .env("FASTGENTIC_POLICY_FLOOR", path)
+            .args(["profile", "batch"])
+            .output()
+            .unwrap();
+        if !output.status.success() {
+            assert!(output.stdout.is_empty());
+            assert!(!root.path().join(database).exists());
+        }
+        output
+    };
+    let dir = floor.path();
+    assert!(!run(Some(1), dir, "missing").status.success());
+    install(dir, 1);
+    let web = tempfile::tempdir().unwrap();
+    let workspace_policy =
+        || fastgentic_events::operator::pinned_workspace(dir, root.path(), web.path());
+    assert!(workspace_policy().is_err());
+    let authorization_path = dir.join("authorization.json");
+    fs::write(&authorization_path, authorization(1).to_string()).unwrap();
+    assert!(workspace_policy().is_ok());
+    assert!(fastgentic_events::operator::pinned_workspace(dir, root.path(), dir).is_err());
+    assert!(fastgentic_events::operator::pinned_workspace(dir, dir, web.path()).is_err());
+    #[cfg(unix)]
+    {
+        let link = dir.join("actual.json");
+        fs::rename(&authorization_path, &link).unwrap();
+        std::os::unix::fs::symlink(&link, &authorization_path).unwrap();
+        assert!(workspace_policy().is_err());
+        fs::remove_file(&authorization_path).unwrap();
+        fs::rename(&link, &authorization_path).unwrap();
+    }
+
+    assert!(!run(None, dir, "unsigned").status.success());
+    assert!(!run(Some(2), dir, "future").status.success());
+    let inside = root.path().join("floor");
+    fs::create_dir(&inside).unwrap();
+    install(&inside, 1);
+    for unsafe_dir in [inside.as_path(), std::path::Path::new("floor")] {
+        assert!(!run(Some(1), unsafe_dir, "inside").status.success());
+    }
+    #[cfg(unix)]
+    {
+        let linked = root.path().join("linked");
+        std::os::unix::fs::symlink(dir, &linked).unwrap();
+        assert!(!run(Some(1), &linked, "linked_bus").status.success());
+    }
+    let first = run(Some(1), dir, "bus");
+    assert!(
+        first.status.success(),
+        "{}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    install(dir, 2);
+    assert!(workspace_policy().is_err());
+    fs::write(&authorization_path, authorization(2).to_string()).unwrap();
+    assert!(workspace_policy().is_ok());
+    assert!(!run(Some(1), dir, "stale").status.success());
+    let restarted = run(Some(2), dir, "bus");
+    assert!(restarted.status.success());
+    assert_eq!(first.stdout, restarted.stdout);
+    assert_eq!(
+        serde_json::from_slice::<Value>(&restarted.stdout).unwrap(),
+        json!([])
+    );
+    fs::write(dir.join("current.json"), b"invalid").unwrap();
+    assert!(!run(Some(2), dir, "corrupt").status.success());
 }

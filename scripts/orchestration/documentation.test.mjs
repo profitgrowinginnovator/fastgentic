@@ -67,6 +67,11 @@ test("select relevant PR checks and fail closed on unknown comparisons", () => {
   assert.deepEqual(selected(["src/operations/values.rs"]),["rust","rig"]);
   assert(checks(["examples/travel/mcp/package-lock.json"]).audit);
   assert(checks(["scripts/inventory/ci-impact.rs"]).planner);
+  assert(checks(["scripts/inventory/archive-text.rs"]).planner);
+  for (const file of ["travel/history-import", "travel/history-archive", "house-buying/coordinator/records", "house-buying/portfolio/workspace"]) {
+    assert.deepEqual(selected(["examples/" + file + ".json"]), ["rust"]);
+  }
+  assert.deepEqual(selected(["examples/travel/demo.json"]), []);
   assert(checks(["src/operations/demo/rig.rs"]).rig);
   for(const files of [[],["Cargo.toml"],["unknown"],["examples/invalid\nfile.json"]]) {
     assert(Object.values(checks(files)).every(Boolean));

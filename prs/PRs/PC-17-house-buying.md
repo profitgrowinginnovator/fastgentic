@@ -2,7 +2,7 @@
 
 **Depends on:** PC-11, PC-12, PC-13, PC-14, PC-15, PC-15.5
 
-**Planning status:** Approved scope. Acceptance pending.
+**Planning status:** The owner accepted the one-click prototype and shared start, pause and resume controls. The [signed reservation recovery test](../../docs/evidence/PR-PC-17.md) uses synthetic grants. Live processing still requires independent verification of the executing release and original documents, per-firm authority and real agent dispatch. Five-session acceptance remains open.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
@@ -59,7 +59,7 @@ and [migration matrix](../MIGRATION-MATRIX.md). These checks block acceptance.
 
 Recheck [shared capability tests](../PC-15.5-CAPABILITIES.md) A through I against the installed runtime and the domain journeys below. Include operator diagnostics from J for the workflows under test.
 
-Apply [PC-15.5](PC-15.5-self-describing-applications.md) to every supported variant. Test local and GitHub sources, generated templates, interactive and unattended settings, validation without mutation and recovery from invalid upgrades. Record exact digests and results in this milestone’s evidence.
+Apply [PC-15.5](../done/PC-15.5-self-describing-applications.md) to every supported variant. Test local and GitHub sources, generated templates, interactive and unattended settings, validation without mutation and recovery from invalid upgrades. Record exact digests and results in this milestone’s evidence.
 
 - [ ] Supply compatible descriptors for the conventional and digitally assisted purchase. Both discover signed property records, evidence storage, document review, signature, notification, workforce and migration requirements. Prepare one sale and five private invitations per mode through the same gateway. Never store invitations in templates.
 - [ ] Discover Rig, retrieval and delegated worker requirements only for selected capabilities. Test both modes with their minimum settings. Deny unauthorized firm credentials, missing required provider grants and cross-party access. Keep oversight and independent signatures in digital mode.

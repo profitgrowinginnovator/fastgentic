@@ -1,6 +1,6 @@
 # PC-15.5 qualification
 
-The owner authorized implementation and delivery to main. The final native source was submitted for hosted qualification on `planning/pc-15-5`. No acceptance, signed production release or downstream eligibility is implied. The [brief](../../prs/PRs/PC-15.5-self-describing-applications.md), [capability checks](../../prs/PC-15.5-CAPABILITIES.md) and [operator guide](../operations/self-describing-demos.md) define the boundaries. The two existing PC-15 designs retain their owner approval. Neither design was replaced here.
+The owner authorized implementation and delivery to main. The final native source was submitted for hosted qualification on `planning/pc-15-5`. No acceptance, signed production release or downstream eligibility is implied. The [brief](../../prs/done/PC-15.5-self-describing-applications.md), [capability checks](../../prs/PC-15.5-CAPABILITIES.md) and [operator guide](../operations/self-describing-demos.md) define the boundaries. The two existing PC-15 designs retain their owner approval. Neither design was replaced here.
 
 ## Signed native preview on 25 December 2026
 
@@ -80,14 +80,15 @@ The [PC-15 inventory](pc15/entries.md) retains the original sources, commands an
 | Invoice | [Review flow](../../examples/invoice/review.json) consumed by team review. Invoice intake is a signed compiler fixture. The review desks discover deployment settings. See the inherited [intake checks](pc15/entries.md). |
 | Onboarding | [Review flow](../../examples/onboarding/review.json) consumed by team review. The deployment test compiles a [starter](../../examples/onboarding/application.json) with synthetic settings. |
 | Property review | [house-buying](../../examples/house-buying/demo.json) uses the shared builder. Older website inputs remain compatibility fixtures. Complete parity belongs to PC-17. |
-| Assisted sale | [house-buying-assisted](../../examples/house-buying-assisted/demo.json) uses scoped Rig selection. Live hosted qualification is pending. |
+| Assisted sale | [house-buying-assisted](../../examples/house-buying-assisted/demo.json) uses scoped Rig selection. [Hosted qualification](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51801055371) and [local inference](PR-PC-17.md#published-five-user-checks-on-26-december-2026) passed for on-demand review. |
 | Hello and toy | Generated CLI starter and [extension fixture](../../examples/toy/application.json). These are compiler inputs. Empty-setting discovery is exercised on prepared desk releases. |
 | Parallel | [Warehouse](../../examples/parallel/application.json) is a signed concurrency fixture. The [retained proof](pc15/entries.md) covers reverse completion, cancellation and input denial. It has no separate demo catalogue entry. |
 | Infrastructure | [Profiles](../../examples/infrastructure/README.md) supply provider fixtures. No independent website. The assisted package declares conditional local and remote model settings. Enterprise profiles require their own credentials. |
 | Models, workers and knowledge | [Advice](../../examples/demo-models/README.md), [workers](../../examples/workers/README.md) and [knowledge](../../examples/knowledge/README.md) are integration inputs. The signed retrieval tests use synthetic vectors. The local judgment and inventory workflows use real Ollama. |
 | Headless, React and React Native | The headless SDK and five browser identities shared one prepared gateway. Both React Native bundles built locally. Hosted device checks are separate. |
 | Federation and scenarios | Independent protocol clients passed [signed parity](#signed-protocol-parity). Scenario clients remain separate test harnesses. |
-| Travel, network and Explorer | Preserve earlier snapshots and readers. Their legacy native website manifests stay outside the new catalogue. PC-16 and PC-19 own domain replacement. |
+| Network and Travel | Both portable releases passed [three-source qualification](#three-source-comparison-on-26-december-2026). PC-16 owns connector parity and legacy retirement. |
+| Explorer | Preserve earlier snapshots and readers outside the portable catalogue. PC-19 owns domain replacement. |
 
 ## Additional signed checks
 
@@ -154,7 +155,7 @@ node scripts/orchestration/check-constitution.mjs --documentation
 
 | ID | Evidence and remaining work |
 |---|---|
-| A | Signed mirror and cached reuse passed at `c81a454d` in 129.23 s. The hosted assisted fixture passed in 48.11 s with a synthetic credential and no external inference. Switching to local weights requires consent. Signed local, simulated GitHub and cached installs agree. Review Desk and House Buying passed concurrent activation and explicit pinned rollback. Review Desk retained a pending invoice across two different application digests and explicit rollback. The third-party GitHub endpoint was simulated. A public external publication requires a trusted publisher. |
+| A | Signed mirror and cached reuse passed at `c81a454d` in 129.23 s. The hosted assisted fixture passed in 48.11 s with a synthetic credential and no external inference. Switching to local weights requires consent. Signed local, simulated GitHub and cached installs agree. Review Desk and House Buying passed concurrent activation and explicit pinned rollback. Review Desk retained a pending invoice across two different application digests and explicit rollback. The initial endpoint was simulated. The [public independent publication](#independent-acceptance-and-writer-retirement--26-december-2026) subsequently passed with a trusted signature and no writer remaining. |
 | B | Guarded revisions and signed startup migration plans are present. Both stores passed interrupted upgrades and grant drift at the provider boundary. The installed SQLite gateway withheld invitations until the operator migration committed. PostgreSQL recovery was tested at the provider boundary. |
 | C | Signed case grants bind the operation, projection and tenant partition. A read-only principal cannot combine case and operation grants to write or report, and loses access when the case grant is removed. An independent actor exported only the granted history projection and lost access on the next page. Logout closed a live private invoice journal and denied reconnection. Named identity expiry and narrower per-request verifier projections passed host tests. Dynamic verifier responses were synthetic. See [delegation lifetime](../adr/0071-case-records.md#delegation-lifetime). |
 | D | Conditional composite keys support one active record per scoped combination. Both stores passed conflict, rollback, replay and outbox checks. A second reservation model passed on both databases. Receipts identify the actor, case, affected IDs, finalization and previous revision. The payload does not copy business field values. |
@@ -167,7 +168,7 @@ node scripts/orchestration/check-constitution.mjs --documentation
 
 ## Delivery and review
 
-Independent review at `c81a454d6aff4053eaf0be375c27216ace7b5a1c6da34e1c80f8b22a80dfd2b2` confirmed the consent, single-transfer and initial delivery corrections. Local workflow tests substituted a fixture for gh, deferred old and draft releases, rejected malformed pages and selected four journeys after promotion. No hosted dispatch occurred. Keep previous signed versions and historical migration inputs. The four portable packages replace catalogue entries while retirement of domain-specific sources requires parity in the owning briefs. See the [previous entry inventory](pc15/entries.md). Earlier infrastructure, embedded and model samples still require prepared-release qualification.
+Independent review at `c81a454d6aff4053eaf0be375c27216ace7b5a1c6da34e1c80f8b22a80dfd2b2` confirmed the consent, single-transfer and initial delivery corrections. Local workflow tests substituted a fixture for gh, deferred old and draft releases, rejected malformed pages and selected four journeys after promotion. No hosted dispatch occurred. Keep previous signed versions and historical migration inputs. The original four portable packages replaced catalogue entries while retirement of domain-specific sources requires parity in the owning briefs. See the [previous entry inventory](pc15/entries.md). Earlier infrastructure, embedded and model samples still require prepared-release qualification.
 
 Independent review at `e3d45021` identified broad failure assertions and
 a missing authorized price lookup. The original assertions were tightened. See the later pricing checks for the scope of lookup coverage. Review of `eacfd89e` found a case-insensitive file alias
@@ -748,3 +749,228 @@ with Chromium 1255. Both journeys passed, including journal isolation,
 revocation and reopening. The second run used the revised POST observer.
 This local reproduction does not replace the failed hosted browser result
 or demonstrate revocation of the publication App.
+
+### Independent acceptance and writer retirement · 26 December 2026
+
+The original release job remains red after publication. The [read-only
+hosted check](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51913791702/job/160504894668)
+passed public-smoke on Ubuntu with checkout access disabled. This is a
+separate consumer result, with no second signing or publication. The
+initial read-only run stopped at the aggregate workflow guard. At
+413c0424 the acceptance workflow admits tool discovery and isolated smoke
+only for the enrolled source. The distribution suite passed 58 tests
+with 13 opt-in cases skipped. Strict Clippy passed.
+
+Using the signed 0.5.4 CLI on macOS arm64, prepare the independent mirror
+above in a disposable home. Launch Review Desk, wait for readiness, stop
+it, and save the session record, active pointer and sequence. Repreparing
+the identical release used verified cache. An older signed mirror was
+rejected as a rollback. During preparation of the separately signed
+Fastgentic Review Desk at 6fc6b16e0dfecd8a0adec8a72e39f77d38cf306b62c33d1d8081e4c0fb0f39e3,
+terminate only the test process after files appear in the temporary
+version directory. The initial session resumed with HTTP success and all
+three saved records matched byte for byte.
+
+After owner approval, verified installation 197327308 of App 6391212
+selected only repository 1511176573. Removed that installation. The App
+then received HTTP 404 for both the repository installation lookup and
+a token request. Removed the qualification key and ID from the controller
+release environment. The original signer remained present and the public
+branch remained at c560d21ea355621c2901060de3fea86d38e1ad7c.
+
+The same profile then returned verified cache for the exact independent
+installation a5a6ebc1255ab1372bc8e5b0e8c42182d8c54641a14ac770de5cc441a110a8d5.
+The original session resumed again with HTTP success and byte-identical
+session, active pointer and sequence. No editor, reviewer or signing
+credential was copied into the external repository.
+
+The [post-removal hosted run](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51914602379/job/160507461582)
+also passed public browser acceptance without the App installation or
+its release settings.
+
+### Consumer test correction · 26 December 2026
+
+[Combined run 51916552632](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51916552632/job/160513688011)
+reproduced Chromium losing the response body at webchat-browser.mjs:521
+after a successful POST. The earlier dedicated checks passed. Moving
+the DevTools read earlier therefore did not eliminate the race. The
+observer now clones the real same-origin invoice response in the owner
+page and sends just the execution identifier to the test before releasing
+the response to the app. No second invocation occurs. Keeping a promise
+on the page for later lookup failed in the first diagnostic.
+
+The corrected observer passed three fresh private homes with the signed
+independent mirror, CLI 0.5.4 and Chromium 1255. Each exercised both users,
+journal denial, revocation and reopening. The [hosted correction](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51921578942) subsequently passed.
+
+### Selective delivery on main verified 26 December 2026
+
+The [main run for 0a81e321](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51800984661)
+dispatched only [house-buying-assisted](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51801055371).
+The five changed files were JSON under the firm prototype and assisted
+example. Build, qualification, seal and publication passed. The downloaded
+qualification record reports a fresh pass for artifact
+`800c231c348ad20071506d4279a96ce6afb7cd75d8827007df46d1d0cf834c32`.
+
+Compare the [ordinary house purchase on parent 2c746ac8](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51797096549)
+with the assisted delivery. Both use the same shared webchat. The parent
+did not publish the assisted variant, so this comparison covers shared
+bytes across variants. Each qualified archive contains these SHA-256 values.
+
+| Input | SHA-256 |
+| --- | --- |
+| Signed CLI installer recorded in demo-cli.sha256 | `cb2885549398a3f8d6b9cfe8570a23747776041e49278c37ae6d756c3ec9d544` |
+| services/website.json | `2507aad8f362970e87a3ade2cf0e42dd2554dc004b0013ca0288a440a7753ae6` |
+| templates/web/app.js | `416a29b8d5eee5dd7394a8143f9bbc18b691e38333cc75dd8b649244225a656b` |
+| templates/web/index.html | `c06d5f2ea24a6efd630ed5f03bef0223fc564b0d25d57d7ce03ba80c44a55f64` |
+
+The installed demo uses the CLI's SDK server in src/operations/demo.rs.
+The website hash covers configuration. The archive does not record an
+independent hash of the unpacked gateway executable.
+
+At [6fc6b16e](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51811294308)
+shared SDK inputs changed. All six publications passed. The
+[assisted package](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51811380623)
+retained the CLI and website configuration hashes. Its app.js changed to
+`81009108b8b4471b2f3640dd25018bfac8024b40b6b567da2be339c97ebfc3a6`.
+These successful deliveries do not exercise failure isolation.
+
+Recheck while the workflow artifacts are retained, from an empty directory
+with GitHub CLI, tar and shasum.
+
+```sh
+set -eu
+for id in 51797096549 51801055371 51811380623; do
+  gh run download "$id" -R profitgrowinginnovator/fastgentic -n qualified-website-packages -D "$id"
+  file="$id/qualified-demo-packages.tar.gz"
+  tar -xOzf "$file" demo-cli.sha256
+  demo=house-buying-assisted
+  if [ "$id" = 51797096549 ]; then demo=house-buying; fi
+  for member in services/website.json templates/web/app.js templates/web/index.html; do
+    tar -xOzf "$file" "demo-packages/$demo/$member" > "$id/selected"
+    test -s "$id/selected"
+    shasum -a 256 "$id/selected"
+  done
+done
+```
+
+### Network rollback and failure isolation on 26 December 2026
+
+At `9089851c` the concurrent preparation command above passed for Network
+in 116.08 seconds after an earlier inspection timeout. The rerun used the
+original deadline and the same two signed fixture packages. The first
+application was `72a80e62db8a4411a261fbc3396d530a0bc11d6382df9ff3edf522adbbed6ed0`
+and the second was `ed77510fd774ae2f3febe427742a6ff97325eb5710dd318652a5598cc9e0df3b`.
+The test verified 1,749 files, concurrent activation, refusal of a moving
+source downgrade, explicit cache rollback and both retained session pins.
+The optional browser resume was skipped. The separate Review Desk browser
+results above cover that path. All four CLI settings tests passed, including
+template round trips, duplicate input rejection and conditional secrets.
+
+In a new private home on macOS with stable 0.5.4, prepare the signed
+independent Review Desk mirror at commit `224787dd4a220b3b9e660aa6308a751d8d09351f`.
+Save its active pointer and sequence. Run the following intentional failure.
+
+```sh
+fastgentic --json demo prepare github:profitgrowinginnovator/fastgentic@6fc6b16e0dfecd8a0adec8a72e39f77d38cf306b62c33d1d8081e4c0fb0f39e3:examples/network/demo.json --yes --non-interactive --max-download-bytes 1
+```
+
+The CLI reported that component transport exceeded the download budget.
+Network had no active pointer. Both saved Review Desk files compared
+byte for byte. Launching Review Desk with the same CLI and home passed
+the Chromium 1255 two-user journey, private journal isolation, revocation
+during delivery and reopening. This covers consumer-side failure isolation.
+It does not inject a failure into a protected publication job.
+
+### Installed gateway comparison on 26 December 2026
+
+The [corrected observer](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51921578942)
+passed read-only hosted browser qualification on PR #114 at `cca7a064`.
+The [stable CLI acceptance](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51916424263)
+also passed on the main baseline. These runs predate the optional policy
+evidence change.
+
+On Apple Silicon with a new home and cache, use stable 0.5.4 to generate templates, validate and prepare house-buying at 2c746ac8 and house-buying-assisted at 0a81e321 from GitHub. The assisted blank template failed for missing inference as expected. Hosted configuration used model.invalid, explicit authenticated false and no credential. No model call ran. Preparation with cache:ID@DIGEST under network restrictions returned verified for both installations.
+
+| Artifact | Unchanged SHA-256 |
+| --- | --- |
+| CLI installer | f670fe06da4ebb1cbd16c974caa5b3bd4e5d34916e175dc61dec455f9ce43ea6 |
+| Unpacked CLI including SDK gateway | aff9fa0b01cab2699f6d4a68b235924ff62fe13e950ada734bfffae2498b313c |
+| Native host | c473f34a829a08588440d7ab7c2759bcb03ab315d5b7ac111d4afb76228a865e |
+| Shared app.js | 416a29b8d5eee5dd7394a8143f9bbc18b691e38333cc75dd8b649244225a656b |
+
+The installation digests were 86e293e6e492e2391307af555e6c67268f182d56c5aa1a9f0f5d762d6e806319 and a4b103df13ce572e04c4fefe6aebfb33b0aa17b1a1d3f2cc55d25be46b61f61a respectively.
+
+Both sale upgrades to 6fc6b16e installed the same app.js as Network and Travel, SHA-256 81009108b8b4471b2f3640dd25018bfac8024b40b6b567da2be339c97ebfc3a6. The installer, gateway and host remained unchanged. After upgrading, each prior session resumed on loopback and served HTML identical to its original signed version. The active pointers stayed on the upgrades. SHA-256 checks of each prior session.json, business.sqlite and application.wasm matched both before and after resume. This verifies retained cases, not an in-flight migration to a different schema.
+
+See the [Network and Travel journeys](PR-PC-16.md#published-browser-journeys-on-26-december-2026)
+and the [five-user sale checks](PR-PC-17.md#published-five-user-checks-on-26-december-2026).
+
+### Three-source comparison on 26 December 2026
+
+The [run manifest](pc15-5/install-comparison.json) records the exact signed inputs, browser harness, runtime, templates and log digests. Stable CLI 0.5.4 on Apple Silicon prepared Network and Travel from
+GitHub at `6fc6b16e`. The [installed journeys](PR-PC-16.md#published-browser-journeys-on-26-december-2026)
+record the installation IDs. Repeat with a fresh home and a local mirror
+using the exact descriptor bytes, publication envelope and signed files
+from each installation. Do not generate a new signature. Generate the
+settings template and validate before preparing. Both templates contained
+empty config and secrets objects. Neither validation created an active
+pointer. Run each journey, move the mirror out of the way and prepare
+again using `cache:ID@INSTALLATION_DIGEST` with the same settings.
+
+All three sources resolved the same installation ID per demo. Cache
+preparation returned verified. With Chromium 1255 and axe-core 4.10.3,
+the two new browser logs for each demo matched the GitHub run byte for
+byte. Read-only SQLite comparisons across the six completed sessions used
+the fields and entities in [the browser scenarios](../../scripts/demos/webchat-browser.json).
+After sorting by principal, the tenant, principal, business fields,
+revision, status and finalization all matched. Network receipt counts were 2, 4 and 4.
+Travel counts were 4, 3, 3 and 3. These compare committed effects per
+participant. Execution IDs are private to each run.
+
+The [Network race](#network-rollback-and-failure-isolation-on-26-december-2026)
+and the earlier Review Desk race cover concurrent upgrades and pinned
+rollback in unrelated applications. The [independent publication](#independent-acceptance-and-writer-retirement--26-december-2026)
+and [installed settings checks](#installed-gateway-comparison-on-26-december-2026)
+exercise third-party hosting and conditional configuration separately.
+
+### Documentation review on 26 December 2026
+
+The [root guide](../../README.md), [example index](../../examples/README.md)
+and six catalogue READMEs describe signed preparation on stable 0.5.4.
+The [authoring guide](../application-authoring.md#make-a-release-discoverable),
+[discovery contract](../../CONTRACTS.md#application-deployment-discovery)
+and [catalogue](../../CATALOGUE.md#portable-demo-inputs) cover signed inputs.
+The [CLI reference](../cli.md#demo-prepare),
+[secret handling](../configuration-and-secrets.md),
+[CI settings](../operations/self-describing-demos.md#configure-inference),
+[recovery instructions](../troubleshooting.md#restoring-a-signed-demo)
+and [publication procedure](../operations/independent-delivery.md)
+cover deployment. The [migration matrix](../../prs/MIGRATION-MATRIX.md#pc-155-portable-delivery)
+keeps PC-16 and PC-17 domain retirement separate. This review adds no UI.
+The [approved shared controls](PR-PC-17.md) and
+[Network and Travel gallery](../demos/network-travel.md) remain distinct
+from acceptance of automated case processing.
+
+## Local acceptance
+
+Accepted for generic discovery, preparation and delivery on 26 December
+2026 at `d08578e6dc2804c095b1abe631eb732db982b57620e05cc7a1a081b812af6b16`
+on `local/one-click-completion`. The independent reviewer reran
+`cargo test --offline --locked -p fastgentic --bin fastgentic operations::demo::settings`
+and confirmed four passes. The reviewer also independently compared the
+six completed sessions, installation IDs, browser logs, SQLite projections
+and receipt totals in the [three-source comparison](#three-source-comparison-on-26-december-2026).
+All matched. The [run manifest](pc15-5/install-comparison.json) distinguishes
+the installed 0.5.4 binary, browser harness and reviewed tree.
+
+A through J have generic coverage as recorded in the capability ledger.
+The historical replay kit was unavailable. Current signed delivery and
+JetStream checks provide the event evidence. Failure isolation was
+exercised on the consumer. No fault was injected into a protected
+publisher. Existing hosted and mobile runs apply to the revisions
+identified above. The policy work for PC-17 has separate qualification.
+No new ABI, signing authority, release or production deployment is
+accepted by this decision. The common prerequisite for PC-16 through
+PC-19 is satisfied. Each domain retains its own service, migration,
+recovery, performance and visual gates.

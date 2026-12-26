@@ -92,7 +92,7 @@ Fastgentic supports macOS, Windows and GNU/Linux on x86-64 and ARM64.
 
 ## Try a demo
 
-The [version 2 descriptors](docs/operations/self-describing-demos.md) require a runtime with `fastgentic demo describe`, available in the [0.5.3 native preview](https://github.com/profitgrowinginnovator/fastgentic/releases/tag/v0.5.3). Check `fastgentic --version` before following version 2 instructions. The `@published` selector resolves the signed version available for each demo, which can still be version 1. Each example publishes independently. House buying uses the document validator and model adapter available on Apple Silicon macOS and x86-64 Linux. Preparation checks its signed snapshot and uses your installed Fastgentic runtime.
+The [version 2 descriptors](docs/operations/self-describing-demos.md) require a runtime with `fastgentic demo describe`, available in the [stable CLI 0.5.4](https://github.com/profitgrowinginnovator/fastgentic/releases/tag/v0.5.4). Check `fastgentic --version` before following version 2 instructions. The `@published` selector resolves the signed version available for each demo, which can still be version 1. Each example publishes independently. House buying uses the document validator and model adapter available on Apple Silicon macOS and x86-64 Linux. Preparation checks its signed snapshot and uses your installed Fastgentic runtime.
 
 Pick a demo and run its two commands in a private terminal. `prepare` downloads and verifies the package. `run` starts a private case and opens a signed-in browser tab for each participant. Keep the terminal open. Each tab has its own permissions, even in the same browser.
 
@@ -154,7 +154,7 @@ Restore a fibre link in Leeds or help four travellers get home after a cancelled
 
 [Explore the decisions, review screens and mobile layouts](docs/demos/network-travel.md).
 
-**Availability.** The redesigned workspaces are in review. Wait for the 0.5.3 release and each demo’s publication before running these commands. An earlier snapshot may still appear at `@published`.
+**Availability.** Use Fastgentic 0.5.4 with the signed Network and Travel packages. Both previews use synthetic data. Reroutes and bookings are simulated.
 
 #### Network operations
 

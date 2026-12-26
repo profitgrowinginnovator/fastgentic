@@ -5,6 +5,7 @@ import { build } from "esbuild";
 import assert from "node:assert/strict";
 import { createInterface } from "node:readline";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+const activation = process.argv.includes("--activation");
 const out = process.env.WORK_SHOTS;
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
@@ -23,7 +24,7 @@ const client=new FastgenticClient({endpoint:"https://fixture.invalid/",getAccess
  return Response.json(await window.screenRequest(JSON.parse(opt.body)))
 }})
 const root=createRoot(document.querySelector("main"));
-window.setMode=theme=>{document.body.dataset.theme=theme;root.render(<FastgenticWorkInbox queues={["sale","discount"]} theme={theme} client={client}/>)}
+window.setMode=theme=>{document.body.dataset.theme=theme;root.render(<FastgenticWorkInbox queues={${JSON.stringify(activation ? ["@authorized"] : ["sale", "discount"])}} theme={theme} client={client}/>)}
 window.setMode("light")
 `,
       loader: "jsx",
@@ -107,8 +108,12 @@ try {
         }
         assert(stable, `unstable ${stage} ${width} ${theme}`);
         const name = `${stage}-${width}-${theme}.png`;
+        const reference = activation ? "pc17/activation" : "pc15-5/screens";
         const baseline = await readFile(
-          new URL("../../docs/evidence/pc15-5/screens/" + name, import.meta.url),
+          new URL(
+            "../../docs/evidence/" + reference + "/" + name,
+            import.meta.url,
+          ),
         );
         if (!baseline.equals(last)) {
           // Permit sparse font rasterization differences on the reference host.
@@ -158,30 +163,43 @@ try {
   await p.getByRole("alert").waitFor();
   await button("Reload inbox").focus();
   await p.keyboard.press("Enter");
-  await button("Open & claim").waitFor();
-  await button("Work history").click();
-  await p.getByText("No items to show.", { exact: true }).waitFor();
-  await check("empty");
-  await button("Back to inbox").click();
-  await button("Open & claim").waitFor();
-  await check("inbox");
-  await button("Open & claim").click();
-  await p.getByText("Sale contract · v4", { exact: true }).click();
-  await check("contract");
-  await button("Approve").click();
-  await p.getByText("1 of 2", { exact: true }).waitFor();
-  await button("Back to inbox").click();
-  await button("Review request").click();
-  await p.getByText("Renewal quote · v2", { exact: true }).click();
-  await p.getByText("Reject…", { exact: true }).click();
-  await p.getByRole("textbox").fill("Revise terms");
-  await check("discount");
-  await button("Reject").click();
-  await p.getByText("Reject", { exact: true }).waitFor();
-  await button("Back to inbox").click();
-  await button("Work history").click();
-  await button("View decision").waitFor();
-  await check("history");
+  if (activation) {
+    await button("Start automation").waitFor();
+    await check("ready");
+    await button("Start automation").click();
+    await button("Pause automation").waitFor();
+    await check("active");
+    await button("Pause automation").click();
+    await button("Resume automation").waitFor();
+    await check("paused");
+    await button("Resume automation").click();
+    await button("Pause automation").waitFor();
+  } else {
+    await button("Open & claim").waitFor();
+    await button("Work history").click();
+    await p.getByText("No items to show.", { exact: true }).waitFor();
+    await check("empty");
+    await button("Back to inbox").click();
+    await button("Open & claim").waitFor();
+    await check("inbox");
+    await button("Open & claim").click();
+    await p.getByText("Sale contract · v4", { exact: true }).click();
+    await check("contract");
+    await button("Approve").click();
+    await p.getByText("1 of 2", { exact: true }).waitFor();
+    await button("Back to inbox").click();
+    await button("Review request").click();
+    await p.getByText("Renewal quote · v2", { exact: true }).click();
+    await p.getByText("Reject…", { exact: true }).click();
+    await p.getByRole("textbox").fill("Revise terms");
+    await check("discount");
+    await button("Reject").click();
+    await p.getByText("Reject", { exact: true }).waitFor();
+    await button("Back to inbox").click();
+    await button("Work history").click();
+    await button("View decision").waitFor();
+    await check("history");
+  }
 } finally {
   await browser.close();
   process.stdin.destroy();

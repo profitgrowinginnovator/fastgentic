@@ -207,3 +207,363 @@ code with different route names, revision inputs and permission flags.
 Axe reported zero violations across both firm case lists at 320, 390 and
 1440 pixels in both themes. These checks do not qualify autonomous queue
 pickup, visual regression or the outstanding release gates.
+
+## One-click conveyancing design decision · 25 December 2026
+
+The owner approved the interactive Home moves preview for implementation.
+One property gets five participant sessions. One start activates the two
+separately authorised firms' agents for present and future work. The
+preview showed pause, resume and escalation to clients. Each firm retains
+control of its delegation. Private evidence stays inside its firm. Offers,
+exchange consent, signatures, independent attestations and payment authority
+remain with the assigned humans. The preview used simulated transitions
+and the shared presentation renderer at 1440, 390 and 320 pixels.
+This decision covers design only. Product acceptance is outstanding.
+
+At 6fc6b16e the assisted walkthrough still requires both reviewers to
+request and confirm findings. The child execution in ADR 0012 inherits
+the parent actor. A child alone cannot represent a separately authenticated
+firm. The existing workforce provider checks membership and qualification,
+but its claim and decision operations grant powers that an advisory worker
+does not need.
+
+### Admission control qualification
+
+The optional directory instruction exposes start, pause and resume through
+the existing workforce screen. No house profile enables it yet. An active
+generation records permission only. ADR 0076 lists the dispatch and
+evidence requirements still outstanding.
+
+On macOS the workforce provider suite passed 25 tests. The ignored
+browser_activation test exercised a disconnected session, reload and three
+states with Chromium 1255, axe and the native provider. At widths 320,
+390, 1024 and 1440 in both themes, all 24 captures passed a second run
+using WORK_ACTIVATION_BASELINE set to the first WORK_SHOTS directory.
+These are repeatability checks pending human review. The separate
+browser_work test stopped at discount-390-light.png with 42 changed
+pixels against a limit of 40, also with the original 6fc6b16e browser
+script and the same provider. The threshold and references are unchanged.
+
+With WORK_BUILD set to the P3 build directory, the command
+`cargo test --locked -p fastgentic --test signed_activation -- --ignored --nocapture`
+passed in 365.84 seconds on the test-signed guest with SHA-256
+`8710f6d079d0019234ffba7c09733522e45efd9a143d1ba635fa9d06191aeb64`.
+The first CLI run was denied because its JSON serializer preserved insertion
+order. The fixture now sorts the directory and instruction keys to match
+the guest before computing grant digests. Sale and discount each accepted
+one of two simultaneous starts. Separate kernel instances checked worker
+access, pause, denial of the old generation and resume. These tests use
+synthetic observation policies and the guest digest as a fixture pin.
+They do not demonstrate application release provenance or model dispatch.
+
+The 42 changed mobile pixels each differed by one RGB level at most.
+The documented audited workforce feature set reproduced the failure.
+
+### Enrollment and separation · 26 December 2026
+
+The signed activation and restart test above passed again in 437.58 seconds
+after enforcing enrollment and excluding human credentials, with P3 guest
+SHA-256 `067159d02c35d3802bce00bcc8f064c85c1d9a103e3be1f775bc28214540a4dc`.
+The 24 browser captures matched within the existing tolerance. Independent
+review led to additional native assertions after enrollment, including
+the right grant carried by the wrong actor, the right actor with the wrong
+grant, and a different release with its own matching grant. All 25 enabled
+provider tests passed. These results cover authorization only.
+
+### Controller screenshots · 26 December 2026
+
+The browser fixture now uses the preview's synthetic property address.
+With Chromium 1255, AXE_CORE and a fresh WORK_SHOTS directory run
+`cargo test --locked -p fastgentic-sqlite-provider --features workforce --bin sqlite-provider browser_activation -- --ignored --nocapture`.
+Each state has four widths and two themes. The harness now always checks
+the [24 references](pc17/activation) and uses the shared 40-pixel limit.
+The separate existing inbox test passed all 40 references after the
+[approved discount reference update](pc15-5/README.md). The two browser
+runs took 3.41 and 5.81 seconds. Both include reconnect, keyboard
+interaction, overflow and serious or critical accessibility checks.
+
+| Case control | Desktop | Mobile |
+| --- | --- | --- |
+| Ready | [Light](pc17/activation/ready-1440-light.png) | [Dark](pc17/activation/ready-390-dark.png) |
+| Active | [Dark](pc17/activation/active-1440-dark.png) | [Light](pc17/activation/active-390-light.png) |
+| Paused | [Light](pc17/activation/paused-1440-light.png) | [Dark](pc17/activation/paused-390-dark.png) |
+
+The owner accepted these controls in both themes on 26 December 2026.
+This covers only the shared inbox control. The [separate worker delivery
+test](pc17/worker-delivery.md) passed in 184.82 seconds. Case activation
+and delivery are still separate tests. The five-user sale has no live
+connection between them yet.
+
+### Advisory reservations · 26 December 2026
+
+At local revision 7ad7284f, the provider passed 28 enabled tests with
+two separate browser tests excluded. The new native cases cover competing
+workers, a human taking priority, capacity across generations, changed
+evidence, clearance revocation, reconciliation and compatibility with an
+older database. Formatting, strict Clippy for the provider and signed
+test, the source inventory and independent review passed.
+
+Build the SQLite provider with audited-workforce and execution-history
+for wasm32-wasip3. Set WORK_BUILD to the absolute Cargo target directory.
+Run `cargo test --locked -p fastgentic --test signed_activation signed_advice_reservation_restart -- --ignored --nocapture`.
+With nightly 2026-12-05 and WASI SDK 34, the test-signed guest had digest
+`6c40aa038eaff40c402644a605ce12e16aecf359f24613fe99d48ee0a7db3a58`.
+The test passed in 504.70 seconds including six kernel registrations.
+It exercised sale and discount separately, initialized each directory,
+activated the case and started human work. A synthetic issuer supplied
+an exact grant for each request. After reopening, a different execution
+was refused and the original one saw a pending receipt. Referral closed
+the slot. Repeating reserve returned closed. No model or human decision
+ran in this test.
+
+As specified in [ADR 0076](../adr/0076-delegated-queue.md), the
+reservation alone grants no access to a document. The issuer, pinned
+originals, real inference, and per-firm submission still require an
+integrated test before enabling automatic processing.
+
+### Source binding and older reservations · 26 December 2026
+
+At `f00ac31c` the signed restart command above passed in 390.41 seconds
+with guest `bc9ef4dca2c44f5f3606c76713cfafeed0d23d6646589672e213218c0f772af8`.
+Both business fixtures use synthetic byte strings hashed separately for
+the directory and request. The directory grant binds the source pair to
+the current preview. No files were opened by a live agent.
+
+The native test `advice_requires_directory_source_even_with_exact_grant`
+rejects either replacement digest with a corresponding valid worker grant.
+Independent review found an older ledger without the source table could
+no longer reconcile. The correction permits the enrolled controller with
+the exact reservation grant to close a slot. The regression test
+`older_ledger_allows_reconciliation_only` rejects worker access and a
+controller missing that grant. Independent review confirmed the correction.
+
+The audited SQLite, event operator and schedules, and distribution suites
+passed 92 tests with 18 ignored in the standard runs. Formatting, source
+inventory and strict Clippy passed. Production dispatch still needs the
+host to authenticate actual bytes and release identity. No synthetic
+grant from these tests is suitable for deployment.
+
+### Published five-user checks on 26 December 2026
+
+Stable macOS CLI 0.5.4, Chromium 1255 and synthetic sale data. Browser tests ran against signed GitHub packages with a fresh home. Each sale opened buyer, seller, estate agent and both conveyancer sessions. The manual document reviews took 205 and 206 ms. With the pinned local Gemma model via Ollama, the buyer finding identified the fee allowance in 6,971 ms and the seller finding identified exclusions in 928 ms. Both required separate human confirmation. The webchat still starts each review on demand.
+
+Use the [installed comparison](PR-PC-15.5.md#installed-gateway-comparison-on-26-december-2026)
+for the signed application commits. Run `scripts/demos/webchat-browser.mjs`
+against each private session. For assisted review reprepare using
+`{"config":{"inference":"ollama"},"secrets":{}}`. A cache-only switch
+failed with an OS missing file error before local model preparation.
+The pinned GitHub source initialized the model collection using existing
+verified Gemma layers. Offline preparation then succeeded. The model
+manifest SHA-256 was `a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a`.
+These individual timings cannot establish tail latency or unattended intake.
+
+### Signed evidence checks on 26 December 2026
+
+At `6a304ad9`, run the following with WORK_BUILD set as in the
+reservation recovery test above.
+
+```sh
+cargo test --locked -p fastgentic-policy --test access evidence_on_signed_reservation -- --ignored --nocapture
+```
+
+The test passed in 265.45 seconds using SQLite guest
+`bc9ef4dca2c44f5f3606c76713cfafeed0d23d6646589672e213218c0f772af8`.
+The sale and discount fixtures used synthetic files outside the guest
+mount. The operator policy rejected changed original bytes before the
+first reservation. After correcting the file the worker reserved the
+revision. Deleting the file denied replay. Restoring it returned the
+same pending receipt. This exercised a signed direct invocation, so the
+application pin identifies the provider. A calling worker needs an
+independent dispatch binding. No model received document bytes here.
+
+Independent review identified an unpinned evidence directory. The
+correction at `3ce4053b` binds the configured path to the operator floor.
+The selection test rejected a different root containing identical bytes
+after the selected object was withdrawn. The standard policy suite passed
+10 tests with three opt-in skips including the separate test above.
+Formatting, strict policy and signed-activation Clippy, native dependency
+boundaries, WIT and source pins passed. Use the [operator guide](../operations/authorization.md#require-evidence-for-an-exact-request)
+for the immutable mount requirement. Automatic pickup, authenticated
+extraction and model input binding remain deployment gates.
+
+### Dispatch binding on 26 December 2026
+
+At `90c6f786`, set WORKER_KIT to the installed assisted project's
+`wasm` directory. The test reads only the two digest-checked components.
+It signs fixture manifests under a test tenant without file or TCP grants.
+
+```sh
+cargo test --locked -p fastgentic-policy --test access packaged_worker_dispatch -- --ignored --nocapture
+```
+
+The initial fixture denied the earlier model effect check, so no dispatch
+was observed. Allowing only the buyer model effect alongside buyer analyst
+invocation reached dispatch. The fixture refused dispatch and evaluated
+the resulting kernel Check separately against two signed policies.
+The exact passage with £500 passed. Substituting £0 under an otherwise
+allowed request failed. The test took 33.68 seconds. The worker SHA-256
+was `32126cba10f0ee1b76bb8b95f93f997ebd1a9a18838ed5d7be5f101a12cd2c69`.
+The provider SHA-256 was `dd20f956b30a9c7be64ead4427426a0a86706077688eeacfa712aa2ca827a26b`.
+
+The default policy suite passed 11 tests with four opt-in tests skipped.
+The separate run above covers one of those four. See the
+[dispatch constraint](../operations/authorization.md#bind-an-outbound-json-field).
+No model ran in this test. Live activation still requires protected
+extraction, an authenticated worker for each firm and policies covering
+the actual dispatch requests and denying direct model access.
+
+The extended run of the same command took 32.34 seconds. With the
+signed policy installed in the kernel, direct provider invocation failed
+even with an invocation scope. The matching request passed dispatch,
+then the test withdrew the file. Admission denied the second check before
+provider instantiation. The substituted passage failed the first check.
+This exercises direct invocation and queued admission. The fixture has
+no durable journal, so replay remains a separate gate.
+
+### House-buying SQL grant inventory
+
+With Node 24.18.0, run the following from the repository root.
+
+```sh
+node scripts/check-migration-inventory.mjs --statement-callers
+node examples/house-buying/portfolio/workspace-entry-check.mjs
+node examples/house-buying/portfolio/settlement-check.mjs
+node examples/house-buying/portfolio/document-publication-check.mjs
+```
+
+All four passed. Of 140 SQL files, 118 are in statement directories.
+112 have at least one exact SQL permission in a capability in the same
+authoring directory. The command prints the matching JSON files and
+capability names. A declared permission alone cannot prove invocation.
+
+Three portfolio probes read the detail queries directly. They passed
+entry and revocation, four audited settlement decisions with replay,
+and publication atomicity and retry using synthetic data.
+The three remaining portfolio files are `settlement_open.sql`,
+`settlement_record.sql` and `settlement_receipt.sql`. The current
+settlement capabilities grant check, apply and result instead.
+PC-17 retains all three pending dynamic loading, packaging and pinned
+recovery checks. The 22 files outside statement directories require
+separate schema and installer tracing. No retirement is authorized by
+this inventory.
+
+### Historical installer and recovery checks on 26 December 2026
+
+Run `node scripts/check-house-migration.mjs` with Node 24.18.0.
+The first temporary copy omitted the clearance fixture in
+`sdk/tests/fixtures/house-review/plan.sql`. After preserving that path,
+ten checks passed without the three unbound settlement statements.
+The script only copies tracked inputs into a fresh temporary directory.
+
+| Historical SQL outside statement directories | Checks |
+| --- | --- |
+| Buyer funding schema and assignments, knowledge review grants | Funding and research review checks |
+| Coordinator schema, clearance schema, signing assignments and delivery schema | Clearance fixture with synthetic proof and acknowledgment rows |
+| Ten portfolio schema files | Document, publication, review, offer, settlement and entry checks |
+| Seller firm schema | Prepare all 16 distinct locally granted seller statements |
+| Portal cursor, exchange view and update, assigned case query | Date installer, 256 exchange predicate cases and cursor recovery |
+
+A synthetic assignment returned only the configured case. Rolling back
+a date proposal restored sequence one. A committed proposal and its
+rejected duplicate left one row and sequence two after reopening.
+Restoring the earlier SQLite backup to another file retained both sales,
+hid the other case, returned sequence one and contained no proposals.
+Foreign key and integrity checks passed.
+
+This covers the 22 non-statement files in the fixture. Full signed
+installer and pinned release recovery, historical ownership and live
+five-user delivery remain open. The three excluded statements remain
+tracked until packaging and historical readers are independently cleared.
+
+The two opt-in provider browser tests passed in 10.00 seconds with
+`browser_ -- --ignored --test-threads=1`. The default Playwright
+executable 1228 was missing. Set CHROMIUM to the installed Chromium
+1255 headless shell, AXE_CORE to the SDK lockfile's axe-core 4.10.3
+script and WORK_SHOTS to a new directory. Two discount dark captures
+differed by 30 and 26 pixels, within the existing 40-pixel threshold.
+No references changed.
+
+### Cross-firm dispatch on 26 December 2026
+
+Repeat the packaged worker command above using the same two WASM digests.
+The extended test runs both buyer and seller analyst contracts, each
+in its own fixture kernel. The principals are two synthetic agents
+delegated by different human identities in the same tenant. It grants
+the other agent the same route scopes during the negative test so the
+evidence check has to distinguish the identities.
+
+In both directions the other agent reached dispatch and was denied.
+The authorized agent passed the first dispatch check with matching text.
+Withdrawing the evidence before admission stopped the second check.
+Substituting the wrong amount denied both agents at the first check.
+A direct provider invocation also failed, and changing only the provider
+route failed policy evaluation. The opt-in test took 62.07 seconds.
+The default policy suite passed eleven tests and excluded four opt-in tests.
+Formatting and strict policy Clippy passed.
+
+This verifies both contracts with fixture signatures, a synthetic passage
+and no model credential. It does not test simultaneous sessions, automatic
+pickup, real firm credentials, successful inference or journal replay.
+
+### Separate submission authority on 26 December 2026
+
+The extended `evidence_on_signed_reservation` command above passed in
+262.95 seconds for both sale and discount. The test now requires guest
+`bc9ef4dca2c44f5f3606c76713cfafeed0d23d6646589672e213218c0f772af8`.
+It uses three signed policy revisions and unchanged provider grants.
+
+1. Reserve under the first revision. A submission under that same
+   reservation-only policy was denied.
+2. Authorize one exact synthetic advice digest. Substitution and changed
+   extraction bytes were denied. Restoring the extraction returned the same
+   pending reservation. The permitted submission and its retry returned
+   the same closed receipt.
+3. Withdraw submission authority. Replay was denied and the original
+   status check still returned the closed receipt.
+
+See [submission authority](../operations/authorization.md#separate-reservation-from-advice-submission).
+The test signer stands in for the issuer. The policy changes in memory.
+No production issuer, real model response, independent human approval or
+live unattended service was exercised.
+
+### Event operator policy selection on 26 December 2026
+
+The trusted event batch executable now checks the operator-selected
+[policy floor](../operations/authorization.md#pin-a-policy-across-restarts)
+before opening its journal. Run the following with the locked toolchain.
+
+```sh
+cargo clippy --locked -p fastgentic-events --bin fastgentic-events --test operator -- -D warnings
+cargo test --locked -p fastgentic-events --lib --test operator
+```
+
+Strict Clippy, eleven library tests and four operator tests passed.
+The separate disk benchmark was excluded. The binary accepted the
+current selection and reopened its journal after an authorized upgrade.
+It rejected a missing profile or selection, stale and unapproved future
+revisions, a corrupted selection, relative and deployment-local paths
+and a terminal directory symlink on macOS. Each denied startup left the
+new journal path absent. This covers operator batch startup. In-process
+rotation, webchat integration and unattended delivery remain separate.
+
+### Shared SDK authorization on 26 December 2026
+
+The source-tree SDK now loads the pinned workspace policy before it
+accepts a governed workspace. A temporary signed policy and an actual
+resident host allowed inspection and denied replay to a principal with
+both event scopes. No model or external route was used. The same fixture
+rejected startup without the independent selection and with a corrupted
+selection. The event operator suite also checked a stale workspace policy
+after rotation and rejected a linked profile and overlap with application
+or web roots.
+
+```sh
+cargo test --locked -p fastgentic-events --lib --test operator
+cargo test --locked -p fastgentic --bin fastgentic --bin fastgentic-travel-demo
+```
+
+The first command passed 15 tests and excluded one opt-in benchmark.
+The second passed 84 tests and excluded five opt-in tests. Formatting
+and strict Clippy on the CLI and event operator passed. These tests cover
+policy selection and the host event boundary. Live agent delivery and
+integrated browser testing on a governed deployment remain open.

@@ -6,7 +6,7 @@ Practice invoice review and customer onboarding at your own pace. Alex and Mina 
 
 ## Try the practice cases
 
-Follow the [installation and launch instructions](../../README.md#invoice-and-onboarding). The published demo requires a signed snapshot and Fastgentic 0.5.2 or later.
+Follow the [installation and launch instructions](../../README.md#invoice-and-onboarding). Use the signed snapshot with Fastgentic 0.5.4.
 
 1. Compare the **Northbank Print** order and delivery record. Choose **Release to payment queue** to review scheduling. The example moves no money.
 2. Open **Noor Hamid** and choose **Record consent**. Follow the identity and address checks.
@@ -16,9 +16,9 @@ Follow the [installation and launch instructions](../../README.md#invoice-and-on
 
 For reviewers who need to claim the same tasks, use the separate [Shared inbox](../shared-inbox/README.md).
 
-## Version 2 candidate
+## Run the signed version 2 package
 
-The [descriptor](demo.json) selects a separate signed application. This example has no operator settings or model credentials. See [prepare and verify](../../docs/operations/self-describing-demos.md) for offline use and recovery. After publication, run the following commands.
+The [descriptor](demo.json) selects a separate signed application. This example has no operator settings or model credentials. See [prepare and verify](../../docs/operations/self-describing-demos.md) for offline use and recovery. Use Fastgentic 0.5.4 for these commands.
 
 ```sh
 fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/review-desk/demo.json

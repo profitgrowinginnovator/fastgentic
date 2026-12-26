@@ -1,6 +1,6 @@
 # Preparing self-describing demos
 
-The [0.5.3 native preview](https://github.com/profitgrowinginnovator/fastgentic/releases/tag/v0.5.3) supports `fastgentic demo describe`. Check the installed CLI with `fastgentic --version` and confirm the command is available with `fastgentic demo describe --help`. CLI and demo releases are independent. A new CLI can resolve an older package through `@published`. Existing signed version 1 installations keep their original manifest reader and pins. They cannot generate version 2 settings.
+The [stable CLI 0.5.4](https://github.com/profitgrowinginnovator/fastgentic/releases/tag/v0.5.4) supports `fastgentic demo describe`. Check the installed CLI with `fastgentic --version` and confirm the command is available with `fastgentic demo describe --help`. CLI and demo releases are independent. A new CLI can resolve an older package through `@published`. Existing signed version 1 installations keep their original manifest reader and pins. They cannot generate version 2 settings.
 
 ## Choose a source
 
@@ -24,7 +24,7 @@ fastgentic demo prepare ./demo.json --settings settings.json --non-interactive -
 
 Description returns the root WASM digest, a dependency map keyed by verified digest, the signed scope, requirements, model prerequisites, installation digest and a JSON Schema for normalized settings. The `components.input_owners` map identifies the declaring WASM digest for each key such as `config.inference` or `secrets.api_key`. Each key has one owner. The schema derives field titles from stable keys and includes the publisher's field descriptions. Inspection uses the application exports without invoking business steps. Templates are new owner-only files. They contain unconditional public defaults and null placeholders. Conditional defaults are applied after selection, so changing a provider in the template cannot activate another provider’s default credential requirement. No values are read from stored credentials. A demo with no settings emits `{"config":{},"secrets":{}}`. Validation checks inputs and scoped references without installing or starting a service. It also reads the authenticated service configuration, workspace recipe and profile when present. Validation and startup use the same typed recipe parser. The recipe must use schema version 1, fit within 4 MiB and set validity between 600 and 14,400 seconds. Remote validation charges these downloads against the same budget as WASM inspection. The ordered migrations must match the application declaration and each history must start at version 1 with no gaps or duplicates. Validation leaves the database untouched. It cannot detect conflicts in existing records, establish endpoint reachability or prove a model works.
 
-Without a settings file, use a private terminal to answer prompts. Press Enter to skip an optional secret. A conditional field is prompted only when its condition applies. Null and omission leave a field unset. Explicit false and zero are values. Empty strings, duplicate keys and unknown fields fail validation. Supply settings again on reprepare. This candidate does not silently reuse previously supplied keys. Use `--yes` only after reviewing download sizes and model licences.
+Without a settings file, use a private terminal to answer prompts. Press Enter to skip an optional secret. A conditional field is prompted only when its condition applies. Null and omission leave a field unset. Explicit false and zero are values. Empty strings, duplicate keys and unknown fields fail validation. Supply settings again on reprepare. The CLI does not silently reuse previously supplied keys. Use `--yes` only after reviewing download sizes and model licences.
 
 ## Configure inference
 
@@ -60,6 +60,8 @@ fastgentic demo run house-buying-assisted
 
 ## Cache and recovery
 
+Switching from hosted inference to Ollama requires the pinned local model collection. A cached application alone cannot supply it. If cache-only preparation reports a missing file, prepare from the original signed GitHub source with the local settings and review the model licence and download size. Once that succeeds, retry cache-only preparation with those settings.
+
 Use `fastgentic demo versions review-desk` to find the installation digest. For an unexpired publication, recheck the installed artifacts and prepare without contacting GitHub.
 
 ```sh
@@ -93,6 +95,6 @@ an applied migration in place.
 
 A publisher supplies the application definition, its deployment metadata and an installed-runtime launch plan. In this repository the [webchat builder](../../scripts/demos/webchat.mjs) takes the root and deployment from webchat.json and embeds launch.json into that root before compilation. The descriptor binds the SHA-256 of the compact serialized launch plan. Keep the field order and explicit empty actions and private ports of the [example plan](../../examples/review-desk/launch.json). Build-time inputs never substitute for WASM discovery at preparation.
 
-A third-party repository can use the same publication layout under its own GitHub origin. It needs a signature from an already trusted publisher. The production CLI currently uses the packaged public key. This candidate does not enroll arbitrary third-party signing keys. Use an independently trusted test signer only in isolated tests.
+A third-party repository can use the same publication layout under its own GitHub origin. It needs a signature from an already trusted publisher. The production CLI currently uses the packaged public key. The CLI does not enroll arbitrary third-party signing keys. Use an independently trusted test signer only in isolated tests.
 
 Follow [independent delivery](independent-delivery.md) for signing, qualification and promotion. An application-only change selects affected catalogue entries and uses the installed CLI. A new native capability requires a separately qualified runtime release. Do not publish a version 2 descriptor until the compatible runtime has shipped.

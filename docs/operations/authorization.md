@@ -65,7 +65,7 @@ or `agent` matching the verified kind. A delegated agent names a human in
 
 ## Pin a policy across restarts
 
-This candidate feature applies to native ingress. The operator owns a durable directory outside the application image. Use a separate directory per deployment and grant replicas read-only access. The writer needs exclusive control and a filesystem supporting advisory locks and atomic rename. Treat the directory, the orchestrator settings and the startup environment as trusted operator inputs.
+This candidate feature applies to native ingress, the trusted local event batch runner and governed SDK workspaces. The operator owns a durable directory outside the application image. Use a separate directory per deployment and grant replicas read-only access. The writer needs exclusive control and a filesystem supporting advisory locks and atomic rename. Treat the directory, the orchestrator settings and the startup environment as trusted operator inputs.
 
 Verify the signing public key independently before selecting the first profile. From a trusted operator host with the matching policy tool, run the following commands using the real absolute directory.
 
@@ -74,7 +74,34 @@ install -d -m 0700 /var/lib/fastgentic/policy
 fastgentic-policy install-floor authorization.json /var/lib/fastgentic/policy 0
 ```
 
-Configure `FASTGENTIC_POLICY_FLOOR` on the ingress service to point at that directory or its external read-only mount. Startup checks the exact signing key, signed document digest and revision against the stored selection. Missing, corrupted, older, changed and unapproved newer profiles prevent startup. Setting the variable also requires an inventoried authorization profile. Existing deployments without this variable retain package-only checking.
+Configure `FASTGENTIC_POLICY_FLOOR` on the ingress service and any governed event runner to point at that directory or its external read-only mount. Startup checks the exact signing key, signed document digest and revision against the stored selection. Missing, corrupted, older, changed and unapproved newer profiles prevent startup. Setting the variable also requires an inventoried authorization profile. Existing deployments without this variable retain package-only checking.
+
+For `fastgentic-events`, include the signed profile under `authorization`
+in the operator configuration. The selected directory must be absolute,
+outside the directory containing the deployment file and separate from
+writable application storage. A missing or invalid selection aborts before
+the journal opens. Each new batch checks the floor once at startup.
+Drain active batches before rotating policy. Removing the environment
+setting restores legacy profile validation, so protect it independently
+of the batch and set `authorization_required` in the deployment.
+For the source-tree SDK server, use an existing `workspace_deployment`
+whose deployment JSON declares `"authorization_required": true`. Put the
+signed profile in `authorization.json` beside the operator-installed
+`current.json`. Set `FASTGENTIC_POLICY_FLOOR` on this server to that
+absolute directory. Keep it outside both the workspace and web root,
+with neither tree inside the policy directory. Protect all ancestors
+and keep the mount read-only. Use a regular file of at most 256 KiB.
+The server checks the signed profile against the independent selection
+before loading the resident workspace. Scheduled consumers and browser
+operations on that host use the same policy. Do not put signing keys,
+policy files or floor paths in an application descriptor or a request.
+
+A workspace declaring authorization without the setting cannot start.
+The inverse mismatch is also rejected. Seed-based streaming profiles
+cannot use this opt-in. Legacy workspaces with neither setting keep their
+existing route grants. The SDK server checks the selection at startup.
+Drain and restart it when changing policy. This setting is unavailable
+in the published 0.5.4 CLI.
 
 For an upgrade from revision 1, first verify the replacement and drain the existing replicas. Run `fastgentic-policy install-floor next-authorization.json /var/lib/fastgentic/policy 1` and start the new image with its matching signed profile. The last argument is the expected current revision. Confirm the printed revision and check health before restoring traffic. A stale writer fails. If interrupted, inspect `current.json` before retrying. A leftover `install.partial` is ignored. Restore the last rules by signing them at a higher revision. Preserve the floor when restoring application backups. Never reset it to recover an old image. Changes take effect at startup and do not revoke already-running replicas.
 
@@ -117,3 +144,85 @@ Each contains the revision, policy and request digests, outcome and reason.
 A write failure denies the operation. For durable acknowledgement supply an
 Engine audit callback that returns true only after successful persistence.
 Retain signed profiles for incident review. Never log raw tokens or inputs.
+
+## Require evidence for an exact request
+
+This source-tree option requires the policy engine described in
+[ADR 0077](../adr/0077-exact-request-evidence.md). It is not in CLI 0.5.4.
+Use it only with a governed host and a protected policy profile. Set
+`evidence_root` beside `public_key` in that profile. Mount an absolute,
+immutable local directory read-only to the host and outside all guest
+mounts. The directory and its ancestors must be controlled by the operator.
+
+For each trusted original and extraction, place the bytes at
+`<root>/<sha256(tenant UTF-8)>/<sha256(bytes)>`. Use regular files between
+1 byte and 8 MiB each. Do not use links. Authenticate which extraction
+belongs to the original before signing. Remove read access or revoke
+the policy if that relationship changes.
+
+In the signed resource, pin `application`, allowlist `inputs` and add
+`evidence`, a nonempty array of objects with three lowercase SHA-256 strings.
+Each `request` is the result of `fastgentic_policy::request_digest` on the
+exact kernel Check. The other two fields are `original` and `extraction`.
+For an agent, sign its request and the request with its human delegator's
+actor ID separately. Both must bind the same two digests.
+
+The event consumer checks the raw event key. Invocation uses the execution
+ID with its `evt-` prefix for event deliveries. Dispatch binds the calling
+application to the effect, contract, target digest and input digest. Pin
+each operation separately. A direct invoke proves the target release only.
+A permitted check does not issue a service credential, reserve work or
+deliver any evidence to a model. Keep the signed policy floor and the
+provider's own grants in force. Use simulation to check denial after
+removing an object in an isolated test deployment.
+
+Use the independently installed policy floor to bind the exact evidence
+root path on restart. Changing it requires a newer revision and operator
+selection. The operator must protect the mount behind that path from
+replacement. Unix checks the hard-link count at runtime. On other systems
+exclude hard links when provisioning the immutable tree.
+
+### Bind an outbound JSON field
+
+For a dispatch resource, set the same optional `dispatch` object on both
+the human and agent evidence entries. Supply `effect`, `contract`,
+`target_sha256`, `constants_json`, `field`, `prefix` and `suffix`.
+Use the actual effect ID and target component digest. Encode the constant
+object as compact JSON **inside a string**, with recursively sorted keys,
+integer numbers only, at most 12 nesting levels below the root and a
+32 KiB limit. Omit the variable field entirely. The two literal strings
+together may occupy up to 8 KiB. Keep secrets and case data out of them.
+
+The policy inserts the complete verified UTF-8 extraction (nonblank,
+at most 32 KiB) between those literals, preserving whitespace. The worker
+must serialize that object with the same sorted keys and compact encoding.
+Even an otherwise allowed request fails if its bytes differ. Deny direct
+model invocation independently. Omitting the constraint checks only the
+file digests. An explicit null is invalid.
+
+### Separate reservation from advice submission
+
+On a governed host, constrain the workforce resource to the exact
+reservation request first. A ticket grant permits the provider to check
+the reservation. By itself it does not distinguish candidate digests.
+Keep direct and alternative routes closed unless they enforce the same
+constraints. The provider cannot attest the caller's release on direct
+invocation.
+
+After the issuer verifies the candidate, add the exact proposal input
+digest and its own evidence binding in a higher signed policy revision.
+Keep the worker identity, original execution, ticket, task revision and
+source pair fixed. Use the same protected publication and revision floor
+as for the initial policy. For a delegated agent include the matching
+human binding. The model and browser must have no policy signing key.
+
+On revocation remove the submission input and its binding together.
+A subsequent denied request cannot determine whether an earlier attempt
+committed. After a confirmed reservation, use only the exact original reserve
+request and execution to recover status under their own authority.
+Reserve can create a new slot. Treat an unexpected `reserved` response
+during recovery as a reconciliation case and never dispatch automatically.
+A closed slot says nothing about human approval. Reconcile uncertain
+effects before taking further action. The source-tree test exercises
+policy changes in memory and does not provision an issuer or automate
+policy distribution.

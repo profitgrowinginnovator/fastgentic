@@ -415,10 +415,14 @@ fn device_projection_matches_the_existing_lookup() {
     std::fs::remove_dir(directory).unwrap();
 }
 
+#[path = "../../../../scripts/inventory/archive_codec.rs"]
+mod archive_codec;
+use archive_codec::{pack_text, restore_text};
+
 #[test]
 fn historical_passengers_export_replay_and_rollback() {
     use rusqlite::{OpenFlags, params};
-    for (centre, choice, decision, status, retry) in [
+    let scenarios = [
         (false, "train-1840", "within_policy", "booked", false),
         (true, "train-1840", "within_policy", "booked", false),
         (false, "flight-1930", "approve", "booked", false),
@@ -430,7 +434,15 @@ fn historical_passengers_export_replay_and_rollback() {
         (true, "flight-1930", "reject", "booked", true),
         (true, "flight-1930", "approve", "booked", true),
         (true, "", "close", "closed", false),
-    ] {
+    ];
+    // Repeat the two rail scenarios with a full archive argument.
+    for (size, (centre, choice, decision, status, retry)) in
+        scenarios.into_iter().map(|row| (0, row)).chain(
+            [512, 513, 4096]
+                .into_iter()
+                .flat_map(|size| [scenarios[0], scenarios[1]].map(move |row| (size, row))),
+        )
+    {
         let old = Connection::open_in_memory().unwrap();
         // Reproduce the historical variant selected in examples/travel/runtime.mjs.
         let schema = fixture!("travel/schema.sql");
@@ -552,6 +564,32 @@ fn historical_passengers_export_replay_and_rollback() {
             id
         );
 
+        // Synthetic history at the archive request limit, with independent order
+        // and byte accounting (including multibyte UTF-8).
+        let mut extra = Vec::new();
+        if size > 0 {
+            let current: String = old
+                .query_row(
+                    fixture!("travel/approval/statements/view_itinerary.sql"),
+                    [id],
+                    |r| r.get(10),
+                )
+                .unwrap();
+            let mut expected: Vec<String> = serde_json::from_str(&current).unwrap();
+            for n in 0..(size / 16) {
+                extra.push(format!("£-{n:03}"));
+            }
+            expected.extend(extra.clone());
+            let padding = size - serde_json::to_vec(&expected).unwrap().len() - 3;
+            extra.push("x".repeat(padding));
+            for event in &extra {
+                old.execute(
+                    "INSERT INTO case_history(case_id,event) VALUES(?1,?2)",
+                    params![id, event],
+                )
+                .unwrap();
+            }
+        }
         let backup =
             std::env::temp_dir().join(format!("fg-history-{}-{centre}", std::process::id()));
         std::fs::create_dir(&backup).unwrap();
@@ -589,7 +627,7 @@ fn historical_passengers_export_replay_and_rollback() {
         let snapshot = export(&frozen);
         let log: Vec<String> = serde_json::from_str(snapshot["history"].as_str().unwrap()).unwrap();
         assert_eq!(
-            log.len(),
+            log.len() - extra.len(),
             match (status, retry, decision) {
                 ("closed", _, _) => 3,
                 ("rejected", _, _) => 4,
@@ -614,11 +652,38 @@ fn historical_passengers_export_replay_and_rollback() {
         let mapping = std::collections::BTreeMap::from([("case", ("tenant", "passenger"))]);
         assert!(!mapping.contains_key("unknown"));
         let (tenant, actor) = mapping.get(snapshot["case_id"].as_str().unwrap()).unwrap();
-        let plan: Value = serde_json::from_str(fixture!("travel/history-import.json")).unwrap();
+        let segmented = size > 512;
+        let plan: Value = serde_json::from_str(if segmented {
+            fixture!("travel/history-archive.json")
+        } else {
+            fixture!("travel/history-import.json")
+        })
+        .unwrap();
+        let namespace = plan["namespace"].as_str().unwrap();
         let mut target = Connection::open_in_memory().unwrap();
         migrate(&mut target, &plan);
         let mut args = snapshot.clone();
         args["request_id"] = json!("import-1");
+        if !extra.is_empty() {
+            assert!(log.ends_with(&extra));
+            let history = snapshot["history"].as_str().unwrap();
+            assert_eq!(history.len(), size);
+        }
+        if segmented {
+            args = pack_text(args, "history").unwrap();
+        } else if size == 512 {
+            let history = snapshot["history"].as_str().unwrap();
+            let before = target.total_changes();
+            let mut oversized = args.clone();
+            oversized["history"] = json!(history.replacen("£-", "££", 1));
+            assert_eq!(oversized["history"].as_str().unwrap().len(), 513);
+            assert_eq!(
+                apply(&mut target, &plan, oversized, tenant, actor, &plan),
+                Err(Error::Invalid)
+            );
+            assert_eq!(target.total_changes(), before);
+            assert_eq!(events(&target, namespace), 0);
+        }
         apply(&mut target, &plan, args.clone(), tenant, actor, &plan).unwrap();
         // Replay after reopening the imported database, before any reads.
         let archive = backup.join("archive.sqlite");
@@ -628,14 +693,21 @@ fn historical_passengers_export_replay_and_rollback() {
         drop(target);
         let mut target = Connection::open(&archive).unwrap();
         apply(&mut target, &plan, args.clone(), tenant, actor, &plan).unwrap();
-        assert_eq!(events(&target, "archive"), 1);
+        assert_eq!(events(&target, namespace), 1);
         let mut get = plan.clone();
         let mut projection = plan["operation"]["changes"][0]["values"].clone();
         projection["case_id"] = json!("id");
         get["operation"] = json!({"op":"get","entity":"itinerary","projection":projection});
+        let restore = |row| {
+            if segmented {
+                restore_text(row, "history").unwrap()
+            } else {
+                row
+            }
+        };
         let key = json!({"id":id});
         assert_eq!(
-            apply(&mut target, &get, key.clone(), tenant, actor, &get).unwrap(),
+            restore(apply(&mut target, &get, key.clone(), tenant, actor, &get).unwrap()),
             snapshot
         );
         assert_eq!(
@@ -646,14 +718,25 @@ fn historical_passengers_export_replay_and_rollback() {
             apply(&mut target, &get, json!({"id":id}), "other", actor, &get),
             Err(Error::Conflict)
         );
+        if segmented {
+            let mut changed = args.clone();
+            changed["part_0"] = json!("changed");
+            for request in ["import-1", "import-2"] {
+                changed["request_id"] = json!(request);
+                assert_eq!(
+                    apply(&mut target, &plan, changed.clone(), tenant, actor, &plan),
+                    Err(Error::Conflict)
+                );
+            }
+        }
         args["reference"] = json!("wrong");
         assert_eq!(
             apply(&mut target, &plan, args, tenant, actor, &plan),
             Err(Error::Conflict)
         );
-        assert_eq!(events(&target, "archive"), 1);
+        assert_eq!(events(&target, namespace), 1);
         assert_eq!(
-            apply(&mut target, &get, json!({"id":id}), tenant, actor, &get).unwrap(),
+            restore(apply(&mut target, &get, json!({"id":id}), tenant, actor, &get).unwrap()),
             snapshot
         );
         // Rollback reads the untouched source, including the original sequence.

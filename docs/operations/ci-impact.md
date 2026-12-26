@@ -25,8 +25,8 @@ the merge base with the intended target. Fetch that base first if needed.
 base=$(git merge-base origin/main HEAD)
 manifest=scripts/inventory/Cargo.toml
 cargo fmt --manifest-path "$manifest" --all --check
-cargo clippy --locked --manifest-path "$manifest" --bin ci-impact -- -D warnings
-cargo test --locked --manifest-path "$manifest" --bin ci-impact --test change_impact
+cargo clippy --locked --manifest-path "$manifest" --bin ci-impact --bin archive-text -- -D warnings
+cargo test --locked --manifest-path "$manifest" --bin ci-impact --bin archive-text --test change_impact
 cargo run --locked --offline --manifest-path "$manifest" --bin ci-impact -- "$base"
 cargo run --locked --offline --manifest-path "$manifest" --bin ci-impact -- --json "$base"
 ```

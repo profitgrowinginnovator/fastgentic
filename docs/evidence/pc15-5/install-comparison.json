@@ -1,0 +1,54 @@
+{
+  "qualification_date": "2026-12-26",
+  "base": "fc2f75470410e3cbb7f8b0ac0d6b184756316a1e3aa3debb13387e386cf5b440",
+  "review_head": "d08578e6dc2804c095b1abe631eb732db982b57620e05cc7a1a081b812af6b16",
+  "browser_harness_commit": "cca7a0644f20a4db19fa8b8dfb5814db0afdf718825668c62c9cfa0f802a919f",
+  "platform": "macOS 26.1 arm64",
+  "node": "24.18.0",
+  "chromium": 1255,
+  "axe": "4.10.3",
+  "sources": [
+    "github",
+    "local",
+    "cache"
+  ],
+  "cases": [
+    {
+      "id": "network",
+      "commit": "6fc6b16e0dfecd8a0adec8a72e39f77d38cf306b62c33d1d8081e4c0fb0f39e3",
+      "manifest_sha256": "38cd189edafc5c57c14c3ea7b965b4071d41b70b939aa8ee25d3d240cbad3583",
+      "cli_sha256": "aff9fa0b01cab2699f6d4a68b235924ff62fe13e950ada734bfffae2498b313c",
+      "cli_version": "0.5.4",
+      "installation_sha256": "6cdffb0a7285565ef9e215699d6fa63e4e6019aba56f6d4beb262f4d892e5df0",
+      "artifacts": 1758,
+      "application_sha256": "f0dfb6946ff87df97b6de9f2b0a03a8e3849f3fec8a95c43b2ead848ce3bca15",
+      "webchat_sha256": "81009108b8b4471b2f3640dd25018bfac8024b40b6b567da2be339c97ebfc3a6",
+      "template_sha256": "23c141357c4fa0b36451076a2b27d0e5e5b70fae7eaeff8c2f48569b96c44db9",
+      "browser_log_sha256": "3b373f5879a804bc1a79d4021d1fd30ee56cb729f5eae880bb1ba984519f2802",
+      "receipt_counts_by_sorted_principal": [
+        2,
+        4,
+        4
+      ]
+    },
+    {
+      "id": "travel",
+      "commit": "6fc6b16e0dfecd8a0adec8a72e39f77d38cf306b62c33d1d8081e4c0fb0f39e3",
+      "manifest_sha256": "d32f251a542863ff57da6df80b27311cba5a44c5949999189af5e86986a6cab5",
+      "cli_sha256": "aff9fa0b01cab2699f6d4a68b235924ff62fe13e950ada734bfffae2498b313c",
+      "cli_version": "0.5.4",
+      "installation_sha256": "a4b547680724bf3fd1e55d5553871417fd6c6dcc771ce0598875171aeb3877c5",
+      "artifacts": 1760,
+      "application_sha256": "7f015e42a6e9b89cb7d8769089e504d257e090a56d9f2c4be86002fcfe7ee5bc",
+      "webchat_sha256": "81009108b8b4471b2f3640dd25018bfac8024b40b6b567da2be339c97ebfc3a6",
+      "template_sha256": "23c141357c4fa0b36451076a2b27d0e5e5b70fae7eaeff8c2f48569b96c44db9",
+      "browser_log_sha256": "864230a44ccad9ccb8dfed1237104ee336b9fd6eac7ef0a5a2a00fc4d15286c4",
+      "receipt_counts_by_sorted_principal": [
+        4,
+        3,
+        3,
+        3
+      ]
+    }
+  ]
+}

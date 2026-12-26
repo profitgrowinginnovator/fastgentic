@@ -37,9 +37,9 @@ The [workspace](workspace.json) selects the invoice and onboarding queues. The [
 
 This is a local qualification example with synthetic people and records. The browser test provisions temporary trust and credentials. The resident workspace resumes the signed flows automatically. A separate recovery test checks the saved results after shutdown. There is no published shared-inbox package yet.
 
-## Version 2 candidate
+## Run the signed version 2 package
 
-The [descriptor](demo.json) selects a separate signed application. This example has no operator settings or model credentials. See [prepare and verify](../../docs/operations/self-describing-demos.md) for offline use and recovery. After publication, run the following commands.
+The [descriptor](demo.json) selects a separate signed application. This example has no operator settings or model credentials. See [prepare and verify](../../docs/operations/self-describing-demos.md) for offline use and recovery. Use Fastgentic 0.5.4 for these commands.
 
 ```sh
 fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/shared-inbox/demo.json

@@ -313,6 +313,7 @@ pub(super) fn render(
     // is never a grant. Eligibility, clearance and current item checks still
     // run inside the signed provider transaction.
     let discover = page.queues == ["@authorized"];
+
     if discover {
         page.queues = c
             .scopes
@@ -324,7 +325,18 @@ pub(super) fn render(
             .into_iter()
             .collect();
         if page.queues.is_empty() {
-            return Err(E::Denied);
+            if page.task.is_some() || page.page != 0 || page.history {
+                return Err(E::Denied);
+            }
+            let reference = match submit {
+                Some(Submit {
+                    reference,
+                    text: None,
+                }) => Some(reference),
+                None => None,
+                _ => return Err(E::InvalidInput),
+            };
+            return activation::screen(db, c, reference, now);
         }
     }
     if page.queues.is_empty() || page.queues.len() > 8 || page.page > 1_000_000 {
@@ -372,6 +384,7 @@ pub(super) fn render(
         }
         (view, root) = build(db, c, &page, now)?;
     }
+
     if discover {
         page.queues = vec!["@authorized".into()];
     }

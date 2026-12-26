@@ -504,26 +504,50 @@ if (beforeRestart) {
         await page.getByRole("checkbox").check();
         await button(name).click();
       };
+      let execution;
+      // Observe just the first invoice ID in the owning page. Chromium can
+      // evict DevTools response bodies even before waitForResponse resolves.
+      // Clone the actual fetch response without intercepting or replaying a POST.
+      if (person === "alex_morgan") {
+        await page.exposeFunction("__observeInvoice", (id) => {
+          if (typeof id === "string" && id.length <= 256) execution ??= id;
+        });
+        await page.addInitScript(() => {
+          const original = window.fetch;
+          window.fetch = async function (...args) {
+            const response = await original.apply(this, args);
+            const [request, options] = args;
+            const method = options?.method ?? request?.method ?? "GET";
+            if (
+              method.toUpperCase() === "POST" &&
+              response.url.startsWith(location.origin + "/invoke/invoice.") &&
+              response.status === 200
+            ) {
+              const receipt = await response.clone().json();
+              await window.__observeInvoice(receipt.execution);
+            }
+            return response;
+          };
+        });
+      }
       await page.goto(url);
       await page.getByLabel("Invite code", { exact: true }).fill(code(person));
       await button("Open workspace").click();
-      // Read the owner's execution while the response is still available.
-      // Never repeat the invocation to recover an evicted Chromium body.
-      const [execution] = await Promise.all([
-        page
-          .waitForResponse(
-            (response) =>
-              response.request().method() === "POST" &&
-              response.url().startsWith(url + "/invoke/invoice."),
-          )
-          .then(async (response) => {
-            assert.equal(response.status(), 200);
-            if (person === "alex_morgan") return (await response.json()).execution;
-          }),
+      const [response] = await Promise.all([
+        page.waitForResponse(
+          (r) =>
+            r.request().method() === "POST" &&
+            r.url().startsWith(url + "/invoke/invoice."),
+        ),
         button("Actions for Northbank Print").click(),
       ]);
+      assert.equal(response.status(), 200);
       await button("Release to payment queue").waitFor();
       if (person === "alex_morgan") {
+        assert.ok(
+          typeof execution === "string" && execution.length > 0,
+          "missing invoice execution",
+        );
         await verifyJournalRevocation(
           url,
           code(person),

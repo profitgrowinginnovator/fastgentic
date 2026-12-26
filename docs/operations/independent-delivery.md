@@ -1,6 +1,6 @@
 # Running independent deliveries
 
-For the version 2 candidate, follow [the application publishing guide](self-describing-demos.md#publish-independently). Verify the installed runtime supports discovery before publishing. Local protocol fixtures do not establish public availability.
+For version 2 descriptors, follow [the application publishing guide](self-describing-demos.md#publish-independently). Verify the installed runtime supports discovery before publishing. Local protocol fixtures do not establish public availability.
 
 Choose the smallest run that proves what you want to ship. The commands
 below apply after the workflows reach the default branch. Treat each
@@ -74,13 +74,12 @@ sync with main. Disable the publisher if this isolation cannot be guaranteed.
 ## Examples and mobile
 
 The [preparation guide](self-describing-demos.md) covers version 2 descriptors.
-Their first delivery waits for a stable CLI with deployment discovery.
-If main selects demos before that release, the dispatch summary lists the
-deferred names. The first compatible promotion starts those deliveries.
+Fastgentic 0.5.4 supports deployment discovery. When a selected demo
+requires a newer runtime, check the dispatch summary for deferred names.
 
 For a demo-only update, bump the version in the affected demo.json and keep
 the CLI version, installer preview and release retry marker unchanged. For
-example, Review Desk 0.5.4 targets Fastgentic 0.5.3. Run the
+example, the assisted house purchase 0.5.5 runs with Fastgentic 0.5.4. Run the
 [example selector](ci-impact.md#verify-routing) before merging. Shared
 inputs can select multiple demos without starting a CLI release.
 
@@ -232,3 +231,14 @@ records in runs 51792970531 and 51793132005. The model
 credential is passed separately. If the initial check fails, verify the
 environment names, selected branch and workflow declarations before
 rotating any key. A credential presence check cannot prove key validity.
+
+### Recheck an existing independent publication
+
+Run **Verify published independent demo** on main. It reads the enrolled
+commit and demo from scripts/demos/independent-origin.json, installs the
+signed stable CLI and runs public-smoke with checkout access disabled.
+It needs no release environment or destination writer. It cannot sign,
+publish or change the previous workflow result. A consumer failure after
+publication can be investigated this way without repeating the write.
+The qualification App was uninstalled after the December 2026 exercise.
+Keep that writer disabled for consumer checks.

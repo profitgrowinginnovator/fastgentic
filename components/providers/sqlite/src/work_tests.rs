@@ -350,8 +350,6 @@ fn eligibility_precedes_paging() {
 #[test]
 #[ignore = "requires Node, Playwright and axe-core"]
 fn browser_work() {
-    use std::io::{BufRead, BufReader, Write};
-    use std::process::{Command as Process, Stdio};
     let mut db = Connection::open_in_memory().unwrap();
     let sale = policy("sale");
     let discount = policy("discount");
@@ -396,25 +394,7 @@ fn browser_work() {
     }
     db.execute("INSERT INTO worker_role VALUES('acme','bob','manager')", [])
         .unwrap();
-    let mut child = Process::new("node")
-        .current_dir("../../../sdk")
-        .arg("tests/work-browser.mjs")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .unwrap();
-    let mut out = child.stdin.take().unwrap();
-    for line in BufReader::new(child.stdout.take().unwrap())
-        .lines()
-        .take(120)
-    {
-        let request: Value = serde_json::from_str(&line.unwrap()).unwrap();
-        assert_eq!(request["work"], "screen");
-        let answer = call(&mut db, &reviewer, request, now).unwrap();
-        writeln!(out, "{answer}").unwrap();
-    }
-    drop(out);
-    assert!(child.wait().unwrap().success());
+    exercise_browser(&mut db, &reviewer, now, &[]);
     assert_eq!(
         db.query_row("select count(*) from work_event", [], |r| r
             .get::<_, u32>(0))
@@ -841,5 +821,587 @@ fn changed_authority_after_decision_requires_a_fresh_parent() {
         assert_eq!(receipt["approvals"], json!(["chris"]));
         assert_eq!(receipt["proposal"]["document"], current);
         assert!(call(&mut db, &ctx("alice", &p), read, 11).is_err());
+    }
+}
+
+#[test]
+fn activation_is_bound_to_one_case_release_and_distinct_live_actors() {
+    for kind in ["sale", "discount"] {
+        let p = policy(kind);
+        let mut db = Connection::open_in_memory().unwrap();
+        setup(&db, &p);
+        let original = start(&mut db, &p);
+        let mut workers = vec![json!({"actor":"bob","firm":"office","policy":p.digest()})];
+        if kind == "sale" {
+            db.execute("UPDATE worker SET firm='other' WHERE actor='chris'", [])
+                .unwrap();
+            workers.push(json!({"actor":"chris","firm":"other","policy":"a".repeat(64)}));
+        }
+        let instruction = json!({"controller":"dispatcher","subject":"record","release":"d".repeat(64),"expires_ms":1000,"workers":workers});
+        let pin = digest(&json!(["acme", instruction])).unwrap();
+        let identity = |name: &str, permission: &str| {
+            let mut c = ctx(name, &p);
+            c.scopes = vec![
+                "fs:workforce".into(),
+                format!("workforce:{permission}:{pin}"),
+            ];
+            c
+        };
+        let controller = identity("dispatcher", "activate");
+        let worker = identity("bob", "observe");
+        let toggle = |expected, active| json!({"work":"activation","instruction":instruction,"expected":expected,"active":active});
+        let check = |generation| json!({"work":"check_activation","instruction":instruction,"generation":generation});
+        let enrollment: activation::Instruction =
+            serde_json::from_value(instruction.clone()).unwrap();
+        assert!(matches!(
+            call(&mut db, &controller, toggle(0, true), 2),
+            Err(E::Denied)
+        ));
+        assert!(matches!(enrollment.enroll(&db, "acme"), Err(E::Denied)));
+        for binding in instruction["workers"].as_array().unwrap() {
+            let actor = binding["actor"].as_str().unwrap();
+            db.execute(
+                "DELETE FROM worker_role WHERE tenant='acme' AND actor=?",
+                [actor],
+            )
+            .unwrap();
+            assert!(matches!(enrollment.enroll(&db, "acme"), Err(E::Denied)));
+            db.execute(
+                "DELETE FROM qualification WHERE tenant='acme' AND actor=?",
+                [actor],
+            )
+            .unwrap();
+        }
+        enrollment.enroll(&db, "acme").unwrap();
+        assert!(matches!(
+            call(&mut db, &worker, check(1), 2),
+            Err(E::Denied)
+        ));
+        for unauthorized in [
+            &worker,
+            &identity("dispatcher", "observe"),
+            &identity("bob", "activate"),
+        ] {
+            assert!(matches!(
+                call(&mut db, unauthorized, toggle(0, true), 2),
+                Err(E::Denied)
+            ));
+        }
+        // Even an otherwise matching grant cannot start a different enrollment.
+        let mut alternate = toggle(0, true);
+        alternate["instruction"]["release"] = json!("b".repeat(64));
+        let mut other = identity("dispatcher", "activate");
+        other.scopes = vec![
+            "fs:workforce".into(),
+            format!(
+                "workforce:activate:{}",
+                digest(&json!(["acme", alternate["instruction"]])).unwrap()
+            ),
+        ];
+        assert!(matches!(
+            call(&mut db, &other, alternate, 2),
+            Err(E::Denied)
+        ));
+        let first = call(&mut db, &controller, toggle(0, true), 3).unwrap();
+        assert_eq!(
+            first,
+            call(&mut db, &controller, toggle(0, true), 4).unwrap()
+        );
+        let mut stale = identity("dispatcher", "activate");
+        stale.execution = "second".into();
+        assert!(call(&mut db, &stale, toggle(0, true), 4).is_err());
+        assert_eq!(
+            call(&mut db, &worker, check(1), 4).unwrap()["policy"],
+            p.digest()
+        );
+        assert!(call(&mut db, &worker, claim(&original), 4).is_err());
+        assert!(
+            call(&mut db, &identity("chris", "observe"), check(1), 4).is_ok() == (kind == "sale")
+        );
+        let mut foreign = identity("bob", "observe");
+        foreign.tenant = "foreign".into();
+        assert!(call(&mut db, &foreign, check(1), 4).is_err());
+        for field in ["release", "subject", "controller"] {
+            let mut forged = check(1);
+            forged["instruction"][field] = json!("a".repeat(64));
+            assert!(call(&mut db, &worker, forged, 4).is_err());
+        }
+        call(&mut db, &controller, toggle(1, false), 5).unwrap();
+        assert!(call(&mut db, &worker, check(1), 5).is_err());
+        assert!(call(&mut db, &controller, toggle(0, true), 5).is_err());
+        call(&mut db, &controller, toggle(2, true), 6).unwrap();
+        assert!(call(&mut db, &worker, check(1), 6).is_err());
+        assert!(call(&mut db, &worker, check(3), 6).is_ok());
+        assert!(call(&mut db, &worker, check(3), 1000).is_err());
+        let (admin, revoke) = directory_command(
+            "directory",
+            &p,
+            json!({"op":"revoke","worker":"bob","subject":"record"}),
+        );
+        call(&mut db, &admin, revoke, 7).unwrap();
+        assert!(call(&mut db, &worker, check(3), 8).is_err());
+        call(&mut db, &controller, toggle(3, false), 9).unwrap();
+        assert!(call(&mut db, &controller, toggle(4, true), 10).is_err());
+        let current = load(&db, "acme", original["task"].as_str().unwrap())
+            .unwrap()
+            .unwrap();
+        assert!(current.owner.is_none() && current.votes.is_empty() && current.outcome.is_none());
+    }
+}
+
+#[test]
+fn controller_screen_revalidates_each_click_and_directory_clearance() {
+    let (mut db, mut operator, init, seed) = activation_fixture("record");
+    let p = policy("sale");
+    let screen = json!({"work":"screen","queues":["@authorized"],"history":false,"page":0});
+    let submit = |page: &Value, label: &str| {
+        let mut request = screen.clone();
+        request["submit"] = json!({"reference":offered(page,label)});
+        request
+    };
+    let initial = call(&mut db, &operator, screen.clone(), 1).unwrap();
+    let start = submit(&initial, "Start automation");
+    let active = call(&mut db, &operator, start.clone(), 2).unwrap();
+    assert!(matches!(
+        call(&mut db, &operator, start, 2),
+        Err(E::Conflict)
+    ));
+    let pause = submit(&active, "Pause automation");
+    let paused = call(&mut db, &operator, pause, 3).unwrap();
+    let resume = submit(&paused, "Resume automation");
+    let (admin, revoke) = directory_command(
+        "directory",
+        &p,
+        json!({"op":"revoke","worker":"analyst_b","subject":"record"}),
+    );
+    call(&mut db, &admin, revoke, 4).unwrap();
+    call(&mut db, &init, seed, 5).unwrap();
+    assert!(matches!(
+        call(&mut db, &operator, resume, 6),
+        Err(E::Denied)
+    ));
+    let latest = call(&mut db, &operator, screen.clone(), 6).unwrap();
+    assert_eq!(latest["actions"], json!([]));
+    operator.scopes.pop();
+    assert!(matches!(
+        call(&mut db, &operator, screen, 7),
+        Err(E::Denied)
+    ));
+}
+
+fn exercise_browser(db: &mut Connection, reviewer: &Context, now: i64, mode: &[&str]) {
+    use std::io::{BufRead, BufReader, Write};
+    use std::process::{Command as Process, Stdio};
+    let mut child = Process::new("node")
+        .current_dir("../../../sdk")
+        .arg("tests/work-browser.mjs")
+        .args(mode)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut out = child.stdin.take().unwrap();
+    for line in BufReader::new(child.stdout.take().unwrap())
+        .lines()
+        .take(120)
+    {
+        let request: Value = serde_json::from_str(&line.unwrap()).unwrap();
+        assert_eq!(request["work"], "screen");
+        let answer = call(db, reviewer, request, now).unwrap();
+        writeln!(out, "{answer}").unwrap();
+    }
+    drop(out);
+    assert!(child.wait().unwrap().success());
+}
+
+fn activation_fixture(subject: &str) -> (Connection, Context, Context, Value) {
+    let mut db = Connection::open_in_memory().unwrap();
+    let p = policy("sale");
+    let instruction = json!({"controller":"operator","subject":subject,"release":"c".repeat(64),"expires_ms":999,
+      "workers":[{"actor":"analyst_a","firm":"east","policy":p.digest()},{"actor":"analyst_b","firm":"west","policy":policy("discount").digest()}]});
+    let directory = json!({"activation":instruction,"evidence":[],"workers":[
+        {"actor":"analyst_a","firm":"east","capacity":1,"roles":[],"qualifications":[],"clearance":[subject]},
+        {"actor":"analyst_b","firm":"west","capacity":1,"roles":[],"qualifications":[],"clearance":[subject]}]});
+    let mut init = ctx("directory", &p);
+    init.scopes = vec![
+        "fs:workforce".into(),
+        format!("workforce:initialize:{}", digest(&directory).unwrap()),
+    ];
+    let seed = json!({"work":"initialize","directory":directory});
+    call(&mut db, &init, seed.clone(), 1).unwrap();
+    let mut operator = ctx("operator", &p);
+    operator.scopes = vec![
+        "fs:workforce".into(),
+        format!(
+            "workforce:activate:{}",
+            digest(&json!(["acme", instruction])).unwrap()
+        ),
+    ];
+    (db, operator, init, seed)
+}
+
+#[test]
+#[ignore = "requires Node, Playwright and axe-core"]
+fn browser_activation() {
+    let (mut db, operator, _, _) = activation_fixture("18 Willow Avenue");
+    exercise_browser(&mut db, &operator, 3, &["--activation"]);
+    let count: u32 = db
+        .query_row(
+            "SELECT COUNT(*) FROM review_receipt WHERE request_id GLOB 'activation:*:*'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(count, 3);
+}
+
+fn advice_fixture(db: &mut Connection, p: &Policy) -> (Value, Context, Value) {
+    let instruction = json!({"controller":"operator","subject":"record","release":"c".repeat(64),"expires_ms":9999999,
+        "workers":(["analyst_a","analyst_b"]).map(|actor| json!({"actor":actor,"firm":p.firm,"policy":p.digest()}))});
+    let mut workers:Vec<_>=["analyst_a","analyst_b"].into_iter().map(|actor|json!({"actor":actor,"firm":p.firm,"capacity":1,"qualifications":[],"roles":[],"clearance":["record"]})).collect();
+    workers.push(json!({"actor":"reviewer","firm":p.firm,"capacity":1,"roles":[p.role],"qualifications":[["GB",p.skill]],"clearance":["record"]}));
+    let directory = json!({"activation":instruction,"workers":workers,"evidence":[{"subject":"record","title":"Terms","preview":"Verified version","source":{"original":"d".repeat(64),"extraction":"e".repeat(64)}}]});
+    let mut init = ctx("directory", p);
+    init.scopes = vec![
+        "fs:workforce".into(),
+        format!("workforce:initialize:{}", digest(&directory).unwrap()),
+    ];
+    call(
+        db,
+        &init,
+        json!({"work":"initialize","directory":directory}),
+        1,
+    )
+    .unwrap();
+    let mut operator = ctx("operator", p);
+    operator.scopes = vec![
+        "fs:workforce".into(),
+        format!(
+            "workforce:activate:{}",
+            digest(&json!(["acme", instruction])).unwrap()
+        ),
+    ];
+    call(
+        db,
+        &operator,
+        json!({"work":"activation","instruction":instruction,"expected":0,"active":true}),
+        1,
+    )
+    .unwrap();
+    (instruction, operator, start(db, p))
+}
+
+fn advice_request(
+    p: &Policy,
+    actor: &str,
+    instruction: &Value,
+    item: &Value,
+    request: &str,
+    generation: u32,
+) -> (Context, Value) {
+    let mut worker = ctx(actor, p);
+    worker.execution = format!("job-{request}");
+    let ticket = json!({"generation":generation,"request":request,"task":item["task"],"revision":item["revision"],"binding":item["binding"],"original":"d".repeat(64),"extraction":"e".repeat(64)});
+    let pin = digest(&json!(["acme", instruction])).unwrap();
+    let authorization = serde_json::from_value::<advice::Ticket>(ticket.clone())
+        .unwrap()
+        .grant_pin(&worker, &pin)
+        .unwrap();
+    worker.scopes = vec![
+        "fs:workforce".into(),
+        format!("workforce:observe:{pin}"),
+        format!("workforce:reserve:{authorization}"),
+    ];
+    (
+        worker,
+        json!({"work":"advice","instruction":instruction,"ticket":ticket,"action":{"op":"reserve"}}),
+    )
+}
+
+#[test]
+fn advice_race_recovery_and_human_priority() {
+    for name in ["sale", "discount"] {
+        let p = policy(name);
+        let path = std::env::temp_dir().join(format!(
+            "advice-{}-{}.sqlite",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let mut db = Connection::open(&path).unwrap();
+        let (instruction, _, item) = advice_fixture(&mut db, &p);
+        let snapshot = |db: &Connection| {
+            db.query_row("SELECT state FROM work_item", [], |r| r.get::<_, String>(0))
+                .unwrap()
+        };
+        let initial = snapshot(&db);
+        drop(db);
+        let barrier = std::sync::Barrier::new(2);
+        let winner = std::thread::scope(|scope| {
+            let handles = ["analyst_a", "analyst_b"].map(|actor| {
+                let (worker, v) = advice_request(&p, actor, &instruction, &item, "first", 1);
+                let mut db = Connection::open(&path).unwrap();
+                let barrier = &barrier;
+                scope.spawn(move || {
+                    barrier.wait();
+                    (actor, call(&mut db, &worker, v, 2))
+                })
+            });
+            let mut winners = vec![];
+            for h in handles {
+                let (actor, result) = h.join().unwrap();
+                match result {
+                    Ok(v) => {
+                        assert_eq!(v["status"], "reserved");
+                        assert_eq!(v.as_object().unwrap().len(), 2);
+                        winners.push(actor)
+                    }
+                    Err(E::Conflict) => {}
+                    _ => panic!("unexpected reservation result"),
+                }
+            }
+            assert_eq!(winners.len(), 1);
+            winners[0]
+        });
+        let mut db = Connection::open(&path).unwrap();
+        let (mut worker, mut v) = advice_request(&p, winner, &instruction, &item, "first", 1);
+        assert_eq!(
+            call(&mut db, &worker, v.clone(), 3).unwrap()["status"],
+            "pending"
+        );
+        worker.execution.push('x');
+        assert!(matches!(
+            call(&mut db, &worker, v.clone(), 3),
+            Err(E::Conflict)
+        ));
+        worker.execution.pop();
+        let mut tampered = v.clone();
+        tampered["ticket"]["original"] = json!("a".repeat(64));
+        assert!(matches!(
+            call(&mut db, &worker, tampered, 3),
+            Err(E::Denied)
+        ));
+        worker.tenant = "foreign".into();
+        assert!(matches!(
+            call(&mut db, &worker, v.clone(), 3),
+            Err(E::Denied)
+        ));
+        worker.tenant = "acme".into();
+        assert_eq!(snapshot(&db), initial);
+        assert!(matches!(
+            call(&mut db, &worker, v.clone(), item["due"].as_i64().unwrap()),
+            Err(E::Conflict)
+        ));
+        call(&mut db, &ctx("reviewer", &p), claim(&item), 4).unwrap();
+        v["action"] = json!({"op":"propose","digest":"f".repeat(64)});
+        assert!(matches!(call(&mut db, &worker, v, 5), Err(E::Conflict)));
+        drop(db);
+        std::fs::remove_file(path).unwrap();
+    }
+}
+
+#[test]
+fn advice_generation_capacity_and_reconciliation() {
+    let p = policy("sale");
+    let mut db = Connection::open_in_memory().unwrap();
+    let (instruction, mut op, item) = advice_fixture(&mut db, &p);
+    let (worker, mut v) = advice_request(&p, "analyst_a", &instruction, &item, "first", 1);
+    let reserved = call(&mut db, &worker, v.clone(), 2).unwrap();
+    let toggle = |expected, active| json!({"work":"activation","instruction":instruction,"expected":expected,"active":active});
+    call(&mut db, &op, toggle(1, false), 3).unwrap();
+    v["action"] = json!({"op":"refer"});
+    assert!(matches!(
+        call(&mut db, &worker, v.clone(), 4),
+        Err(E::Denied)
+    ));
+    call(&mut db, &op, toggle(2, true), 5).unwrap();
+    assert!(matches!(call(&mut db, &worker, v, 6), Err(E::Denied)));
+    let (other, attempt) = advice_request(&p, "analyst_b", &instruction, &item, "second", 3);
+    assert!(matches!(
+        call(&mut db, &other, attempt, 6),
+        Err(E::Conflict)
+    ));
+    let mut requester = ctx("alice", &p);
+    requester.execution = "later".into();
+    let next = call(
+        &mut db,
+        &requester,
+        json!({"work":"start","step":0,"policy":p,"proposal":item["proposal"]}),
+        7,
+    )
+    .unwrap();
+    let (worker, mut request) = advice_request(&p, "analyst_a", &instruction, &next, "later", 3);
+    assert!(matches!(
+        call(&mut db, &worker, request.clone(), 8),
+        Err(E::Exhausted)
+    ));
+    let reconcile = json!({"work":"reconcile_advice","instruction":instruction,"reservation":reserved["reservation"]});
+    assert!(matches!(
+        call(&mut db, &op, reconcile.clone(), 9),
+        Err(E::Denied)
+    ));
+    op.scopes.push(format!(
+        "workforce:reconcile:{}",
+        reserved["reservation"].as_str().unwrap()
+    ));
+    call(&mut db, &op, reconcile.clone(), 10).unwrap();
+    assert!(matches!(
+        call(&mut db, &op, reconcile, 10),
+        Err(E::Conflict)
+    ));
+    assert_eq!(
+        call(&mut db, &worker, request.clone(), 11).unwrap()["status"],
+        "reserved"
+    );
+    request["action"] = json!({"op":"propose","digest":"a".repeat(64)});
+    assert_eq!(
+        call(&mut db, &worker, request.clone(), 12).unwrap()["status"],
+        "closed"
+    );
+    assert_eq!(
+        call(&mut db, &worker, request.clone(), 13).unwrap()["status"],
+        "closed"
+    );
+    request["action"] = json!({"op":"refer"});
+    assert!(matches!(
+        call(&mut db, &worker, request.clone(), 14),
+        Err(E::Conflict)
+    ));
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM work_event", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+    db.execute_batch("DROP TABLE work_advice").unwrap();
+    assert!(matches!(
+        call(&mut db, &worker, request, 15),
+        Err(E::Incompatible)
+    ));
+}
+
+#[test]
+fn advice_rechecks_current_evidence_and_revocation() {
+    let p = policy("discount");
+    for change in [
+        json!({"op":"revoke","worker":"analyst_a","subject":"record"}),
+        json!({"op":"supersede","subject":"record","previous":hex::encode(Sha256::digest("Verified version")),"title":"Updated","preview":"Changed"}),
+    ] {
+        let mut db = Connection::open_in_memory().unwrap();
+        let (instruction, mut operator, item) = advice_fixture(&mut db, &p);
+        let (worker, mut request) =
+            advice_request(&p, "analyst_a", &instruction, &item, "first", 1);
+        let reserved = call(&mut db, &worker, request.clone(), 2).unwrap();
+        let (admin, v) = directory_command("directory", &p, change);
+        call(&mut db, &admin, v, 3).unwrap();
+        request["action"] = json!({"op":"refer"});
+        assert!(matches!(
+            call(&mut db, &worker, request, 4),
+            Err(E::Denied | E::Conflict)
+        ));
+        operator.scopes.push(format!(
+            "workforce:reconcile:{}",
+            reserved["reservation"].as_str().unwrap()
+        ));
+        call(&mut db,&operator,json!({"work":"reconcile_advice","instruction":instruction,"reservation":reserved["reservation"]}),5).unwrap();
+    }
+}
+
+#[test]
+fn advice_requires_directory_source_even_with_exact_grant() {
+    let p = policy("sale");
+    let mut db = Connection::open_in_memory().unwrap();
+    let (instruction, _, item) = advice_fixture(&mut db, &p);
+    let (mut worker, v) = advice_request(&p, "analyst_a", &instruction, &item, "first", 1);
+    let pin = digest(&json!(["acme", instruction])).unwrap();
+    for field in ["original", "extraction"] {
+        let mut altered = v.clone();
+        altered["ticket"][field] = json!("f".repeat(64));
+        let ticket: advice::Ticket = serde_json::from_value(altered["ticket"].clone()).unwrap();
+        worker.scopes.push(format!(
+            "workforce:reserve:{}",
+            ticket.grant_pin(&worker, &pin).unwrap()
+        ));
+        assert!(matches!(
+            call(&mut db, &worker, altered, 2),
+            Err(E::Conflict)
+        ));
+    }
+    call(&mut db, &worker, v.clone(), 2).unwrap();
+    db.execute("DELETE FROM work_source", []).unwrap();
+    assert!(matches!(call(&mut db, &worker, v, 3), Err(E::Conflict)));
+}
+
+#[test]
+fn older_ledger_allows_reconciliation_only() {
+    let p = policy("discount");
+    let mut db = Connection::open_in_memory().unwrap();
+    let (instruction, mut op, item) = advice_fixture(&mut db, &p);
+    let (worker, v) = advice_request(&p, "analyst_a", &instruction, &item, "first", 1);
+    let receipt = call(&mut db, &worker, v.clone(), 2).unwrap();
+    db.execute_batch("DROP TABLE work_source").unwrap();
+    assert!(matches!(call(&mut db, &worker, v, 3), Err(E::Incompatible)));
+    let command = json!({"work":"reconcile_advice","instruction":instruction,"reservation":receipt["reservation"]});
+    assert!(matches!(
+        call(&mut db, &op, command.clone(), 4),
+        Err(E::Denied)
+    ));
+    op.scopes.push(format!(
+        "workforce:reconcile:{}",
+        receipt["reservation"].as_str().unwrap()
+    ));
+    assert_eq!(
+        call(&mut db, &op, command, 5).unwrap()["status"],
+        "reconciled"
+    );
+}
+
+#[test]
+fn prepare_advice_requires_exact_event_and_never_reissues_reserved_work() {
+    for name in ["sale", "discount"] {
+        let p = policy(name);
+        let mut db = Connection::open_in_memory().unwrap();
+        let (instruction, _, item) = advice_fixture(&mut db, &p);
+        let (mut worker, reserve) =
+            advice_request(&p, "analyst_a", &instruction, &item, "first", 1);
+        let cmd = json!({"work":"prepare_advice","instruction":instruction,"generation":1,"task":item["task"],"revision":item["revision"],"request":"first"});
+        assert!(matches!(
+            call(&mut db, &worker, cmd.clone(), 2),
+            Err(E::Denied)
+        ));
+        let pin = digest(&json!(["acme", instruction])).unwrap();
+        let key = digest(&json!([
+            "prepare-v1",
+            "acme",
+            "analyst_a",
+            pin,
+            1,
+            item["task"],
+            item["revision"],
+            "first"
+        ]))
+        .unwrap();
+        let reserve_scope = worker.scopes.pop().unwrap();
+        worker.scopes.push(format!("workforce:prepare:{key}"));
+        for field in ["task", "request", "generation", "revision"] {
+            let mut changed = cmd.clone();
+            changed[field] = if changed[field].is_string() {
+                json!("other")
+            } else {
+                json!(2)
+            };
+            assert!(matches!(call(&mut db, &worker, changed, 2), Err(E::Denied)));
+        }
+        let result = call(&mut db, &worker, cmd.clone(), 2).unwrap();
+        assert_eq!(result, json!({"ticket":reserve["ticket"]}));
+        assert!(matches!(
+            call(&mut db, &worker, reserve.clone(), 2),
+            Err(E::Denied)
+        ));
+        worker.scopes.push(reserve_scope);
+        call(&mut db, &worker, reserve, 2).unwrap();
+        assert!(matches!(call(&mut db, &worker, cmd, 3), Err(E::Conflict)));
     }
 }

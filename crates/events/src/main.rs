@@ -119,19 +119,24 @@ async fn main() -> Result<()> {
     let key = hex::decode(config.public_key).map_err(|_| Error::Invalid)?;
     let key = VerifyingKey::from_bytes(&key.try_into().map_err(|_| Error::Invalid)?)
         .map_err(|_| Error::Invalid)?;
-    let mut journal = Journal::open(&config.database, &config.tenant, &config.subscription, key)?;
+    // The operator selects the floor independently from the batch profile.
+    // Validate it before opening a journal (which may initialize storage).
+    let floor = std::env::var_os("FASTGENTIC_POLICY_FLOOR").map(PathBuf::from);
     let governed = config.authorization.is_some();
-    let host = if let Some(profile) = config.authorization {
-        ResidentHost::load_governed(
-            &config.deployment,
-            None,
-            profile.open().map_err(|_| Error::Denied)?,
-        )
-        .await
-    } else {
-        ResidentHost::load(&config.deployment).await
+    let host = match (config.authorization, floor) {
+        (Some(profile), directory) => {
+            let policy = if let Some(dir) = directory {
+                fastgentic_events::operator::pinned_batch(profile, &dir, &config.deployment)?
+            } else {
+                profile.open().map_err(|_| Error::Denied)?
+            };
+            ResidentHost::load_governed(&config.deployment, None, policy).await
+        }
+        (None, Some(_)) => return Err(Error::Denied),
+        (None, None) => ResidentHost::load(&config.deployment).await,
     }
     .map_err(|_| Error::Denied)?;
+    let mut journal = Journal::open(&config.database, &config.tenant, &config.subscription, key)?;
     let identity = &config.identity;
     #[cfg(feature = "jetstream")]
     let broker = if let Some(c) = config.broker {

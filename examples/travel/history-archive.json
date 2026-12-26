@@ -1,0 +1,64 @@
+{
+  "namespace": "fullarchive",
+  "history": [
+    {
+      "version": 1,
+      "entities": {
+        "itinerary": {
+          "fields": {
+            "original_flight": "text",
+            "preference": "text",
+            "choice": "text",
+            "status": "text",
+            "offers": "text",
+            "policy": "text",
+            "recommendation": "text",
+            "explanation": "text",
+            "reference": "text",
+            "part_0": "text",
+            "part_1": "text",
+            "part_2": "text",
+            "part_3": "text",
+            "part_4": "text",
+            "part_5": "text",
+            "part_6": "text",
+            "part_7": "text",
+            "part_8": "text",
+            "text_sha256": "text"
+          }
+        }
+      }
+    }
+  ],
+  "operation": {
+    "op": "transaction",
+    "changes": [
+      {
+        "entity": "itinerary",
+        "id": "case_id",
+        "values": {
+          "original_flight": "original_flight",
+          "preference": "preference",
+          "choice": "choice",
+          "status": "status",
+          "offers": "offers",
+          "policy": "policy",
+          "recommendation": "recommendation",
+          "explanation": "explanation",
+          "reference": "reference",
+          "part_0": "part_0",
+          "part_1": "part_1",
+          "part_2": "part_2",
+          "part_3": "part_3",
+          "part_4": "part_4",
+          "part_5": "part_5",
+          "part_6": "part_6",
+          "part_7": "part_7",
+          "part_8": "part_8",
+          "text_sha256": "text_sha256"
+        },
+        "finalize": true
+      }
+    ]
+  }
+}

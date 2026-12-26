@@ -8,8 +8,7 @@ Check the available capacity, then keep the route or roll back. The
 No real network equipment is connected.
 
 This preview needs an installed CLI with startup record migrations.
-Version 0.5.2 predates that feature. Follow the [demo guide](../../README.md#network-operations-and-travel-preview)
-once a compatible CLI and signed example are published.
+Use Fastgentic 0.5.4 and follow the [demo guide](../../README.md#network-operations-and-travel-preview).
 
 ## Verify the package
 

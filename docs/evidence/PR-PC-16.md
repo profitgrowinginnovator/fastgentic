@@ -514,3 +514,136 @@ row and the source snapshot is byte-identical. This exercises the local
 SQLite transaction adapter with explicit test ownership. It does not prove
 a live inventory connector, historical ownership inference or production
 cutover. Retain the five caller paths in the ledger.
+
+### Published browser journeys on 26 December 2026
+
+Network and Travel at 6fc6b16e passed the installed browser journeys, including reconnect, transaction receipts and scoped revisions for three operators and four travellers. Travel verified independent approval and refusal and rejected a conflicting stale decision. The first Network harness stopped before testing because the local SDK directory lacked axe-core. The retry used the locally installed pinned 4.10.3 and a fresh session. These are simulated operations.
+
+Use stable Fastgentic 0.5.4 and Chromium 1255. Prepare the descriptor
+at the pinned GitHub commit, run with `--no-open` and supply the private
+session directory to `scripts/demos/webchat-browser.mjs` with
+`FASTGENTIC_BROWSER_DEMO` set to the corresponding ID. The browser
+fixture expects a private copy of website.launch.json as website-launch.json.
+The local installation digests were
+
+- Network `6cdffb0a7285565ef9e215699d6fa63e4e6019aba56f6d4beb262f4d892e5df0`
+- Travel `a4b547680724bf3fd1e55d5553871417fd6c6dcc771ce0598875171aeb3877c5`
+
+The [runtime and upgrade comparison](PR-PC-15.5.md#installed-gateway-comparison-on-26-december-2026)
+covers all four installed examples. Live connectors and legacy cutover
+remain open.
+
+### Independent publication and migration checks
+
+The [Network](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51811383400)
+and [Travel](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51811391450)
+jobs each passed at `6fc6b16e`. The shared SDK change selected both.
+At `c06f46d2` the following test confirmed that changing only the Network
+decision definition selects Network, changing only the Travel descriptor
+selects Travel and the combination selects both.
+
+```sh
+cargo test --offline --locked --manifest-path scripts/inventory/Cargo.toml --bin ci-impact example_selection
+```
+
+The [comparison manifest](pc15-5/install-comparison.json) records matching
+webchat and CLI digests. Read-only inspection of each completed session's
+records database in all three installation modes found exactly one schema
+row, version 1. For each application, serialize its webchat.json migration
+history entry as the typed Schema in components/capabilities/records/src/catalog.rs
+including entity defaults and sorted fields. SHA-256 matched the stored
+digest in all six cases.
+
+| Schema table | Digest |
+| --- | --- |
+| fg9incidents_schema | `d95091561941ea52fc7b4bdc0a0c548e8c03f1df38a7a806f32f0826d17ba02d` |
+| fg8journeys_schema | `6657ccb97b8c86f204cd7eedfa6c5c5d7ea9d8294c1a6b33135c384a71642d76` |
+
+This covers signed startup migrations on the installed runtime. Historical
+ownership and live supplier cutover require separate qualification.
+
+### Archive request boundary on 26 December 2026
+
+Run the provider suite with the existing workforce feature.
+
+```sh
+cargo test --locked -p fastgentic-sqlite-provider --features workforce --bin sqlite-provider
+```
+
+The historical passenger test retains the eleven original cases and repeats
+both rail variants with 33 extra synthetic events, including multibyte
+text. A first attempt at 4,096 bytes failed. The generic text type accepts
+that size, but `Request::authorize` in the records catalogue enforces a
+stricter 512-byte maximum on each string argument. Both historical schemas
+rejected a 513-byte history with zero SQLite changes and zero outbox events.
+The same request ID then imported the exact 512-byte history. Reopening
+and replaying preserved the snapshot, event order and single receipt.
+The read-only source remained unchanged. The suite passed 30 default tests
+in 0.18 seconds, excluding two opt-in browser tests.
+
+For this original plan, keep histories over 512 bytes in the source until a lossless
+migration is available. Never truncate a history or split it into
+independent writes without a verified ordering and recovery contract.
+
+### Bounded long-history rehearsal on 26 December 2026
+
+Use the [full archive plan](../../examples/travel/history-archive.json)
+only with a fresh, isolated destination. Existing imports and the signed
+demo continue to use their existing schemas. Keep the original read-only
+snapshot and operator-approved mapping of each case to tenant and owner.
+Never choose a second destination to retry an uncertain write.
+
+```sh
+cargo build --locked --manifest-path scripts/inventory/Cargo.toml --bin archive-text
+tool=scripts/inventory/target/debug/archive-text
+"$tool" pack history < export.json > packed.json
+"$tool" unpack history < packed.json > recovered.json
+cargo test --locked --manifest-path scripts/inventory/Cargo.toml
+cargo test --locked -p fastgentic-sqlite-provider --features workforce --bin sqlite-provider
+```
+
+Use private scratch files and distinct paths. Supply one exported JSON
+object of string fields. The selected field must contain the exact ordered
+history JSON as a string. Other values remain limited to 512 UTF-8 bytes.
+The offline converter checks for duplicate keys and reserves `part_*` and
+`text_sha256`. Nine ordered fields accommodate a 4,096-byte string even
+when a code point spans the 512-byte boundary. Unpacking checks all nine
+fields, the canonical split and the SHA-256 digest. Compare **every**
+recovered field to the trusted source. A digest supplied by the writer
+cannot prove ownership, provenance or approval. The tool never writes to
+a service or grants access. Keep larger inputs in their original store.
+
+The provider rehearsal adds a request ID and supplies the operator-mapped
+principal separately. A single finalized transaction binds the itinerary
+and all fragments. The historical passenger test retained the original
+thirteen cases and added both schema variants at 513 and 4,096 bytes.
+It checked exact reconstruction, one receipt after reopening and replay,
+tenant and actor isolation, changed fragments with both reused and new
+request IDs, and recovery against unchanged source snapshots. These
+are synthetic SQLite transactions. No live supplier or signed installer
+cutover was performed.
+
+All 23 inventory tests and 31 default provider tests passed. Two opt-in
+browser tests were excluded from this backend run. An executable check
+round-tripped a 4,096-byte string containing a four-byte character at the
+first boundary. A changed fragment, 4,097-byte input and duplicate keys
+failed without printing a record.
+
+### Verify ownership before packing an offline snapshot
+
+Use `archive-text batch mapping.ndjson "$APPROVED_MAPPING_SHA256" < rows.ndjson`
+in a private scratch directory. Take the SHA-256 of the entire mapping
+from an independently approved record. Computing it from the file under
+test defeats the approval check. Each mapping line has exactly six string
+fields. For Travel set `key` to `case_id` and `field` to `history`.
+Set `id`, `tenant` and `owner` from the reviewed assignment and
+`sha256` to the digest of the exact corresponding UTF-8 export line
+excluding its LF or CRLF terminator. Use one consistent key and field
+per snapshot and unique IDs across the batch.
+
+The converter validates the full batch before emitting an array of
+tenant, owner and packed record envelopes. Only consume a complete output
+after exit zero. Limits are 512 rows, 4 MiB of source and 256 KiB of
+mapping. A reordered, missing, extra or changed record fails the batch.
+The converter cannot establish who owns a case. It checks an existing
+decision and never grants access, writes a database or contacts a supplier.

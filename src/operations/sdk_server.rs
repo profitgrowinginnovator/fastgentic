@@ -43,6 +43,18 @@ fn body(status: u16, mime: &str, bytes: Vec<u8>) -> Response<Body> {
 fn reply(status: u16, value: Value) -> Response<Body> {
     body(status, "application/json", value.to_string().into_bytes())
 }
+// Legacy document reviews use op/action. Tagged workforce commands share
+// the route, but service and flow operations must stay off the browser channel.
+fn browser_review(data: &Value) -> bool {
+    match data.get("work") {
+        None => data.is_object(),
+        Some(tag) => matches!(
+            tag.as_str(),
+            Some("screen" | "directory_change" | "list" | "act")
+        ),
+    }
+}
+
 // Keep observer operations fixed; caller input cannot select a provider operation.
 fn observation_query(path: &str, data: &Value, execution: &str) -> Option<Value> {
     let fields = data.as_object()?;
@@ -556,7 +568,26 @@ fn streaming_workspace(profile: &Value) -> Result<Value> {
     Ok(workspace)
 }
 
+type WorkspacePolicy = Arc<dyn fastgentic_kernel::access::AccessPolicy>;
+
+fn workspace_policy(
+    required: bool,
+    floor: Option<&Path>,
+    source: &Path,
+    web: &Path,
+) -> Result<Option<WorkspacePolicy>> {
+    match (required, floor) {
+        (true, Some(dir)) => {
+            let policy = fastgentic_events::operator::pinned_workspace(dir, source, web)?;
+            Ok(Some(policy))
+        }
+        (false, None) => Ok(None),
+        _ => Err("governed workspace and operator policy must be configured together".into()),
+    }
+}
+
 struct Server {
+    policy: Option<WorkspacePolicy>,
     continuations: Option<continuations::Continuations>,
     schedules: Option<schedules::Board>,
     work: tempfile::TempDir,
@@ -585,9 +616,14 @@ impl Server {
         state: Option<&Path>,
         authority: String,
         principal_digests: Option<&Path>,
+        floor: Option<&Path>,
     ) -> Result<Self> {
         let source = source.canonicalize()?;
         let profile = read(source.join("profile.json"))?;
+        let web = web.unwrap_or(&source).canonicalize()?;
+        if floor.is_some() && profile.get("workspace_deployment").is_none() {
+            return Err("a pinned operator policy requires a workspace deployment".into());
+        }
         validate_assignments(&profile)?;
         let artifact_root = if let Some(config) = profile.get("artifact_read") {
             let folder = relative(&source, string(config, "directory")?)?.canonicalize()?;
@@ -773,6 +809,12 @@ impl Server {
             &json!({"listen":format!("127.0.0.1:{guest}")}),
         )?;
         let workspace = read(root.join("workspace.json"))?;
+        let policy = workspace_policy(
+            workspace["authorization_required"] == true,
+            floor,
+            &source,
+            &web,
+        )?;
         let credentials = credentials(principal_digests, &workspace, string(&profile, "actor")?)?;
         Ok(Self {
             continuations: continuations::Continuations::prepare(
@@ -785,7 +827,8 @@ impl Server {
             registry_base,
             workspace_host: OnceCell::new(),
             observation_host: OnceCell::new(),
-            web: web.unwrap_or(&source).canonicalize()?,
+            web,
+            policy,
             artifact_root,
             artifact_upload,
             launches: Default::default(),
@@ -828,7 +871,14 @@ impl Server {
         resident
             .get_or_try_init(|| async {
                 let path = self.work.path().join(format!("{configuration}.json"));
-                if let Some(base) = &self.registry_base {
+                if let Some(policy) = &self.policy {
+                    ResidentHost::load_governed(
+                        &path,
+                        self.registry_base.as_deref(),
+                        policy.clone(),
+                    )
+                    .await
+                } else if let Some(base) = &self.registry_base {
                     ResidentHost::load_relocated(&path, base).await
                 } else {
                     ResidentHost::load(&path).await
@@ -1560,8 +1610,10 @@ impl Server {
                     json!({"op":"download_original"})
                 };
                 json!({"task":data["task"],"revision":data["revision"],"original":data["original"],"action":action})
-            } else {
+            } else if browser_review(&data) {
                 data
+            } else {
+                return Ok(reply(403, json!({})));
             };
             (
                 "workspace",
@@ -2010,6 +2062,9 @@ pub(super) async fn serve(
         state,
         authority.clone(),
         principal_digests,
+        std::env::var_os("FASTGENTIC_POLICY_FLOOR")
+            .as_deref()
+            .map(Path::new),
     )?);
     if let Startup::InstalledDemo {
         migration_pin: Some(expected),
@@ -2047,6 +2102,7 @@ pub(super) async fn serve(
                 Startup::InstalledDemo { .. } | Startup::LocalDemo { .. }
             ) && server.profile.get("workspace_deployment").is_some();
             if interactive
+                || server.policy.is_some()
                 || server.continuations.is_some()
                 || server
                     .schedules
@@ -2196,6 +2252,109 @@ pub(super) async fn serve(
 #[cfg(test)]
 mod inspection_tests {
     use super::*;
+
+    #[test]
+    fn review_transport_excludes_service_commands() {
+        for work in ["screen", "directory_change", "list", "act"] {
+            assert!(browser_review(&json!({"work":work})));
+        }
+        assert!(browser_review(&json!({"op":"list_tasks"})));
+        assert!(browser_review(&json!({"action":{"op":"open"}})));
+        for work in [
+            "initialize",
+            "activation",
+            "check_activation",
+            "start",
+            "collect",
+            "advice",
+            "reconcile_advice",
+            "unknown",
+        ] {
+            assert!(!browser_review(&json!({"work":work,"op":"list_tasks"})));
+        }
+        assert!(!browser_review(&json!({"work":null})));
+        assert!(!browser_review(&json!([])));
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn workspace_authorization_restricts_resident_event_scopes() {
+        let root = tempfile::tempdir().unwrap();
+        let floor = tempfile::tempdir().unwrap();
+        let source = root.path();
+        let dir = floor.path();
+        write(
+            source.join("profile.json"),
+            &json!({
+                "actor":"operator","workspace_deployment":"deployment.json","public":{}
+            }),
+        )
+        .unwrap();
+        write(
+            source.join("deployment.json"),
+            &json!({
+                "authorization_required":true,"trust_roots":{},"routes":{},
+                "identities":{"operator":{"tenant":"local","actor":"auditor",
+                    "scopes":["events:inspect:journeys","events:replay:journeys"]}}
+            }),
+        )
+        .unwrap();
+        let mut seed = [0; 32];
+        getrandom::fill(&mut seed).unwrap();
+        let key = SigningKey::from_bytes(&seed);
+        let public = hex::encode(key.verifying_key().as_bytes());
+        let document=json!({"schema":1,"revision":1,"expires":4102444800u64,
+            "actors":[{"id":"auditor","tenant":"local","kind":"service","roles":["audit"]}],
+            "resources":[{"operation":"event","tenant":"local","target":"events:inspect:journeys","class":"events","owner":"auditor"}],
+            "policies":["permit(principal,action,resource);"]
+        }).to_string();
+        let signature = hex::encode(
+            key.sign(&[b"fastgentic.policy.v1\0".as_slice(), document.as_bytes()].concat())
+                .to_bytes(),
+        );
+        write(dir.join("authorization.json"),&json!({
+            "minimum_revision":1,"public_key":public,"envelope":{"document":document,"signature":signature}
+        })).unwrap();
+        let pin = fastgentic_kernel::artifact::digest(document.as_bytes());
+        write(
+            dir.join("current.json"),
+            &json!({
+                "schema":1,"revision":1,"digest":pin,"public_key":public
+            }),
+        )
+        .unwrap();
+        let prepare =
+            |selection| Server::prepare(source, None, None, "127.0.0.1:1".into(), None, selection);
+        assert!(prepare(None).is_err());
+        let server = prepare(Some(dir)).unwrap();
+        let host = server
+            .resident_host("workspace", &server.workspace_host)
+            .await
+            .unwrap();
+        assert_eq!(
+            host.authorize_event("operator", "local", "events:inspect:journeys")
+                .await
+                .unwrap(),
+            "auditor"
+        );
+        assert!(
+            host.authorize_event("operator", "local", "events:replay:journeys")
+                .await
+                .is_err()
+        );
+        fs::write(dir.join("current.json"), b"{}").unwrap();
+        assert!(prepare(Some(dir)).is_err());
+    }
+
+    #[test]
+    fn workspace_authorization_never_falls_back() {
+        let workspace = tempfile::tempdir().unwrap();
+        let floor = tempfile::tempdir().unwrap();
+        let root = workspace.path();
+        assert!(workspace_policy(false, None, root, root).unwrap().is_none());
+        assert!(workspace_policy(true, None, root, root).is_err());
+        assert!(workspace_policy(false, Some(floor.path()), root, root).is_err());
+        assert!(workspace_policy(true, Some(floor.path()), root, root).is_err());
+    }
 
     #[tokio::test]
     async fn logout_discards_queued_journal_frame_and_closes_body() {

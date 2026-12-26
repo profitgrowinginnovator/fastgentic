@@ -422,16 +422,85 @@ fn validate_series(floor: &str, version: &str) -> Result<()> {
     }
     Ok(())
 }
+// Independent acceptance consumes an existing release. It cannot select
+// a narrower set for any build, receipt, signing or publication action.
+fn acceptance_scope(action: &Action, workflow: &str) -> bool {
+    if !matches!(
+        action,
+        Action::DemoTools
+            | Action::PublicSmoke {
+                disable_checkout: true,
+                ..
+            }
+    ) {
+        return false;
+    }
+    let prefix = format!("{REPO}/.github/workflows/independent-acceptance.yml@");
+    let Some(reference) = workflow.strip_prefix(&prefix) else {
+        return false;
+    };
+    reference == "refs/heads/main"
+        || reference
+            .strip_prefix("refs/pull/")
+            .and_then(|v| v.strip_suffix("/merge"))
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+}
+
+#[test]
+fn independent_acceptance_cannot_scope_a_publication() {
+    let prefix = format!("{REPO}/.github/workflows/independent-acceptance.yml@");
+    let smoke = |disable_checkout| Action::PublicSmoke {
+        cli: "fastgentic".into(),
+        disable_checkout,
+    };
+    for reference in ["refs/heads/main", "refs/pull/123/merge"] {
+        let workflow = format!("{prefix}{reference}");
+        assert!(acceptance_scope(&smoke(true), &workflow));
+        assert!(acceptance_scope(&Action::DemoTools, &workflow));
+        assert!(!acceptance_scope(&smoke(false), &workflow));
+        assert!(!acceptance_scope(
+            &Action::PublishDemos {
+                packages: ".".into()
+            },
+            &workflow
+        ));
+    }
+    for reference in [
+        "refs/heads/topic",
+        "refs/pull//merge",
+        "refs/pull/1/head",
+        "refs/pull/1/2/merge",
+    ] {
+        assert!(!acceptance_scope(
+            &smoke(true),
+            &format!("{prefix}{reference}")
+        ));
+    }
+    assert!(!acceptance_scope(
+        &smoke(true),
+        &format!("{REPO}/.github/workflows/production.yml@refs/heads/main")
+    ));
+}
+
 fn main() -> Result<()> {
     let cli = Cli::parse();
     if let Some(id) = cli.only_demo.filter(|id| !id.is_empty()) {
-        if std::env::var_os("GITHUB_ACTIONS").is_some()
-            && std::env::var("GITHUB_WORKFLOW_REF")?
-                != format!("{REPO}/.github/workflows/example.yml@refs/heads/main")
-        {
-            return Err("single-example scope is forbidden in aggregate release workflows".into());
+        let mut acceptance = false;
+        if std::env::var_os("GITHUB_ACTIONS").is_some() {
+            let workflow = std::env::var("GITHUB_WORKFLOW_REF")?;
+            acceptance = acceptance_scope(&cli.action, &workflow);
+            if !acceptance
+                && workflow != format!("{REPO}/.github/workflows/example.yml@refs/heads/main")
+            {
+                return Err(
+                    "single-example scope is forbidden in aggregate release workflows".into(),
+                );
+            }
         }
         build_provenance::select(&id)?;
+        if acceptance && independent_origin::selected()?.is_none() {
+            return Err("independent acceptance requires the enrolled source".into());
+        }
     }
     match cli.action {
         Action::ProposeEnginePins { run, directory } => {

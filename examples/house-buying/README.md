@@ -76,9 +76,9 @@ The five primary role credentials live in the current session's private director
 
 Manual client instructions use each client's own `sale/credentials/ROLE.pk8` file in the signing form. Save the resulting `ROLE-instruction.json` into the session's `instructions` directory; the launcher verifies and delivers it. Financial and legal authorities similarly use the explicitly signed handoffs described in the [operation contracts](contracts.md#operation-and-event-contracts). Do not edit a database or forge an acknowledgement. Manual launch starts a bounded approved-message carrier. It delivers completed review enquiries, price proposals, estate circulations, explicit client price/date instructions, signed readiness and completed lifecycle milestones through the same independent A2A clients and signed receivers. It also collects existing reviewed evidence for human funding decisions. It never circulates, accepts, clears or signs on behalf of a person. The private `transport-audit.jsonl` records delivery intent and verified receipts; unconfirmed delivery is visible and bounded to three attempts with the same recipient idempotency key. Diagnostic details remain in the private session directory. The carrier stops after four hours or 128 delivery attempts; resume the session to continue. Full autoplay uses its separately qualified explicit clients. These are local per-request workers, not an always-on public A2A gateway.
 
-## Version 2 candidate
+## Run the signed version 2 package
 
-The [descriptor](demo.json) selects a separate signed application. This example has no operator settings or model credentials. See [prepare and verify](../../docs/operations/self-describing-demos.md) for offline use and recovery. After publication, run the following commands.
+The [descriptor](demo.json) selects a separate signed application. This example has no operator settings or model credentials. See [prepare and verify](../../docs/operations/self-describing-demos.md) for offline use and recovery. Use Fastgentic 0.5.4 for these commands.
 
 ```sh
 fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/house-buying/demo.json

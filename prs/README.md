@@ -23,7 +23,7 @@ for after PC-20. Approval of the plan grants no release or deployment permission
 
 [PC-15](done/PC-15-small-examples.md) passed [local acceptance](../docs/evidence/PR-PC-15.md#local-acceptance) on 24 December 2026.
 
-[PC-15.5](PRs/PC-15.5-self-describing-applications.md) owns WASM discovery, JSON settings, scoped secrets, signed startup migrations and independent delivery for existing examples. PC-16 through PC-19 require its acceptance and retain their domain migration and retirement responsibilities.
+[PC-15.5](done/PC-15.5-self-describing-applications.md) owns WASM discovery, JSON settings, scoped secrets, signed startup migrations and independent delivery for existing examples. [Local acceptance](../docs/evidence/PR-PC-15.5.md#local-acceptance) satisfies the common prerequisite. PC-16 through PC-19 retain their domain migration and retirement responsibilities.
 
 ## Objective
 

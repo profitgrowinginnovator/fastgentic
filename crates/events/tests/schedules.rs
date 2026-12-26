@@ -203,8 +203,22 @@ async fn exercise_timer(current: bool) {
     }
     let mut plans = vec![];
     let mut operator = vec![];
-    for target in ["flow", "business_event", "human_work", "agentic_worker"] {
-        let schedule = example(target);
+    let mut targets = vec![
+        ("flow", None),
+        ("business_event", None),
+        ("human_work", None),
+        ("agentic_worker", current.then_some("analyst_a")),
+    ];
+    if current {
+        targets.push(("agentic_worker", Some("analyst_b")));
+    }
+    let mut services = std::collections::BTreeMap::new();
+    for (target, service) in targets {
+        let mut schedule = example(target);
+        if service == Some("analyst_b") {
+            schedule["id"] = json!("dispatch-check");
+            schedule["input"]["prompt"] = json!("Check dispatch capacity");
+        }
         let id = schedule["id"].as_str().unwrap();
         let route = if target == "agentic_worker" {
             "analyst"
@@ -238,6 +252,19 @@ async fn exercise_timer(current: bool) {
                 .map(str::to_owned),
             );
         }
+        let consumer = if let Some(service) = service {
+            services.insert(id.to_owned(), service);
+            // Separate scheduler and consumer, even when both target the same WASM.
+            let (control, work): (Vec<_>, Vec<_>) = scopes
+                .into_iter()
+                .partition(|s| s.starts_with("events:") && !s.starts_with("events:consume:"));
+            deployment["identities"][service] =
+                json!({"actor":service,"tenant":"acme","scopes":work});
+            scopes = control;
+            service
+        } else {
+            id
+        };
         deployment["identities"][id] = json!({"actor":"alice","tenant":"acme","scopes":scopes});
         let mut fields = json!({});
         let mut mapping = json!({});
@@ -245,7 +272,7 @@ async fn exercise_timer(current: bool) {
             fields[k] = json!(if v.is_string() { "text" } else { "integer" });
             mapping[k] = json!(k);
         }
-        let plan = json!({"version":1,"tenant":"acme","subscription":id,"revision":1,"consumer":id,"emitter":"alice","policy":"policy@1","route":route,"contract":format!("local.{route}@1"),"capability":route,"digest":pins[route],"source":"urn:operator:calendar","kind":"invoice.received","schema":"urn:timer:request:1","fields":fields,"filter":{},"mapping":mapping,"retry_ms":100,"attempts":2,"dead_letter":"investigate","schedule":schedule});
+        let plan = json!({"version":1,"tenant":"acme","subscription":id,"revision":1,"consumer":consumer,"emitter":"alice","policy":"policy@1","route":route,"contract":format!("local.{route}@1"),"capability":route,"digest":pins[route],"source":"urn:operator:calendar","kind":"invoice.received","schema":"urn:timer:request:1","fields":fields,"filter":{},"mapping":mapping,"retry_ms":100,"attempts":2,"dead_letter":"investigate","schedule":schedule});
         operator.extend([
             format!("events:schedule:{id}"),
             format!("events:inspect:{id}"),
@@ -308,6 +335,7 @@ async fn exercise_timer(current: bool) {
         0
     );
     drop(store);
+    let mut dispatched = vec![];
     for (name, plan) in plans {
         let open = || Journal::open(&base.join("bus"), "acme", &name, key.verifying_key()).unwrap();
         let mut j = open();
@@ -318,7 +346,30 @@ async fn exercise_timer(current: bool) {
                 .to_bytes(),
         )
         .unwrap();
+        if let Some(service) = services.get(&name) {
+            assert!(j.tick(&host, service).await.is_err());
+            let permission = format!("events:consume:{name}");
+            assert!(
+                host.authorize_event(&name, "acme", &permission)
+                    .await
+                    .is_err()
+            );
+            for identity in services.values() {
+                let access = host.authorize_event(identity, "acme", &permission).await;
+                if identity == service {
+                    assert_eq!(access.unwrap(), *service)
+                } else {
+                    assert!(access.is_err())
+                }
+            }
+        }
         let id = j.tick(&host, &name).await.unwrap().unwrap();
+        if plan["route"] == "analyst" {
+            dispatched.push((
+                format!("evt-{id}"),
+                services.get(&name).copied().unwrap_or("alice"),
+            ));
+        }
         drop(j);
         let mut j = open();
         assert!(j.tick(&host, &name).await.unwrap().is_none());
@@ -382,7 +433,7 @@ async fn exercise_timer(current: bool) {
             drop(db);
             j = open();
         }
-        let expected = if name == "warehouse-check" {
+        let expected = if plan["route"] == "analyst" {
             "dead"
         } else if name == "sale-review" {
             "waiting"
@@ -413,7 +464,7 @@ async fn exercise_timer(current: bool) {
         }
         let status = j.schedule_status(&host, &name).await.unwrap();
         assert_eq!(status.last_result.as_deref(), Some(expected));
-        if name == "warehouse-check" {
+        if plan["route"] == "analyst" {
             assert_eq!(status.error.as_deref(), Some("worker_rejected"));
         }
         let view = j.schedule_view(&host, &name).await.unwrap();
@@ -445,20 +496,45 @@ async fn exercise_timer(current: bool) {
             &path.join("workspace.json"),
             &json!({"trust_roots":{},"routes":{},"identities":{"manager":{"tenant":"acme","actor":"alice","scopes":operator}}}),
         );
+        let mut labels = json!({"invoice-import":"Import invoices","invoice-received":"Publish invoice receipts","sale-review":"Review sale contract","warehouse-check":"Check stock availability"});
+        if current {
+            labels["dispatch-check"] = json!("Check dispatch capacity");
+        }
         write(
             &path.join("profile.json"),
-            &json!({"actor":"manager","workspace_deployment":"workspace.json","schedules":{"database":"journal.sqlite","public_key":hex::encode(key.verifying_key().as_bytes()),"tenant":"acme","labels":{"invoice-import":"Import invoices","invoice-received":"Publish invoice receipts","sale-review":"Review sale contract","warehouse-check":"Check stock availability"}}}),
+            &json!({"actor":"manager","workspace_deployment":"workspace.json","schedules":{"database":"journal.sqlite","public_key":hex::encode(key.verifying_key().as_bytes()),"tenant":"acme","labels":labels}}),
         );
     }
     // No external model service in this qualification. The signed worker must
     // run and record the unavailable provider rather than invent a response.
     let state = rusqlite::Connection::open(base.join("execution-store/executions.sqlite")).unwrap();
-    let out:String=state.query_row("SELECT json_extract(record,'$.output_json') FROM executions WHERE json_extract(record,'$.capability')='analyst'",[],|r|r.get(0)).unwrap();
-    println!("bounded worker result {out}");
-    assert_eq!(
-        serde_json::from_str::<Value>(&out).unwrap(),
-        json!({"status":"rejected","code":"unavailable"})
-    );
+    assert_eq!(dispatched.len(), if current { 2 } else { 1 });
+    let mut query = state
+        .prepare(
+            "SELECT id,json_extract(record,'$.actor'),json_extract(record,'$.output_json')
+        FROM executions WHERE json_extract(record,'$.capability')='analyst'",
+        )
+        .unwrap();
+    let actual = query
+        .query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+            ))
+        })
+        .unwrap()
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .unwrap();
+    assert_eq!(actual.len(), dispatched.len());
+    for (execution, actor) in dispatched {
+        let (_, owner, out) = actual.iter().find(|(id, _, _)| *id == execution).unwrap();
+        assert_eq!(owner, actor);
+        assert_eq!(
+            serde_json::from_str::<Value>(out).unwrap(),
+            json!({"status":"rejected","code":"unavailable"})
+        );
+    }
     let db = rusqlite::Connection::open(&workforce).unwrap();
     assert_eq!(
         db.query_row("SELECT count(*) FROM work_item WHERE terminal=0", [], |r| r

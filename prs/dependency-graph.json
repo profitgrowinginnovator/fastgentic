@@ -223,7 +223,7 @@
     {
       "id": "PC-15.5",
       "title": "Self-describing WASM applications and independent demo delivery",
-      "brief": "PRs/PC-15.5-self-describing-applications.md",
+      "brief": "done/PC-15.5-self-describing-applications.md",
       "depends_on": [
         "PC-15"
       ]
