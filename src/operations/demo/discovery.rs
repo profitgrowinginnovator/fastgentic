@@ -286,6 +286,11 @@ impl Components {
         {
             return Err("workspace profile fields must be literal".into());
         }
+        if recipe.requires_activated_continuations
+            != profile.pointer("/continuations/activated").is_some()
+        {
+            return Err("activation requirement differs from authenticated profile".into());
+        }
         Ok(profile)
     }
 
@@ -572,6 +577,27 @@ mod tests {
         assert_eq!(requests.lock().unwrap().len(), 4);
         graph.match_migrations(&profile).unwrap();
         assert!(Components::default().match_migrations(&profile).is_err());
+        let path = source.path().join("recipe.json");
+        let original = fs::read(&path).unwrap();
+        let mut recipe: Value = serde_json::from_slice(&original).unwrap();
+        recipe["requires_activated_continuations"] = json!(true);
+        let changed = serde_json::to_vec(&recipe).unwrap();
+        fs::write(&path, &changed).unwrap();
+        let mut mismatch = publication.clone();
+        let item = mismatch
+            .artifacts
+            .iter_mut()
+            .find(|a| a.path == "recipe.json")
+            .unwrap();
+        item.bytes = changed.len() as u64;
+        item.sha256 = hash(&changed);
+        let error = Components::read_profile(&launch, &mismatch, async |a| {
+            local_bytes(source.path(), &a.path, a.bytes)
+        })
+        .await
+        .unwrap_err();
+        assert!(error.to_string().contains("activation requirement"));
+        fs::write(path, original).unwrap();
         fs::write(source.path().join("template.json"), b"{}").unwrap();
         assert!(
             Components::read_profile(&launch, &publication, async |a| {

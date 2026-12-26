@@ -633,3 +633,14 @@ The status control pauses new work at dispatch boundaries. It cannot cancel
 an in-flight inference. The automatic results remain private executions.
 Live document intake, revision-aware delivery of those results to the
 reviewer and replacement of manual inference still need qualification.
+
+The authenticated factory recipe now declares
+`requires_activated_continuations`. Earlier strict recipe readers reject
+the unknown field. The candidate compares it with the profile before launch.
+The mirror mismatch regression and a rebuilt five-role Chrome run passed
+in 0.08 and 222.50 seconds respectively. One private adapter logged an exit
+after both human confirmations during the final run. The first run had
+no such diagnostic. Both signed activation and advice reservation restart
+tests passed in 1,484.63 seconds. These exercise the provider separately.
+The browser toggled pause after completion. It did not interrupt active
+inference or restart a live five-user session.

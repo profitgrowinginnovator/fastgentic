@@ -9,6 +9,9 @@ use std::collections::{BTreeMap, BTreeSet};
 #[serde(deny_unknown_fields)]
 pub(super) struct Recipe {
     schema_version: u32,
+    // Earlier gateways reject this field while authenticating the recipe.
+    #[serde(default)]
+    pub(super) requires_activated_continuations: bool,
     validity_seconds: u64,
     keys: Vec<Key>,
     secrets: Vec<String>,

@@ -137,6 +137,7 @@ module.exports = function enroll({
   profile.workforce_directory = sorted(directory);
   profile.workforce_review = ["workforce", "local.workforce@1", "fs:workforce"];
   profile.continuations = { activated: jobs };
+  recipe.requires_activated_continuations = true;
   recipe.directories.push("project/workforce");
   routes.workforce = {
     infrastructure: true,
