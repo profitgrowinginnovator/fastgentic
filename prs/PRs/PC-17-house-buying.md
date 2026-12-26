@@ -59,7 +59,7 @@ and [migration matrix](../MIGRATION-MATRIX.md). These checks block acceptance.
 
 Recheck [shared capability tests](../PC-15.5-CAPABILITIES.md) A through I against the installed runtime and the domain journeys below. Include operator diagnostics from J for the workflows under test.
 
-Apply [PC-15.5](PC-15.5-self-describing-applications.md) to every supported variant. Test local and GitHub sources, generated templates, interactive and unattended settings, validation without mutation and recovery from invalid upgrades. Record exact digests and results in this milestone’s evidence.
+Apply [PC-15.5](../done/PC-15.5-self-describing-applications.md) to every supported variant. Test local and GitHub sources, generated templates, interactive and unattended settings, validation without mutation and recovery from invalid upgrades. Record exact digests and results in this milestone’s evidence.
 
 - [ ] Supply compatible descriptors for the conventional and digitally assisted purchase. Both discover signed property records, evidence storage, document review, signature, notification, workforce and migration requirements. Prepare one sale and five private invitations per mode through the same gateway. Never store invitations in templates.
 - [ ] Discover Rig, retrieval and delegated worker requirements only for selected capabilities. Test both modes with their minimum settings. Deny unauthorized firm credentials, missing required provider grants and cross-party access. Keep oversight and independent signatures in digital mode.

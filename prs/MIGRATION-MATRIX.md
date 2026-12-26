@@ -168,7 +168,7 @@ removed. [PC-14 local timings](../docs/evidence/PR-PC-14.md#local-decision) were
 
 [PC-13](done/PC-13-lifecycle.md) owns the verified local and installer lifecycle. [PC-20](PRs/PC-20-cutover.md#mandatory-private-deployment-exercise) owns live operator verification before production. Retain previous releases and operator policy state through recovery.
 
-[PC-15.5](PRs/PC-15.5-self-describing-applications.md) owns WASM discovery, JSON settings, scoped secrets, signed startup migrations and independent delivery for existing examples. PC-16 through PC-19 require its acceptance and retain their domain migration and retirement responsibilities.
+[PC-15.5](done/PC-15.5-self-describing-applications.md) owns WASM discovery, JSON settings, scoped secrets, signed startup migrations and independent delivery for existing examples. [Local acceptance](../docs/evidence/PR-PC-15.5.md#local-acceptance) satisfies the common prerequisite. PC-16 through PC-19 retain their domain migration and retirement responsibilities.
 
 ### PC-15 local qualification, 24 December 2026
 

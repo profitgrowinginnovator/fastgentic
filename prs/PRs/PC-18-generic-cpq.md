@@ -10,7 +10,7 @@
 
 Recheck [shared capability tests](../PC-15.5-CAPABILITIES.md) A through I against the installed runtime and the domain journeys below. Include operator diagnostics from J for the workflows under test.
 
-Apply [PC-15.5](PC-15.5-self-describing-applications.md) to every supported variant. Test local and GitHub sources, generated templates, interactive and unattended settings, validation without mutation and recovery from invalid upgrades. Record exact digests and results in this milestone’s evidence.
+Apply [PC-15.5](../done/PC-15.5-self-describing-applications.md) to every supported variant. Test local and GitHub sources, generated templates, interactive and unattended settings, validation without mutation and recovery from invalid upgrades. Record exact digests and results in this milestone’s evidence.
 
 - [ ] Use one signed CPQ application for cloud/AI, telecom, banking and nonclinical healthcare. Each profile selects authenticated catalogue, currency, price book, policy and capacity data through declared bindings. Keep business calculations in the application. Prove dataset-only changes preserve the application digest.
 - [ ] Discover Rig, knowledge and fulfillment requirements from selected WASM providers. Simulated orders require no live fulfillment credentials. Test missing data, expired secret references, unauthorized tenant overrides and conflicting profile settings before any reservation.
