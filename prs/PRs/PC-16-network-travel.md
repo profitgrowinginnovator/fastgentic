@@ -5,7 +5,7 @@
 **Planning status** — The owner approved both prototypes and implementation.
 The [local evidence](../../docs/evidence/PR-PC-16.md) and
 [21-file ledger](../../docs/evidence/pc16/legacy.tsv) track remaining gates.
-Acceptance is pending.
+The owner accepted the Network and Travel gallery. The 33-device replay passed with explicit test ownership. Live connector and model parity, historical ownership, supplier recovery and caller migration remain open.
 
 The independent manager handoff is qualified for the local synthetic
 [Travel preview](../../docs/demos/network-travel.md#travel-approvals).
