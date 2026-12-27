@@ -493,5 +493,33 @@ pub async fn serve(ctx: Context, input: &[u8]) -> Result<StepResult, ErrorCode> 
             );
         }
     }
-    Err(ErrorCode::Exhausted)
+    finish_window(a.supervision, session.revision)
+}
+
+// Rejected connections consume the same budget as valid requests. A supervisor
+// can now bind a fresh session without replaying the last admitted call.
+fn finish_window(supervision: Option<u16>, calls: u32) -> Result<StepResult, ErrorCode> {
+    if supervision.is_none() {
+        return Err(ErrorCode::Exhausted);
+    }
+    Ok(StepResult::Completed(
+        json!({"calls":calls}).to_string().into_bytes(),
+    ))
+}
+
+#[cfg(test)]
+#[test]
+fn supervised_connection_limit_allows_renewal() {
+    for calls in [0, 1, 64] {
+        for window in [250, 3000] {
+            let Ok(StepResult::Completed(bytes)) = finish_window(Some(window), calls) else {
+                panic!("supervisor requires a completed window");
+            };
+            assert_eq!(
+                serde_json::from_slice::<Value>(&bytes).unwrap(),
+                json!({"calls":calls})
+            );
+        }
+    }
+    assert!(matches!(finish_window(None, 0), Err(ErrorCode::Exhausted)));
 }

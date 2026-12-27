@@ -72,7 +72,7 @@
     "components/infrastructure/local/src/mcp/catalogue.js": "dcef830d9d50a505ee6070fa5922383c3087da7b8a3e2cdf6b922a6a8b9fc126",
     "components/infrastructure/local/src/mcp/client.rs": "1e4e7e9afba6ec176bff595471080a0f41c8cf382e7010c8e6def0d9cef171d3",
     "components/infrastructure/local/src/mcp/form.js": "f423d183a0899c72fa0059cfaace63b66ed4c15aadc2ccc768ab9a05982384ca",
-    "components/infrastructure/local/src/mcp/mod.rs": "85a27861126ca12cde5c72afbe307ae52516d9c6330fc1fed148aadcacb89736",
+    "components/infrastructure/local/src/mcp/mod.rs": "e58cca29e30978cea514bfaf084be4a88b0e926bb41592b70da4d58568d6e71b",
     "components/infrastructure/local/src/mcp/status.js": "8bcef90b05c1d91279f89d4eb179b1047ea00528ab5f64b7ce25ed93cc0d4d98",
     "components/infrastructure/local/src/mcp/tasks.rs": "15ce5f57828549136a40ceb47d05577e9818ba5f91228c83be2216f9481d95fe",
     "components/infrastructure/local/src/mcp/transport.rs": "8cc84061785896d0884d144d3d16fec75ca23963087b8a5f9c1164ba3a323747",

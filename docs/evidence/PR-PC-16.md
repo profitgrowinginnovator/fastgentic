@@ -960,3 +960,12 @@ The host completed at revision 2 with one call. The guest ran with the
 
 Calendar WASM SHA-256 `e831c2158f03e37f474e6e07554d686027ee143d2fc0d730a2e6e647d588c334`.
 Stripped local guest SHA-256 `4d4b973a510f91a08f89db05968bd549f7e43fd2534a93e764abf247c39b9458`.
+
+Review of `161c9b6d` found that 64 connections could end supervision.
+With the corrected guest `a7b273dd80fe82b10eae5e74d1ea59e361843d5cb56ac84741ffbf8231a95c2e`,
+initialize, initialized and 62 authenticated list requests completed the
+window with zero tool calls. A second host execution bound the same address,
+served the signed calendar and closed with exactly one call. This test
+restarted the host explicitly. The standalone cap still returns Exhausted.
+The system wasm-tools rejected P3 encoding. The bundled 1.264.0 validator
+passed, as did the local infrastructure protocol-adapters tests and Clippy.
