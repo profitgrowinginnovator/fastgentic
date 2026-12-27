@@ -1117,15 +1117,25 @@ impl Server {
 }
 
 impl Server {
+    async fn admit(
+        &self,
+        session: Option<&Session>,
+    ) -> std::result::Result<tokio::sync::OwnedSemaphorePermit, u16> {
+        admit_request(
+            self.gate.clone(),
+            session,
+            self.profile.get("workspace_deployment").is_some(),
+        )
+        .await
+    }
+
     async fn journal_page(
         self: &Rc<Self>,
         actor: &str,
         session: Option<&Session>,
         query: &fastgentic_host::ExecutionTransitionsQuery,
+        permit: tokio::sync::OwnedSemaphorePermit,
     ) -> Result<Value> {
-        let permit =
-            tokio::time::timeout(Duration::from_secs(5), self.gate.clone().acquire_owned())
-                .await??;
         self.resident_host("workspace", &self.workspace_host)
             .await?;
         if !session.is_none_or(Session::active) {
@@ -1162,9 +1172,14 @@ impl Server {
         let Ok(slot) = self.journal_slots.clone().try_acquire_owned() else {
             return Ok(reply(429, json!({})));
         };
+        // Distinguish capacity and expired sessions from a rejected query.
+        let permit = match self.admit(session.as_deref()).await {
+            Ok(permit) => permit,
+            Err(status) => return Ok(reply(status, json!({}))),
+        };
         let first_page = tokio::time::timeout(
             Duration::from_secs(180),
-            self.journal_page(&actor, session.as_deref(), &query),
+            self.journal_page(&actor, session.as_deref(), &query, permit),
         )
         .await?;
         if !session.as_deref().is_none_or(Session::active) {
@@ -1186,10 +1201,14 @@ impl Server {
                         if !session.as_deref().is_none_or(Session::active) {
                             return Ok(());
                         }
-                        page = tokio::time::timeout(
-                            Duration::from_secs(10),
-                            self.journal_page(&actor, session.as_deref(), &query),
-                        )
+                        page = tokio::time::timeout(Duration::from_secs(10), async {
+                            let permit = self
+                                .admit(session.as_deref())
+                                .await
+                                .map_err(|_| "journal admission denied")?;
+                            self.journal_page(&actor, session.as_deref(), &query, permit)
+                                .await
+                        })
                         .await
                         .map_err(|_| io::Error::other("journal timeout"))?
                         .map_err(|_| io::Error::other("journal unavailable"))?;
@@ -1514,13 +1533,7 @@ impl Server {
             };
             return self.journal_stream(session, actor, query).await;
         }
-        let permit = match admit_request(
-            self.gate.clone(),
-            session.as_deref(),
-            self.profile.get("workspace_deployment").is_some(),
-        )
-        .await
-        {
+        let permit = match self.admit(session.as_deref()).await {
             Ok(permit) => permit,
             Err(status) => return Ok(reply(status, json!({}))),
         };
@@ -2467,6 +2480,23 @@ mod inspection_tests {
                 .await
                 .is_err()
         );
+        // A valid observation with no available gateway must not look like
+        // an invalid query. Release its stream slot even on admission failure.
+        let server = Rc::new(server);
+        let slots = server.journal_slots.available_permits();
+        server.gate.close();
+        let query = fastgentic_host::ExecutionTransitionsQuery {
+            execution: "pending".into(),
+            after: None,
+            include_presentation: true,
+        };
+        let response = server
+            .clone()
+            .journal_stream(None, "operator".into(), query)
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 429);
+        assert_eq!(server.journal_slots.available_permits(), slots);
         fs::write(dir.join("current.json"), b"{}").unwrap();
         assert!(prepare(Some(dir)).is_err());
     }
