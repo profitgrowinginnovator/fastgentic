@@ -1037,3 +1037,28 @@ Run `node --test scripts/orchestration/demo-inputs.test.mjs`,
 and the installed browser package test above on each freshly built package.
 Keep the test executable path stable throughout local and offline checks.
 The protocol tests use disposable credentials.
+
+The final installed runs used a dedicated copy of the test executable
+with `prepare_built_portable_package --ignored --nocapture`,
+`FASTGENTIC_LOCAL_BROWSER=1`, a private package path and the matching
+retained CLI. The earlier Travel harness hung in browser cleanup after
+its assertions and was stopped. Both fresh runs closed their browsers
+and passed the complete local, loopback and offline checks. Total elapsed
+time was 162.87 seconds for Network and 169.01 seconds for Travel. These
+are rehearsal durations. The original unprivileged calendar check, stale
+session rejection, out-of-scope argument rejection and subsequent valid
+signed lookup passed together on a clean session.
+
+- Retained CLI SHA-256 `c8f673b2408e3dcc93eaf056c6f2319eda11e97ba475195f10a080ca47b49fe5`
+- Local provider SHA-256 `5300dcb80df188784841fc30650b0bf979dd80c0a0391a7873ee074eea4e6bc9`
+
+Review of `17707c88` identified an early return for packages with no
+workspace. The authenticated service check now runs before that return.
+The nine discovery tests include service-only fixtures with the marker
+present and absent. This final validation change received targeted tests
+after the browser binaries had been built. The source pin check also
+identified a changed argument test file and its digest was refreshed.
+
+These checks do not retire the 21 SQL files, replace the remaining
+supplier simulation, prove model parity or establish public distribution.
+Keep the previous installed packages and pinned executions for rollback.

@@ -273,6 +273,13 @@ impl Components {
                 _ => {}
             }
         }
+        if recipe
+            .as_ref()
+            .is_some_and(|recipe| recipe.requires_supervised_mcp)
+            != supervised_mcp
+        {
+            return Err("MCP supervision requirement differs from authenticated services".into());
+        }
         let Some(path) = profile else {
             if manifest.requires.is_empty() {
                 return Ok(json!({}));
@@ -289,9 +296,6 @@ impl Components {
             .any(|name| name.contains("{{"))
         {
             return Err("workspace profile fields must be literal".into());
-        }
-        if recipe.requires_supervised_mcp != supervised_mcp {
-            return Err("MCP supervision requirement differs from authenticated services".into());
         }
         if recipe.requires_activated_continuations
             != profile.pointer("/continuations/activated").is_some()
@@ -632,8 +636,13 @@ mod tests {
                 transport: None,
             });
         }
+        let mut receiver_only = with_peer.clone();
+        receiver_only.services.pop();
+        receiver_only.requires.clear();
         for (service, package, expected, content) in [
             (&launch, &marked, false, &marker),
+            (&receiver_only, &unmarked, false, &original),
+            (&receiver_only, &marked, true, &marker),
             (&with_peer, &marked, true, &marker),
             (&with_peer, &unmarked, false, &original),
         ] {

@@ -78,7 +78,7 @@
     "components/infrastructure/local/src/mcp/transport.rs": "8cc84061785896d0884d144d3d16fec75ca23963087b8a5f9c1164ba3a323747",
     "components/infrastructure/local/src/peer_proof.rs": "9c87d7fbe1824e44ed23386f22f97d600df9914b0818beca1a03dde98c97d244",
     "components/infrastructure/local/src/protocols.rs": "2bbaef300560e8e4e3cb8d0dd93defa3da7613a38f660f4b9829be9a5492aa81",
-    "components/infrastructure/local/tests/mcp_arguments.rs": "cd22af9fbb11e8a0eacbc2505d1cfb1218406f5e58592e4813a0275367d16b96",
+    "components/infrastructure/local/tests/mcp_arguments.rs": "b53fa4283197e913a5346333b2f908a726e04898c78677863c1353a972d4c9c8",
     "components/infrastructure/local/tests/peer_proof.rs": "f6e52f890b100cb69df499cee837051c1aac1002a5ef84b6a2de55a7dbb29a43",
     "components/infrastructure/local/wit/deps/definition/definition.wit": "31902639db3b8d3ac64a1615e227cb97390980fbafccab5d72df15faeebdfb03",
     "components/infrastructure/local/wit/deps/execution/execution.wit": "f270f8ce8fd371291c82f26f678e678245eb72e70ce813fcf41c681f673df833",
