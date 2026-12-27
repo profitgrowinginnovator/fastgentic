@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "travel",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "description": "Compare rail and air in four passenger sessions. Review above-policy fares in a separate manager inbox and resume each simulated journey.",
   "platforms": [
     "portable"

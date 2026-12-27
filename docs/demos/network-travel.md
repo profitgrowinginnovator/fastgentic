@@ -58,7 +58,7 @@ reservation. Open **Travel support** to set a reminder or arrange assistance.
 
 ![Jordan checks a £135 fare exception in Fastgentic webchat](screens/travel-decision-desktop-light.png)
 
-Use Fastgentic 0.5.4 with the signed packages for startup record
+Use Fastgentic 0.5.5 for supervised MCP and startup record
 migrations. Both examples use local synthetic inputs and need no API key.
 The manager checks requests manually. No outside supplier or notification
 service is contacted.

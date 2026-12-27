@@ -75,11 +75,11 @@ sync with main. Disable the publisher if this isolation cannot be guaranteed.
 
 The [preparation guide](self-describing-demos.md) covers version 2 descriptors.
 Fastgentic 0.5.4 supports deployment discovery. When a selected demo
-requires a newer runtime, check the dispatch summary for deferred names.
+requires a newer runtime, verify the installed version before dispatch.
 
-For a demo-only update, bump the version in the affected demo.json and keep
+For a demo-only update, bump the version in both demo.json and launch.json, refresh launch_sha256 and keep
 the CLI version, installer preview and release retry marker unchanged. For
-example, the assisted house purchase 0.5.5 runs with Fastgentic 0.5.4. Run the
+example, assisted house purchase 0.5.6 and Network and Travel 0.5.5 require Fastgentic 0.5.5. Run the
 [example selector](ci-impact.md#verify-routing) before merging. Shared
 inputs can select multiple demos without starting a CLI release.
 

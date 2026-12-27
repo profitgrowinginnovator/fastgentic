@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
   "id": "travel",
-  "version": "0.5.4",
-  "launch_sha256": "47f2cddb9555f7e6e04e9ca88a0948796a17e7ab2c7f2726195edd764a41ef3c",
+  "version": "0.5.5",
+  "launch_sha256": "464256cc2b8df5c2f7f51e0abc3cfe1f60ba56bb6b7779532e80fe4307bf36a7",
   "application": {
     "source": "./application.wasm",
     "sha256": "publication"
