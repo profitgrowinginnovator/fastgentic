@@ -302,3 +302,9 @@ revocation, changed evidence, stale offers, tenant isolation and replay.
 The browser fixture supplies the revised offer and gift clearance to
 the firm. The firm records evidence references. A readiness read does
 not sign or deliver a cross-firm instruction to the coordinator.
+
+The manual and assisted sale fixtures package only the SQL statements
+named in the provider grants. Keep the three earlier detail queries for
+installed releases. Run `node scripts/check-house-migration.mjs` from
+the repository root to exercise entry, publication and settlement with
+both the historical queries and the current price-aware detail query.

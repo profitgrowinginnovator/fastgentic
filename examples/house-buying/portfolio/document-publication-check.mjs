@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
 const source = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const current = process.argv.includes("--current-detail");
 const db = new DatabaseSync(":memory:");
 try {
   db.exec("PRAGMA foreign_keys=ON");
@@ -16,6 +17,7 @@ try {
     "./document-submissions.sql",
     "./document-publications.sql",
     "./document-approvals.sql",
+    ...(current ? ["./settlement-tasks.sql", "./offer-decisions.sql"] : []),
   ]) db.exec(source(path));
 
   db.exec(`
@@ -37,7 +39,9 @@ try {
   db.prepare(
     "INSERT INTO matter_publication_job VALUES ('local','publisher','case','sender','request',?,'contract',1,'Title')",
   ).run(digest);
-  const overview = db.prepare(source("./statements/matter_detail_tasks.sql"));
+  const overview = db.prepare(
+    current ? source("./statements/matter_detail_price.sql") : source("./statements/matter_detail_tasks.sql"),
+  );
   assert.equal(JSON.parse(overview.get("local", "publisher", "case").publication_task).pmd_sha256, digest);
   assert.equal(overview.get("local", "sender", "case").publication_task, "");
   const rendition = (format, page, character, bytes) => ({

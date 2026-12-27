@@ -303,13 +303,9 @@ if (sample && !publish) {
 put("deployment.json", conf);
 for (const f of ["app.js", "index.html"])
   put("web/" + f, read(path.join(web, f)), "bytes");
-for (const name of ["portfolio", "signing", "signing/delivery", "clearance"])
-  for (const file of fs.readdirSync(src + name + "/statements"))
-    put(
-      "statements/" + file,
-      read(src + name + "/statements/" + file),
-      "bytes",
-    );
+const statements = require("./house-statements.cjs");
+for (const [name, source] of statements(src, providers.sql.max_grants))
+  put("statements/" + name, read(source), "bytes");
 const db = new DatabaseSync(assets + "/seed.sqlite");
 db.exec("PRAGMA foreign_keys=ON");
 for (const name of [

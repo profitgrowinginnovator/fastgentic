@@ -33,11 +33,16 @@ for (const { path, base, hash, reason } of current.packaging) {
 }
 const retired = new Map(current.retired.map((entry) => [entry.path, entry]));
 assert.equal(retired.size, current.retired.length);
+const retiredStatements = new Set();
 for (const row of ledger) {
   const [path, prior, , kind] = row.split("\t");
   const removal = retired.get(path);
   if (removal) {
-    assert.equal(kind, "embedded SQL or driver");
+    if (kind === "statement") {
+      assert.match(path, /^examples\/house-buying\/portfolio\/statements\/settlement_(open|record|receipt)\.sql$/);
+      assert.ok(removal.replacement.some(p => p.endsWith(".sql")));
+      retiredStatements.add(path);
+    } else assert.equal(kind, "embedded SQL or driver");
     assert.equal(removal.base, prior);
     assert.ok(
       !seen.has(path) && !tracked.has(path) && removal.reason.trim(),
@@ -76,7 +81,7 @@ assert.deepEqual(
   sql.filter((p) => !seen.has(p)),
   [],
 );
-assert.equal(sql.length, inventory.trackedSql);
+assert.equal(sql.length + retiredStatements.size, inventory.trackedSql);
 for (const path of fixtures) {
   assert.ok(sql.includes(path) && !known.has(path) && group(path) === "PC-15", path);
 }
@@ -191,10 +196,12 @@ for (const [name, file] of probes) {
     "Recheck portfolio probe " + file,
   );
 }
-const pending = ["settlement_open", "settlement_receipt", "settlement_record"];
+for (const path of retiredStatements) {
+  assert(!bindings.has(path), "Retired statement has an active grant " + path);
+}
 assert.deepEqual(
   statements.filter((path) => !bindings.has(path)).sort(),
-  [...probes.keys(), ...pending].map((name) => portfolio + "statements/" + name + ".sql").sort(),
+  [...probes.keys()].map((name) => portfolio + "statements/" + name + ".sql").sort(),
   "Reconcile house-buying SQL permissions and dynamic callers before retirement",
 );
 if (process.argv.includes("--statement-callers")) {

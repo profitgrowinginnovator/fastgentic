@@ -251,3 +251,26 @@ test("signed launch cannot depend on its own listener", async () => {
     return value;
   }), /Invalid service dependency order/);
 });
+
+test("sale packages resolve each granted query exactly once", async () => {
+  const { default: statements } = await import("../../sdk/tests/house-statements.cjs");
+  const { mkdirSync, symlinkSync } = await import("node:fs");
+  const root = mkdtempSync(join(tmpdir(), "sale-statements-"));
+  try {
+    const directory = join(root, "portfolio/statements");
+    mkdirSync(directory, { recursive: true });
+    const query = join(directory, "lookup.sql");
+    writeFileSync(query, "SELECT 1");
+    writeFileSync(join(directory, "unused.sql"), "SELECT 2");
+    symlinkSync(query, join(directory, "alias.sql"));
+    assert.deepEqual([...statements(root, ["fs:sql", "sql:lookup"])], [["lookup.sql", query]]);
+    for (const grant of ["sql:missing", "sql:alias", "sql:../lookup", "invoke:lookup", "sql:lookup"]) {
+      assert.throws(() => statements(root, ["sql:lookup", grant]), /Invalid statement|Expected one source/);
+    }
+    mkdirSync(join(root, "signing/statements"), { recursive: true });
+    writeFileSync(join(root, "signing/statements/lookup.sql"), "SELECT 3");
+    assert.throws(() => statements(root, ["sql:lookup"]), /Expected one source/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

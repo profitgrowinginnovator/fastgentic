@@ -783,3 +783,19 @@ different concurrent loads and are unsuitable for relative speed claims.
 
 The manual rehearsal passed local install, browser review, loopback
 publication and offline reuse in 268.25 seconds.
+
+### Scoped sale packages on 27 December 2026
+
+The manual and assisted recipes contain exactly the 32 and 33 statements
+respectively named by their SQL provider grants. The recipes previously
+included 44 each. The settlement routes use check, apply and result.
+The unused open, record and receipt SQL sources were retired. Historical
+release artifacts remain unchanged. The inventory now counts 137 PC-17
+SQL files including 112 granted statements and three earlier detail
+readers retained for compatibility.
+
+`node scripts/check-house-migration.mjs` passed with the retired sources
+absent, including entry, publication and settlement against both generations
+of detail readers, 256 readiness combinations and snapshot recovery.
+`node --test scripts/orchestration/demo-inputs.test.mjs` passed 12 tests.
+These checks cover package scope and recovery only.
