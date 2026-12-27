@@ -1,10 +1,78 @@
 // The expected digest comes from the operator's separately approved manifest.
 // No tenant or actor is inferred from the exported record.
-use super::{Row, convert};
-use serde::de::Deserializer;
+use super::archive_codec::{pack_text, restore_text};
+use serde::de::{Deserializer, MapAccess, Visitor};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
+use std::io::Read;
+
+struct Row;
+impl<'de> Visitor<'de> for Row {
+    type Value = Value;
+    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("a flat record with distinct text fields")
+    }
+    fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<Value, M::Error> {
+        let mut row = serde_json::Map::new();
+        while let Some((key, value)) = map.next_entry::<String, String>()? {
+            if row.insert(key, json!(value)).is_some() {
+                return Err(serde::de::Error::custom("duplicate field"));
+            }
+        }
+        Ok(Value::Object(row))
+    }
+}
+
+pub(super) fn convert(input: &[u8], mode: &str, field: &str) -> Option<Value> {
+    if input.len() > 65536
+        || field.is_empty()
+        || field.len() > 64
+        || field.contains('\0')
+        || field.starts_with("part_")
+        || field == "text_sha256"
+    {
+        return None;
+    }
+    let mut de = serde_json::Deserializer::from_slice(input);
+    let row = de.deserialize_map(Row).ok()?;
+    de.end().ok()?;
+    if row.as_object()?.iter().any(|(key, v)| {
+        key.is_empty()
+            || key.len() > 64
+            || key.contains('\0')
+            || (key != field && v.as_str().is_none_or(|v| v.len() > 512 || v.contains('\0')))
+    }) {
+        return None;
+    }
+    let result = match mode {
+        "pack" => pack_text(row, field),
+        "unpack" => restore_text(row, field),
+        _ => None,
+    }?;
+    (result.to_string().len() < 65536).then_some(result)
+}
+
+// Compare a complete, canonical provider readback to a separately pinned
+// export. Never deserialize untrusted envelopes with last-key-wins semantics.
+pub(super) fn verify_batch(
+    input: &[u8],
+    manifest: &[u8],
+    pin: &str,
+    mut readback: impl Read,
+) -> Option<usize> {
+    let expected = batch(input, manifest, pin)?;
+    let count = expected.as_array()?.len();
+    let mut canonical = serde_json::to_vec(&expected).ok()?;
+    canonical.push(b'\n');
+    // Read at most one excess byte, including for a corrupt or oversized file.
+    let mut actual = Vec::new();
+    (&mut readback)
+        .take(canonical.len() as u64 + 1)
+        .read_to_end(&mut actual)
+        .ok()?;
+    (actual == canonical).then_some(count)
+}
 
 fn digest(b: &[u8]) -> String {
     hex::encode(Sha256::digest(b))

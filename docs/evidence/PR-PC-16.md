@@ -1077,3 +1077,26 @@ expected fare, flight and times. The test never resubmitted that request.
 This qualifies synthetic supplier recovery at the MCP boundary. The
 portable webchat simulation and historical application effect reconciliation
 remain separate. No external supplier was contacted.
+
+### Complete historical readback on 27 December 2026
+
+After reopening the destination and reading each record under its assigned
+tenant and principal, compare the ordered readback to the original export.
+
+```sh
+archive-text verify mapping.ndjson "$APPROVED_MAPPING_SHA256" readback.json < rows.ndjson
+```
+
+Use the canonical batch envelope format with sorted object keys, compact
+UTF-8 JSON and one final LF. Obtain the mapping digest independently. Use
+the actual destination projection for the readback. Copying the packer's
+output would leave the database untested. This command only verifies the
+bytes supplied to it. It prints a row count on success and no records.
+The verifier rejects missing, excess, reordered or changed bytes, including
+altered assignments, duplicate fields and modified history fragments.
+
+The SQLite provider test reopened both synthetic legacy variants and
+checked segmented histories against the same verifier after replay.
+`cargo test --locked -p fastgentic-sqlite-provider record_transitions`
+passed nine tests. The assignments in the test are synthetic. Historical
+ownership still requires a reviewed mapping for the actual source.
