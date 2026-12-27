@@ -1062,3 +1062,18 @@ identified a changed argument test file and its digest was refreshed.
 These checks do not retire the 21 SQL files, replace the remaining
 supplier simulation, prove model parity or establish public distribution.
 Keep the previous installed packages and pinned executions for rollback.
+
+### Synthetic supplier response loss on 27 December 2026
+
+`node examples/travel/mcp/check.mjs` passed on loopback. The check
+submitted one scoped train reservation for CRASH1. An independent
+read-only connection observed the booking and terms in the same commit.
+The test terminated its disposable supplier during the delayed response
+and verified that the original client received no result. A new recovery
+credential read the same reference twice and could neither read C2 nor
+book another option. Final inspection found one CRASH1 booking with the
+expected fare, flight and times. The test never resubmitted that request.
+
+This qualifies synthetic supplier recovery at the MCP boundary. The
+portable webchat simulation and historical application effect reconciliation
+remain separate. No external supplier was contacted.
