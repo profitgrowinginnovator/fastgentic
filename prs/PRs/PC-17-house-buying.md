@@ -4,7 +4,7 @@
 
 The owner accepted the one-click prototype and shared start, pause and
 resume controls. The [installed sale rehearsal](../../docs/evidence/PR-PC-17.md#installed-sale-rehearsal)
-uses synthetic assignments. Keep legacy paths for real matters. Local
+passed for both manual and assisted sales using synthetic assignments. Keep legacy paths for real matters. Local
 qualification does not authorise migrating live records.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.

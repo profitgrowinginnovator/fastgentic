@@ -344,13 +344,17 @@ try {
           await page.waitForLoadState("networkidle");
         };
         if (peer && prepared) {
-          assert.equal(
-            db
-              .prepare("SELECT digest FROM delivery_receipt WHERE task=?")
-              .get(a.subject.task),
-            undefined,
+          const delivery = db.prepare(
+            "SELECT digest FROM delivery_receipt WHERE task=?",
           );
+          assert.equal(delivery.get(a.subject.task), undefined);
           await confirm();
+          // Signature confirmation and receiver acknowledgement commit
+          // separately. Observe the receipt without ever sending a second
+          // approval, signature or delivery request.
+          const deadline = performance.now() + 45000;
+          while (!delivery.get(a.subject.task) && performance.now() < deadline)
+            await page.waitForTimeout(250);
           verifyDelivery(
             receiver,
             a,

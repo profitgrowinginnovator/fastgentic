@@ -862,7 +862,10 @@ estate agent and two conveyancers. The assisted case adds private model
 and worker identities. The JavaScript SHA-256 in both packages was
 `81009108b8b4471b2f3640dd25018bfac8024b40b6b567da2be339c97ebfc3a6`.
 The HTML shells differ by the assisted workspace's authorised queue
-declaration. The two application digests are recorded above.
+declaration. The manual application SHA-256 was
+`614924615dfda05130bc1dcf44105cc802dcee4c95673f7e327711463f008b8d`
+and the assisted application SHA-256 was
+`30e499b7b0c00c1c527ec1c0649224d320863763ddb00fdeb654bd46ce66d695`.
 
 From the repository root, supply the matching local package directory,
 CLI with its installed providers and Chrome executable. For the assisted
@@ -910,3 +913,21 @@ slot. The CLI and Travel suites passed 92 tests with five opt-in cases
 excluded. The Rig setup fixture now resolves both advisers through
 declared dependencies. The previous fixture assumed an obsolete name
 and failed GitHub's Rust check.
+
+### Local synthetic sale results
+
+The development CLI SHA-256 was
+`adeb2e07f32df29c75ce8f056cc985ee6e6dbd029f692faa06deae5a42adb6cb`.
+Both installed runs reached simulated registration with five participants,
+authorised decisions and verified DOCX and PMD delivery receipts.
+
+| Run | Whole rehearsal | Completed executions | Effects with receipts |
+| --- | ---: | ---: | ---: |
+| Manual | 610.35 s | 520 | 593 |
+| Assisted with local Gemma 3 | 561.97 s | 634 | 711 |
+
+An earlier assisted rehearsal did not observe the PMD acknowledgement
+at the first check. The test now waits up to 45 seconds for a committed
+receipt without repeating the approval or delivery. The fresh run passed.
+This does not establish why the earlier acknowledgement was missing.
+These timings include browser actions and do not measure cold startup.

@@ -284,8 +284,9 @@ test("macOS browser checks preserve failure status with inherited stderr", {
     import { finishBrowserCheck } from "./scripts/demos/webchat-exit.mjs";
     const child = spawn("/bin/sh", ["-c", "sleep 5 &"], { stdio: ["ignore", "ignore", "pipe"] });
     child.on("exit", () => {
-      process.exitCode = 7;
-      setTimeout(() => { process.exitCode = 8; }, 2500).unref();
+      process.exitCode = 6;
+      setTimeout(() => { process.exitCode = 7; }, 1400);
+      setTimeout(() => { process.exitCode = 8; }, 3500).unref();
       finishBrowserCheck();
     });
   `;

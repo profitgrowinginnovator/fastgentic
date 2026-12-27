@@ -1100,3 +1100,16 @@ checked segmented histories against the same verifier after replay.
 `cargo test --locked -p fastgentic-sqlite-provider record_transitions`
 passed nine tests. The assignments in the test are synthetic. Historical
 ownership still requires a reviewed mapping for the actual source.
+
+### Local synthetic qualification on 27 December
+
+With development CLI SHA-256
+`adeb2e07f32df29c75ce8f056cc985ee6e6dbd029f692faa06deae5a42adb6cb`,
+the installed Travel and Network rehearsals passed sequentially in
+Playwright Chromium. Travel took 253.31 seconds with four aggregate MCP
+calls and Network took 215.87 seconds with three. Each verified twelve
+isolated paths and restored decisions. Times include installation and
+browser checks. An earlier Network attempt timed out on a reroute.
+Travel logged a 422 while reading actions before all tabs were ready.
+The completed runs show the synthetic journeys work but do not establish
+reliability under contention or parity with live connectors.

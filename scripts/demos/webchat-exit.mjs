@@ -3,7 +3,8 @@
 // Allow normal shutdown first and never mask a live browser, timer or socket.
 export function finishBrowserCheck() {
   if (process.platform !== "darwin") return;
-  setTimeout(() => {
+  // A pending cleanup timer may still be active at the first check.
+  setInterval(() => {
     const resources = process.getActiveResourcesInfo();
     if (
       resources.includes("PipeWrap") &&
