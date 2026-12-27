@@ -445,8 +445,10 @@ impl Activated {
                     .verify(publications)?;
                 if let Some(id) = execution.as_deref() {
                     if self.jobs.advance(host, id).await? {
-                        self.publish(host, start, id, generation).await?;
-                        break;
+                        let result = self.publish(host, start, id, generation).await;
+                        if publication_saved(result, generation, self.generation(host)).await? {
+                            break;
+                        }
                     }
                     tokio::time::sleep(Duration::from_millis(250)).await;
                 } else {
@@ -458,9 +460,54 @@ impl Activated {
     }
 }
 
+// Pause can race the provider's generation check. Only revisit the
+// same completed execution when the control changed during delivery.
+async fn publication_saved(
+    result: Result<()>,
+    generation: u64,
+    observe: impl std::future::Future<Output = Result<Option<u64>>>,
+) -> Result<bool> {
+    match result {
+        Ok(()) => Ok(true),
+        Err(error) => match observe.await? {
+            None => Ok(false),
+            Some(current) if current > generation => Ok(false),
+            Some(_) => Err(error),
+        },
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn publication_rechecks_pause_after_completion() {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            for observed in [None, Some(4)] {
+                assert!(
+                    !publication_saved(Err("stale".into()), 3, async { Ok(observed) })
+                        .await
+                        .unwrap()
+                );
+            }
+            for observed in [Ok(Some(3)), Ok(Some(2)), Err("unavailable".into())] {
+                assert!(
+                    publication_saved(Err("denied".into()), 3, async { observed })
+                        .await
+                        .is_err()
+                );
+            }
+            assert!(
+                publication_saved(Ok(()), 4, async { panic!("already saved") })
+                    .await
+                    .unwrap()
+            );
+        });
+    }
+
     #[test]
     fn activation_binds_private_runner_release_and_input() {
         let file = tempfile::NamedTempFile::new().unwrap();
