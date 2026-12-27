@@ -889,7 +889,7 @@ remains independent. The compiler limits did not change.
 | Local test package | Application WASM SHA-256 | Verified files |
 | --- | --- | --- |
 | Network | `c514f6599e67d324370b21647aa4b0ada5d909e7a7c6469effff083017a49172` | 1751 |
-| Travel | `a9cb8871a928fc8b6e4ac78104ea195f51e188e8b9f0e16cd16cf26c9bdd5ce7` | 1753 |
+| Travel | `bedae84b8b8929cc590c6fd20a383e0b3f3a4fc8cd140a23dd8d989bd3626d1f` | 1753 |
 
 Both passed local preparation, loopback distribution and offline reuse
 with the package test above after allowing local sockets. The first
@@ -901,3 +901,19 @@ and replay after reopening the database.
 cargo test --locked --offline -p fastgentic-events --test scoped_flows
 cargo test --locked --offline -p fastgentic-sqlite-provider --features workforce --bin sqlite-provider record_transitions
 ```
+
+With FASTGENTIC_LOCAL_BROWSER=1, the retained candidate runtime, Chrome
+and the pinned axe-core 4.10.3 on NODE_PATH, the installed package tests
+passed in 90.81 seconds for Network and 91.88 seconds for Travel.
+An initial run lacked axe-core. Two Travel builds then timed out awaiting
+manager review. The eight resumes include consuming the passenger event.
+The final definition computes fare and option alongside the comparison
+and places the two conditional waits together before the rail branch.
+The client and resume limit are unchanged.
+
+Chrome verified three operator decisions and four passenger journeys,
+including reconnects, record revisions and transaction receipts. Initial
+manager sign-in returned four 422 responses before assignments existed.
+The manager subsequently approved one exception and declined another.
+The conflicting stale-tab action was rejected. The accessibility scans
+covered 12 Network and 20 Travel captures. No new visual baseline was set.

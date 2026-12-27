@@ -217,6 +217,14 @@
               "matched": {
                 "kind": "cel",
                 "source": "db_choice == selection && db_flight == flight && db_original == original_flight && db_preference == preference && db_reference == reference && db_status == status && db_train == train"
+              },
+              "fare": {
+                "kind": "cel",
+                "source": "choice == \"journey_yes\" ? 145 : 385"
+              },
+              "option": {
+                "kind": "cel",
+                "source": "choice == \"journey_yes\" ? \"train-1840\" : \"flight-1930\""
               }
             }
           },
@@ -230,20 +238,6 @@
                 "op": "reject"
               }
             ]
-          },
-          {
-            "op": "rules",
-            "version": 1,
-            "bindings": {
-              "fare": {
-                "kind": "cel",
-                "source": "choice == \"journey_yes\" ? 145 : 385"
-              },
-              "option": {
-                "kind": "cel",
-                "source": "choice == \"journey_yes\" ? \"train-1840\" : \"flight-1930\""
-              }
-            }
           },
           {
             "op": "rules",
@@ -421,6 +415,19 @@
             "timeout_ms": 3600000
           },
           {
+            "op": "human_choice",
+            "when": "requires_manager",
+            "assignee": "jordan_blake",
+            "subscription": "review_fare",
+            "choices": [
+              "approve_exception",
+              "decline_exception"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000,
+            "independent": true
+          },
+          {
             "op": "branch",
             "field": "advance",
             "equals": true,
@@ -582,19 +589,6 @@
               }
             ],
             "no": []
-          },
-          {
-            "op": "human_choice",
-            "when": "requires_manager",
-            "assignee": "jordan_blake",
-            "subscription": "review_fare",
-            "choices": [
-              "approve_exception",
-              "decline_exception"
-            ],
-            "into": "choice",
-            "timeout_ms": 3600000,
-            "independent": true
           },
           {
             "op": "branch",

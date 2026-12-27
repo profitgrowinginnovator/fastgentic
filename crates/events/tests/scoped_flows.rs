@@ -463,7 +463,24 @@ fn portable_cases_recheck_current_records_after_choice() {
             steps[index + 2],
             json!({"op":"branch","field":"matched","equals":true,"yes":[],"no":[{"op":"reject"}]})
         );
-        let mut vars = json!({});
+        // The shared webchat resumes at most eight times per choice.
+        // Air skips the seat confirmation and must reach the manager wait.
+        let mut vars = if name == "journey" {
+            let manager = steps
+                .iter()
+                .position(|step| step["subscription"] == "review_fare")
+                .unwrap();
+            // Delivery queues the event. The first resume consumes it.
+            let first_choice = index - 1;
+            assert!((first_choice..first_choice + 8).contains(&manager));
+            assert_eq!(steps[manager]["when"], "requires_manager");
+            assert_eq!(steps[manager]["independent"], true);
+            assert_eq!(steps[manager - 1]["when"], "advance");
+            assert_eq!(steps[manager + 1]["field"], "advance");
+            json!({"choice":"journey_no"})
+        } else {
+            json!({})
+        };
         let output = steps[index]["output"].as_object().unwrap();
         assert_eq!(output.len(), open["input"].as_object().unwrap().len() - 2);
         for (column, destination) in output {
