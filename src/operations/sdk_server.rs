@@ -136,17 +136,13 @@ impl Session {
     }
 }
 // A workspace may open several authenticated tabs together. Keep one writer
-// and bound the queue below the 20-second access-token lifetime.
+// and bound the queue within the SDK’s 190-second deadline for a 180-second dispatch.
 async fn admit_request(
     gate: Arc<Semaphore>,
     session: Option<&Session>,
     workspace: bool,
 ) -> std::result::Result<tokio::sync::OwnedSemaphorePermit, u16> {
-    let seconds = if workspace && session.is_some() {
-        15
-    } else {
-        5
-    };
+    let seconds = if workspace && session.is_some() { 9 } else { 5 };
     let result = tokio::time::timeout(Duration::from_secs(seconds), gate.acquire_owned()).await;
     // Logout and expiry can race admission. Never dispatch a stale queued action.
     if session.is_some_and(|s| !s.active()) {
@@ -1433,17 +1429,6 @@ impl Server {
         let Ok(data) = serde_json::from_slice::<Value>(&raw) else {
             return Ok(reply(400, json!({})));
         };
-        if path == "/schedules" {
-            let host = self
-                .resident_host("workspace", &self.workspace_host)
-                .await?;
-            return self
-                .schedules
-                .as_ref()
-                .ok_or("schedule profile missing")?
-                .handle(host, &actor, &raw)
-                .await;
-        }
         if path == "/whoami" || path == "/logout" {
             if data != json!({}) {
                 return Ok(reply(400, json!({})));
@@ -1509,6 +1494,20 @@ impl Server {
             };
             Some(session)
         };
+        if path == "/schedules" {
+            let host = self
+                .resident_host("workspace", &self.workspace_host)
+                .await?;
+            if session.as_deref().is_some_and(|s| !s.active()) {
+                return Ok(reply(401, json!({})));
+            }
+            return self
+                .schedules
+                .as_ref()
+                .ok_or("schedule profile missing")?
+                .handle(host, &actor, &raw)
+                .await;
+        }
         if wants_journal {
             let Ok(query) = serde_json::from_value(data) else {
                 return Ok(reply(400, json!({})));

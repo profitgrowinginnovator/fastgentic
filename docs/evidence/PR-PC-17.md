@@ -808,7 +808,7 @@ on presentation and invoke after gateway restart. The browser timed out
 waiting for Case overview. A fresh assisted run passed in 547.36 seconds
 without a competing rehearsal. Neither result establishes capacity.
 
-The shared gateway now waits up to 15 seconds for an authenticated
+The shared gateway now waits up to nine seconds for an authenticated
 workspace session to acquire the single execution slot. Other requests
 retain the five-second admission bound. Session expiry and logout are
 checked again before dispatch. No action is retried. The existing
@@ -822,3 +822,13 @@ timeout. The initial sandbox denied a local socket. The rebuilt development
 CLI SHA-256 is `d972500af69a643d9041c4789036eaa7eca8113638d264fef5fdfe6ba87b5e90`.
 The controlled hold tests admission only. Longer queues can still return
 429 and expired sessions require reauthentication.
+
+Review of the first fix identified the 190-second SDK artifact deadline
+and a schedule-control race during request body receipt. The final queue
+limit leaves 180 seconds for dispatch and one second of margin, excluding
+transport overhead. Schedule controls now recheck the session after
+loading the host. The revised CLI SHA-256 is
+`70092db3248852e69852e8e1b5ae53fb6bc82d0d28ca5501afd892acdee532ac`.
+`cargo test --locked -p fastgentic --bin fastgentic sdk_server:: -- --include-ignored`
+passed all 22 tests in 31.67 seconds including the installed P3 SQLite
+migration and invitation gate. Formatting and CLI Clippy passed.
