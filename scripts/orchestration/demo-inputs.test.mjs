@@ -163,3 +163,26 @@ test("automatic findings require the assigned property, principal and exact revi
     object[key] = saved;
   }
 });
+
+test("analyst questions resolve only against unique current assigned revisions", async () => {
+  const { default: fixture } = await import("../../sdk/tests/house-activation-fixture.cjs");
+  const load = path => JSON.parse(readFileSync(new URL(path, import.meta.url)));
+  const policy = load("../../examples/house-buying-assisted/automation.json");
+  const sample = load("../../sdk/tests/fixtures/house-review/portfolio.json");
+  const resolve = () => fixture.resolveRequests(policy, sample);
+  const doc = sample.documents.find(d => d.case_id === "CASE-01" && d.id === "lender");
+  const request = policy.services[0].documents[0];
+  assert.equal(resolve().services[0].documents[0].prompt,
+    request.question + "\nPassage from " + doc.title + ", revision 1:\n" + doc.body);
+  assert.equal(request.prompt, undefined);
+  for (const rev of [doc.rev, doc.rev + 1]) {
+    sample.documents.push({ ...doc, rev });
+    assert.throws(resolve, /Invalid analyst request/);
+    sample.documents.pop();
+  }
+  for (const patch of [{ document: "fixtures" }, { revision: 2 }, { prompt: "substituted" }, { question: "first\nsecond" }]) {
+    const changed = structuredClone(policy);
+    Object.assign(changed.services[0].documents[0], patch);
+    assert.throws(() => fixture.resolveRequests(changed, sample), /Invalid analyst request/);
+  }
+});

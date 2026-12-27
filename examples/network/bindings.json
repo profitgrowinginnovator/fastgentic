@@ -26,6 +26,7 @@
           "fs:sql",
           "invoke:apply_route",
           "invoke:approve_route",
+          "invoke:current_record",
           "invoke:detail",
           "invoke:entry",
           "invoke:flap",
@@ -38,6 +39,7 @@
           "invoke:sql",
           "invoke:undo_route",
           "invoke:verify_route",
+          "sql:plan:0e0046d278d5bdd64818bb7f5f1f329b965964b7518c3420555183c9eaa7b740",
           "sql:plan:18cc12f1f959347d053781998eaafc2f29f7f09c355f77ea1068098486f680fe",
           "sql:plan:45042be81147a99a973e8779d518dd113bebba4c1cb8c20456593b95dc21c8ef",
           "sql:plan:65caf950e43273a34eccaa441196285ebc577af4e5de450750ea0f24b818dc74",
@@ -72,6 +74,7 @@
           "fs:sql",
           "invoke:apply_route",
           "invoke:approve_route",
+          "invoke:current_record",
           "invoke:detail",
           "invoke:entry",
           "invoke:flap",
@@ -84,6 +87,7 @@
           "invoke:sql",
           "invoke:undo_route",
           "invoke:verify_route",
+          "sql:plan:0e0046d278d5bdd64818bb7f5f1f329b965964b7518c3420555183c9eaa7b740",
           "sql:plan:18cc12f1f959347d053781998eaafc2f29f7f09c355f77ea1068098486f680fe",
           "sql:plan:45042be81147a99a973e8779d518dd113bebba4c1cb8c20456593b95dc21c8ef",
           "sql:plan:65caf950e43273a34eccaa441196285ebc577af4e5de450750ea0f24b818dc74",
@@ -109,6 +113,7 @@
           "fs:sql",
           "invoke:apply_route",
           "invoke:approve_route",
+          "invoke:current_record",
           "invoke:detail",
           "invoke:entry",
           "invoke:flap",
@@ -121,6 +126,7 @@
           "invoke:sql",
           "invoke:undo_route",
           "invoke:verify_route",
+          "sql:plan:0e0046d278d5bdd64818bb7f5f1f329b965964b7518c3420555183c9eaa7b740",
           "sql:plan:18cc12f1f959347d053781998eaafc2f29f7f09c355f77ea1068098486f680fe",
           "sql:plan:45042be81147a99a973e8779d518dd113bebba4c1cb8c20456593b95dc21c8ef",
           "sql:plan:65caf950e43273a34eccaa441196285ebc577af4e5de450750ea0f24b818dc74",
@@ -209,6 +215,10 @@
       "resolution_receipt": {
         "component": "{{session}}/project/network.wasm",
         "release": "{{session}}/project/resolution_receipt.signed.json"
+      },
+      "current_record": {
+        "component": "{{session}}/project/network.wasm",
+        "release": "{{session}}/project/current_record.signed.json"
       }
     },
     "trust_roots": {

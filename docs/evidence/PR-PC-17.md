@@ -702,3 +702,17 @@ preceded the additional startup validation of paired grants. Separate
 negative tests exercise that validation. This covers four preconfigured
 requests. New uploads, interruption during inference and full settlement
 remain outside this rehearsal.
+
+### Assigned revision lookup in the assisted publisher
+
+The policy now identifies each document, revision, publication and
+question. The synthetic publisher selects the current assigned revision
+and constructs the passage directly from its body. It rejects ambiguous
+or superseded revisions and rechecks the resulting PMD digest before
+publication. The four existing requests produced the same factory SHA-256
+`c67ab13ac53ce46fa7fcc222ced474d411762e80437b3ccdb88bdce53f8a4cb3`
+and application WASM SHA-256
+`30e499b7b0c00c1c527ec1c0649224d320863763ddb00fdeb654bd46ce66d695`
+as the five-role rehearsal. All seven tests passed with
+`node --test scripts/orchestration/demo-inputs.test.mjs`.
+This checks evidence at publication time. Live upload intake remains open.

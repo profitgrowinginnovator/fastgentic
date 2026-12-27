@@ -275,7 +275,7 @@ fn webchat_migrations_are_operator_only_and_changes_are_private() {
             if plan["operation"]["op"] == "get" {
                 assert!(matches!(
                     name.as_str(),
-                    "resolution_receipt" | "booking_receipt"
+                    "resolution_receipt" | "booking_receipt" | "current_record"
                 ));
                 assert_eq!(plan["history"].as_array().unwrap().len(), 2);
                 assert!(
@@ -796,6 +796,14 @@ fn duplicate_open_after_restart_preserves_one_record_and_one_receipt() {
         drop(db);
         let mut db = Connection::open(&path).unwrap();
         assert_eq!(run(&mut db, plan, input.clone()).unwrap(), first);
+        let projection = &app["capabilities"]["current_record"]["config"];
+        let mut expected = input.clone();
+        expected.as_object_mut().unwrap().remove("request_id");
+        expected.as_object_mut().unwrap().remove("case_id");
+        assert_eq!(
+            run(&mut db, projection, json!({"id":"case-1"})).unwrap(),
+            expected
+        );
         let mut changed = input.clone();
         changed["case_id"] = json!("case-2");
         assert_eq!(run(&mut db, plan, changed), Err(Error::Conflict));

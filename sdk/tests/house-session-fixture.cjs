@@ -184,16 +184,19 @@ const roles = [
   "seller_conveyancer",
   "estate_agent",
 ];
+let resolvedPlan;
 if (automation) {
   if (!publish || !assisted) throw Error("Expected signed synthetic factory");
-  require("./house-activation-fixture.cjs")({
+  const enroll = require("./house-activation-fixture.cjs");
+  resolvedPlan = enroll.resolveRequests(require(automation), sample);
+  enroll({
     deployment: conf,
     profile,
     recipe,
     providers,
     access: require(accessPath),
     workers: require(workersPath),
-    plan: require(automation),
+    plan: resolvedPlan,
     steps: apps[0].app.capabilities.review.config.steps,
     release: hash(read(workforce)),
     component: hash(read(workerWasm)),
@@ -339,7 +342,7 @@ if (sample) {
   });
   if (automation)
     require("./house-activation-fixture.cjs").checkSources(
-      require(automation),
+      resolvedPlan,
       sample.sales,
       documents,
     );

@@ -230,15 +230,19 @@ fn each_final_receipt_rejects_a_single_substituted_field() {
         include_str!("../../../examples/travel/decisions.json"),
         "journey",
     );
-    assert_eq!(
-        visit(
-            &travel.steps,
-            &travel,
-            "booking_receipt",
-            &json!({"selection":"flight-1930","reference":"DEMO-FG101","itinerary":"Flight","fare":385})
-        ),
-        2
+    // Both booking paths converge after the conditional manager decision.
+    assert!(
+        matches!(travel.steps.last(),Some(Action::Branch { field, equals, no, .. }) if field=="booked" && equals==true && no.is_empty())
     );
+    for confirmed in [
+        json!({"selection":"flight-1930","reference":"DEMO-FG101","itinerary":"Flight","fare":385}),
+        json!({"selection":"train-1840","reference":"DEMO-FG101","itinerary":"Rail","fare":145}),
+    ] {
+        assert_eq!(
+            visit(&travel.steps, &travel, "booking_receipt", &confirmed),
+            1
+        );
+    }
 }
 
 #[test]
@@ -421,5 +425,70 @@ fn network_reads_only_the_imported_device_projection() {
         assert_eq!(call["target"], "topology");
         assert_eq!(call["contract"], "grounding.topology@1");
         assert_eq!(call["request"], json!({"id":{"$field":"node"}}));
+    }
+}
+
+#[test]
+fn portable_cases_recheck_current_records_after_choice() {
+    for source in [
+        include_str!("../../../examples/network/decisions.json"),
+        include_str!("../../../examples/travel/decisions.json"),
+    ] {
+        let app: Value = serde_json::from_str(source).unwrap();
+        let current = &app["capabilities"]["current_record"];
+        let plan: fastgentic_records::catalog::Plan =
+            serde_json::from_value(current["config"].clone()).unwrap();
+        plan.contract().unwrap();
+        assert_eq!(
+            current["permissions"],
+            json!(["fs:sql", "invoke:sql", plan.grant().unwrap()])
+        );
+        let name = if app["application_id"] == "network" {
+            "optical"
+        } else {
+            "journey"
+        };
+        let flow = load(source, name);
+        let config = &app["capabilities"][name]["config"];
+        let steps = config["steps"].as_array().unwrap();
+        let open = steps.iter().find(|s| s["target"] == "open_record").unwrap();
+        let index = steps
+            .iter()
+            .position(|s| s["op"] == "human_choice")
+            .unwrap()
+            + 1;
+        assert_eq!(steps[index]["target"], "current_record");
+        assert_eq!(steps[index]["input"], json!({"id":"case_id"}));
+        assert_eq!(
+            steps[index + 2],
+            json!({"op":"branch","field":"matched","equals":true,"yes":[],"no":[{"op":"reject"}]})
+        );
+        let mut vars = json!({});
+        let output = steps[index]["output"].as_object().unwrap();
+        assert_eq!(output.len(), open["input"].as_object().unwrap().len() - 2);
+        for (column, destination) in output {
+            let field = open["input"][column].as_str().unwrap();
+            let value = match config["fields"][field].as_str().unwrap() {
+                "integer" => json!(1),
+                "boolean" => json!(true),
+                _ => json!(field),
+            };
+            vars[field] = value.clone();
+            vars[destination.as_str().unwrap()] = value;
+        }
+        assert_eq!(evaluate(&flow, index + 1, vars.clone())["matched"], true);
+        for field in output.values().map(|v| v.as_str().unwrap()) {
+            let mut changed = vars.clone();
+            changed[field] = match &vars[field] {
+                Value::Number(_) => json!(2),
+                Value::Bool(_) => json!(false),
+                _ => json!("different"),
+            };
+            assert_eq!(
+                evaluate(&flow, index + 1, changed)["matched"],
+                false,
+                "{field}"
+            );
+        }
     }
 }

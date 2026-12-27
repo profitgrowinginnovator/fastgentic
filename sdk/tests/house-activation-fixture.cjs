@@ -213,3 +213,40 @@ module.exports.checkSources = function (plan, sales, documents) {
         throw Error("Unverified analyst evidence");
     }
 };
+
+// Resolve questions only against the latest assigned revision. The PMD
+// compilation step independently checks the publication digest and body.
+module.exports.resolveRequests = function (policy, sample) {
+  const plan = structuredClone(policy);
+  const sales = sample.sales.filter((s) => s.address === plan.subject);
+  if (sales.length !== 1) throw Error("Ambiguous property");
+  const sale = sales[0];
+  for (const service of plan.services) {
+    service.documents = service.documents.map((request) => {
+      const { document, revision, question, publication } = request;
+      const history = sample.documents.filter(
+        (d) => d.case_id === sale.id && d.id === document,
+      );
+      const matches = history.filter((d) => d.rev === revision);
+      if (
+        Object.keys(request).length !== 4 ||
+        !Number.isSafeInteger(revision) ||
+        revision < 1 ||
+        matches.length !== 1 ||
+        history.some((d) => !Number.isSafeInteger(d.rev) || d.rev > revision) ||
+        typeof question !== "string" ||
+        !question.trim() ||
+        /[\r\n]/.test(question) ||
+        !matches[0].review ||
+        !matches[0].roles.includes(service.principal) ||
+        !sale.assigned.includes(service.principal)
+      )
+        throw Error("Invalid analyst request");
+      const doc = matches[0];
+      const prompt = question + "\nPassage from " + doc.title +
+        ", revision " + revision + ":\n" + doc.body;
+      return { publication, prompt };
+    });
+  }
+  return plan;
+};

@@ -873,3 +873,31 @@ the event node as the record ID. The standalone build produced SHA-256
 `3eb86fececde56e2099f1a93b3206d7837ae3dd79e8f32b4f448b2607988d098`.
 All nine scoped_flows tests passed. This build does not replace the
 portable incident simulations or retire the other statement consumers.
+
+### Portable case checks after the first decision
+
+Network optical and Travel journey 1.0.3 read the seven fields of the
+opening record for the same case and principal after the first choice.
+Any difference rejects the action. The subsequent write still requires
+the expected revision. These projections cover the local simulation.
+External inventory and supplier updates remain separate integrations.
+
+Travel initially failed sandbox lowering. Both booking paths now converge
+on one receipt check guarded by the booked flag. The manager decision
+remains independent. The compiler limits did not change.
+
+| Local test package | Application WASM SHA-256 | Verified files |
+| --- | --- | --- |
+| Network | `c514f6599e67d324370b21647aa4b0ada5d909e7a7c6469effff083017a49172` | 1751 |
+| Travel | `a9cb8871a928fc8b6e4ac78104ea195f51e188e8b9f0e16cd16cf26c9bdd5ce7` | 1753 |
+
+Both passed local preparation, loopback distribution and offline reuse
+with the package test above after allowing local sockets. The first
+restricted attempt failed to bind. Ten scoped flow tests and seven
+record transition tests passed, including substitution of each field
+and replay after reopening the database.
+
+```sh
+cargo test --locked --offline -p fastgentic-events --test scoped_flows
+cargo test --locked --offline -p fastgentic-sqlite-provider --features workforce --bin sqlite-provider record_transitions
+```
