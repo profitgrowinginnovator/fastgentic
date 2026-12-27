@@ -720,7 +720,7 @@ This checks evidence at publication time. Live upload intake remains open.
 ### Policy checks before discovering work
 
 The [queue read procedure](pc17/worker-delivery.md#checking-a-queue-read-against-installed-policy)
-now checks the typed policy against the enrolled firm and the selected
+now checks the exact policy bytes against the enrolled firm and the selected
 signed service profile before producing an invocation. Sale and discount
 tests reject cross-tenant and cross-firm substitutions, generation changes,
 a changed queue and revoked policy. Discovery and preparation share the

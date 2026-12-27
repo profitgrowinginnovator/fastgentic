@@ -1621,7 +1621,6 @@ dependencies = [
  "ed25519-dalek",
  "fastgentic-host",
  "fastgentic-kernel",
- "fastgentic-records",
  "getrandom 0.4.4",
  "hex",
  "rusqlite",

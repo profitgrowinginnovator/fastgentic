@@ -225,8 +225,10 @@ for audit. Resolve uncertain reservations separately before reuse.
 ## Checking a queue read against installed policy
 
 Supply a private JSON object containing the existing discovery object,
-enrolled instruction, complete typed work policy and an execution ID.
-The four keys are `discovery`, `instruction`, `policy` and `execution`.
+enrolled instruction, exact serialized work policy and an execution ID.
+The four keys are `discovery`, `instruction`, `policy_json` and `execution`.
+Supply the UTF-8 string hashed at enrollment. Reformatting the JSON
+changes its digest. The workforce guest validates the typed policy.
 
 ```sh
 fastgentic-policy preview-discovery < read.json

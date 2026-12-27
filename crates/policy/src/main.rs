@@ -125,7 +125,7 @@ fn main() -> Result<(), &'static str> {
     }
     let [op, file] = args.as_slice() else {
         return Err(
-            "usage: fastgentic-policy preview-preparation < PREPARATION or fastgentic-policy plan-preparation PROFILE DIRECTORY < PREPARATION or fastgentic-policy plan-reservation PROFILE DIRECTORY < RESERVATION or fastgentic-policy discover-scopes DISCOVERY or fastgentic-policy prepare-scopes ASSIGNMENT or fastgentic-policy reserve-scopes ASSIGNMENT < TICKET or fastgentic-policy simulate PROFILE < CHECK or fastgentic-policy install-floor PROFILE DIRECTORY EXPECTED_REVISION or fastgentic-policy stage-evidence PROFILE DIRECTORY ORIGINAL EXTRACTION < CHECK",
+            "usage: fastgentic-policy preview-discovery < READ or fastgentic-policy plan-discovery PROFILE DIRECTORY < READ or fastgentic-policy preview-preparation < PREPARATION or fastgentic-policy plan-preparation PROFILE DIRECTORY < PREPARATION or fastgentic-policy plan-reservation PROFILE DIRECTORY < RESERVATION or fastgentic-policy discover-scopes DISCOVERY or fastgentic-policy prepare-scopes ASSIGNMENT or fastgentic-policy reserve-scopes ASSIGNMENT < TICKET or fastgentic-policy simulate PROFILE < CHECK or fastgentic-policy install-floor PROFILE DIRECTORY EXPECTED_REVISION or fastgentic-policy stage-evidence PROFILE DIRECTORY ORIGINAL EXTRACTION < CHECK",
         );
     };
     if op != "simulate" {

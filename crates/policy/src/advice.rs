@@ -230,7 +230,9 @@ fn permit_pickup(profile: Profile, floor: &std::path::Path, check: &Check) -> Re
 pub struct QueueRead {
     discovery: Discovery,
     instruction: Instruction,
-    policy: fastgentic_records::work::Policy,
+    // Preserve the exact serialization used for the enrollment digest.
+    // The workforce guest independently validates the typed policy.
+    policy_json: String,
     execution: String,
 }
 
@@ -239,7 +241,7 @@ impl QueueRead {
         let Self {
             discovery,
             instruction,
-            policy,
+            policy_json,
             execution,
         } = self;
         let permissions = discovery.scopes().ok_or(Invalid)?;
@@ -249,12 +251,17 @@ impl QueueRead {
             instruction_pin,
             generation,
         } = discovery;
+        if policy_json.len() > 16 * 1024 {
+            return Err(Invalid);
+        }
+        let policy: Value = serde_json::from_str(&policy_json).map_err(|_| Invalid)?;
+        let policy_pin = digest(policy_json.as_bytes());
         if !valid(&execution)
-            || !policy.valid()
+            || policy["version"] != 1
             || !instruction.workers.iter().any(|worker| {
                 worker.actor == actor
-                    && worker.firm == policy.firm
-                    && worker.policy == policy.digest()
+                    && policy["firm"] == worker.firm
+                    && worker.policy == policy_pin
             })
         {
             return Err(Invalid);

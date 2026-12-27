@@ -1280,14 +1280,20 @@ fn pickup_binds_the_selected_policy_to_one_discovered_revision() {
 #[test]
 fn queue_reads_bind_service_enrollment_and_current_policy() {
     use fastgentic_policy::advice::QueueRead;
-    for (source, policy_hash, _) in advice::CASES {
+    for ((source, policy_hash, _), encoded) in advice::CASES.into_iter().zip([
+        include_str!("sale-policy.json"),
+        include_str!("discount-policy.json"),
+    ]) {
+        let encoded = encoded.trim_end();
+        assert_eq!(digest(encoded.as_bytes()), policy_hash);
         let policy = &serde_json::from_str::<Value>(source).unwrap()["capabilities"]["review"]["config"]
             ["steps"][0]["policy"];
+        assert_eq!(&serde_json::from_str::<Value>(encoded).unwrap(), policy);
         let signer = key();
         let mut instruction = json!({"controller":"operator","subject":"record","release":digest(b"workforce"),"expires_ms":(now()+600)*1000,"workers":[{"actor":"analyst","firm":"office","policy":policy_hash}]});
         instruction.sort_all_objects();
         let pin = digest(&bytes(&json!(["acme", instruction])));
-        let input = json!({"discovery":{"actor":"analyst","tenant":"acme","instruction_pin":pin,"generation":1},"instruction":instruction,"policy":policy,"execution":"poll-1"});
+        let input = json!({"discovery":{"actor":"analyst","tenant":"acme","instruction_pin":pin,"generation":1},"instruction":instruction,"policy_json":encoded,"execution":"poll-1"});
         let parse = |v| serde_json::from_value::<QueueRead>(v).unwrap();
         let preview = parse(input.clone()).preview().unwrap();
         let mut payload =
@@ -1314,8 +1320,12 @@ fn queue_reads_bind_service_enrollment_and_current_policy() {
             ("/discovery/tenant", json!("other")),
             ("/discovery/generation", json!(2)),
             ("/instruction/subject", json!("other")),
-            ("/policy/queue", json!("other")),
-            ("/policy/firm", json!("other")),
+            (
+                "/policy_json",
+                json!(encoded.replace(policy["queue"].as_str().unwrap(), "other")),
+            ),
+            ("/policy_json", json!(format!("{encoded} "))),
+            ("/policy_json", json!(encoded.replace("office", "other"))),
         ] {
             let mut changed = input.clone();
             *changed.pointer_mut(path).unwrap() = value;
