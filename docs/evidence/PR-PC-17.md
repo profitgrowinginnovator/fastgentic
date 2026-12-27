@@ -832,3 +832,23 @@ loading the host. The revised CLI SHA-256 is
 `cargo test --locked -p fastgentic --bin fastgentic sdk_server:: -- --include-ignored`
 passed all 22 tests in 31.67 seconds including the installed P3 SQLite
 migration and invitation gate. Formatting and CLI Clippy passed.
+
+The nine-second build passed overlapping manual and assisted
+`prepare_built_portable_package --ignored --nocapture` rehearsals with
+`FASTGENTIC_LOCAL_BROWSER=1`, Chrome and the retained runtime above.
+The manual run finished in 208.56 seconds. Assisted mode with local
+Gemma 3 finished in 671.74 seconds. All five tabs reopened after restart,
+four findings persisted, queued and live submissions produced findings,
+and each firm recorded its own human confirmation. Neither log showed
+a 429. Both matched local, loopback and offline installation. These
+durations include setup and Chrome helper shutdown. They do not measure
+capacity or qualify other document types.
+
+A macOS Chrome crash reporter and updater inherited the test process
+stderr socket after Chrome closed. The standalone browser checks now
+allow normal shutdown first, then preserve the current exit status when
+only pipes and terminal handles remain. A child-process regression
+preserved exit status 7. Independent review caught the missing helper
+in isolated tooling. The public smoke copy list and workflow trigger now
+include it. The local distribution suite passed 58 tests and skipped 13
+environment-specific checks. Public acceptance still needs a published run.

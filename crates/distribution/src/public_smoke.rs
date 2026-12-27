@@ -656,6 +656,8 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
             tooling.join("sdk/tests").join(script),
         )?;
     }
+    let cleanup = "scripts/demos/webchat-exit.mjs";
+    copy(root.join(cleanup), tooling.join(cleanup))?;
     let mut copied = BTreeSet::new();
     for entry in entries {
         let driver = field(entry, "browser")?;
