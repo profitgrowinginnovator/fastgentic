@@ -135,6 +135,28 @@ impl Session {
         !self.revoked.load(Ordering::Acquire) && self.expires > std::time::Instant::now()
     }
 }
+// A workspace may open several authenticated tabs together. Keep one writer
+// and bound the queue below the 20-second access-token lifetime.
+async fn admit_request(
+    gate: Arc<Semaphore>,
+    session: Option<&Session>,
+    workspace: bool,
+) -> std::result::Result<tokio::sync::OwnedSemaphorePermit, u16> {
+    let seconds = if workspace && session.is_some() {
+        15
+    } else {
+        5
+    };
+    let result = tokio::time::timeout(Duration::from_secs(seconds), gate.acquire_owned()).await;
+    // Logout and expiry can race admission. Never dispatch a stale queued action.
+    if session.is_some_and(|s| !s.active()) {
+        return Err(401);
+    }
+    match result {
+        Ok(Ok(permit)) => Ok(permit),
+        _ => Err(429),
+    }
+}
 type Credentials = std::collections::HashMap<[u8; 32], String>;
 fn credentials(file: Option<&Path>, workspace: &Value, default_actor: &str) -> Result<Credentials> {
     let mut result = Credentials::new();
@@ -1473,33 +1495,36 @@ impl Server {
             }
             return Ok(reply(200, response));
         }
+        let session = if expected.as_slice() == received {
+            None
+        } else {
+            let Some(session) = self
+                .sessions
+                .borrow()
+                .get(&received)
+                .cloned()
+                .filter(|session| session.active() && session.actor == actor)
+            else {
+                return Ok(reply(401, json!({})));
+            };
+            Some(session)
+        };
         if wants_journal {
             let Ok(query) = serde_json::from_value(data) else {
                 return Ok(reply(400, json!({})));
             };
-            let session = if expected.as_slice() == received {
-                None
-            } else {
-                let Some(session) = self
-                    .sessions
-                    .borrow()
-                    .get(&received)
-                    .cloned()
-                    .filter(|session| session.active() && session.actor == actor)
-                else {
-                    return Ok(reply(401, json!({})));
-                };
-                Some(session)
-            };
             return self.journal_stream(session, actor, query).await;
         }
-        let permit =
-            match tokio::time::timeout(Duration::from_secs(5), self.gate.clone().acquire_owned())
-                .await
-            {
-                Ok(Ok(p)) => p,
-                _ => return Ok(reply(429, json!({}))),
-            };
+        let permit = match admit_request(
+            self.gate.clone(),
+            session.as_deref(),
+            self.profile.get("workspace_deployment").is_some(),
+        )
+        .await
+        {
+            Ok(permit) => permit,
+            Err(status) => return Ok(reply(status, json!({}))),
+        };
         if path == "/agent" {
             return self.agent(&data, permit).await;
         }
@@ -2276,6 +2301,81 @@ pub(super) async fn serve(
 #[cfg(test)]
 mod inspection_tests {
     use super::*;
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn five_workspace_sessions_survive_a_busy_start() {
+        let gate = Arc::new(Semaphore::new(1));
+        let startup = gate.clone().acquire_owned().await.unwrap();
+        let tabs = (0..5).map(|n| {
+            let gate = gate.clone();
+            async move {
+                let session = Session {
+                    actor: n.to_string(),
+                    renewal: None,
+                    expires: std::time::Instant::now() + Duration::from_secs(20),
+                    revoked: AtomicBool::new(false),
+                };
+                let _permit = admit_request(gate.clone(), Some(&session), true)
+                    .await
+                    .unwrap();
+                assert_eq!(gate.available_permits(), 0);
+                tokio::task::yield_now().await;
+            }
+        });
+        let release = async {
+            tokio::time::sleep(Duration::from_secs(6)).await;
+            drop(startup);
+        };
+        let (_, _, ordinary) = tokio::join!(
+            release,
+            futures_util::future::join_all(tabs),
+            admit_request(gate.clone(), None, false)
+        );
+        assert_eq!(ordinary.unwrap_err(), 429);
+        assert_eq!(gate.available_permits(), 1);
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn workspace_admission_serializes_tabs_and_rechecks_logout() {
+        let gate = Arc::new(Semaphore::new(1));
+        let held = gate.clone().acquire_owned().await.unwrap();
+        let session = Session {
+            actor: "reader".into(),
+            renewal: None,
+            expires: std::time::Instant::now() + Duration::from_secs(20),
+            revoked: AtomicBool::new(false),
+        };
+        let waiting = admit_request(gate.clone(), Some(&session), true);
+        tokio::pin!(waiting);
+        assert!(futures_util::poll!(&mut waiting).is_pending());
+        session.revoked.store(true, Ordering::Release);
+        drop(held);
+        assert_eq!(waiting.await.unwrap_err(), 401);
+        assert_eq!(gate.available_permits(), 1);
+        let expired = Session {
+            expires: std::time::Instant::now(),
+            revoked: AtomicBool::new(false),
+            actor: "reader".into(),
+            renewal: None,
+        };
+        assert_eq!(
+            admit_request(gate.clone(), Some(&expired), true)
+                .await
+                .unwrap_err(),
+            401
+        );
+        let active = Session {
+            expires: std::time::Instant::now() + Duration::from_secs(20),
+            ..expired
+        };
+        let permit = admit_request(gate.clone(), Some(&active), true)
+            .await
+            .unwrap();
+        assert_eq!(gate.available_permits(), 0);
+        drop(permit);
+        gate.close();
+        assert_eq!(admit_request(gate, None, false).await.unwrap_err(), 429);
+    }
 
     #[test]
     fn review_transport_excludes_service_commands() {

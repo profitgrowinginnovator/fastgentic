@@ -799,3 +799,26 @@ absent, including entry, publication and settlement against both generations
 of detail readers, 256 readiness combinations and snapshot recovery.
 `node --test scripts/orchestration/demo-inputs.test.mjs` passed 12 tests.
 These checks cover package scope and recovery only.
+
+### Five-session gateway admission on 27 December 2026
+
+During concurrent manual and assisted rehearsals on the scoped packages,
+the manual test passed in 478.38 seconds. Two assisted tabs received 429
+on presentation and invoke after gateway restart. The browser timed out
+waiting for Case overview. A fresh assisted run passed in 547.36 seconds
+without a competing rehearsal. Neither result establishes capacity.
+
+The shared gateway now waits up to 15 seconds for an authenticated
+workspace session to acquire the single execution slot. Other requests
+retain the five-second admission bound. Session expiry and logout are
+checked again before dispatch. No action is retried. The existing
+20-second access-token lifetime and connection limit remain unchanged.
+
+Run `cargo test --locked -p fastgentic --bin fastgentic inspection_tests`
+with local socket access. Twelve tests passed in 6.01 seconds, including
+five simultaneous sessions behind a six-second hold, denial of a revoked
+queued session, expiry, permit recovery and the ordinary five-second
+timeout. The initial sandbox denied a local socket. The rebuilt development
+CLI SHA-256 is `d972500af69a643d9041c4789036eaa7eca8113638d264fef5fdfe6ba87b5e90`.
+The controlled hold tests admission only. Longer queues can still return
+429 and expired sessions require reauthentication.
