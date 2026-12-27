@@ -305,6 +305,8 @@ fn browser(
     let mut command = Command::new("node");
     command.env_remove("FASTGENTIC_RIG_SECRET_PROJECT");
     command.env("FASTGENTIC_BROWSER_DEMO", demo);
+    command.env("FASTGENTIC_COMPLETE_SALE", "1");
+    command.env_remove("FASTGENTIC_ACTIVATION_STAGE");
     command.env_remove("FASTGENTIC_BEFORE_RESTART");
     if before_restart {
         command.env("FASTGENTIC_BEFORE_RESTART", "1");

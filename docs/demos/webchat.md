@@ -39,7 +39,7 @@ fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examp
 fastgentic demo run house-buying-assisted
 ```
 
-Try **My matters** → **18 Willow Avenue** → **Your actions** as the buyer’s conveyancer. Review the mortgage summary. The AI finding leaves the task open until you record your decision. Check the action list again in the same case.
+In the assisted sale, choose **Start simulation** once in the estate agent tab. Keep all five tabs open. The [simulation walkthrough](#try-the-same-sale-with-two-ai-analysts) explains how the separate firms and fictional clients act. The step-by-step instructions below are for the manual sale.
 
 | Human review | Assisted review |
 | --- | --- |
@@ -77,42 +77,20 @@ Repeat the signature checks for the PMD. After the receiver acknowledges both fi
 
 ## Try the same sale with two AI analysts
 
-Keep all five tabs. Open **18 Willow Avenue** in each firm’s **My matters**.
-Under the case summary, **Your actions** lists the outstanding reviews
-by title and revision. Choose **Review document** beside **Mortgage offer
-summary** on the buyer side or **Fixtures and fittings** on the seller side.
-You can inspect the evidence in **Case documents** without starting any
-work. Use **Back to case** to return to the action list.
+In the 0.5.7 demo with CLI 0.5.5, keep all five tabs open in one browser profile.
+In the estate agent tab, choose **Start simulation** for **18 Willow Avenue**.
+Watch the activity in either firm’s tab. No other participant needs to click.
 
-[![Three reviews on the buyer’s case, each tied to a revision](screens/case-reviews.png)](screens/case-reviews.png)
+Two AI analysts check the supplied documents and client submissions.
+The fictional participants follow separate, pre-authorised instructions for
+the £625,000 offer and 12 January 2027 completion. They use disposable
+signatures for the DOCX and PMD files, exchange evidence, verify the simulated
+funds and record registration. No real consent, funds or registration are involved.
 
-[Buyer’s action list on a phone](screens/case-reviews-phone.png) · [Seller’s action list](screens/sale-reviews.png)
-
-Local Gemma checks the synthetic passage.
-The buyer's analyst looks for the allowance for fees. The seller's analyst
-checks whether anything will be removed.
-
-| Buyer’s firm | Seller’s firm |
-| --- | --- |
-| [![Buyer’s AI finding on the mortgage summary](screens/firm-buyer.png)](screens/firm-buyer.png) | [![Seller’s AI finding on the fixtures list](screens/firm-seller.png)](screens/firm-seller.png) |
-
-Choose **Record review** after you’ve checked the finding. **Complete**
-confirms the review for this revision. Choose **Back to case** and the completed review drops off the list. Signatures and exchange are separate
-decisions. Try **Memorandum of sale** revision 2 with either firm, then
-choose **Review document** beside **Roof survey extract** to compare a manual review.
-
-[Run the assisted sale](#launch-a-five-role-sale)
-· [Buyer’s firm on a phone](screens/firm-buyer-phone.png)
-· [Seller’s firm on a phone](screens/firm-seller-phone.png)
-
-The earlier CLI 0.5.4 walkthrough uses two analysts on demand. In the 0.5.6
-package with CLI 0.5.5 the estate agent starts work once for **18 Willow Avenue**.
-Both firms process their assigned excerpts, including separate checks of
-the memorandum. Opening a saved finding after restart does not call the
-model again. Upload **Buyer-contribution.pmd** as the buyer and **Seller-fixtures.pmd**
-as the seller to trigger the two additional checks. A submission recorded while
-paused is picked up on resume, including after restart. Other files need manual
-review. Each firm still records its own decision.
+If a check fails, inspect the current case before taking further action.
+Closing a tab interrupts coordination. The signed records survive a restart,
+but the browser will not replay an interrupted sale. Use a fresh session for
+a new demonstration. Use **house-buying** for the manual walkthrough.
 
 ## Sign in manually or return later
 

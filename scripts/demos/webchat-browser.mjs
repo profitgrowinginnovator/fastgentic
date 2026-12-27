@@ -90,7 +90,10 @@ async function executionPins(expectedStatus) {
 async function revealActions(page, task) {
   const menu = { name: "Actions for " + task.row, exact: true };
   const collapsed = page.getByRole("button", { ...menu, expanded: false });
-  const action = page.getByRole("button", { name: task.actions[0], exact: true });
+  const action = page.getByRole("button", {
+    name: task.actions[0],
+    exact: true,
+  });
   await page.getByRole("button", menu).waitFor();
   for (let attempt = 0; attempt < 3; attempt++) {
     if (await action.isVisible()) return;
@@ -204,7 +207,6 @@ if (beforeRestart) {
     { stdio: "inherit", timeout: 600000 },
   );
   if (
-    process.env.FASTGENTIC_LOCAL_BROWSER === "1" &&
     process.env.FASTGENTIC_COMPLETE_SALE === "1" &&
     process.env.FASTGENTIC_ACTIVATION_STAGE !== "pause"
   ) {
@@ -218,10 +220,27 @@ if (beforeRestart) {
           session,
           ...args,
         ],
-        { stdio: "inherit", timeout: 360000 },
+        {
+          stdio: "inherit",
+          timeout: 360000,
+          env: {
+            ...process.env,
+            AXE_SCRIPT: fileURLToPath(
+              new URL(
+                "../../sdk/node_modules/axe-core/axe.min.js",
+                import.meta.url,
+              ),
+            ),
+          },
+        },
       );
-    check("house-signing.mjs", evidence, "prepared", receiver, url);
-    check("house-clearance.mjs", evidence, "prepared", url);
+    const profile = JSON.parse(
+      readFileSync(join(session, "workspace/project/profile.json")),
+    );
+    if (!profile.public["matter_portfolio.buyer_findings"]) {
+      check("house-signing.mjs", evidence, "prepared", receiver, url);
+      check("house-clearance.mjs", evidence, "prepared", url);
+    }
     check("house-sale-audit.mjs", receiver, "--prepared");
   }
 } else if (scenario) {
@@ -451,7 +470,11 @@ if (beforeRestart) {
     // Independent read-only observer. The signed flow alone chooses and writes outcomes.
     if (scenario.records) {
       const { DatabaseSync } = await import("node:sqlite");
-      if (ports.peer) {
+      assert.ok(
+        Number.isInteger(ports.peer) && ports.peer > 0,
+        "Missing supervised peer",
+      );
+      {
         const ledger = new DatabaseSync(
           join(session, "workspace/peer/state/executions.sqlite"),
           { readOnly: true },
@@ -465,7 +488,11 @@ if (beforeRestart) {
              AND json_extract(record, '$.actor') = 'transport'`,
             )
             .all()
-            .map((row) => JSON.parse(row.output)?.calls ?? 0);
+            .map((row) => {
+              const calls = JSON.parse(row.output)?.calls ?? 0;
+              assert.ok(Number.isSafeInteger(calls) && calls >= 0);
+              return calls;
+            });
           assert.equal(
             calls.reduce((sum, n) => sum + n, 0),
             people.length,

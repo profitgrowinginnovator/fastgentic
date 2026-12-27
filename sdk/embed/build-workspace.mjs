@@ -247,6 +247,9 @@ if (config.detail.afterSummary !== undefined) {
       Boolean(section.data.upload) !== Boolean(config.detail.submissionRequestOutput))
     throw Error("Invalid after-summary action section");
 }
+if (config.simulation && (auth.mode !== "local" || !config.workQueues ||
+    !Array.isArray(config.simulation.steps) || !config.simulation.steps.length ||
+    config.simulation.steps.length > 64)) throw Error("Invalid local simulation");
 const output = resolve(process.argv[3]);
 await mkdir(output, { recursive: true });
 await build({

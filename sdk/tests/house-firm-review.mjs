@@ -139,7 +139,88 @@ try {
     assert.equal(reviews.length, 0);
     console.log(name, "ready");
   }
-  if (!manual && prepared) {
+  const simulated =
+    !manual && prepared && published["matter_portfolio.buyer_findings"];
+  if (simulated) {
+    const page = tabs.estate_agent;
+    await page.bringToFront();
+    const panel = page.getByRole("region", { name: "Synthetic participants" });
+    const captures = process.env.FASTGENTIC_SIMULATION_CAPTURES || out;
+    mkdirSync(captures, { recursive: true, mode: 0o700 });
+    if (process.env.FASTGENTIC_ACTIVATION_STAGE !== "resume") {
+      await page.exposeFunction("observeStage", (stage) => {
+        if (/^Working · [0-9]+ of [0-9]+$/.test(stage)) console.log(stage);
+      });
+      await panel.evaluate((root) => {
+        let prior;
+        new MutationObserver(() => {
+          const stage = root.innerText.match(/Working · [0-9]+ of [0-9]+/)?.[0];
+          if (stage && stage !== prior) void window.observeStage(stage);
+          prior = stage;
+        }).observe(root, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
+      });
+      for (const [actor, tab] of Object.entries(tabs)) {
+        assert.equal(
+          await tab.getByRole("button", { name: "Start simulation" }).count(),
+          actor === "estate_agent" ? 1 : 0,
+        );
+      }
+      await panel.screenshot({ path: join(captures, "simulation-ready.png") });
+      await panel.getByRole("button", { name: "Start simulation" }).click();
+      await panel.getByText(/Working ·|Simulation stopped/).waitFor();
+      await panel.screenshot({ path: join(captures, "simulation-active.png") });
+      await panel
+        .getByText(/Simulation complete|Simulation stopped/)
+        .waitFor({ timeout: 480000 });
+      const latest = await panel.innerText();
+      console.log("Synthetic sale", latest.slice(0, 500));
+      assert(latest.includes("Simulation complete"));
+      assert(latest.includes("Simulated registration recorded"));
+      assert.equal(reviews.length, 2);
+      for (const tab of Object.values(tabs))
+        await tab.getByText("Simulation complete", { exact: true }).waitFor();
+      await page.addScriptTag({
+        path: new URL("../node_modules/axe-core/axe.min.js", import.meta.url)
+          .pathname,
+      });
+      for (const [width, height] of [
+        [1440, 990],
+        [390, 844],
+      ]) {
+        await page.setViewportSize({ width, height });
+        for (const theme of ["light", "dark"]) {
+          const toggle = page.getByRole("button", {
+            name: "Switch to " + theme + " mode",
+          });
+          if (await toggle.count()) await toggle.click();
+          await panel.screenshot({
+            path: join(captures, "simulation-" + width + "-" + theme + ".png"),
+          });
+          assert(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth + 1,
+            ),
+          );
+          const issues = await panel.evaluate(async (root) =>
+            (
+              await window.axe.run(root, {
+                runOnly: {
+                  type: "tag",
+                  values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+                },
+              })
+            ).violations.map((v) => v.id),
+          );
+          assert.deepEqual(issues, []);
+        }
+      }
+    }
+  }
+  if (!simulated && !manual && prepared) {
     const jobs = read("profile.json").continuations?.activated;
     assert.deepEqual(
       jobs?.map((job) => job.runner),
@@ -321,20 +402,22 @@ try {
       business.close();
     }
   }
-  const reviewsToConfirm = [
-    [
-      "buyer",
-      "Mortgage offer summary",
-      "Fixtures and fittings",
-      "AI found the fee allowance",
-    ],
-    [
-      "seller",
-      "Fixtures and fittings",
-      "Mortgage offer summary",
-      "AI found exclusions",
-    ],
-  ];
+  const reviewsToConfirm = simulated
+    ? []
+    : [
+        [
+          "buyer",
+          "Mortgage offer summary",
+          "Fixtures and fittings",
+          "AI found the fee allowance",
+        ],
+        [
+          "seller",
+          "Fixtures and fittings",
+          "Mortgage offer summary",
+          "AI found exclusions",
+        ],
+      ];
   if (
     !manual &&
     prepared &&

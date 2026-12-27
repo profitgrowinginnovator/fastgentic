@@ -116,7 +116,7 @@ try {
         });
       }
     } catch (error) {
-      console.error(name, (await page.locator("body").innerText()).slice(-460));
+      console.error("Clearance check failed", name);
       throw error;
     } finally {
       await context.close();

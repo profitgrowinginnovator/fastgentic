@@ -511,6 +511,140 @@
           }
         ]
       }
+    },
+    "buyer_findings": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "fs:workforce",
+        "invoke:workforce",
+        "workforce:read:808a33cf53ed6cee2bf7a4ffcebcc7e453e54da3f9353ca9229679dcd7ac91d1",
+        "workforce:read:eca0b6a37bcd8817a0dbacbf209646f3b62c576926abffb6ef96c4a93a36bbb8",
+        "workforce:read:0f4c29153645ace5d63afa49080f74886e65fc89d1f5806f648d57c61a043771"
+      ],
+      "config": {
+        "fields": {
+          "document": "text",
+          "submission": "text",
+          "terms": "text"
+        },
+        "inputs": [],
+        "outputs": {
+          "document": "document",
+          "submission": "submission",
+          "terms": "terms"
+        },
+        "steps": [
+          {
+            "op": "call",
+            "target": "workforce",
+            "contract": "local.workforce@1",
+            "input": {},
+            "request": {
+              "work": "read_finding",
+              "worker": "buyer_service",
+              "key": "doc_94b469bfc0524341ee44babf28acbc70fe788752778bcea16227bed2811c"
+            },
+            "output": {
+              "text": "document"
+            }
+          },
+          {
+            "op": "call",
+            "target": "workforce",
+            "contract": "local.workforce@1",
+            "input": {},
+            "request": {
+              "work": "read_finding",
+              "worker": "buyer_service",
+              "key": "doc_eeac7fd327f4d2d12decee1340936799056289ed3237942f0485d0292995"
+            },
+            "output": {
+              "text": "submission"
+            }
+          },
+          {
+            "op": "call",
+            "target": "workforce",
+            "contract": "local.workforce@1",
+            "input": {},
+            "request": {
+              "work": "read_finding",
+              "worker": "buyer_service",
+              "key": "doc_7fdc0b54c6e0acde051286bf2dd2931b4f6a35431ada2d29091ebe10b536"
+            },
+            "output": {
+              "text": "terms"
+            }
+          }
+        ]
+      }
+    },
+    "seller_findings": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "fs:workforce",
+        "invoke:workforce",
+        "workforce:read:5424856bed1871eafcb969f6ab2c9f3d6a137aca44b03ba1ac3bbc167acdeed0",
+        "workforce:read:28f23de52bb01e0a1950016f72de69f0fc1f053d250f37488f7d96b18a1aadab",
+        "workforce:read:438e63c7eb5e6ff5421cc302ed28e407a5b1ea3e2dd940f09f34b7ea2603b574"
+      ],
+      "config": {
+        "fields": {
+          "document": "text",
+          "submission": "text",
+          "terms": "text"
+        },
+        "inputs": [],
+        "outputs": {
+          "document": "document",
+          "submission": "submission",
+          "terms": "terms"
+        },
+        "steps": [
+          {
+            "op": "call",
+            "target": "workforce",
+            "contract": "local.workforce@1",
+            "input": {},
+            "request": {
+              "work": "read_finding",
+              "worker": "seller_service",
+              "key": "doc_6c9b7079834ecbf6ca60464d50b1a0f5aef6f416746ca05adb24d03863a2"
+            },
+            "output": {
+              "text": "document"
+            }
+          },
+          {
+            "op": "call",
+            "target": "workforce",
+            "contract": "local.workforce@1",
+            "input": {},
+            "request": {
+              "work": "read_finding",
+              "worker": "seller_service",
+              "key": "doc_7efd483bee0560d719d800e047de28f0a8444c99e521bdcf47aaef9dd45a"
+            },
+            "output": {
+              "text": "submission"
+            }
+          },
+          {
+            "op": "call",
+            "target": "workforce",
+            "contract": "local.workforce@1",
+            "input": {},
+            "request": {
+              "work": "read_finding",
+              "worker": "seller_service",
+              "key": "doc_00856952a9790489696e454249bc3e807894d6dcd317e56b7c8811ca0b9b"
+            },
+            "output": {
+              "text": "terms"
+            }
+          }
+        ]
+      }
     }
   },
   "actions": {
@@ -641,5 +775,9 @@
       },
       "text_bindings": []
     }
+  },
+  "exports": {
+    "buyer_findings": {},
+    "seller_findings": {}
   }
 }

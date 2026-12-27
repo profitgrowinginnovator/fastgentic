@@ -1,4 +1,5 @@
 //! Actual public preparation and native supervision, with owned checkout isolation.
+mod restart;
 use super::*;
 use crate::qualification::cancellation::Cancellation;
 use std::{
@@ -511,6 +512,8 @@ impl Context {
             Command::new(&self.node)
                 .env_remove("FASTGENTIC_RIG_SECRET_PROJECT")
                 .env("FASTGENTIC_BROWSER_DEMO", field(entry, "id")?)
+                .env("FASTGENTIC_COMPLETE_SALE", "1")
+                .env_remove("FASTGENTIC_ACTIVATION_STAGE")
                 .arg(self.tooling.join("scripts/demos").join(driver))
                 .arg(session)
                 .current_dir(&self.tooling),
@@ -651,6 +654,12 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
     fs::write(tooling.join("sdk/package.json"), b"{}")?;
     for script in [
         "house-actions.mjs",
+        "house-auto-delivery.mjs",
+        "house-clearance.mjs",
+        "house-journal-interrupt.mjs",
+        "house-sale-audit.mjs",
+        "house-signature-proofs.mjs",
+        "house-signing.mjs",
         "house-firm-review.mjs",
         "house-warmup.mjs",
         "journal-revocation.mjs",
@@ -659,6 +668,14 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
             root.join("sdk/tests").join(script),
             tooling.join("sdk/tests").join(script),
         )?;
+    }
+    // Independent comparison bytes for the browser verifier only. The CLI
+    // receives its uploads from the installed, authenticated package.
+    for (folder, extension) in [("buyerlegal", "docx"), ("signing", "pmd")] {
+        for revision in ["original", "reviewed"] {
+            let file = format!("examples/house-buying/{folder}/documents/{revision}.{extension}");
+            copy(root.join(&file), tooling.join(&file))?;
+        }
     }
     let cleanup = "scripts/demos/webchat-exit.mjs";
     copy(root.join(cleanup), tooling.join(cleanup))?;
@@ -762,6 +779,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
                     return Err("concurrent House Buying/Network lost native isolation".into());
                 }
                 context.stop(peer)?;
+                let evidence = restart::snapshot(peer_entry, &peer_session)?;
                 let (restarted, retained, restored) =
                     context.start(peer_entry, Some(&peer_session))?;
                 if restored != peer_record || retained != peer_session {
@@ -771,12 +789,14 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
                     return Err("resumed house session failed public verification".into());
                 }
                 context.stop(restarted)?;
+                restart::verify(peer_entry, &peer_session, &evidence)?;
                 println!(
                     "{}",
                     json!({"demo":"house-buying","passed":true,"concurrent_with_network":true,"original_pin_resume":true})
                 );
             }
             context.stop(child)?;
+            let evidence = restart::snapshot(entry, &session)?;
             let (resumed, retained, after) = context.start(entry, Some(&session))?;
             if retained != session || after != record {
                 return Err("public resume changed original pins or ports".into());
@@ -785,6 +805,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
                 return Err("public snapshot failed authenticated doctor verification".into());
             }
             context.stop(resumed)?;
+            restart::verify(entry, &session, &evidence)?;
             println!(
                 "{}",
                 json!({"demo":demo,"passed":true,"commit":record["commit"],"repeat_prepare":"verified-cache","original_pin_resume":true})

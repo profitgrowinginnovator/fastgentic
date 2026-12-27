@@ -65,6 +65,14 @@
         }
       ],
       "infrastructure": true
+    },
+    "buyer_findings": {
+      "files": [],
+      "infrastructure": false
+    },
+    "seller_findings": {
+      "files": [],
+      "infrastructure": false
     }
   },
   "bindings": {
@@ -102,5 +110,19 @@
       "schemas": [],
       "tools": []
     }
+  },
+  "public": {
+    "matter_portfolio.buyer_findings": [
+      "buyer_findings",
+      "matter_portfolio.buyer_findings@1"
+    ],
+    "matter_portfolio.seller_findings": [
+      "seller_findings",
+      "matter_portfolio.seller_findings@1"
+    ]
+  },
+  "observers": {
+    "buyer_conveyancer": "buyer_findings",
+    "seller_conveyancer": "seller_findings"
   }
 }
