@@ -730,3 +730,20 @@ same release and exact input checks.
 four opt-in skips. Clippy passed for all policy targets. This covers
 planning only. The installed gateway still needs authenticated delivery
 from new uploads to the active worker queue.
+
+### 27 December 2026 · Enrolled submission pickup
+
+The installed candidate verified 2,035 files. The first browser attempt
+stopped on an outdated grant count. The test now compares exact grants.
+In the second run, Chrome opened all five participant tabs. Gemma 3
+processed the four initial assignments. The buyer uploaded the enrolled
+contribution during pause. After a gateway restart the test confirmed the
+four original findings, resumed and verified the fifth. A live seller
+fixtures upload produced the sixth. Neither assistant recorded a decision.
+The two conveyancers separately confirmed their reviews in the shared
+webchat. The two finding opens measured 941 ms and 1,677 ms.
+
+The receipt reader checks the current assignment, tenant and publication
+before the worker can use enrolled evidence. Unknown files still require
+manual review. This run covers the two named synthetic submissions only.
+It does not establish autonomous settlement or migration completion.

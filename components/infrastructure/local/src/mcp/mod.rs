@@ -255,7 +255,7 @@ async fn request(
             if let Some(binding) = &t.task {
                 let output = binding.call(ctx, &input).await?;
                 return Ok(
-                    json!({"structuredContent":output,"content":[{"type":"text","text":output.to_string()}]}),
+                    json!({"isError":false,"structuredContent":output,"content":[{"type":"text","text":output.to_string()}]}),
                 );
             }
             let result = fastgentic::runtime::host::dispatch(
@@ -273,7 +273,7 @@ async fn request(
                 StepResult::Completed(bytes) => {
                     let output: Value = serde_json::from_slice(&bytes)
                         .map_err(|_| (-32603, "Invalid capability output"))?;
-                    json!({"structuredContent":output,"content":[{"type":"text","text":output.to_string()}]})
+                    json!({"isError":false,"structuredContent":output,"content":[{"type":"text","text":output.to_string()}]})
                 }
                 _ => {
                     json!({"isError":true,"content":[{"type":"text","text":"The capability declined this request."}]})
@@ -341,6 +341,8 @@ pub async fn serve(ctx: Context, input: &[u8]) -> Result<StepResult, ErrorCode> 
     #[serde(deny_unknown_fields)]
     struct Activation {
         listen: SocketAddr,
+        #[serde(default)]
+        supervision: Option<u16>,
     }
     let a: Activation = serde_json::from_slice(input).map_err(|_| ErrorCode::InvalidInput)?;
     if !a.listen.ip().is_loopback() || !ctx.scopes.contains(&format!("tcp:listen:{}", a.listen)) {
@@ -367,7 +369,9 @@ pub async fn serve(ctx: Context, input: &[u8]) -> Result<StepResult, ErrorCode> 
         ui: false,
     };
     for _ in 0..64 {
-        let (mut stream, _) = listener.accept().map_err(|_| ErrorCode::Unavailable)?;
+        let Some(mut stream) = transport::accept(&listener, &ctx, a.supervision).await? else {
+            return Ok(StepResult::Completed(b"null".to_vec()));
+        };
         let r = match transport::receive(&mut stream, &ctx, a.listen, "/mcp") {
             Ok(r) => r,
             Err(status) => {

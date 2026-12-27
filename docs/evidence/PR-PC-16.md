@@ -943,3 +943,20 @@ Run `node examples/travel/mcp/check.mjs` with loopback permitted and
 Both passed. The fixture verifies changed terms before booking and after
 restart, including the stored terms for rail. This qualifies the separate
 MCP path. Portable webchat still uses the local simulation.
+
+### 27 December 2026 · Local supervised MCP calendar
+
+The signed [calendar](../../examples/network/calendar.json) and
+[tool binding](../../examples/network/calendar-mcp.json) were exercised
+with a temporary local signing identity, the P3 host and a bearer-authenticated
+loopback client. The first client assumed a JSON response and missed the
+event stream. A second attempt exposed a runnable intermediate checkpoint,
+which the synchronous tool correctly declined. The final calendar evaluates
+the managed node in one step and rejects other nodes. Initialize returned
+200, initialized returned 202, tools/call returned 200 with explicit
+`isError=false`, `node=edge-a`, `scheduled=false`, and DELETE returned 200.
+The host completed at revision 2 with one call. The guest ran with the
+3000 ms supervision window. This does not qualify portable webchat routing.
+
+Calendar WASM SHA-256 `e831c2158f03e37f474e6e07554d686027ee143d2fc0d730a2e6e647d588c334`.
+Stripped local guest SHA-256 `4d4b973a510f91a08f89db05968bd549f7e43fd2534a93e764abf247c39b9458`.

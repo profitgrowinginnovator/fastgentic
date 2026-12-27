@@ -186,3 +186,24 @@ test("analyst questions resolve only against unique current assigned revisions",
     assert.throws(() => fixture.resolveRequests(changed, sample), /Invalid analyst request/);
   }
 });
+
+test("upload analysis is bound to the submitting party and assigned reader", async () => {
+  const { default: fixture } = await import("../../sdk/tests/house-activation-fixture.cjs");
+  const load = path => JSON.parse(readFileSync(new URL(path, import.meta.url)));
+  const policy = load("../../examples/house-buying-assisted/automation.json");
+  const sample = load("../../sdk/tests/fixtures/house-review/portfolio.json");
+  const resolved = fixture.resolveRequests(policy, sample);
+  for (const [i, service] of resolved.services.entries()) {
+    const request = sample.requests[i];
+    assert.equal(service.submission.prompt, service.submission.question + "\n" + request.markdown);
+    for (const patch of [
+      { submitter: "estate_agent" }, { request: "other" },
+      { prompt: "untrusted" }, { document: "different" },
+      { ...policy.services[1-i].submission, document: service.submission.document },
+    ]) {
+      const changed = structuredClone(policy);
+      Object.assign(changed.services[i].submission, patch);
+      assert.throws(() => fixture.resolveRequests(changed, sample), /Invalid assigned submission/);
+    }
+  }
+});

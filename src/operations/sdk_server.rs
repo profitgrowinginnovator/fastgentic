@@ -604,6 +604,7 @@ struct Server {
     web: PathBuf,
     artifact_root: Option<PathBuf>,
     artifact_upload: Option<ArtifactUpload>,
+    submissions: tokio::sync::watch::Sender<()>,
     profile: Value,
     guest: u16,
     token: String,
@@ -841,6 +842,7 @@ impl Server {
             policy,
             artifact_root,
             artifact_upload,
+            submissions: tokio::sync::watch::channel(()).0,
             launches: Default::default(),
             credentials,
             profile,
@@ -1003,6 +1005,9 @@ impl Server {
         let expected = json!({(field):digest,"byte_count":bytes.len()});
         if receipt.as_ref() != Some(&expected) {
             return Ok(reply(422, json!({"error":"submission was not recorded"})));
+        }
+        if !revision {
+            self.submissions.send_replace(());
         }
         Ok(reply(200, expected))
     }
@@ -2136,7 +2141,7 @@ pub(super) async fn serve(
             for index in 0..server.activated.len(){
                 let owner=server.clone();
                 tokio::task::spawn_local(async move {
-                    if let Some(host)=owner.workspace_host.get() && owner.activated[index].run(host,owner.artifact_root.as_deref()).await.is_err(){
+                    if let Some(host)=owner.workspace_host.get() && owner.activated[index].run(host,&owner).await.is_err(){
                         eprintln!("Activated service suspended. Check the enrollment, grants and saved execution.");
                     }
                 });

@@ -109,7 +109,10 @@ The published 0.5.4 walkthrough uses two analysts on demand. In the local
 candidate the estate agent starts work once for **18 Willow Avenue**.
 Both firms process their assigned excerpts, including separate checks of
 the memorandum. Opening a saved finding after restart does not call the
-model again. New uploads still require manual review.
+model again. Upload **Buyer-contribution.pmd** as the buyer and **Seller-fixtures.pmd**
+as the seller to trigger the two additional checks. A submission recorded while
+paused is picked up on resume, including after restart. Other files need manual
+review. Each firm still records its own decision.
 
 ## Sign in manually or return later
 

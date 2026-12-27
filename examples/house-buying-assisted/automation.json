@@ -21,7 +21,14 @@
           "revision": 2,
           "question": "Does the previous price remain in effect pending acceptance?"
         }
-      ]
+      ],
+      "submission": {
+        "submitter": "buyer",
+        "request": "Contribution-statement",
+        "publication": "96889ab549ff4fbe58679fe2105fc6097b9bf556eae595bf044863b167550cfb",
+        "question": "Does the buyer confirm a contribution of £127,000?",
+        "document": "f7304463944a6624baa0b716b8cc4ab581bf0be7aa9c72f05c822a6fac229da3"
+      }
     },
     {
       "actor": "seller_service",
@@ -41,7 +48,14 @@
           "revision": 2,
           "question": "Does the previous price remain in effect pending acceptance?"
         }
-      ]
+      ],
+      "submission": {
+        "submitter": "seller",
+        "request": "Fixtures-confirmation",
+        "publication": "62b51f18e311ae32665607bb1e01c9ff3dc04e0a690b6eb72e1a950341af9c2d",
+        "question": "Does the seller confirm that the garden shed is included?",
+        "document": "774b624a148c559058682b523e0a295485c3c9d5e74374293a8023b54dacb5a4"
+      }
     }
   ]
 }

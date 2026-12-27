@@ -200,6 +200,7 @@ if (automation) {
     steps: apps[0].app.capabilities.review.config.steps,
     release: hash(read(workforce)),
     component: hash(read(workerWasm)),
+    receiptComponent: hash(read(portfolio)),
     participants: roles,
   });
 }
@@ -340,13 +341,31 @@ if (sample) {
     hash,
     validator: publish ? path.resolve(validatorPath) : assets + "/bin/pmd",
   });
-  if (automation)
+  if (automation) {
+    for (const { actor, submission } of resolvedPlan.services) {
+      if (!submission) continue;
+      const request = sample.requests.find(
+        (r) => r.id === submission.request && r.actor === submission.submitter,
+      );
+      if (
+        hash(read(path.join(root, "samples", request.file + ".pmd"))) !==
+        submission.publication
+      )
+        throw Error("Submission pin mismatch");
+      const identity = actor + "_receipt";
+      db.prepare(
+        "INSERT INTO matter_assignment(tenant,actor,case_id) VALUES(?,?,?)",
+      ).run("local", identity, submission.case_id);
+      db.prepare(
+        "INSERT INTO matter_publication_authority(tenant,actor,case_id) VALUES(?,?,?)",
+      ).run("local", identity, submission.case_id);
+    }
     require("./house-activation-fixture.cjs").checkSources(
       resolvedPlan,
       sample.sales,
       documents,
     );
-  else if (assisted) {
+  } else if (assisted) {
     const dir = path.resolve(
       __dirname,
       "../../docs/prototypes/pc17/firm-review",

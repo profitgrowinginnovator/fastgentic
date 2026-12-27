@@ -31,6 +31,115 @@ struct Evidence {
     component: String,
     publication: String,
     reader: String,
+    #[serde(default)]
+    submission: Option<Submission>,
+}
+
+// A private receipt reader can query one enrolled route. The analyst
+// itself never receives the reader's store permissions or credentials.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Submission {
+    identity: String,
+    component: String,
+    route: String,
+    contract: String,
+    permission: String,
+    input: Value,
+}
+
+impl Submission {
+    fn validate(
+        &self,
+        workspace: &Value,
+        credentials: &Credentials,
+        profile: &Value,
+        runner: &Value,
+        digest: &str,
+    ) -> Result<()> {
+        id(&self.identity)?;
+        id(&self.route)?;
+        let reader = &workspace["identities"][&self.identity];
+        let route = &workspace["routes"][&self.route];
+        let grants = reader["scopes"]
+            .as_array()
+            .ok_or("missing receipt grants")?;
+        if digest.len() != 64
+            || !digest
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+            || reader["tenant"] != runner["tenant"]
+            || reader["actor"] != self.identity
+            || reader["actor"] == runner["actor"]
+            || credentials
+                .values()
+                .map(String::as_str)
+                .chain([string(profile, "actor")?])
+                .any(|key| workspace["identities"][key]["actor"] == reader["actor"])
+            || !profile["artifact_upload"].is_object()
+            || route["infrastructure"] != false
+            || self.contract.is_empty()
+            || self.contract.len() > 128
+            || !self.permission.starts_with("sql:")
+            || self.permission.contains('*')
+            || grants.len() != 4
+            || ![
+                "fs:sql",
+                "invoke:sql",
+                &format!("invoke:{}", self.route),
+                &self.permission,
+            ]
+            .iter()
+            .all(|g| grants.contains(&json!(g)))
+            || self
+                .input
+                .as_object()
+                .is_none_or(|map| !map.values().any(|v| v == digest))
+            || serde_json::to_vec(&self.input)?.len() > 4096
+            || hex::encode(Sha256::digest(fs::read(string(route, "component")?)?))
+                != string(&profile["activated_components"], &self.component)?
+        {
+            return Err("invalid submission reader".into());
+        }
+        Ok(())
+    }
+
+    async fn ready(
+        &self,
+        host: &ResidentHost,
+        root: &Path,
+        digest: &str,
+        tenant: &str,
+    ) -> Result<bool> {
+        let path = root.join(digest);
+        if !path.try_exists()? {
+            return Ok(false);
+        }
+        let bytes = verified_publication(root, digest, None).ok_or("invalid staged evidence")?;
+        let result = host
+            .dispatch(
+                &self.identity,
+                HostOperation::Run {
+                    route: self.route.clone(),
+                    contract: self.contract.clone(),
+                    input: serde_json::to_vec(&self.input)?,
+                    idempotency_key: None,
+                },
+            )
+            .await?;
+        let receipt = completed_output(&result).ok_or("submission receipt unavailable")?;
+        self.accepts(&receipt, tenant, bytes.len())
+    }
+    fn accepts(&self, receipt: &Value, tenant: &str, size: usize) -> Result<bool> {
+        if receipt == &json!({"tenant":tenant,"actor":self.identity,"byte_count":0}) {
+            return Ok(false);
+        }
+        if size == 0 || receipt != &json!({"tenant":tenant,"actor":self.identity,"byte_count":size})
+        {
+            return Err("invalid submission receipt".into());
+        }
+        Ok(true)
+    }
 }
 
 impl Evidence {
@@ -222,6 +331,7 @@ impl Continuations {
 // A controller may enable an enrolled set of signed demo jobs. Neither
 // identity, input nor invocation key can be supplied by a browser request.
 pub(super) struct Activated {
+    tenant: String,
     jobs: Continuations,
     instruction: Value,
     policy: String,
@@ -292,7 +402,17 @@ impl Activated {
                 .ok_or("missing service grants")?;
             let mut publish = BTreeSet::new();
             for start in &jobs.starts {
-                let reader = &start.evidence.as_ref().ok_or("missing evidence")?.reader;
+                let evidence = start.evidence.as_ref().ok_or("missing evidence")?;
+                if let Some(submission) = &evidence.submission {
+                    submission.validate(
+                        workspace,
+                        credentials,
+                        profile,
+                        identity,
+                        &evidence.publication,
+                    )?;
+                }
+                let reader = &evidence.reader;
                 id(reader)?;
                 if reader == actor {
                     return Err("service cannot review its own work".into());
@@ -350,6 +470,7 @@ impl Activated {
                 return Err("invalid activated service grants or plan".into());
             }
             result.push(Self {
+                tenant: string(identity, "tenant")?.into(),
                 jobs,
                 instruction: instruction.clone(),
                 policy,
@@ -427,33 +548,72 @@ impl Activated {
         Ok(())
     }
 
-    pub(super) async fn run(&self, host: &ResidentHost, publications: Option<&Path>) -> Result<()> {
-        // Ordered per service, concurrent across services. A pause stops
-        // new admissions at the next boundary. Resume reuses the saved key.
-        for start in &self.jobs.starts {
-            let mut execution: Option<String> = None;
-            loop {
-                let Some(generation) = self.generation(host).await? else {
-                    tokio::time::sleep(Duration::from_secs(1)).await;
-                    continue;
+    pub(super) async fn run(&self, host: &ResidentHost, server: &Server) -> Result<()> {
+        // Subscribe before the first scan. A wakeup carries no authority.
+        // A restart repeats the signed receipt check against the durable store.
+        let mut changes = server.submissions.subscribe();
+        let publications = server.artifact_root.as_deref();
+        let incoming = server
+            .artifact_upload
+            .as_ref()
+            .map(|store| store.root.as_path());
+        let mut pending: Vec<_> = self.jobs.starts.iter().collect();
+        while !pending.is_empty() {
+            let mut unavailable = 0;
+            for start in pending.clone() {
+                let Some(mut generation) = self.generation(host).await? else {
+                    break;
                 };
-                // Check the exact immutable source before every start and resume.
-                start
-                    .evidence
-                    .as_ref()
-                    .ok_or("missing evidence")?
-                    .verify(publications)?;
-                if let Some(id) = execution.as_deref() {
-                    if self.jobs.advance(host, id).await? {
-                        let result = self.publish(host, start, id, generation).await;
-                        if publication_saved(result, generation, self.generation(host)).await? {
+                let evidence = start.evidence.as_ref().ok_or("missing evidence")?;
+                let mut execution = None::<String>;
+                loop {
+                    if let Some(submission) = &evidence.submission {
+                        if !submission
+                            .ready(
+                                host,
+                                incoming.ok_or("missing incoming store")?,
+                                &evidence.publication,
+                                &self.tenant,
+                            )
+                            .await?
+                        {
+                            unavailable += 1;
+                            if execution.is_some() {
+                                return Err("submission no longer available".into());
+                            }
                             break;
                         }
+                        if self.generation(host).await? != Some(generation) {
+                            break;
+                        }
+                    } else {
+                        evidence.verify(publications)?;
                     }
-                    tokio::time::sleep(Duration::from_millis(250)).await;
-                } else {
-                    execution = Some(self.jobs.start(host, start).await?);
+                    if let Some(id) = execution.as_deref() {
+                        if self.jobs.advance(host, id).await? {
+                            let result = self.publish(host, start, id, generation).await;
+                            if publication_saved(result, generation, self.generation(host)).await? {
+                                pending.retain(|job| job.key != start.key);
+                            }
+                            break;
+                        }
+                        tokio::time::sleep(Duration::from_millis(250)).await;
+                    } else {
+                        execution = Some(self.jobs.start(host, start).await?);
+                    }
+                    let Some(next) = self.generation(host).await? else {
+                        break;
+                    };
+                    generation = next;
                 }
+            }
+            if !pending.is_empty() && unavailable == pending.len() {
+                changes
+                    .changed()
+                    .await
+                    .map_err(|_| "submission channel closed")?;
+            } else if !pending.is_empty() {
+                tokio::time::sleep(Duration::from_secs(2)).await;
             }
         }
         Ok(())
@@ -480,6 +640,44 @@ async fn publication_saved(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn submission_requires_the_private_reader_and_matching_receipt() {
+        let component = tempfile::NamedTempFile::new().unwrap();
+        let pin = hex::encode(Sha256::digest([]));
+        let digest = hex::encode(Sha256::digest(b"file"));
+        let reader: Submission=serde_json::from_value(json!({"identity":"observer","component":pin,"route":"lookup","contract":"documents.lookup@1","permission":"sql:receipt","input":{"sha256":digest}})).unwrap();
+        let profile = json!({"actor":"admin","artifact_upload":{},"activated_components":{(pin.clone()):pin}});
+        let runner = json!({"tenant":"org","actor":"worker"});
+        let workspace = json!({"identities":{"observer":{"actor":"observer","tenant":"org","scopes":["fs:sql","invoke:sql","invoke:lookup","sql:receipt"]}},"routes":{"lookup":{"infrastructure":false,"component":component.path()}}});
+        let validate =
+            |w: &Value, c: &Credentials, d: &str| reader.validate(w, c, &profile, &runner, d);
+        let mut credentials = Credentials::new();
+        validate(&workspace, &credentials, &digest).unwrap();
+        assert!(validate(&workspace, &credentials, &pin).is_err());
+        for (field, value) in [
+            ("tenant", json!("other")),
+            ("actor", json!("worker")),
+            (
+                "scopes",
+                json!(["fs:sql", "invoke:sql", "invoke:lookup", "sql:write"]),
+            ),
+        ] {
+            let mut changed = workspace.clone();
+            changed["identities"]["observer"][field] = value;
+            assert!(validate(&changed, &credentials, &digest).is_err());
+        }
+        credentials.insert([1; 32], "observer".into());
+        assert!(validate(&workspace, &credentials, &digest).is_err());
+        let mut receipt = json!({"actor":"observer","tenant":"org","byte_count":0});
+        assert!(!reader.accepts(&receipt, "org", 4).unwrap());
+        receipt["byte_count"] = json!(4);
+        assert!(reader.accepts(&receipt, "org", 4).unwrap());
+        assert!(reader.accepts(&receipt, "other", 4).is_err());
+        assert!(reader.accepts(&receipt, "org", 5).is_err());
+        receipt["actor"] = json!("other");
+        assert!(reader.accepts(&receipt, "org", 4).is_err());
+    }
+
     #[test]
     fn publication_rechecks_pause_after_completion() {
         let runtime = tokio::runtime::Builder::new_current_thread()

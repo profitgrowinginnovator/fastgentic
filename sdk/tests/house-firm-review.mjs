@@ -1,6 +1,7 @@
 // Disposable --firm-review or --portfolio factory only. Both roles use the same browser
 // profile. Never retry an invocation after an uncertain model response.
 import { DatabaseSync } from "node:sqlite";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -34,10 +35,37 @@ if (!manual)
     }
     if (prepared) {
       assert(!manifest("review").max_grants.includes("invoke:" + analyst));
+      const worker = side + "_service";
+      const group = read("profile.json").continuations.activated.find(
+        (job) => job.runner === worker,
+      );
+      assert.equal(group.starts.length, 3);
       assert.equal(
-        identities[firm].scopes.filter((s) => s.startsWith("workforce:read:"))
-          .length,
-        2,
+        group.starts.filter((job) => job.evidence.submission).length,
+        1,
+      );
+      const expected = group.starts.map((job) => {
+        assert.equal(job.evidence.reader, firm);
+        return (
+          "workforce:read:" +
+          createHash("sha256")
+            .update(
+              JSON.stringify([identities[firm].tenant, worker, firm, job.key]),
+            )
+            .digest("hex")
+        );
+      });
+      assert.deepEqual(
+        identities[firm].scopes
+          .filter((s) => s.startsWith("workforce:read:"))
+          .sort(),
+        expected.sort(),
+      );
+      assert(!identities[worker].scopes.includes("fs:sql"));
+      assert(
+        !Object.values(published).some(
+          ([route]) => route === "publication_open",
+        ),
       );
       continue;
     }
@@ -215,6 +243,62 @@ try {
       if (!resuming) await control("Pause automation").click();
       await control("Resume automation").waitFor();
       assert.deepEqual(decisions(), before);
+      const upload = async (person, filename) => {
+        const page = tabs[person];
+        await page.bringToFront();
+        const section = page.getByRole("region", { name: "Your actions" });
+        await section
+          .locator("input[type=file]")
+          .setInputFiles(
+            join(process.env.FASTGENTIC_PACKAGE, "samples", filename),
+          );
+        const response = page.waitForResponse(
+          (r) => new URL(r.url()).pathname === "/artifact-upload",
+        );
+        await section
+          .getByRole("button", { name: "Upload document", exact: true })
+          .click();
+        assert.equal((await response).status(), 200);
+        console.log("Recorded submission", person);
+      };
+      const checkPickup = async (count) => {
+        const deadline = Date.now() + 120000;
+        while (Date.now() < deadline) {
+          const current = await rows();
+          assert(
+            current.length <= count &&
+              !current.some((r) => /failed|cancelled/i.test(r.status)),
+          );
+          const findings = await rows(true);
+          if (current.length === count && findings.length === count) {
+            assert.deepEqual(
+              current.map((r) => r.actor),
+              [
+                "buyer_service",
+                "buyer_service",
+                "buyer_service",
+                "seller_service",
+                "seller_service",
+                "seller_service",
+              ].slice(0, count),
+            );
+            assert.deepEqual(
+              current.map((r) => [r.actor, r.id, r.status]),
+              findings.map((r) => [r.actor, r.id, "Completed"]),
+            );
+            for (const prior of completed)
+              assert(current.some((r) => r.id === prior.id));
+            return;
+          }
+          await controller.waitForTimeout(400);
+        }
+        assert.fail("Missing automatic submission analysis");
+      };
+      if (!resuming) {
+        await upload("buyer", "Buyer-contribution.pmd");
+        await controller.waitForTimeout(1200);
+        assert.deepEqual(await rows(), completed);
+      }
       if (stage === "pause") {
         writeFileSync(checkpoint, JSON.stringify({ completed, before }), {
           flag: "wx",
@@ -224,13 +308,10 @@ try {
       } else {
         await control("Resume automation").click();
         await control("Pause automation").waitFor();
-        await controller.waitForTimeout(2200);
-        assert.deepEqual(await rows(), completed);
-        if (resuming)
-          console.log(
-            "Verified retained analyses after gateway restart",
-            completed.length,
-          );
+        await checkPickup(5);
+        await upload("seller", "Seller-fixtures.pmd");
+        await checkPickup(6);
+        console.log("Verified queued and live submission findings");
       }
       assert.deepEqual(decisions(), before);
     } finally {

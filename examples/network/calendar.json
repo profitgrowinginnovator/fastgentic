@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0",
+  "application_id": "calendar",
+  "version": "1.0.0",
+  "exports": {
+    "maintenance_window": {}
+  },
+  "capabilities": {
+    "maintenance_window": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "node": "text",
+          "scheduled": "boolean"
+        },
+        "inputs": [
+          "node"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "node",
+            "equals": "edge-a",
+            "yes": [
+              {
+                "op": "set",
+                "into": "scheduled",
+                "value": false
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "scheduled",
+                "value": true
+              },
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "node": "node",
+          "scheduled": "scheduled"
+        }
+      }
+    }
+  }
+}

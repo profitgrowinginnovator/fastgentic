@@ -29,6 +29,7 @@ module.exports = function enroll({
   release,
   component,
   participants,
+  receiptComponent,
 }) {
   const { controller, subject, services } = plan;
   const { identities, routes } = deployment;
@@ -38,7 +39,14 @@ module.exports = function enroll({
   const jobs = [],
     roster = [],
     bindings = [];
-  for (const { actor, firm, principal, documents, route } of services) {
+  for (const {
+    actor,
+    firm,
+    principal,
+    documents,
+    route,
+    submission,
+  } of services) {
     const cap = workers.capabilities[route],
       model = cap.config.model_route;
     if (
@@ -51,44 +59,86 @@ module.exports = function enroll({
       cap.kind !== "fastgentic.worker@1"
     )
       throw Error("Invalid analyst assignment");
-    const starts = documents.map(({ publication, prompt }) => {
-      const key = "doc_" + pin([publication, route, prompt]).slice(0, 60);
-      let matches = 0;
-      function visit(block, reader, document) {
-        for (const step of block) {
-          if (step.op === "branch") {
-            visit(
-              step.yes,
-              step.field === "actor" ? step.equals : reader,
-              step.field === "pmd_sha256" ? step.equals : document,
-            );
-            visit(step.no, reader, document);
-          }
-          if (
-            step.request?.work === "read_finding" &&
-            step.request.key === key
-          ) {
+    const requests = [...documents];
+    if (submission) {
+      const identity = actor + "_receipt";
+      if (identities[identity] || !receiptComponent)
+        throw Error("Invalid receipt reader");
+      const permission = "sql:document_publication_open";
+      identities[identity] = {
+        tenant,
+        actor: identity,
+        scopes: ["fs:sql", "invoke:sql", "invoke:publication_open", permission],
+      };
+      routes.publication_open = { files: [], infrastructure: false };
+      if (!providers.sql.max_grants.includes(permission))
+        providers.sql.max_grants.push(permission);
+      const { case_id, submitter, request, publication, prompt, document } =
+        submission;
+      requests.push({
+        publication,
+        prompt,
+        document,
+        gate: {
+          identity,
+          component: receiptComponent,
+          route: "publication_open",
+          contract: "matter_portfolio.publication_open@1",
+          permission,
+          input: {
+            case_id,
+            submitter,
+            request_id: request,
+            pmd_sha256: publication,
+          },
+        },
+      });
+    }
+    const starts = requests.map(
+      ({ publication, prompt, document: parent, gate }) => {
+        const key = "doc_" + pin([publication, route, prompt]).slice(0, 60);
+        let matches = 0;
+        function visit(block, reader, document) {
+          for (const step of block) {
+            if (step.op === "branch") {
+              visit(
+                step.yes,
+                step.field === "actor" ? step.equals : reader,
+                step.field === "pmd_sha256" ? step.equals : document,
+              );
+              visit(step.no, reader, document);
+            }
             if (
-              step.request.worker !== actor ||
-              reader !== principal ||
-              document !== publication
-            )
-              throw Error("Unbound finding");
-            matches++;
+              step.request?.work === "read_finding" &&
+              step.request.key === key
+            ) {
+              if (
+                step.request.worker !== actor ||
+                reader !== principal ||
+                document !== (parent ?? publication)
+              )
+                throw Error("Unbound finding");
+              matches++;
+            }
           }
         }
-      }
-      visit(steps);
-      if (matches !== 1)
-        throw Error("Missing or ambiguous signed finding reader");
-      return {
-        route,
-        contract: workers.application_id + "." + route + "@1",
-        key,
-        evidence: { component, publication, reader: principal },
-        input: { prompt },
-      };
-    });
+        visit(steps);
+        if (matches !== 1)
+          throw Error("Missing or ambiguous signed finding reader");
+        return {
+          route,
+          contract: workers.application_id + "." + route + "@1",
+          key,
+          evidence: {
+            component,
+            publication,
+            reader: principal,
+            ...(gate ? { submission: gate } : {}),
+          },
+          input: { prompt },
+        };
+      },
+    );
     if (
       !starts.length ||
       new Set(starts.map((s) => s.key)).size !== starts.length
@@ -165,6 +215,9 @@ module.exports = function enroll({
   // enrolled source digest to the component built for those ports.
   profile.activated_components = {
     [component]: "{{component:" + component + "}}",
+    ...(receiptComponent
+      ? { [receiptComponent]: "{{component:" + receiptComponent + "}}" }
+      : {}),
   };
   profile.continuations = { activated: jobs };
   recipe.requires_activated_continuations = true;
@@ -222,6 +275,30 @@ module.exports.resolveRequests = function (policy, sample) {
   if (sales.length !== 1) throw Error("Ambiguous property");
   const sale = sales[0];
   for (const service of plan.services) {
+    if (service.submission) {
+      const spec = service.submission;
+      const found = sample.requests.filter(
+        (r) => r.actor === spec.submitter && r.id === spec.request,
+      );
+      if (
+        sale.id !== sample.sales[0].id ||
+        found.length !== 1 ||
+        !sale.assigned.includes(spec.submitter) ||
+        found[0].reader !== service.principal ||
+        Object.keys(spec).length !== 5 ||
+        !service.documents.some((d) => d.publication === spec.document) ||
+        typeof spec.question !== "string" ||
+        !spec.question.trim() ||
+        /[\r\n]/.test(spec.question) ||
+        !/^[0-9a-f]{64}$/.test(spec.publication)
+      )
+        throw Error("Invalid assigned submission");
+      service.submission = {
+        ...spec,
+        case_id: sale.id,
+        prompt: spec.question + "\n" + found[0].markdown,
+      };
+    }
     service.documents = service.documents.map((request) => {
       const { document, revision, question, publication } = request;
       const history = sample.documents.filter(
@@ -243,8 +320,14 @@ module.exports.resolveRequests = function (policy, sample) {
       )
         throw Error("Invalid analyst request");
       const doc = matches[0];
-      const prompt = question + "\nPassage from " + doc.title +
-        ", revision " + revision + ":\n" + doc.body;
+      const prompt =
+        question +
+        "\nPassage from " +
+        doc.title +
+        ", revision " +
+        revision +
+        ":\n" +
+        doc.body;
       return { publication, prompt };
     });
   }

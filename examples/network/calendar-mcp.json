@@ -1,0 +1,22 @@
+{
+  "bindings": {
+    "mcp": {
+      "tools": [
+        {
+          "name": "maintenance_window",
+          "description": "Check the scheduled maintenance status for a managed node.",
+          "contract": "calendar.maintenance_window@1",
+          "bound_input": {},
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "node": { "type": "string", "minLength": 1, "maxLength": 64 }
+            },
+            "required": ["node"]
+          }
+        }
+      ]
+    }
+  }
+}

@@ -271,12 +271,14 @@
     {
       "actor": "buyer",
       "id": "Contribution-statement",
+      "reader": "buyer_conveyancer",
       "file": "Buyer-contribution",
       "markdown": "# Buyer contribution\n\nI confirm the training contribution of £127,000 for 18 Willow Avenue, subject to the revised terms.\n\nSynthetic file · CASE-01\n"
     },
     {
       "actor": "seller",
       "id": "Fixtures-confirmation",
+      "reader": "seller_conveyancer",
       "file": "Seller-fixtures",
       "markdown": "# Seller fixtures\n\nI confirm that the kitchen fittings, wardrobes and garden shed are included in the Willow Avenue sale.\n\nSynthetic file · CASE-01\n"
     }
