@@ -235,6 +235,7 @@ if (config.fixture === "portfolio") {
       resolve(config.access),
       resolve(config.applications.workers),
       provider("workforce.wasm"),
+      resolve(config.overlays.portfolio),
     );
   node("sdk/tests/house-session-fixture.cjs", "--public-templates", ...args);
   cpSync(join(privateRoot, "assets"), out, { recursive: true });

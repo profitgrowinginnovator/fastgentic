@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "application_id": "grounding",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "exports": {
     "assess": {}
   },
@@ -23,7 +23,7 @@
         "invoke:topology",
         "mcp:tool:maintenance_window",
         "model:assess",
-        "sql:read_node",
+        "sql:plan:4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596",
         "tcp:connect:127.0.0.1:49312",
         "tcp:connect:127.0.0.1:49313"
       ],
@@ -61,10 +61,10 @@
           {
             "op": "call",
             "target": "topology",
-            "contract": "network.topology@1",
+            "contract": "grounding.topology@1",
             "input": {},
             "request": {
-              "node": {
+              "id": {
                 "$field": "node"
               }
             },
@@ -293,10 +293,10 @@
               {
                 "op": "call",
                 "target": "topology",
-                "contract": "network.topology@1",
+                "contract": "grounding.topology@1",
                 "input": {},
                 "request": {
-                  "node": {
+                  "id": {
                     "$field": "node"
                   }
                 },
@@ -355,6 +355,42 @@
           "model": "model",
           "decision": "decision",
           "disposition": "disposition"
+        }
+      }
+    },
+    "topology": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596"
+      ],
+      "config": {
+        "namespace": "devices",
+        "history": [
+          {
+            "version": 1,
+            "entities": {
+              "device": {
+                "fields": {
+                  "link": "text",
+                  "engineer": "text"
+                },
+                "indexes": [
+                  "engineer"
+                ]
+              }
+            }
+          }
+        ],
+        "operation": {
+          "op": "get",
+          "entity": "device",
+          "projection": {
+            "node": "id",
+            "link": "link",
+            "engineer": "engineer"
+          }
         }
       }
     }

@@ -920,7 +920,7 @@ async fn evidence_on_signed_reservation() {
     .unwrap();
     assert_eq!(
         digest(&guest),
-        "abe07b69f812081af2aea8afa8486500913a8c28ec9117d131792904be2021e3"
+        "5905714ac9da4323ccde36abf46db9373dae5489a9c23bf343f0361f4dd08a00"
     );
     let signer = key();
     for case in advice::CASES {

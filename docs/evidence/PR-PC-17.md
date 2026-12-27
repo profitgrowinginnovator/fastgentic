@@ -682,3 +682,23 @@ cargo clippy --locked --offline -p fastgentic --bin fastgentic --tests -- -D war
 node scripts/check-house-migration.mjs
 node --test scripts/orchestration/demo-inputs.test.mjs
 ```
+
+### Delivery of findings to both firms
+
+The signed local test package ran in five Chrome sessions with Gemma 3.
+One start scheduled four analyses. After pause, gateway restart and
+resume, each stored result still referenced its original execution.
+The buyer opened the fee allowance finding in 430 ms and the seller
+opened the exclusions finding in 428 ms. These are single observations.
+Neither reviewer had model invocation authority. Each independently
+recorded a decision through the shared webchat. The package test
+finished in 585.78 seconds. The stripped workforce provider SHA-256 was
+`14d14c7bc923279f6c1165d8e7843dbeca4c3c974349f11a635c37f98d4d75ae`.
+
+Two earlier attempts timed out when reading required an unrelated
+watch grant. The provider now verifies enrollment and checks the read
+grant for that tenant, service, recipient and request. The browser run
+preceded the additional startup validation of paired grants. Separate
+negative tests exercise that validation. This covers four preconfigured
+requests. New uploads, interruption during inference and full settlement
+remain outside this rehearsal.

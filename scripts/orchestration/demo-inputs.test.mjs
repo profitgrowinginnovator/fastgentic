@@ -138,3 +138,28 @@ test("assisted sale ties each analyst passage to a reviewed document and assigne
   documents.clear();
   assert.throws(verify, /Unverified synthetic analyst/);
 });
+
+test("automatic findings require the assigned property, principal and exact revision", async () => {
+  const { default: fixture } = await import("../../sdk/tests/house-activation-fixture.cjs");
+  const document = { case_id: "case1", review: true, roles: ["reader"], title: "Offer", rev: 2, body: "Evidence" };
+  const sale = { id: "case1", address: "Subject", assigned: ["reader", "controller"] };
+  const input = { publication: "pin", prompt: "Question?\nPassage from Offer, revision 2:\nEvidence" };
+  const plan = { controller: "controller", subject: "Subject", services: [{ principal: "reader", documents: [input] }] };
+  const verify = () => fixture.checkSources(plan, [sale], new Map([["pin", document]]));
+  verify();
+  for (const [object, key, value] of [
+    [sale, "assigned", ["reader"]],
+    [sale, "address", "Other"],
+    [document, "case_id", "case2"],
+    [document, "roles", ["another"]],
+    [document, "body", "Changed"],
+    [document, "rev", 3],
+    [document, "review", false],
+    [input, "publication", "other"],
+  ]) {
+    const saved = object[key];
+    object[key] = value;
+    assert.throws(verify);
+    object[key] = saved;
+  }
+});

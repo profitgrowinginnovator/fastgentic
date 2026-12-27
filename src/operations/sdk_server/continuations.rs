@@ -30,6 +30,7 @@ struct Start {
 struct Evidence {
     component: String,
     publication: String,
+    reader: String,
 }
 
 impl Evidence {
@@ -289,6 +290,28 @@ impl Activated {
             let scopes = identity["scopes"]
                 .as_array()
                 .ok_or("missing service grants")?;
+            let mut publish = BTreeSet::new();
+            for start in &jobs.starts {
+                let reader = &start.evidence.as_ref().ok_or("missing evidence")?.reader;
+                id(reader)?;
+                if reader == actor {
+                    return Err("service cannot review its own work".into());
+                }
+                let binding = json!([identity["tenant"], actor, reader, start.key]);
+                let digest = hex::encode(Sha256::digest(serde_json::to_vec(&binding)?));
+                let recipient = &workspace["identities"][reader];
+                let permission = format!("workforce:publish:{digest}");
+                if recipient["actor"] != reader.as_str()
+                    || recipient["tenant"] != identity["tenant"]
+                    || !recipient["scopes"].as_array().is_some_and(|grants| {
+                        grants.contains(&json!(format!("workforce:read:{digest}")))
+                    })
+                    || !scopes.contains(&json!(permission))
+                {
+                    return Err("incomplete finding delivery authority".into());
+                }
+                publish.insert(permission);
+            }
             if !actors.insert(actor)
                 || !jobs.executions.is_empty()
                 || worker["policy"] != policy
@@ -298,6 +321,7 @@ impl Activated {
                 || scopes.iter().any(|s| {
                     s.as_str().is_none_or(|v| {
                         !(v == observe
+                            || publish.contains(v)
                             || matches!(
                                 v,
                                 "fs:workforce"
@@ -334,7 +358,7 @@ impl Activated {
         Ok(result)
     }
 
-    async fn enabled(&self, host: &ResidentHost) -> Result<bool> {
+    async fn generation(&self, host: &ResidentHost) -> Result<Option<u64>> {
         let bytes = host
             .dispatch_provider(
                 &self.jobs.runner,
@@ -351,7 +375,7 @@ impl Activated {
             .await?;
         let ack: Value = serde_json::from_slice(&bytes)?;
         if ack == json!({"active":false}) {
-            return Ok(false);
+            return Ok(None);
         }
         if ack["active"] != true
             || ack["generation"].as_u64().unwrap_or_default() == 0
@@ -360,7 +384,47 @@ impl Activated {
         {
             return Err("unverified activation response".into());
         }
-        Ok(true)
+        Ok(ack["generation"].as_u64())
+    }
+
+    async fn publish(
+        &self,
+        host: &ResidentHost,
+        start: &Start,
+        execution: &str,
+        generation: u64,
+    ) -> Result<()> {
+        let bytes = host
+            .dispatch(
+                &self.jobs.runner,
+                HostOperation::Status {
+                    execution: execution.into(),
+                },
+            )
+            .await?;
+        let state: Value = serde_json::from_slice(&bytes)?;
+        if state["status"] != "completed" || state["execution"] != execution {
+            return Err("incomplete worker result".into());
+        }
+        let output: Value = serde_json::from_str(string(&state, "output_json")?)?;
+        let reader = &start.evidence.as_ref().ok_or("missing evidence")?.reader;
+        let request = json!({"work":"publish_finding","instruction":self.instruction,"generation":generation,"reader":reader,"key":start.key,"execution":execution,"text":string(&output,"text")?});
+        let reply = host
+            .dispatch_provider(
+                &self.jobs.runner,
+                HostOperation::Run {
+                    route: "workforce".into(),
+                    contract: "local.workforce@1".into(),
+                    input: serde_json::to_vec(&request)?,
+                    idempotency_key: None,
+                },
+                "fs:workforce",
+            )
+            .await?;
+        if serde_json::from_slice::<Value>(&reply)? != json!({"saved":true}) {
+            return Err("finding was not acknowledged".into());
+        }
+        Ok(())
     }
 
     pub(super) async fn run(&self, host: &ResidentHost, publications: Option<&Path>) -> Result<()> {
@@ -369,10 +433,10 @@ impl Activated {
         for start in &self.jobs.starts {
             let mut execution: Option<String> = None;
             loop {
-                if !self.enabled(host).await? {
+                let Some(generation) = self.generation(host).await? else {
                     tokio::time::sleep(Duration::from_secs(1)).await;
                     continue;
-                }
+                };
                 // Check the exact immutable source before every start and resume.
                 start
                     .evidence
@@ -381,6 +445,7 @@ impl Activated {
                     .verify(publications)?;
                 if let Some(id) = execution.as_deref() {
                     if self.jobs.advance(host, id).await? {
+                        self.publish(host, start, id, generation).await?;
                         break;
                     }
                     tokio::time::sleep(Duration::from_millis(250)).await;
@@ -403,17 +468,18 @@ mod tests {
             v.sort_all_objects();
             hex::encode(Sha256::digest(serde_json::to_vec(&v).unwrap()))
         };
-        let job = json!({"runner":"agent","dedicated_timer_store":"state","executions":[],"starts":[{"route":"analyse","contract":"test.analyse@1","key":"once","evidence":{"component":hex::encode(Sha256::digest([])),"publication":hex::encode(Sha256::digest(b"source"))},"input":{"prompt":"sample"}}]});
+        let job = json!({"runner":"agent","dedicated_timer_store":"state","executions":[],"starts":[{"route":"analyse","contract":"test.analyse@1","key":"once","evidence":{"reader":"owner","component":hex::encode(Sha256::digest([])),"publication":hex::encode(Sha256::digest(b"source"))},"input":{"prompt":"sample"}}]});
         let instruction = json!({"workers":[{"actor":"bot","policy":digest(job.clone())}],"release":hex::encode(Sha256::digest([]))});
         let grant = format!(
             "workforce:observe:{}",
             digest(json!(["local", instruction]))
         );
         let profile = json!({"activated_components":{(hex::encode(Sha256::digest([]))):hex::encode(Sha256::digest([]))},"actor":"owner","workspace_deployment":"workspace.json","continuations":{"activated":[job]},"workforce_directory":{"activation":instruction},"workforce_review":["workforce","local.workforce@1","fs:workforce"]});
+        let binding = digest(json!(["local", "bot", "owner", "once"]));
         let workspace = json!({"execution_store":{"identity":"store","route":"state"},"routes":{"workforce":{"infrastructure":true,"component":file.path()},"analyse":{"component":file.path()}},"identities":{
             "store":{"actor":"store","tenant":"local","scopes":["execution-store.manage"]},
-            "owner":{"actor":"owner"},"alias":{"actor":"bot"},
-            "agent":{"actor":"bot","tenant":"local","scopes":[grant,"invoke:analyse","invoke:workforce","fs:workforce"]}}});
+            "owner":{"actor":"owner","tenant":"local","scopes":[format!("workforce:read:{binding}")]},"alias":{"actor":"bot"},
+            "agent":{"actor":"bot","tenant":"local","scopes":[grant,format!("workforce:publish:{binding}"),"invoke:analyse","invoke:workforce","fs:workforce"]}}});
         let mut credentials = Credentials::new();
         assert_eq!(
             Activated::prepare(&profile, &workspace, &credentials)
@@ -426,6 +492,20 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+        for (principal, field, replacement) in [
+            ("owner", "tenant", json!("other")),
+            ("owner", "actor", json!("alias")),
+            ("owner", "scopes", json!([])),
+            (
+                "agent",
+                "scopes",
+                json!([grant, "invoke:analyse", "invoke:workforce", "fs:workforce"]),
+            ),
+        ] {
+            let mut changed = workspace.clone();
+            changed["identities"][principal][field] = replacement;
+            assert!(Activated::prepare(&profile, &changed, &credentials).is_err());
+        }
         for extra in [
             "deliver:review",
             "tool:approve:payment",

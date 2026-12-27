@@ -27,6 +27,7 @@ const [
   accessPath,
   workersPath,
   workforce,
+  reviewPath,
 ] = process.argv.slice(2);
 if (!Number.isInteger(+port) || +port < 1024 || +port > 65534)
   throw Error("Expected a local browser test port");
@@ -152,7 +153,7 @@ if (assisted) {
   const { actors, models, routes, bindings } = require(
     accessPath ?? path.join(dir, "access.json"),
   );
-  const overlay = require(path.join(dir, "overlay.json"));
+  const overlay = require(reviewPath ?? path.join(dir, "overlay.json"));
   Object.assign(apps[0].app.capabilities, overlay.capabilities);
   apps.push({
     app: require(workersPath ?? path.join(dir, "workers.json")),
@@ -336,7 +337,13 @@ if (sample) {
     hash,
     validator: publish ? path.resolve(validatorPath) : assets + "/bin/pmd",
   });
-  if (assisted) {
+  if (automation)
+    require("./house-activation-fixture.cjs").checkSources(
+      require(automation),
+      sample.sales,
+      documents,
+    );
+  else if (assisted) {
     const dir = path.resolve(
       __dirname,
       "../../docs/prototypes/pc17/firm-review",

@@ -864,3 +864,12 @@ the old signed releases for pinned executions. The Network result covers
 compilation and rule evaluation. The Travel rehearsal used separate
 loopback MCP peers and the signed host. The portable browser workflows
 still use simulated transactions.
+
+### Network device lookup
+
+Grounding 1.1.0 reads the imported device projection at observation and
+again after approval. Both calls require the same plan grant and bind
+the event node as the record ID. The standalone build produced SHA-256
+`3eb86fececde56e2099f1a93b3206d7837ae3dd79e8f32b4f448b2607988d098`.
+All nine scoped_flows tests passed. This build does not replace the
+portable incident simulations or retire the other statement consumers.

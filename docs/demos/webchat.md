@@ -105,9 +105,11 @@ choose **Review document** beside **Roof survey extract** to compare a manual re
 · [Buyer’s firm on a phone](screens/firm-buyer-phone.png)
 · [Seller’s firm on a phone](screens/firm-seller-phone.png)
 
-The assisted sale uses two firm-scoped analysts on demand. They read
-signed excerpts from selected synthetic revisions. Autonomous queue pickup
-and analysis of new uploads are still in development.
+The published 0.5.4 walkthrough uses two analysts on demand. In the local
+candidate the estate agent starts work once for **18 Willow Avenue**.
+Both firms process their assigned excerpts, including separate checks of
+the memorandum. Opening a saved finding after restart does not call the
+model again. New uploads still require manual review.
 
 ## Sign in manually or return later
 

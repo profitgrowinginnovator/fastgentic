@@ -14,7 +14,7 @@
   ],
   "receiver": "examples/house-buying/receiver.json",
   "overlays": {
-    "portfolio": "docs/prototypes/pc17/firm-review/overlay.json"
+    "portfolio": "examples/house-buying-assisted/review.json"
   },
   "access": "examples/house-buying-assisted/access.json",
   "adapter": "examples/house-buying-assisted/adapter.json",

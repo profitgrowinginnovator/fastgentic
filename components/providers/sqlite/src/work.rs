@@ -65,6 +65,18 @@ enum Command {
         expected: u32,
         active: bool,
     },
+    PublishFinding {
+        instruction: activation::Instruction,
+        generation: u32,
+        key: String,
+        reader: String,
+        execution: String,
+        text: String,
+    },
+    ReadFinding {
+        worker: String,
+        key: String,
+    },
     ObserveActivation {
         instruction: activation::Instruction,
     },
@@ -383,6 +395,40 @@ fn run(db: &Connection, c: &Context, cmd: Command, now: i64) -> Result<Value> {
             expected,
             active,
         } => instruction.transition(db, c, expected, active, now),
+        Command::PublishFinding {
+            instruction,
+            generation,
+            key,
+            reader,
+            execution,
+            text,
+        } => {
+            instruction.check(db, c, generation, now)?;
+            let pin = instruction.enrolled_pin(db, &c.tenant)?;
+            if !identifier(&reader)
+                || reader == c.actor
+                || !identifier(&key)
+                || execution.is_empty()
+                || execution.len() > 128
+                || text.len() > 2048
+                || text.trim().is_empty()
+            {
+                return Err(E::InvalidInput);
+            }
+            let binding = digest(&json!([c.tenant, c.actor, reader, key]))?;
+            grant(c, &format!("workforce:publish:{binding}"))?;
+            let id = format!("finding:{pin}:{binding}");
+            let reply = encode(&json!({"text":text,"execution":execution}))?;
+            let inserted=db.execute("INSERT OR IGNORE INTO review_receipt(tenant,actor,request_id,digest,reply) VALUES(?,?,?,?,?)",params![c.tenant,c.actor,id,binding,reply]).map_err(db_error)?;
+            if inserted == 0 {
+                let same:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM review_receipt WHERE tenant=? AND actor=? AND request_id=? AND digest=? AND reply=?)",params![c.tenant,c.actor,id,binding,reply],|r|r.get(0)).map_err(db_error)?;
+                if !same {
+                    return Err(E::Conflict);
+                }
+            }
+            Ok(json!({"saved":true}))
+        }
+        Command::ReadFinding { worker, key } => activation::read_finding(db, c, &worker, &key, now),
         Command::ObserveActivation { instruction } => instruction.observe(db, c, now),
         Command::CheckActivation {
             instruction,

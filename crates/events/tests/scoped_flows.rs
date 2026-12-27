@@ -393,3 +393,33 @@ fn recovery_rechecks_the_same_node_after_review() {
         );
     }
 }
+
+#[test]
+fn network_reads_only_the_imported_device_projection() {
+    let app: Value =
+        serde_json::from_str(include_str!("../../../examples/network/grounding.json")).unwrap();
+    let source: Value =
+        serde_json::from_str(include_str!("../../../examples/network/records.json")).unwrap();
+    let plan: fastgentic_records::catalog::Plan = serde_json::from_value(source.clone()).unwrap();
+    let grant = plan.grant().unwrap();
+    let caps = &app["capabilities"];
+    assert_eq!(
+        caps["topology"]["permissions"],
+        json!(["fs:sql", "invoke:sql", grant])
+    );
+    assert_eq!(caps["topology"]["config"], source);
+    let permissions = caps["assess"]["permissions"].as_array().unwrap();
+    assert_eq!(
+        permissions
+            .iter()
+            .filter(|v| v.as_str().unwrap().starts_with("sql:"))
+            .collect::<Vec<_>>(),
+        vec![&json!(grant)]
+    );
+    let steps = &caps["assess"]["config"]["steps"];
+    for call in [&steps[0], &steps[16]["yes"][0]] {
+        assert_eq!(call["target"], "topology");
+        assert_eq!(call["contract"], "grounding.topology@1");
+        assert_eq!(call["request"], json!({"id":{"$field":"node"}}));
+    }
+}

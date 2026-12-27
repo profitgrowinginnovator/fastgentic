@@ -2,7 +2,7 @@
 
 Follow the [assisted sale walkthrough](../../docs/demos/webchat.md#try-the-same-sale-with-two-ai-analysts).
 
-The published demo requires manual requests to the analysts. Each firm retains its own decision authority. Automatic intake for both firms is still under development.
+The published demo requires manual requests to the analysts. Each firm retains its own decision authority. In the local candidate, the estate agent starts both analysts once for 18 Willow Avenue. They handle four configured requests. Each conveyancer can open their saved findings after restart and must record their own decisions. New uploads are still reviewed manually.
 
 ## Run the signed version 2 package
 

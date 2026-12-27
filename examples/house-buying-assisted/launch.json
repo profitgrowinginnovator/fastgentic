@@ -40,28 +40,6 @@
       "frontend": false
     },
     {
-      "id": "buyer-advisor",
-      "kind": "installed",
-      "artifact": "fastgentic",
-      "config": "services/buyer-advisor.json",
-      "depends_on": [
-        "models"
-      ],
-      "readiness_seconds": 600,
-      "frontend": false
-    },
-    {
-      "id": "seller-advisor",
-      "kind": "installed",
-      "artifact": "fastgentic",
-      "config": "services/seller-advisor.json",
-      "depends_on": [
-        "models"
-      ],
-      "readiness_seconds": 600,
-      "frontend": false
-    },
-    {
       "id": "buyerbot-advisor",
       "kind": "installed",
       "artifact": "fastgentic",
@@ -92,8 +70,6 @@
         "factory",
         "receiver",
         "models",
-        "buyer-advisor",
-        "seller-advisor",
         "buyerbot-advisor",
         "sellerbot-advisor"
       ],

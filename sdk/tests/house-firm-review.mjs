@@ -28,9 +28,18 @@ if (!manual)
         Object.keys(identities).filter((name) =>
           identities[name].scopes.includes("invoke:" + target),
         ),
-        [firm],
+        prepared ? [] : [firm],
       );
       assert(!Object.values(published).some(([route]) => route === target));
+    }
+    if (prepared) {
+      assert(!manifest("review").max_grants.includes("invoke:" + analyst));
+      assert.equal(
+        identities[firm].scopes.filter((s) => s.startsWith("workforce:read:"))
+          .length,
+        2,
+      );
+      continue;
     }
     const config = read(side + "_model/config.json");
     assert.equal(config.actor, firm);
@@ -137,18 +146,23 @@ try {
           )
           .all();
       const before = decisions();
-      const rows = async () => {
+      const rows = async (findings = false) => {
         // A WASI writer can hold a rollback journal. Never recover it from
         // the browser process. Retry only the read on a fresh connection.
         for (let attempt = 0; ; attempt++) {
           const db = new DatabaseSync(
-            join(project, "state/executions.sqlite"),
+            join(
+              project,
+              findings ? "workforce/workforce.db" : "state/executions.sqlite",
+            ),
             { readOnly: true },
           );
           try {
             return db
               .prepare(
-                `SELECT id,status,json_extract(record,'$.actor') actor,
+                findings
+                  ? "SELECT actor,json_extract(reply,'$.execution') id FROM review_receipt WHERE request_id LIKE 'finding:%' ORDER BY actor,id"
+                  : `SELECT id,status,json_extract(record,'$.actor') actor,
         json_extract(record,'$.route') route FROM executions
         WHERE json_extract(record,'$.route') IN ('buyer_intake','seller_intake') ORDER BY actor,id`,
               )
@@ -178,7 +192,8 @@ try {
           assert(!current.some((r) => /failed|cancelled/i.test(r.status)));
           if (
             current.length === 4 &&
-            current.every((r) => r.status === "Completed")
+            current.every((r) => r.status === "Completed") &&
+            (await rows(true)).length === 4
           )
             break;
           await controller.waitForTimeout(500);
@@ -192,6 +207,10 @@ try {
           side + "_intake",
           "Completed",
         ]),
+      );
+      assert.deepEqual(
+        (await rows(true)).map((r) => [r.actor, r.id]),
+        completed.map((r) => [r.actor, r.id]),
       );
       if (!resuming) await control("Pause automation").click();
       await control("Resume automation").waitFor();

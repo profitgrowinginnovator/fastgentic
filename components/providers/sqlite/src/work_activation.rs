@@ -318,3 +318,40 @@ pub(super) fn screen(
         "spec":{"catalogue":"fastgentic.presentation@1","root":"card","elements":elements}}),
     )
 }
+
+// A finding is advisory only. No assignment, review or vote is written.
+pub(super) fn read_finding(
+    db: &Connection,
+    c: &Context,
+    worker: &str,
+    key: &str,
+    now: i64,
+) -> Result<Value> {
+    let binding = digest(&json!([c.tenant, worker, c.actor, key]))?;
+    grant(c, &format!("workforce:read:{binding}"))?;
+    // A signed review has no interactive screen grant. Resolve the
+    // tenant's single authenticated directory independently of the UI.
+    let (pin,raw):(String,String)=db.query_row(
+        "SELECT digest,reply FROM review_receipt WHERE tenant=? AND request_id='activation:instruction'",
+        params![c.tenant], |r|Ok((r.get(0)?,r.get(1)?))
+    ).optional().map_err(db_error)?.ok_or(E::Denied)?;
+    let instruction: Instruction = serde_json::from_str(&raw).map_err(|_| E::Internal)?;
+    if instruction.enrolled_pin(db, &c.tenant)? != pin || now >= instruction.expires_ms {
+        return Err(E::Denied);
+    }
+    instruction.eligible(
+        db,
+        &c.tenant,
+        instruction
+            .workers
+            .iter()
+            .find(|w| w.actor == worker)
+            .ok_or(E::Denied)?,
+    )?;
+    let id = format!("finding:{pin}:{binding}");
+    let reply:Option<String>=db.query_row("SELECT reply FROM review_receipt WHERE tenant=? AND actor=? AND request_id=? AND digest=?",params![c.tenant,worker,id,binding],|r|r.get(0)).optional().map_err(db_error)?;
+    match reply {
+        Some(raw) => serde_json::from_str(&raw).map_err(|_| E::Internal),
+        None => Ok(json!({"text":"","execution":""})),
+    }
+}
