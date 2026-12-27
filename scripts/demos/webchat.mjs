@@ -148,11 +148,11 @@ for (const [id, file] of Object.entries(config.applications)) {
     component: join(build, "application.wasm"),
   };
 }
-function compose(definition) {
-  const input = join(source, "infra.json"),
-    wat = join(source, "definition.wat"),
-    data = join(source, "data.wasm"),
-    component = join(source, "infra.wasm");
+function compose(definition, prefix = "") {
+  const input = join(source, prefix + "infra.json"),
+    wat = join(source, prefix + "definition.wat"),
+    data = join(source, prefix + "data.wasm"),
+    component = join(source, prefix + "infra.wasm");
   save(input, definition);
   run(compiler, "embed-definition", input, wat);
   run(
@@ -457,9 +457,203 @@ if (config.fixture === "portfolio") {
       );
     }
   }
+  const peer = config.mcpPeer;
+  const address = "127.0.0.1:{{port:peer}}";
+  const connect = "tcp:connect:" + address;
+  if (peer) {
+    const app = apps[peer.application];
+    const protocol = json(peer.tools);
+    const tools = protocol.bindings.mcp.tools;
+    if (
+      !app ||
+      app === apps[config.root] ||
+      !tools.length ||
+      !/^[a-z][a-z_]*$/.test(peer.route) ||
+      Object.hasOwn(deployment.routes, peer.route)
+    )
+      throw Error("Invalid peer binding");
+    const adapter = compose(protocol, "peer-");
+    recipe.keys.push({ id: "peer", outputs: [] });
+    recipe.secrets.push("connection");
+    recipe.directories.push("peer/state", "peer/listener", "project/peer");
+    const client = [
+      "fs:mcp-client",
+      connect,
+      ...tools.map((t) => "mcp:tool:" + t.name),
+    ];
+    const server = [
+      "protocol:supervise",
+      "http:token-sha256:{{sha256:connection}}",
+      "tcp:listen:" + address,
+      ...tools.map((t) => "invoke:" + t.name),
+    ];
+    const routes = {};
+    for (const { name, contract } of tools) {
+      if (
+        !/^[a-z][a-z0-9_]*$/.test(name) ||
+        Object.hasOwn(routes, name) ||
+        ["mcp", "state"].includes(name) ||
+        !Object.hasOwn(app.definition.exports, name) ||
+        contract !== app.definition.application_id + "." + name + "@1" ||
+        app.definition.capabilities[name].permissions.length
+      )
+        throw Error("Expected a unique unprivileged exported peer tool");
+      routes[name] = {
+        component: "{{session}}/peer/tools.wasm",
+        release: "{{session}}/peer/" + name + ".json",
+      };
+      release(
+        "peer/" + name + ".json",
+        "peer",
+        "peer",
+        { tenant: "local", capability: name, contract, max_grants: [] },
+        app.component,
+      );
+    }
+    template("peer/tools.wasm", app.component, "bytes");
+    template("peer/adapter.wasm", adapter, "bytes");
+    template("peer/store.wasm", provider("sqlite.wasm"), "bytes");
+    const stateGrants = ["execution-store.manage", "fs:state"];
+    release(
+      "peer/state.json",
+      "peer",
+      "peer",
+      {
+        tenant: "local",
+        capability: "execution-store",
+        contract: "local.execution-store@1",
+        max_grants: stateGrants,
+      },
+      provider("sqlite.wasm"),
+    );
+    release(
+      "peer/mcp.json",
+      "peer",
+      "peer",
+      {
+        tenant: "local",
+        capability: "mcp",
+        contract: "adapter.mcp@1",
+        max_grants: server,
+      },
+      adapter,
+    );
+    template("peer/deployment.json", {
+      identities: {
+        store: {
+          tenant: "local",
+          actor: "store",
+          scopes: [...stateGrants, "invoke:state"],
+        },
+        transport: {
+          tenant: "local",
+          actor: "transport",
+          scopes: [...server, "invoke:mcp"],
+        },
+      },
+      routes: {
+        ...routes,
+        mcp: {
+          component: "{{session}}/peer/adapter.wasm",
+          release: "{{session}}/peer/mcp.json",
+          infrastructure: true,
+          files: [],
+        },
+        state: {
+          component: "{{session}}/peer/store.wasm",
+          release: "{{session}}/peer/state.json",
+          infrastructure: true,
+          files: [
+            {
+              scope: "fs:state",
+              guest_path: "/data",
+              path: "{{session}}/peer/state",
+              read_only: false,
+            },
+          ],
+        },
+      },
+      trust_roots: {
+        peer: {
+          public_key: "{{key:peer:public-hex}}",
+          valid_until_unix_ms: expiry,
+          revoked: false,
+        },
+      },
+      execution_store: {
+        identity: "store",
+        route: "state",
+        contract: "local.execution-store@1",
+        policy_ref: "local",
+      },
+      execution_limits: {
+        deadline_ms: 120000,
+        fuel: 2000000000,
+        dispatch_depth: 8,
+      },
+    });
+    service("peer", {
+      kind: "protocol-receiver",
+      profile: "peer",
+      identity: "transport",
+      route: "mcp",
+      contract: "adapter.mcp@1",
+    });
+    template("project/peer/connection.json", {
+      address,
+      bearer: "{{secret:connection}}",
+    });
+    template("project/client.wasm", adapter, "bytes");
+    release(
+      "project/client.json",
+      "publisher",
+      "development",
+      {
+        tenant: "local",
+        capability: "mcp-client",
+        contract: "local.mcp-client@1",
+        max_grants: client,
+      },
+      adapter,
+    );
+    deployment.routes[peer.route] = {
+      component: "{{session}}/project/client.wasm",
+      release: "{{session}}/project/client.json",
+      infrastructure: true,
+      files: [
+        {
+          scope: "fs:mcp-client",
+          guest_path: "/peer",
+          path: "{{session}}/project/peer",
+          read_only: true,
+        },
+      ],
+    };
+  }
   for (const [id, app] of Object.entries(apps)) {
+    if (peer?.application === id) continue;
     template("project/" + id + ".wasm", app.component, "bytes");
     for (const [name, cap] of Object.entries(app.definition.capabilities)) {
+      const grants = [...cap.permissions];
+      if (peer && grants.includes("invoke:" + peer.route)) {
+        grants.push(connect);
+        for (const actor of config.participants) {
+          const { scopes } = deployment.identities[actor];
+          if (scopes.includes("invoke:" + name))
+            deployment.identities[actor].scopes = [
+              ...new Set([
+                ...scopes,
+                ...grants.filter(
+                  (g) =>
+                    g === connect ||
+                    g === "fs:mcp-client" ||
+                    g === "invoke:" + peer.route ||
+                    g.startsWith("mcp:tool:"),
+                ),
+              ]),
+            ].sort();
+        }
+      }
       release(
         "project/" + name + ".signed.json",
         "publisher",
@@ -468,7 +662,7 @@ if (config.fixture === "portfolio") {
           tenant: "local",
           capability: name,
           contract: app.definition.application_id + "." + name + "@1",
-          max_grants: cap.permissions.toSorted(),
+          max_grants: grants.toSorted(),
         },
         app.component,
       );

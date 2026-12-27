@@ -3,7 +3,8 @@
   "workspace": "examples/network/workspace.json",
   "applications": {
     "network": "examples/network/decisions.json",
-    "review": "examples/network/review.json"
+    "review": "examples/network/review.json",
+    "calendar": "examples/network/calendar.json"
   },
   "bindings": "examples/network/bindings.json",
   "participants": [
@@ -86,5 +87,10 @@
         }
       }
     ]
+  },
+  "mcpPeer": {
+    "application": "calendar",
+    "tools": "examples/network/calendar-mcp.json",
+    "route": "maintenance"
   }
 }

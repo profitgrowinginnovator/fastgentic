@@ -168,7 +168,20 @@ if (beforeRestart) {
     "seller",
     "seller_conveyancer",
   ]);
-  await checkEntry(url, code("buyer"));
+  const report = await checkEntry(
+    url,
+    code("buyer"),
+    process.env.FASTGENTIC_MEASURE_ENTRY === "1",
+  );
+  if (report)
+    console.log(
+      "Authenticated entry samples",
+      JSON.stringify({
+        mode: ports.models ? "assisted" : "manual",
+        stage: process.env.FASTGENTIC_ACTIVATION_STAGE ?? "fresh",
+        ...report,
+      }),
+    );
   execFileSync(
     process.execPath,
     [
@@ -411,6 +424,33 @@ if (beforeRestart) {
     // Independent read-only observer. The signed flow alone chooses and writes outcomes.
     if (scenario.records) {
       const { DatabaseSync } = await import("node:sqlite");
+      if (ports.peer) {
+        const ledger = new DatabaseSync(
+          join(session, "workspace/peer/state/executions.sqlite"),
+          { readOnly: true },
+        );
+        try {
+          const calls = ledger
+            .prepare(
+              `SELECT json_extract(record, '$.output_json') AS output
+             FROM executions WHERE status = 'Completed'
+             AND json_extract(record, '$.route') = 'mcp'
+             AND json_extract(record, '$.actor') = 'transport'`,
+            )
+            .all()
+            .map((row) => JSON.parse(row.output)?.calls ?? 0);
+          assert.equal(
+            calls.reduce((sum, n) => sum + n, 0),
+            people.length,
+          );
+          console.log(
+            "Verified one completed MCP lookup per incident",
+            people.length,
+          );
+        } finally {
+          ledger.close();
+        }
+      }
       if (existsSync(checkpoint)) {
         assert.deepEqual(
           await executionPins("Completed"),

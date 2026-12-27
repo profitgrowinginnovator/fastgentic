@@ -7,8 +7,14 @@ Check the available capacity, then keep the route or roll back. The
 [signed flow definition](decisions.json) controls the decision order.
 No real network equipment is connected.
 
-This preview needs an installed CLI with startup record migrations.
-Use Fastgentic 0.5.4 and follow the [demo guide](../../README.md#network-operations-and-travel-preview).
+The published 0.5.4 [preview](../../README.md#network-operations-and-travel-preview)
+predates the supervised calendar. The source candidate requires a matching
+CLI and P3 providers. Before opening the optical incident, the signed flow
+checks the [synthetic calendar](calendar.json) through an authenticated
+loopback [MCP tool](calendar-mcp.json). A scheduled window, different
+node or unsuccessful response stops the flow before the first record write.
+The session factory generates the credential and signs the allocated
+endpoint. The calendar has a separate execution store and no equipment grants.
 
 ## Verify the package
 

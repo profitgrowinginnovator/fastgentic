@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "application_id": "window",
+  "version": "1.0.0",
+  "exports": {
+    "lookup": {}
+  },
+  "capabilities": {
+    "lookup": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:maintenance",
+        "mcp:tool:maintenance_window"
+      ],
+      "config": {
+        "fields": {
+          "node": "text",
+          "failed": "boolean",
+          "remote": "text",
+          "scheduled": "boolean"
+        },
+        "inputs": [
+          "node"
+        ],
+        "steps": [
+          {
+            "op": "call",
+            "target": "maintenance",
+            "contract": "local.mcp-client@1",
+            "input": {},
+            "request": {
+              "method": "tools/call",
+              "params": {
+                "name": "maintenance_window",
+                "arguments": {
+                  "node": {
+                    "$field": "node"
+                  }
+                }
+              }
+            },
+            "output": {
+              "isError": "failed",
+              "/structuredContent/node": "remote",
+              "/structuredContent/scheduled": "scheduled"
+            }
+          }
+        ],
+        "outputs": {
+          "node": "remote",
+          "scheduled": "scheduled",
+          "failed": "failed"
+        }
+      }
+    }
+  }
+}

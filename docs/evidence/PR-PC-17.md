@@ -747,3 +747,29 @@ The receipt reader checks the current assignment, tenant and publication
 before the worker can use enrolled evidence. Unknown files still require
 manual review. This run covers the two named synthetic submissions only.
 It does not establish autonomous settlement or migration completion.
+
+### 27 December 2026 · Authenticated entry measurements
+
+The installed assisted package test completed in 458.24 seconds, including
+local publication, browser work, model calls, gateway restart and offline
+verification. This duration is for the entire test. With
+`FASTGENTIC_MEASURE_ENTRY=1` set on the installed browser rehearsal
+(`cargo test --offline --locked -p fastgentic --bin fastgentic prepare_built_portable_package -- --ignored --nocapture`),
+the browser harness issues 30 additional read-only buyer entry calls after a
+validated response on each gateway. No failed call is retried in a sample.
+The [raw series](pc17/entry-reads.json) includes sequential throughput and
+sample variance. Node 24.18.0 used the same authenticated token within each
+series. No tokens or business payloads are recorded.
+
+| Assisted gateway | p50 ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: |
+| Initial | 204.85 | 275.75 | 305.37 |
+| Restarted | 108.47 | 153.10 | 166.01 |
+
+These include local HTTP, execution and response parsing. Concurrent
+qualification work was running on this machine. These observations do not
+isolate admission, cached edits or deterministic execution. They cannot
+establish a speedup, cold start, container parity or a human-mode result.
+All five tabs opened twice. Four initial findings survived pause, the two
+enrolled submissions produced their own findings and both human decisions
+were recorded.

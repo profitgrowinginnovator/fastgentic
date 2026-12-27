@@ -2,7 +2,7 @@
   "schema_version": 2,
   "id": "network",
   "version": "0.5.4",
-  "launch_sha256": "598296429ae0d35eab21150b7cd691f00787f8ef29d2af6af9f5c71fcd830233",
+  "launch_sha256": "aa573fa526ab20e7c54f14e454f62969c101aeaa414296ef2dce9463fad8264c",
   "application": {
     "source": "./application.wasm",
     "sha256": "publication"

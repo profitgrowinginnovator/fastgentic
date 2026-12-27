@@ -207,3 +207,47 @@ test("upload analysis is bound to the submitting party and assigned reader", asy
     }
   }
 });
+
+test("entry observations preserve order and use nearest rank with sample variance", async () => {
+  const { summarizeReads } = await import("../../sdk/tests/house-warmup.mjs");
+  const samples = Array.from({ length: 30 }, (_, i) => 30 - i);
+  const report = summarizeReads(samples);
+  assert.equal(report.samples_ms[0], 30);
+  assert.equal(report.p50_ms, 15);
+  assert.equal(report.p95_ms, 29);
+  assert.equal(report.p99_ms, 30);
+  assert.equal(report.variance_ms2, 77.5);
+  assert.equal(report.reads_per_second, 1000 / 15.5);
+  assert.throws(() => summarizeReads(samples.slice(1)));
+  for (const invalid of [0, -1, NaN, Infinity])
+    assert.throws(() => summarizeReads([...samples, invalid]));
+});
+
+test("Network peer requires a separate unprivileged tool and a scoped client", () => {
+  const check = (mutate) => checkWorkspace("network", path => {
+    const value = JSON.parse(readFileSync(path));
+    mutate[path]?.(value);
+    return value;
+  });
+  assert.equal(check({}).actors, 3);
+  for (const mutation of [
+    { "examples/network/calendar.json": app => app.capabilities.maintenance_window.permissions.push("fs:sql") },
+    { "examples/network/calendar-mcp.json": peer => peer.bindings.mcp.tools[0].contract = "other.lookup@1" },
+    { "examples/network/decisions.json": app => app.capabilities.optical.permissions.push("mcp:tool:other") },
+    { "examples/network/webchat.json": site => site.mcpPeer.route = "sql" },
+    { "examples/network/bindings.json": b => b.deployment.routes.maintenance_window = {} },
+  ]) assert.throws(() => check(mutation), assert.AssertionError);
+});
+
+test("signed launch cannot depend on its own listener", async () => {
+  const { createHash } = await import("node:crypto");
+  const launch = JSON.parse(readFileSync("examples/network/launch.json"));
+  launch.services.find(s => s.id === "peer").depends_on.push("peer");
+  assert.throws(() => checkWorkspace("network", path => {
+    if (path === "examples/network/launch.json") return launch;
+    const value = JSON.parse(readFileSync(path));
+    if (path === "examples/network/demo.json")
+      value.launch_sha256 = createHash("sha256").update(JSON.stringify(launch)).digest("hex");
+    return value;
+  }), /Invalid service dependency order/);
+});

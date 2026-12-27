@@ -969,3 +969,24 @@ served the signed calendar and closed with exactly one call. This test
 restarted the host explicitly. The standalone cap still returns Exhausted.
 The system wasm-tools rejected P3 encoding. The bundled 1.264.0 validator
 passed, as did the local infrastructure protocol-adapters tests and Clippy.
+
+### 27 December 2026 · Single-process MCP recovery and caller
+
+Run `node sdk/tests/network-supervision.cjs CLI CALENDAR ADAPTER STORE HOST LOOKUP`
+with the built CLI, compiled calendar, composed calendar MCP adapter,
+execution-store guest, P3 host and compiled window flow respectively.
+The test generates an ephemeral private workspace, signing material and
+loopback credential. No external endpoints are used.
+
+The default debug build missed the 90-second test readiness deadline.
+The CLI with development opt-level 2 for cranelift-codegen, wasmparser
+and wasmtime-internal-cranelift passed. A single demo-service process
+accepted initialize, initialized and 62 discovery requests, then renewed
+automatically. A fresh session had a distinct ID. A stale DELETE returned
+404 and the new session still completed the calendar call.
+
+The first outbound attempt tried to run a mounted provider directly. The
+kernel rejected it as incompatible. The signed [lookup](../../examples/network/window.json)
+now invokes the provider from an application execution. The P3 client's
+result matched the independent HTTP client on the same running service.
+Lookup SHA-256 `b39c4d46646941755ba6471b2b2cf2d002742501c288a6e066f85d1b301bfe5a`.
