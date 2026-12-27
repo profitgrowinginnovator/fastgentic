@@ -1,5 +1,6 @@
 // Disposable --firm-review or --portfolio factory only. Both roles use the same browser
 // profile. Never retry an invocation after an uncertain model response.
+import { offeredAction } from "./house-actions.mjs";
 import { finishBrowserCheck } from "../../scripts/demos/webchat-exit.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
@@ -339,6 +340,7 @@ try {
     process.env.FASTGENTIC_ACTIVATION_STAGE === "pause"
   )
     reviewsToConfirm.length = 0;
+  let confirmed = 0;
   for (const [side, doc, privateTitle, expected] of reviewsToConfirm) {
     const page = tabs[side + "_conveyancer"];
     await page.bringToFront();
@@ -462,7 +464,61 @@ try {
         .waitFor();
       assert.equal(await item.count(), 0);
       assert.equal(reviews.length, before + 1);
+      confirmed++;
       console.log(side, "human confirmation recorded, case action removed");
+    }
+  }
+  // Only the disposable installed sale uses this fixture. Never continue
+  // an inconclusive review or turn a worker finding into party consent.
+  if (prepared && reviewsToConfirm.length) {
+    assert.equal(confirmed, 2, "Both document reviews must be confirmed");
+    const db = new DatabaseSync(join(project, "sql/business.sqlite"), {
+      readOnly: true,
+    });
+    try {
+      const audit = () =>
+        db
+          .prepare(
+            "SELECT actor,perspective,decision,price_pence FROM matter_offer_decision WHERE tenant='local' AND case_id='CASE-01' AND revision=2 ORDER BY rowid",
+          )
+          .all()
+          .map((r) => [r.actor, r.perspective, r.decision, r.price_pence]);
+      const accepted = () =>
+        db
+          .prepare(
+            "SELECT count(*) AS n FROM case_event WHERE case_id='CASE-01' AND revision=2 AND event='offer_accepted' AND price_pence=62500000",
+          )
+          .get().n;
+      const expected = [];
+      assert.deepEqual(audit(), expected);
+      assert.equal(accepted(), 0);
+      for (const role of ["buyer", "seller"]) {
+        const page = tabs[role];
+        await page.bringToFront();
+        const button = (name) =>
+          page.getByRole("button", { name, exact: true });
+        const offer = await offeredAction(page, "Review revised offer");
+        await offer.click();
+        await page
+          .getByText("Revised offer · £625,000.00 · Revision 2", {
+            exact: true,
+          })
+          .waitFor();
+        await button("Decline revised offer").waitFor();
+        await button("Accept revised offer").click();
+        await page
+          .getByText(
+            role === "buyer" ? "Acceptance recorded" : "Both parties accepted",
+            { exact: true },
+          )
+          .waitFor();
+        expected.push([role, role, "accept_price", 62500000]);
+        assert.deepEqual(audit(), expected);
+        assert.equal(accepted(), role === "buyer" ? 0 : 1);
+        console.log(role, "accepted revised offer in assigned session");
+      }
+    } finally {
+      db.close();
     }
   }
 } finally {

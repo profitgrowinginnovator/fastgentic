@@ -647,6 +647,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
     }
     fs::write(tooling.join("sdk/package.json"), b"{}")?;
     for script in [
+        "house-actions.mjs",
         "house-firm-review.mjs",
         "house-warmup.mjs",
         "journal-revocation.mjs",

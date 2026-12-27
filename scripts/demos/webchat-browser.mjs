@@ -197,6 +197,27 @@ if (beforeRestart) {
     ],
     { stdio: "inherit", timeout: 600000 },
   );
+  if (
+    process.env.FASTGENTIC_LOCAL_BROWSER === "1" &&
+    process.env.FASTGENTIC_COMPLETE_SALE === "1" &&
+    process.env.FASTGENTIC_ACTIVATION_STAGE !== "pause"
+  ) {
+    const receiver = join(session, "workspace/receiver");
+    const evidence = join(session, "browser-evidence");
+    const check = (script, ...args) =>
+      execFileSync(
+        process.execPath,
+        [
+          fileURLToPath(new URL("../../sdk/tests/" + script, import.meta.url)),
+          session,
+          ...args,
+        ],
+        { stdio: "inherit", timeout: 360000 },
+      );
+    check("house-signing.mjs", evidence, "prepared", receiver, url);
+    check("house-clearance.mjs", evidence, "prepared", url);
+    check("house-sale-audit.mjs", receiver, "--prepared");
+  }
 } else if (scenario) {
   // Independent test expectations, never loaded by the webchat or gateway.
   assert.deepEqual(people, scenario.participants);

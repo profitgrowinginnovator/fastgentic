@@ -4,7 +4,7 @@
   "demos": [
     {
       "id": "house-buying",
-      "delivery_inputs": ["examples/house-buying/demo.json", "examples/house-buying/launch.json", "examples/house-buying/webchat.json", "examples/house-buying/portfolio/", "examples/house-buying/signing/", "examples/house-buying/clearance/", "examples/house-buying/receiver.json", "examples/house-buying/buyerlegal/documents/", "sdk/tests/fixtures/house-review/", "sdk/tests/house-session-fixture.cjs", "sdk/tests/house-statements.cjs", "scripts/demos/webchat"],
+      "delivery_inputs": ["examples/house-buying/demo.json", "examples/house-buying/launch.json", "examples/house-buying/webchat.json", "examples/house-buying/portfolio/", "examples/house-buying/signing/", "examples/house-buying/clearance/", "examples/house-buying/receiver.json", "examples/house-buying/buyerlegal/documents/", "sdk/tests/fixtures/house-review/", "sdk/tests/house-", "scripts/demos/webchat"],
       "manifest": "examples/house-buying/demo.json",
       "build_variants": ["webchat-providers"],
       "builder": {

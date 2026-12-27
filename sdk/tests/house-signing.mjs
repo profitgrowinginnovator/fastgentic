@@ -1,3 +1,4 @@
+import { finishBrowserCheck } from "../../scripts/demos/webchat-exit.mjs";
 import { offeredAction } from "./house-actions.mjs";
 // Isolated synthetic project only. Do not supply real firm keys to this test.
 import { fileURLToPath } from "node:url";
@@ -11,11 +12,18 @@ import { join } from "node:path";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 const [root, out, mode, receiver] = process.argv.slice(2);
 const resume = mode === "resume";
-const installed = mode === "factory" || resume;
-const workspace = installed ? join(root, "session/workspace") : root;
+const prepared = mode === "prepared";
+const installed = mode === "factory" || resume || prepared;
+const workspace = prepared
+  ? join(root, "workspace")
+  : installed
+    ? join(root, "session/workspace")
+    : root;
 const project = join(workspace, "project"),
   read = (name) => JSON.parse(readFileSync(join(project, name)));
-const url = readFileSync(join(root, "url"), "utf8").trim();
+const url = prepared
+  ? process.argv[6]
+  : readFileSync(join(root, "url"), "utf8").trim();
 assert.equal(new URL(url).hostname, "127.0.0.1");
 const roles = [
   "buyer",
@@ -28,7 +36,12 @@ const tokens = installed
     ? Object.fromEntries(
         roles.map((role) => [
           role,
-          readFileSync(join(workspace, "invitations", role), "utf8"),
+          readFileSync(
+            prepared
+              ? join(root, "credentials/website", role)
+              : join(workspace, "invitations", role),
+            "utf8",
+          ).trim(),
         ]),
       )
     : read("test-invitations.json"),
@@ -98,7 +111,9 @@ try {
             errors.push([new URL(r.url()).pathname, r.status()]);
         });
         await page.goto(url);
-        await page.getByLabel("Invite code", { exact: true }).fill(tokens[role]);
+        await page
+          .getByLabel("Invite code", { exact: true })
+          .fill(tokens[role]);
         await page.getByRole("button", { name: "Open workspace" }).click();
         await page.getByText("Case overview", { exact: true }).waitFor();
         await page.waitForLoadState("networkidle");
@@ -161,24 +176,32 @@ try {
       try {
         assert.equal(receipt.get(a.subject.task, role), undefined);
         await page.goto(url);
-        await page.getByLabel("Invite code", { exact: true }).fill(tokens[role]);
+        await page
+          .getByLabel("Invite code", { exact: true })
+          .fill(tokens[role]);
         await button("Open workspace").click();
         await page.getByText("Case overview", { exact: true }).waitFor();
         await page.waitForLoadState("networkidle");
         await (await offeredAction(page, label)).click();
         const format = a.subject.format;
         const file = (version) =>
-          fileURLToPath(
-            new URL(
-              "../../examples/house-buying/" +
-                (format === "docx" ? "buyerlegal" : "signing") +
-                "/documents/" +
-                version +
-                "." +
-                format,
-              import.meta.url,
-            ),
-          );
+          prepared && version === "reviewed"
+            ? join(
+                process.env.FASTGENTIC_PACKAGE,
+                "samples",
+                "reviewed." + format,
+              )
+            : fileURLToPath(
+                new URL(
+                  "../../examples/house-buying/" +
+                    (format === "docx" ? "buyerlegal" : "signing") +
+                    "/documents/" +
+                    version +
+                    "." +
+                    format,
+                  import.meta.url,
+                ),
+              );
         const checkDownload = async (version) => {
           const link = page.getByRole("link", { name: "Download " + version });
           await link.waitFor({ timeout: 12000 });
@@ -320,7 +343,22 @@ try {
             .waitFor();
           await page.waitForLoadState("networkidle");
         };
-        if (peer && receiver) await observeDelivery(receiver, a, db, confirm);
+        if (peer && prepared) {
+          assert.equal(
+            db
+              .prepare("SELECT digest FROM delivery_receipt WHERE task=?")
+              .get(a.subject.task),
+            undefined,
+          );
+          await confirm();
+          verifyDelivery(
+            receiver,
+            a,
+            db,
+            join(project, "dispatch/receiver-key"),
+          );
+        } else if (peer && receiver)
+          await observeDelivery(receiver, a, db, confirm);
         else await confirm();
         const row = receipt.get(a.subject.task, role);
         verifyReceipt(
@@ -360,3 +398,5 @@ try {
 
 for (const [name, issues] of Object.entries(audits))
   assert.deepEqual(issues, [], name);
+
+finishBrowserCheck();

@@ -6,8 +6,12 @@ import assert from "node:assert/strict";
 import { verifyDelivery } from "./house-auto-delivery.mjs";
 import { verifyReceipt } from "./house-signature-proofs.mjs";
 const [root, remote, variant] = process.argv.slice(2);
-const extended = variant === "--portfolio";
-const project = join(root, "session/workspace/project");
+const prepared = variant === "--prepared";
+const extended = prepared || variant === "--portfolio";
+const project = join(
+  root,
+  prepared ? "workspace/project" : "session/workspace/project",
+);
 const db = new DatabaseSync(join(project, "sql/business.sqlite"), {
   readOnly: true,
 });
@@ -89,9 +93,14 @@ assert.deepEqual(rows("PRAGMA foreign_key_check"), []);
 const proof = db.prepare(
   "SELECT proof,digest FROM signature_receipt WHERE task=? AND actor=?",
 );
+const receiverKey = join(project, "dispatch/receiver-key");
 assert.deepEqual(
-  readFileSync(join(project, "dispatch/receiver-key")),
-  readFileSync(join(remote, "receiver-key")),
+  readFileSync(receiverKey),
+  readFileSync(
+    prepared
+      ? join(project, "enrolment/receiver-key")
+      : join(remote, "receiver-key"),
+  ),
 );
 assert.equal(readdirSync(join(remote, "inbox")).length, 2);
 for (const a of assignments) {
@@ -101,7 +110,7 @@ for (const a of assignments) {
     proof.get(a.subject.task, a.peer),
     proof.get(a.subject.task, a.author),
   );
-  verifyDelivery(remote, a, db);
+  verifyDelivery(remote, a, db, receiverKey);
 }
 const [word, print] = assignments.map((a) => a.subject.task);
 const acknowledgements = db.prepare(
