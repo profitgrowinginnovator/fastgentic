@@ -1,0 +1,1 @@
+{"key_id":"development","manifest":{"schema":1,"abi":"fastgentic:runtime/application@0.1.0","tenant":"local","capability":"access","contract":"travel.access@1","max_grants":[],"valid_until_unix_ms":"{{expires_unix_ms}}","sha256":"a22c33b25451d458c76fdbf93ee1c23ff90eb9d5d06f1b9396205890a1705609"}}

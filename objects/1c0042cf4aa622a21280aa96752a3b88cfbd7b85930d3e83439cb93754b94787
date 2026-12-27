@@ -1,0 +1,1 @@
+{"key_id":"peer","manifest":{"schema":1,"abi":"fastgentic:runtime/application@0.1.0","tenant":"local","capability":"flight_status","contract":"disruption.flight_status@1","max_grants":[],"valid_until_unix_ms":"{{expires_unix_ms}}","sha256":"6ff24ab22b0c4101791ee4fed06868cbd12ec48e87e9454e6a73ffe71bd69d44"}}
