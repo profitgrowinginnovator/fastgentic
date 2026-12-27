@@ -953,3 +953,24 @@ reads after entry. The [samples](pc17-entry-055.json) include a separate
 assisted rehearsal. These timings include local HTTP and execution.
 They do not isolate admission or deterministic compute, and do not
 establish cold-start performance. Other rehearsals shared the machine.
+
+### Fictional five-participant sale
+
+The owner approved the desktop and mobile prototype for one start, a live
+activity view and no further participant clicks. Approval covers simulated
+client instructions, disposable signatures and escalation on conflicting
+evidence. It does not confer authority for live transactions or constitute
+final visual review.
+
+The signed assisted package carries an explicit synthetic scenario. Each
+tab stays on its own invitation. The local fixture client reads the current
+server-authorised task and submits its live presentation reference. The
+model workers have no signature or decision grants. The read-only findings
+flows use the same private evidence bindings as the existing review flow.
+The manual package has no scenario. A separate synthetic inventory test
+exercises the generic participant with an unrelated offer.
+
+The browser coordinates a single bounded session. Closing tabs, losing a
+response or changing the fixture can require manual recovery. An existing
+session must be inspected before anyone retries an effect. Real clients,
+funds and registry connections are outside the simulation.

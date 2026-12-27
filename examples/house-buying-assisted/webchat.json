@@ -73,5 +73,6 @@
   "automation": "examples/house-buying-assisted/automation.json",
   "workQueues": [
     "@authorized"
-  ]
+  ],
+  "simulation": "examples/house-buying-assisted/simulation.json"
 }

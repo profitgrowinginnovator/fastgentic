@@ -188,6 +188,23 @@ let resolvedPlan;
 if (automation) {
   if (!publish || !assisted) throw Error("Expected signed synthetic factory");
   const enroll = require("./house-activation-fixture.cjs");
+  Object.assign(profile.public, require(accessPath).public);
+  for (const [actor, name] of Object.entries(
+    require(accessPath).observers ?? {},
+  )) {
+    const cap = apps[0].app.capabilities[name];
+    if (
+      !roles.includes(actor) ||
+      !cap?.config.steps.every(
+        (step) =>
+          step.op === "call" &&
+          step.target === "workforce" &&
+          step.request.work === "read_finding",
+      )
+    )
+      throw Error("Invalid finding observer");
+    conf.identities[actor].scopes.push("invoke:" + name);
+  }
   resolvedPlan = enroll.resolveRequests(require(automation), sample);
   enroll({
     deployment: conf,

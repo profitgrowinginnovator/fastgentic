@@ -248,6 +248,26 @@ if (config.fixture === "portfolio") {
   });
   for (const file of config.samples)
     copy(file, join(out, "samples", basename(file)));
+  if (config.simulation) {
+    if (!config.automation) throw Error("Missing simulation enrollment");
+    const simulation = json(config.simulation);
+    simulation.files = {};
+    for (const step of simulation.steps) {
+      const file = step.upload?.file ?? step.file;
+      if (!file) continue;
+      if (!/^[A-Za-z0-9_-]+\.(pmd|docx)$/.test(file))
+        throw Error("Invalid public sample");
+      const path = join(out, "samples", file);
+      if (digest(path) !== (step.upload?.digest ?? step.subject.reviewed))
+        throw Error("Changed simulation sample");
+      simulation.files[file] = readFileSync(path).toString("base64");
+    }
+    const settings = join(source, "workspace.json");
+    save(settings, { ...json(settings), simulation });
+    node("sdk/embed/build-workspace.mjs", settings, web);
+    for (const file of ["app.js", "index.html"])
+      copyFileSync(join(web, file), join(out, "templates/web", file));
+  }
   const { deployment, releases, protocol } = json(config.receiver);
   const components = {
     a2a: compose(protocol),

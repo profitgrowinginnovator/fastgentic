@@ -1,0 +1,236 @@
+{
+  "subject": "18 Willow Avenue",
+  "controller": "estate_agent",
+  "caseId": "CASE-01",
+  "notice": "Fictional instructions only. Two AI analysts check the evidence. Five simulated participants use test signatures. No real funds move.",
+  "firms": {
+    "buyer_conveyancer": "Buyer’s conveyancer",
+    "seller_conveyancer": "Seller’s conveyancer"
+  },
+  "steps": [
+    {
+      "actor": "buyer",
+      "title": "Buyer supplied contribution statement",
+      "upload": {
+        "request": "Contribution-statement",
+        "file": "Buyer-contribution.pmd",
+        "digest": "96889ab549ff4fbe58679fe2105fc6097b9bf556eae595bf044863b167550cfb"
+      }
+    },
+    {
+      "actor": "seller",
+      "title": "Seller confirmed fixtures",
+      "upload": {
+        "request": "Fixtures-confirmation",
+        "file": "Seller-fixtures.pmd",
+        "digest": "62b51f18e311ae32665607bb1e01c9ff3dc04e0a690b6eb72e1a950341af9c2d"
+      }
+    },
+    {
+      "actor": "buyer_conveyancer",
+      "title": "Three AI checks confirmed",
+      "findings": {
+        "application": "matter_portfolio",
+        "capability": "buyer_findings",
+        "expected": {
+          "document": "YES",
+          "submission": "YES",
+          "terms": "YES"
+        }
+      }
+    },
+    {
+      "actor": "buyer_conveyancer",
+      "title": "Lender allowance reviewed",
+      "route": {
+        "application": "matter_portfolio",
+        "capability": "review"
+      },
+      "input": {
+        "case_id": "CASE-01",
+        "document_id": "lender",
+        "revision": 1
+      },
+      "label": "AI found the fee allowance · Record review"
+    },
+    {
+      "actor": "seller_conveyancer",
+      "title": "Three AI checks confirmed",
+      "findings": {
+        "application": "matter_portfolio",
+        "capability": "seller_findings",
+        "expected": {
+          "document": "YES",
+          "submission": "YES",
+          "terms": "YES"
+        }
+      }
+    },
+    {
+      "actor": "seller_conveyancer",
+      "title": "Fixtures exclusions reviewed",
+      "route": {
+        "application": "matter_portfolio",
+        "capability": "review"
+      },
+      "input": {
+        "case_id": "CASE-01",
+        "document_id": "fixtures",
+        "revision": 1
+      },
+      "label": "AI found exclusions · Record review"
+    },
+    {
+      "actor": "buyer",
+      "title": "Buyer accepted £625,000",
+      "task": "price_task",
+      "expected": {
+        "case_id": "CASE-01",
+        "revision": 2,
+        "price_pence": 62500000
+      },
+      "label": "Accept revised offer"
+    },
+    {
+      "actor": "seller",
+      "title": "Seller accepted £625,000",
+      "task": "price_task",
+      "expected": {
+        "case_id": "CASE-01",
+        "revision": 2,
+        "price_pence": 62500000
+      },
+      "label": "Accept revised offer"
+    },
+    {
+      "actor": "buyer_conveyancer",
+      "title": "DOCX signed",
+      "task": "sign_task",
+      "subject": {
+        "resource": "CASE-01",
+        "revision": 2,
+        "task": "docx-review-001",
+        "format": "docx",
+        "purpose": "Contract review",
+        "original": "c3160519f4ae273f2cc0aeeeb297de7e8579c18f42963cd36d056402929c3646",
+        "reviewed": "884bdc19de48665cad7126b18ec0a12d85477d63e76921747e3351eab37f2555"
+      },
+      "file": "reviewed.docx",
+      "label": "Sign reviewed document"
+    },
+    {
+      "actor": "seller_conveyancer",
+      "title": "DOCX countersigned",
+      "task": "counter_task",
+      "subject": {
+        "resource": "CASE-01",
+        "revision": 2,
+        "task": "docx-review-001",
+        "format": "docx",
+        "purpose": "Contract review",
+        "original": "c3160519f4ae273f2cc0aeeeb297de7e8579c18f42963cd36d056402929c3646",
+        "reviewed": "884bdc19de48665cad7126b18ec0a12d85477d63e76921747e3351eab37f2555"
+      },
+      "label": "Countersign reviewed document"
+    },
+    {
+      "actor": "buyer_conveyancer",
+      "title": "PMD signed",
+      "task": "sign_task",
+      "subject": {
+        "resource": "CASE-01",
+        "revision": 2,
+        "task": "pmd-review-001",
+        "format": "pmd",
+        "purpose": "Contract review",
+        "original": "3df1f701042e53be4a9fb2ea50e333aa9a0e07ff3bf5e49d36834987f0efd087",
+        "reviewed": "b0b0fd544225040679abbcbe662e4af072e7205ce203bc54e8fa5ee0e1d95c5f"
+      },
+      "file": "reviewed.pmd",
+      "label": "Sign reviewed document"
+    },
+    {
+      "actor": "seller_conveyancer",
+      "title": "PMD countersigned",
+      "task": "counter_task",
+      "subject": {
+        "resource": "CASE-01",
+        "revision": 2,
+        "task": "pmd-review-001",
+        "format": "pmd",
+        "purpose": "Contract review",
+        "original": "3df1f701042e53be4a9fb2ea50e333aa9a0e07ff3bf5e49d36834987f0efd087",
+        "reviewed": "b0b0fd544225040679abbcbe662e4af072e7205ce203bc54e8fa5ee0e1d95c5f"
+      },
+      "label": "Countersign reviewed document"
+    },
+    {
+      "actor": "seller_conveyancer",
+      "title": "Evidence response sent",
+      "task": "respond_task",
+      "label": "Answer evidence enquiry",
+      "revision": 2,
+      "summary": "£625,000.00 · Completion 2027-01-12 · DOCX and PMD delivered"
+    },
+    {
+      "actor": "buyer_conveyancer",
+      "title": "Evidence approved",
+      "task": "clear_task",
+      "label": "Approve evidence response",
+      "revision": 2,
+      "summary": "£625,000.00 · Completion 2027-01-12 · DOCX and PMD delivered"
+    },
+    {
+      "actor": "buyer",
+      "title": "Buyer confirmed 12 January",
+      "task": "consent_task",
+      "label": "Agree date and authorise exchange",
+      "revision": 2,
+      "summary": "£625,000.00 · Completion 2027-01-12 · Replacement date for conflicting schedules"
+    },
+    {
+      "actor": "seller",
+      "title": "Seller confirmed 12 January",
+      "task": "consent_task",
+      "label": "Agree date and authorise exchange",
+      "revision": 2,
+      "summary": "£625,000.00 · Completion 2027-01-12 · Replacement date for conflicting schedules"
+    },
+    {
+      "actor": "buyer_conveyancer",
+      "title": "Contracts exchanged",
+      "task": "exchange_task",
+      "label": "Exchange contracts",
+      "revision": 2
+    },
+    {
+      "actor": "buyer_conveyancer",
+      "title": "Simulated funds confirmed",
+      "task": "funds_task",
+      "label": "Verify simulated completion",
+      "revision": 2,
+      "summary": "£625,000.00 · Completion 2027-01-12 · Lender £500,000 · Buyer £127,000 · Fees £2,000 · Redemption £200,000 · Proceeds £425,000"
+    },
+    {
+      "actor": "buyer_conveyancer",
+      "title": "Sale completed",
+      "task": "complete_task",
+      "label": "Complete sale",
+      "revision": 2
+    },
+    {
+      "actor": "estate_agent",
+      "title": "Keys released",
+      "task": "release_keys_task",
+      "label": "Record key release",
+      "revision": 2
+    },
+    {
+      "actor": "buyer_conveyancer",
+      "title": "Simulated registration recorded",
+      "task": "register_task",
+      "label": "Record simulated registration",
+      "revision": 2
+    }
+  ]
+}

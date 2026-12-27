@@ -1,0 +1,226 @@
+import type { FastgenticClient, Execution } from "@fastgentic/client";
+import { workspaceRead } from "./workspace-read";
+
+type Route = { application: string; capability: string };
+type Fields = Record<string, string | number | boolean>;
+type Step = {
+  actor: string;
+  title: string;
+  upload?: { request: string; file: string; digest: string };
+  findings?: Route & { expected: Record<string, string> };
+  route?: Route;
+  input?: Fields;
+  task?: string;
+  expected?: Fields;
+  summary?: string;
+  label?: string;
+  revision?: number;
+  file?: string;
+  subject?: Record<string, string>;
+};
+export type Simulation = {
+  controller: string;
+  notice: string;
+  subject: string;
+  caseId: string;
+  firms: Record<string, string>;
+  steps: Step[];
+  files: Record<string, string>;
+};
+export type Directory = Route & {
+  input: string;
+  tasks?: Array<Route & { inputOutput: string; source?: Route }>;
+};
+function check(ok: unknown): asserts ok {
+  if (!ok) throw Error("Unverified simulation instruction");
+}
+function same(a: Fields, b: Fields) {
+  return (
+    Object.keys(a).length === Object.keys(b).length &&
+    Object.entries(b).every(([k, v]) => a[k] === v)
+  );
+}
+async function verify(file: Blob, expected: string) {
+  const bytes = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", await file.arrayBuffer()),
+  );
+  check(
+    Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("") ===
+      expected,
+  );
+  return file;
+}
+export async function command(
+  client: FastgenticClient,
+  plan: Simulation,
+  signal: AbortSignal,
+  label?: string,
+) {
+  const screen = await client.workScreen(
+    ["@authorized"],
+    { history: false, task: null, page: 0 },
+    undefined,
+    signal,
+  );
+  const card = (
+    screen.spec as {
+      elements: Record<string, { props: { title?: string; label?: string } }>;
+    }
+  ).elements;
+  check(card.card.props.title === plan.subject);
+  if (!label) {
+    check(card.status.props.label === "Automation enabled");
+    return;
+  }
+  const action = screen.actions.find((a) => a.label === label);
+  check(action && screen.actions.length === 1);
+  return client.workScreen(
+    ["@authorized"],
+    screen.page,
+    { reference: action.reference },
+    signal,
+  );
+}
+
+export async function runStep(
+  client: FastgenticClient,
+  actor: string,
+  plan: Simulation,
+  index: number,
+  detail: Directory,
+  signal: AbortSignal,
+) {
+  const step = plan.steps[index],
+    key = { [detail.input]: plan.caseId };
+  check(step.actor === actor && (await client.identity(signal)) === actor);
+  const active = () => command(client, plan, signal);
+  await active();
+  const read = async ({ application, capability }: Route, input: Fields) => {
+    const result = await settle(
+      await workspaceRead(client, { application, capability, input }, signal),
+    );
+    check(result.status === "completed" && result.output_json);
+    return JSON.parse(result.output_json);
+  };
+  const file = (name: string, digest: string) =>
+    verify(
+      new Blob([
+        Uint8Array.from(atob(plan.files[name]), (c) => c.charCodeAt(0)),
+      ]),
+      digest,
+    );
+  const wait = () => new Promise<void>((resolve) => setTimeout(resolve, 2000));
+  if (step.findings) {
+    const { expected } = step.findings;
+    for (let n = 0; n < 120; n++) {
+      const values = await read(step.findings, {});
+      let pending = false;
+      for (const [field, expectedValue] of Object.entries(expected)) {
+        if (values[field] === "") pending = true;
+        else
+          check([expectedValue, expectedValue + "\n"].includes(values[field]));
+      }
+      if (!pending) return;
+      await wait();
+    }
+    throw Error("Findings unavailable");
+  }
+  if (step.upload) {
+    const { request, file: name, digest } = step.upload;
+    const receipt = await client.submitArtifact(
+      { caseId: plan.caseId, requestId: request },
+      await file(name, digest),
+      signal,
+    );
+    check(receipt.digest === digest);
+    return;
+  }
+  let route = step.route,
+    input = step.input;
+  if (step.task) {
+    const binding = detail.tasks?.find((t) => t.inputOutput === step.task);
+    check(binding);
+    route = binding;
+    let fields = await read(binding.source ?? detail, key);
+    // Remote receipts can arrive after the signing execution completes.
+    for (let n = 0; n < 20 && !fields[step.task]; n++) {
+      await wait();
+      fields = await read(binding.source ?? detail, key);
+    }
+    check(
+      fields[step.task] && (!step.summary || fields.summary === step.summary),
+    );
+    const payload = JSON.parse(fields[step.task]);
+    input = payload;
+    if (step.subject) {
+      const s = step.subject;
+      check(
+        s.resource === plan.caseId &&
+          same(payload, { ...key, task: s.task, subject: payload.subject }) &&
+          same(JSON.parse(payload.subject), s),
+      );
+      const revision = async (part: "original" | "reviewed") =>
+        verify(
+          await client.readArtifact(
+            { case_id: s.resource, request_id: s.task, revision_part: part },
+            s.format === "docx"
+              ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              : "text/plain",
+            signal,
+          ),
+          s[part],
+        );
+      await revision("original");
+      if (step.file) {
+        await active();
+        await client.submitArtifact(
+          { caseId: s.resource, requestId: s.task, assignedRevision: true },
+          await file(step.file, s.reviewed),
+          signal,
+        );
+      }
+      await revision("reviewed");
+    } else if (step.expected) check(same(payload, step.expected));
+    else
+      check(
+        step.revision &&
+          /^[0-9a-f]{64}$/.test(payload.evidence) &&
+          same(payload, {
+            ...key,
+            revision: step.revision,
+            evidence: payload.evidence,
+          }),
+      );
+  }
+  check(route && input && input[detail.input] === plan.caseId);
+  async function settle(result: Execution) {
+    for (let n = 0; n < 8 && result.status === "runnable"; n++)
+      result = await client.resume(result.execution, signal, result.revision);
+    return result;
+  }
+  await active();
+  const task = await settle(
+    await workspaceRead(
+      client,
+      { application: route.application, capability: route.capability, input },
+      signal,
+    ),
+  );
+  check(task.status === "waiting");
+  const view = await client.presentation(task.execution, signal);
+  const actions = view.actions.filter((a) => a.label === step.label);
+  check(
+    view.revision === task.revision &&
+      actions.length === 1 &&
+      !actions[0].text_input,
+  );
+  await active();
+  const done = await settle(
+    await client.performPresentationAction(
+      task.execution,
+      actions[0].reference,
+      signal,
+    ),
+  );
+  check(done.status === "completed");
+}

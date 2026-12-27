@@ -89,6 +89,10 @@ try {
     viewport: { width: 1440, height: 990 },
   });
   context.setDefaultTimeout(65000);
+  const simulated =
+    !manual && prepared && published["matter_portfolio.buyer_findings"];
+  const restored =
+    simulated && process.env.FASTGENTIC_ACTIVATION_STAGE === "resume";
   const tabs = {};
   const reviews = [];
   context.on("request", (r) => {
@@ -122,6 +126,13 @@ try {
     await page.waitForLoadState("networkidle");
     if (name.includes("_"))
       assert.equal(await page.locator(".live-queue li").count(), 9);
+    if (restored) {
+      assert.equal(
+        await page.getByRole("button", { name: "Start simulation" }).count(),
+        0,
+      );
+      continue;
+    }
     const actions = page.getByRole("region", { name: "Your actions" });
     await actions
       .getByText("Memorandum of sale · Revision 2", { exact: true })
@@ -139,7 +150,114 @@ try {
     assert.equal(reviews.length, 0);
     console.log(name, "ready");
   }
-  if (!manual && prepared) {
+  if (simulated) {
+    const page = tabs.estate_agent;
+    await page.bringToFront();
+    const panel = page.getByRole("region", { name: "Synthetic participants" });
+    const captures = process.env.FASTGENTIC_SIMULATION_CAPTURES || out;
+    mkdirSync(captures, { recursive: true, mode: 0o700 });
+    if (restored) {
+      const db = new DatabaseSync(join(project, "sql/business.sqlite"), {
+        readOnly: true,
+      });
+      try {
+        assert.equal(
+          db
+            .prepare(
+              "SELECT count(*) n FROM completion_event WHERE case_id='CASE-01' AND event='registered'",
+            )
+            .get().n,
+          1,
+        );
+        assert.equal(reviews.length, 0);
+      } finally {
+        db.close();
+      }
+    } else {
+      await page.exposeFunction("observeStage", (stage) => {
+        if (/^Working · [0-9]+ of [0-9]+$/.test(stage)) console.log(stage);
+      });
+      await panel.evaluate((root) => {
+        let prior;
+        new MutationObserver(() => {
+          const stage = root.innerText.match(/Working · [0-9]+ of [0-9]+/)?.[0];
+          if (stage && stage !== prior) void window.observeStage(stage);
+          prior = stage;
+        }).observe(root, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
+      });
+      for (const [actor, tab] of Object.entries(tabs)) {
+        assert.equal(
+          await tab.getByRole("button", { name: "Start simulation" }).count(),
+          actor === "estate_agent" ? 1 : 0,
+        );
+      }
+      await panel.screenshot({ path: join(captures, "simulation-ready.png") });
+      await panel.getByRole("button", { name: "Start simulation" }).click();
+      await panel.getByText(/Working ·|Simulation stopped/).waitFor();
+      await panel.screenshot({ path: join(captures, "simulation-active.png") });
+      if (process.env.FASTGENTIC_TEST_SIMULATION_PAUSE === "1") {
+        await panel.getByText("Working · 2 of 21", { exact: true }).waitFor();
+        await panel.getByRole("button", { name: "Pause automation" }).click();
+        const resume = panel.getByRole("button", { name: "Resume automation" });
+        await resume.waitFor({ timeout: 240000 });
+        const snapshot = await panel.innerText();
+        await page.waitForTimeout(1200);
+        assert.equal(await panel.innerText(), snapshot);
+        await resume.click();
+        console.log("Resumed at a verified step boundary");
+      }
+      await panel
+        .getByText(/Simulation complete|Simulation stopped/)
+        .waitFor({ timeout: 480000 });
+      const latest = await panel.innerText();
+      console.log("Synthetic sale", latest.slice(0, 500));
+      assert(latest.includes("Simulation complete"));
+      assert(latest.includes("Simulated registration recorded"));
+      assert.equal(reviews.length, 2);
+      for (const tab of Object.values(tabs))
+        await tab.getByText("Simulation complete", { exact: true }).waitFor();
+      await page.addScriptTag({
+        path: new URL("../node_modules/axe-core/axe.min.js", import.meta.url)
+          .pathname,
+      });
+      for (const [width, height] of [
+        [1440, 990],
+        [390, 844],
+      ]) {
+        await page.setViewportSize({ width, height });
+        for (const theme of ["light", "dark"]) {
+          const toggle = page.getByRole("button", {
+            name: "Switch to " + theme + " mode",
+          });
+          if (await toggle.count()) await toggle.click();
+          await panel.screenshot({
+            path: join(captures, "simulation-" + width + "-" + theme + ".png"),
+          });
+          assert(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth + 1,
+            ),
+          );
+          const issues = await panel.evaluate(async (root) =>
+            (
+              await window.axe.run(root, {
+                runOnly: {
+                  type: "tag",
+                  values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+                },
+              })
+            ).violations.map((v) => v.id),
+          );
+          assert.deepEqual(issues, []);
+        }
+      }
+    }
+  }
+  if (!simulated && !manual && prepared) {
     const jobs = read("profile.json").continuations?.activated;
     assert.deepEqual(
       jobs?.map((job) => job.runner),
@@ -321,20 +439,22 @@ try {
       business.close();
     }
   }
-  const reviewsToConfirm = [
-    [
-      "buyer",
-      "Mortgage offer summary",
-      "Fixtures and fittings",
-      "AI found the fee allowance",
-    ],
-    [
-      "seller",
-      "Fixtures and fittings",
-      "Mortgage offer summary",
-      "AI found exclusions",
-    ],
-  ];
+  const reviewsToConfirm = simulated
+    ? []
+    : [
+        [
+          "buyer",
+          "Mortgage offer summary",
+          "Fixtures and fittings",
+          "AI found the fee allowance",
+        ],
+        [
+          "seller",
+          "Fixtures and fittings",
+          "Mortgage offer summary",
+          "AI found exclusions",
+        ],
+      ];
   if (
     !manual &&
     prepared &&

@@ -13,6 +13,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 const [root, out, mode, receiver] = process.argv.slice(2);
 const resume = mode === "resume";
 const prepared = mode === "prepared";
+const assets = prepared
+  ? JSON.parse(readFileSync(join(root, "website-launch.json"), "utf8")).assets
+  : undefined;
 const installed = mode === "factory" || resume || prepared;
 const workspace = prepared
   ? join(root, "workspace")
@@ -186,11 +189,7 @@ try {
         const format = a.subject.format;
         const file = (version) =>
           prepared && version === "reviewed"
-            ? join(
-                process.env.FASTGENTIC_PACKAGE,
-                "samples",
-                "reviewed." + format,
-              )
+            ? join(assets, "samples", "reviewed." + format)
             : fileURLToPath(
                 new URL(
                   "../../examples/house-buying/" +
@@ -386,10 +385,7 @@ try {
         assert.deepEqual(errors, []);
         console.log("Verified", a.subject.format, side, row.digest);
       } catch (e) {
-        console.log(
-          errors,
-          (await page.locator("body").innerText()).slice(-500),
-        );
+        console.error("Signing check failed", role, side);
         throw e;
       } finally {
         await context.close();

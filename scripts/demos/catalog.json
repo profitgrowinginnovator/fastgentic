@@ -4,6 +4,7 @@
   "demos": [
     {
       "id": "house-buying",
+      "restart_evidence": {"database": "workspace/project/sql/business.sqlite", "tables": ["matter_offer_decision", "settlement", "signature_receipt", "delivery_receipt", "clearance_decision", "matter_decision", "completion_event"]},
       "delivery_inputs": ["examples/house-buying/demo.json", "examples/house-buying/launch.json", "examples/house-buying/webchat.json", "examples/house-buying/portfolio/", "examples/house-buying/signing/", "examples/house-buying/clearance/", "examples/house-buying/receiver.json", "examples/house-buying/buyerlegal/documents/", "sdk/tests/fixtures/house-review/", "sdk/tests/house-", "scripts/demos/webchat"],
       "manifest": "examples/house-buying/demo.json",
       "build_variants": ["webchat-providers"],
@@ -22,6 +23,7 @@
     },
     {
       "id": "travel",
+      "restart_evidence": {"database": "workspace/project/records/business.sqlite", "tables": ["fg8journeys_e_disruption", "fg8journeys_e_reservation", "fg8journeys_outbox"]},
       "verify_restart": true,
       "build_variants": ["webchat-providers"],
       "delivery_inputs": ["examples/travel/demo.json", "examples/travel/launch.json","examples/travel/webchat.json","examples/travel/workspace.json","examples/travel/bindings.json","examples/travel/review.json","examples/travel/decisions.json","examples/travel/disruption.json","examples/travel/disruption-mcp.json","scripts/demos/webchat"],
@@ -41,6 +43,7 @@
     },
     {
       "id": "network",
+      "restart_evidence": {"database": "workspace/project/records/business.sqlite", "tables": ["fg9incidents_e_incident", "fg9incidents_e_resolution", "fg9incidents_outbox"]},
       "verify_restart": true,
       "build_variants": ["webchat-providers"],
       "delivery_inputs": ["examples/network/demo.json", "examples/network/launch.json","examples/network/webchat.json","examples/network/workspace.json","examples/network/bindings.json","examples/network/review.json","examples/network/decisions.json","examples/network/calendar.json","examples/network/calendar-mcp.json","scripts/demos/webchat"],
@@ -92,6 +95,7 @@
     },
     {
       "id": "house-buying-assisted",
+      "restart_evidence": {"database": "workspace/project/sql/business.sqlite", "tables": ["matter_offer_decision", "settlement", "signature_receipt", "delivery_receipt", "clearance_decision", "matter_decision", "completion_event"]},
       "providers": ["workforce"],
       "delivery_inputs": ["examples/house-buying-assisted/", "examples/house-buying/portfolio/", "examples/house-buying/signing/", "examples/house-buying/clearance/", "examples/house-buying/receiver.json", "examples/house-buying/buyerlegal/documents/", "sdk/tests/fixtures/house-review/", "sdk/tests/house-session-fixture.cjs", "docs/prototypes/pc17/firm-review/", "scripts/demos/webchat", "sdk/tests/house-"],
       "manifest": "examples/house-buying-assisted/demo.json",

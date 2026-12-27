@@ -40,6 +40,7 @@ const PUBLISHER_ONLY: &[&str] = &[
     "crates/distribution/src/publication.rs",
     "crates/distribution/src/demo_publication.rs",
     "crates/distribution/src/public_smoke.rs",
+    "crates/distribution/src/public_smoke",
     "crates/distribution/src/receipt_verification.rs",
     "crates/distribution/src/receipt_signing.rs",
     "crates/distribution/src/signing.rs",
@@ -269,6 +270,10 @@ mod tests {
                 "crates/distribution/src/public_smoke.rs",
                 "fresh public acceptance",
             ),
+            (
+                "crates/distribution/src/public_smoke/restart.rs",
+                "receipt observer",
+            ),
             (".github/workflows/demo-build.yml", "build recipe"),
             (".github/workflows/demo-qualify.yml", "test recipe"),
             (".github/workflows/publish-main.yml", "publication recipe"),
@@ -301,6 +306,11 @@ mod tests {
             root,
             "crates/distribution/src/public_smoke.rs",
             "new mandatory fresh public assertion",
+        );
+        write_input(
+            root,
+            "crates/distribution/src/public_smoke/restart.rs",
+            "updated receipt observer",
         );
         write_input(
             root,

@@ -1,3 +1,5 @@
+import {SyntheticSession} from "./synthetic-session";
+import type {Simulation} from "./synthetic-step";
 import { receiveCallback, signIn, type LoginSession, type WorkspaceAccess } from "./workspace-auth";
 import { revisionLabel, RevisionReview, type ReviewBinding } from "./workspace-revision";
 import { usePublication } from "./workspace-artifacts";
@@ -44,6 +46,7 @@ type TaskOffer = Omit<CaseTask, "inputOutput"> & {
   input: Record<string, string | number | boolean>;
 };
 type Workspace = {
+  simulation?: Simulation;
   schedules?: boolean;
   workQueues?: string[];
   inboxOnly?: boolean;
@@ -1022,6 +1025,7 @@ function Session({
           </>
         )}
         <div className="live-case">
+          {local && identity && workspace.simulation && <SyntheticSession actor={identity} client={client} plan={workspace.simulation} detail={workspace.detail} dark={dark} />}
           {workspace.documents &&
             !caseTask?.review &&
             !(caseTask && !caseTask.inputOutput) &&
@@ -1160,7 +1164,7 @@ function Session({
               getAccessToken={getAccessToken}
               sessionKey={key}
               schedules={workspace.schedules === true}
-              workQueues={workspace.workQueues}
+              workQueues={workspace.simulation ? undefined : workspace.workQueues}
               thread={thread}
               rowNavigation={rowNavigation}
               onTaskState={caseTask?.inlineActions && threadKey
