@@ -84,8 +84,8 @@
     {
       "path": "examples/travel/mcp/peer.mjs",
       "prior": "0af94edd57c30b8b6ebe95ccb52b8d11b39c3baef59b527c3c4f086eb84f1d7e",
-      "hash": "78217a79b3ffb8e496889369baa02e592cee73df0607882af79a81223e7a7d53",
-      "reason": "PC-16 synthetic MCP peer isolates case-scoped research, booking and read-only recovery. Retain the legacy fixture for existing clients."
+      "hash": "d9116bf3838f8dcef71e7c88375ed383bec7d9e63a545f7c5a7ca190db21fa9b",
+      "reason": "PC-16 synthetic MCP peer checks approved terms inside the case-scoped booking transaction and retains them for replay. Retain the legacy fixture for existing clients."
     },
     {
       "path": "examples/travel/runtime.mjs",

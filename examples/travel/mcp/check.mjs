@@ -22,7 +22,7 @@ async function exercise(role, restart = false, scoped = false) {
       case_id: role === "recovery" || scoped ? "C1" : undefined,
       bearer,
       port: 0,
-      flight: role === "research" && scoped ? "FG101" : undefined,
+      flight: scoped ? "FG101" : undefined,
       simulate_sold_out: scoped,
       unavailable_at_booking: restart ? ["train-1840"] : [],
     }),
@@ -124,8 +124,46 @@ async function exercise(role, restart = false, scoped = false) {
       );
     } else {
       assert.deepEqual(names, ["book_option"]);
-      const book = (case_id, option) =>
-        call("book_option", { case_id, option });
+      const rail = {
+        flight: "FG101",
+        mode: "train",
+        currency: "GBP",
+        fare_gbp: 145,
+        departure: "18:40",
+        arrival: "21:05",
+      };
+      const air = {
+        flight: "FG101",
+        mode: "flight",
+        currency: "GBP",
+        fare_gbp: 385,
+        departure: "19:30",
+        arrival: "20:50",
+      };
+      const book = (case_id, option, changes) =>
+        call("book_option", {
+          case_id,
+          option,
+          ...(scoped ? (option === "train-1840" ? rail : air) : {}),
+          ...changes,
+        });
+      if (scoped) {
+        const missing = await call("book_option", {
+          case_id: "C1",
+          option: "train-1840",
+        });
+        assert.equal(missing.isError, true);
+        for (const [field, value] of Object.entries({
+          ...air,
+          currency: "EUR",
+          flight: "FG216",
+        }))
+          assert.equal(
+            (await book("C1", "train-1840", { [field]: value })).isError,
+            true,
+            field,
+          );
+      }
       const first = await book("C1", "train-1840");
       assert.equal(first.structuredContent.reference, "DEMO-C1");
       if (scoped) assert.equal(first.isError, false);
@@ -161,6 +199,17 @@ try {
     readOnly: true,
   });
   try {
+    const terms = db.prepare("SELECT case_id, terms FROM booking_terms").all();
+    assert.equal(terms.length, 1);
+    assert.equal(terms[0].case_id, "C1");
+    assert.deepEqual(JSON.parse(terms[0].terms), [
+      "FG101",
+      "train",
+      "GBP",
+      145,
+      "18:40",
+      "21:05",
+    ]);
     assert.deepEqual(
       db
         .prepare("SELECT option FROM bookings ORDER BY case_id")

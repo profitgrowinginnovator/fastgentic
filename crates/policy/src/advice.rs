@@ -191,6 +191,105 @@ pub struct Preparation {
     candidate: Candidate,
 }
 
+// Neither discovery nor preparation can use an unsigned or wildcard
+// resource. The provider rechecks the live generation on every call.
+fn permit_pickup(profile: Profile, floor: &std::path::Path, check: &Check) -> Result<(), Invalid> {
+    let (_lock, engine) = profile.selected_engine(floor)?;
+    {
+        let active = engine.active.read().map_err(|_| Invalid)?;
+        let actor = active
+            .actors
+            .get(&(check.tenant.clone(), check.actor.clone()))
+            .ok_or(Invalid)?;
+        let resource = active
+            .resources
+            .get(&(
+                check.tenant.clone(),
+                check.action.clone(),
+                check.resource.clone(),
+            ))
+            .ok_or(Invalid)?;
+        if actor.kind != "service"
+            || resource.application.as_ref() != Some(&check.application)
+            || !resource
+                .inputs
+                .as_ref()
+                .is_some_and(|inputs| inputs.contains(&check.input_digest))
+        {
+            return Err(Invalid);
+        }
+    }
+    if !engine.permit(check) {
+        return Err(Invalid);
+    }
+    Ok(())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct QueueRead {
+    discovery: Discovery,
+    instruction: Instruction,
+    policy: fastgentic_records::work::Policy,
+    execution: String,
+}
+
+impl QueueRead {
+    fn request(self) -> Result<(Check, String, [String; 3]), Invalid> {
+        let Self {
+            discovery,
+            instruction,
+            policy,
+            execution,
+        } = self;
+        let permissions = discovery.scopes().ok_or(Invalid)?;
+        let Discovery {
+            tenant,
+            actor,
+            instruction_pin,
+            generation,
+        } = discovery;
+        if !valid(&execution)
+            || !policy.valid()
+            || !instruction.workers.iter().any(|worker| {
+                worker.actor == actor
+                    && worker.firm == policy.firm
+                    && worker.policy == policy.digest()
+            })
+        {
+            return Err(Invalid);
+        }
+        let application = instruction.release.clone();
+        let instruction = instruction.verified(&tenant, &actor, &instruction_pin)?;
+        let mut input = json!({"work":"next_advice","instruction":instruction,"generation":generation,"policy":policy});
+        input.sort_all_objects();
+        let payload = serde_json::to_string(&input).map_err(|_| Invalid)?;
+        if payload.len() > 16 * 1024 {
+            return Err(Invalid);
+        }
+        let check = Check {
+            tenant,
+            actor,
+            action: "invoke".into(),
+            resource: "workforce".into(),
+            application,
+            execution,
+            input_digest: digest(payload.as_bytes()),
+        };
+        Ok((check, payload, permissions))
+    }
+
+    pub fn preview(self) -> Result<Check, Invalid> {
+        self.request().map(|(check, _, _)| check)
+    }
+
+    pub fn plan(self, profile: Profile, floor: &std::path::Path) -> Result<Value, Invalid> {
+        let (check, payload, permissions) = self.request()?;
+        permit_pickup(profile, floor, &check)?;
+        Ok(json!({"check":check,"input_json":payload,"permissions":permissions}))
+    }
+}
+
 impl Preparation {
     /// A digest for the policy issuer. No grant or task contents.
     pub fn preview(self) -> Result<Check, Invalid> {
@@ -200,34 +299,7 @@ impl Preparation {
     pub fn plan(self, profile: Profile, floor: &std::path::Path) -> Result<Value, Invalid> {
         let (assignment, check, payload) = self.request()?;
         let permissions = assignment.scopes(None).ok_or(Invalid)?;
-        let (_lock, engine) = profile.selected_engine(floor)?;
-        {
-            let active = engine.active.read().map_err(|_| Invalid)?;
-            let actor = active
-                .actors
-                .get(&(check.tenant.clone(), check.actor.clone()))
-                .ok_or(Invalid)?;
-            let resource = active
-                .resources
-                .get(&(
-                    check.tenant.clone(),
-                    check.action.clone(),
-                    check.resource.clone(),
-                ))
-                .ok_or(Invalid)?;
-            if actor.kind != "service"
-                || resource.application.as_ref() != Some(&check.application)
-                || !resource
-                    .inputs
-                    .as_ref()
-                    .is_some_and(|inputs| inputs.contains(&check.input_digest))
-            {
-                return Err(Invalid);
-            }
-        }
-        if !engine.permit(&check) {
-            return Err(Invalid);
-        }
+        permit_pickup(profile, floor, &check)?;
         Ok(
             json!({"assignment":assignment,"check":check,"input_json":payload,"permissions":permissions}),
         )

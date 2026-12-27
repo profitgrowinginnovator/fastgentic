@@ -46,13 +46,14 @@ fn passenger_and_independent_fare_approval() {
         let mut state = evaluate(
             &flow,
             7,
-            json!({"choice":offer,"air":"flight-1930","rail":"train-1840","rail_cost":145,"air_cost":385,"rail_arrival":"21:05","air_arrival":"20:50"}),
+            json!({"choice":offer,"air":"flight-1930","rail":"train-1840","rail_cost":145,"air_cost":385,"rail_arrival":"21:05","air_arrival":"20:50","rail_mode":"train","air_mode":"flight","rail_departure":"18:40","air_departure":"19:30","rail_currency":"GBP","air_currency":"GBP"}),
         );
         state.insert("choice".into(), json!(decision));
         let result = evaluate(&flow, 9, json!(state));
         assert_eq!(result["authorized"], allowed);
         if allowed {
             state.insert("case_id".into(), json!("C1"));
+            state.insert("flight".into(), json!("FG101"));
             let Action::Call { input, request, .. } = &flow.steps[17] else {
                 panic!()
             };
@@ -61,7 +62,11 @@ fn passenger_and_independent_fare_approval() {
                     .unwrap();
             assert_eq!(
                 payload["params"]["arguments"],
-                json!({"case_id":"C1","option":offer})
+                if offer == "train-1840" {
+                    json!({"case_id":"C1","option":offer,"flight":"FG101","currency":"GBP","fare_gbp":145,"mode":"train","departure":"18:40","arrival":"21:05"})
+                } else {
+                    json!({"case_id":"C1","option":offer,"flight":"FG101","currency":"GBP","fare_gbp":385,"mode":"flight","departure":"19:30","arrival":"20:50"})
+                }
             );
         }
     }
@@ -332,7 +337,7 @@ fn passenger_wait_requires_current_disruption_and_matching_quotes() {
         "reserve",
     );
     let status = json!({"case_id":"one","reported_case":"one","flight":"FG101","reported_flight":"FG101","failed":false,"disruption":"cancelled"});
-    let offers = json!({"case_id":"one","reported_case":"one","flight":"FG101","offers_flight":"FG101","rail":"train-1840","air":"flight-1930","rail_cost":145,"air_cost":385,"rail_currency":"GBP","air_currency":"GBP","rail_arrival":"21:05","air_arrival":"20:50","failed":false});
+    let offers = json!({"case_id":"one","reported_case":"one","flight":"FG101","offers_flight":"FG101","rail":"train-1840","air":"flight-1930","rail_cost":145,"air_cost":385,"rail_currency":"GBP","air_currency":"GBP","rail_arrival":"21:05","air_arrival":"20:50","rail_mode":"train","air_mode":"flight","rail_departure":"18:40","air_departure":"19:30","failed":false});
     for (index, valid) in [
         (1, status.clone()),
         (4, offers.clone()),
@@ -340,7 +345,12 @@ fn passenger_wait_requires_current_disruption_and_matching_quotes() {
         (15, offers),
     ] {
         assert!(matches!(&flow.steps[index-1],Action::Call{target,..} if target=="research"));
-        assert_eq!(evaluate(&flow, index, valid.clone())["matches"], true);
+        let accepted = |input| {
+            let result = evaluate(&flow, index, input);
+            result["matches"] == true
+                && (!matches!(index, 4 | 15) || result["schedule_matches"] == true)
+        };
+        assert!(accepted(valid.clone()));
         for field in valid.as_object().unwrap().keys() {
             let mut changed = valid.clone();
             changed[field] = match &valid[field] {
@@ -348,10 +358,12 @@ fn passenger_wait_requires_current_disruption_and_matching_quotes() {
                 Value::Number(_) => json!(1),
                 _ => json!("other"),
             };
-            assert_eq!(evaluate(&flow, index, changed)["matches"], false, "{field}");
+            assert!(!accepted(changed), "{field}");
         }
         assert!(
-            matches!(&flow.steps[index+1],Action::Branch{field,equals,yes,no} if field=="matches" && equals==true && yes.is_empty() && matches!(no.as_slice(),[Action::Reject]))
+            matches!(&flow.steps[index+1],Action::Branch{field,equals,yes,no} if field=="matches" && equals==true && matches!(no.as_slice(),[Action::Reject]) && if matches!(index,4|15) {
+                matches!(yes.as_slice(), [Action::Branch{field,equals,yes,no}] if field=="schedule_matches" && equals==true && yes.is_empty() && matches!(no.as_slice(),[Action::Reject]))
+            } else {yes.is_empty()})
         );
     }
     assert!(matches!(&flow.steps[6], Action::HumanChoice { .. }));

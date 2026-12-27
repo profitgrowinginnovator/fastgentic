@@ -221,3 +221,23 @@ preserves prior grants and keeps the replacement ineligible for AI pickup.
 Create a new task against the replacement document. A prior decision or
 ticket cannot authorize the replacement. Retain previous source files
 for audit. Resolve uncertain reservations separately before reuse.
+
+## Checking a queue read against installed policy
+
+Supply a private JSON object containing the existing discovery object,
+enrolled instruction, complete typed work policy and an execution ID.
+The four keys are `discovery`, `instruction`, `policy` and `execution`.
+
+```sh
+fastgentic-policy preview-discovery < read.json
+fastgentic-policy plan-discovery profile.json floor < read.json
+```
+
+The preview supplies the check for the issuer. Planning requires the
+selected signed profile to allow that service identity, workforce release
+and exact payload digest. The enrolled firm and policy digest must match.
+The output includes the canonical input_json string and required scopes.
+Preserve those bytes when dispatching through an authorized host. A
+preview cannot authorize a call. The live guest must still confirm the
+active generation, current assignment and capacity before returning a
+candidate. Use a fresh execution ID for a new read.

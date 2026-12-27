@@ -917,3 +917,29 @@ manager sign-in returned four 422 responses before assignments existed.
 The manager subsequently approved one exception and declined another.
 The conflicting stale-tab action was rejected. The accessibility scans
 covered 12 Network and 20 Travel captures. No new visual baseline was set.
+
+### Confirming the approved itinerary at the supplier
+
+Reservation 1.2.0 checks both departure times and transport modes in
+addition to fares, currency, arrivals, case and flight. This happens
+before passenger selection and again after approval. The scoped synthetic
+booking peer now needs the same flight and case_id as the research peer.
+It checks the selected terms inside the booking transaction and stores
+them alongside the reservation. Replays require an exact match. A legacy
+row without terms requires read-only reconciliation. Keep the previous
+peer with older pinned flows. The unscoped fixture retains its prior API.
+
+The signed loopback run for C1 and FG101 waited for selection at revision
+14, then for the independent manager at 21. The booking peer started
+after approval. Readback confirmed DEMO-C1 for flight-1930 at £385.
+Execution completed at revision 54 and independent inspection found one
+booking. Application WASM SHA-256 was
+`b463d13abc6dd20a25f8c37e7cf6c52a2d9c8a8267dde5d14ad51f25bbdc292b`.
+The first combined expression exceeded the CEL length limit. Separate
+schedule and fare checks fit the existing limit.
+
+Run `node examples/travel/mcp/check.mjs` with loopback permitted and
+`cargo test --locked --offline -p fastgentic-events --test scoped_flows`.
+Both passed. The fixture verifies changed terms before booking and after
+restart, including the stored terms for rail. This qualifies the separate
+MCP path. Portable webchat still uses the local simulation.

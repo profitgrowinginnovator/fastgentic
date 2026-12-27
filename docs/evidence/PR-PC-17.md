@@ -716,3 +716,17 @@ and application WASM SHA-256
 as the five-role rehearsal. All seven tests passed with
 `node --test scripts/orchestration/demo-inputs.test.mjs`.
 This checks evidence at publication time. Live upload intake remains open.
+
+### Policy checks before discovering work
+
+The [queue read procedure](pc17/worker-delivery.md#checking-a-queue-read-against-installed-policy)
+now checks the typed policy against the enrolled firm and the selected
+signed service profile before producing an invocation. Sale and discount
+tests reject cross-tenant and cross-firm substitutions, generation changes,
+a changed queue and revoked policy. Discovery and preparation share the
+same release and exact input checks.
+
+`cargo test --locked --offline -p fastgentic-policy` passed 17 tests with
+four opt-in skips. Clippy passed for all policy targets. This covers
+planning only. The installed gateway still needs authenticated delivery
+from new uploads to the active worker queue.

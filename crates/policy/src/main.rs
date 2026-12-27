@@ -13,8 +13,15 @@ fn input<R: Read, T: serde::de::DeserializeOwned>(source: R, limit: u64) -> Opti
 fn main() -> Result<(), &'static str> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     if let [op] = args.as_slice()
-        && op == "preview-preparation"
+        && (op == "preview-preparation" || op == "preview-discovery")
     {
+        if op == "preview-discovery" {
+            let read: fastgentic_policy::advice::QueueRead =
+                input(std::io::stdin().lock(), 32768).ok_or("invalid discovery")?;
+            let check = read.preview().map_err(|_| "invalid discovery")?;
+            println!("{}", serde_json::json!({"check":check}));
+            return Ok(());
+        }
         let preparation: fastgentic_policy::advice::Preparation =
             input(std::io::stdin().lock(), 32768).ok_or("invalid preparation")?;
         let check = preparation.preview().map_err(|_| "invalid preparation")?;
@@ -22,10 +29,19 @@ fn main() -> Result<(), &'static str> {
         return Ok(());
     }
     if let [op, file, directory] = args.as_slice()
-        && (op == "plan-reservation" || op == "plan-preparation")
+        && (op == "plan-reservation" || op == "plan-preparation" || op == "plan-discovery")
     {
         let profile: Profile = input(File::open(file).map_err(|_| "cannot open profile")?, 524288)
             .ok_or("invalid profile")?;
+        if op == "plan-discovery" {
+            let read: fastgentic_policy::advice::QueueRead =
+                input(std::io::stdin().lock(), 32768).ok_or("invalid discovery")?;
+            let plan = read
+                .plan(profile, directory.as_ref())
+                .map_err(|_| "discovery denied")?;
+            println!("{plan}");
+            return Ok(());
+        }
         if op == "plan-preparation" {
             let preparation: fastgentic_policy::advice::Preparation =
                 input(std::io::stdin().lock(), 32768).ok_or("invalid preparation")?;
