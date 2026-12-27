@@ -339,6 +339,21 @@ fn browser(
         thread::sleep(Duration::from_millis(100));
     }
 }
+fn check_recipe_runtime(recipe: &Value, banner: &str) -> Result<()> {
+    // Even a false flag is an unknown field to older strict recipe readers.
+    if recipe.get("requires_supervised_mcp").is_some()
+        || recipe.get("requires_activated_continuations").is_some()
+    {
+        let version = banner
+            .trim()
+            .strip_prefix("fastgentic ")
+            .ok_or("invalid CLI version response")?;
+        validate_series("0.5.5", version)
+            .map_err(|_| "session recipe requires Fastgentic 0.5.5 or later in the 0.5 series")?;
+    }
+    Ok(())
+}
+
 pub(super) fn qualify(
     packages: &Path,
     selected: Option<&str>,
@@ -449,6 +464,23 @@ pub(super) fn qualify(
         }
         drop(listeners);
         let package = packages.join(demo);
+        let recipe = package.join("factory.json");
+        if recipe.try_exists()? {
+            let output = tempfile::NamedTempFile::new()?;
+            source_build::execute(
+                Command::new(&cli)
+                    .arg("--version")
+                    .stdout(output.reopen()?)
+                    .stderr(Stdio::null()),
+                "identify-session-runtime",
+                30,
+                &cancellation,
+            )?;
+            if output.as_file().metadata()?.len() > 128 {
+                return Err("invalid CLI version response".into());
+            }
+            check_recipe_runtime(&read(recipe)?, &fs::read_to_string(output.path())?)?;
+        }
         let mut workers = Workers::default();
         for service in services {
             cancellation.check("service startup")?;
@@ -645,6 +677,22 @@ pub(super) fn host_memory(cancel: &Cancellation) -> Result<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn strict_recipe_readers_require_matching_runtime() {
+        assert!(check_recipe_runtime(&json!({}), "fastgentic 0.5.4").is_ok());
+        for key in [
+            "requires_supervised_mcp",
+            "requires_activated_continuations",
+        ] {
+            for flag in [true, false] {
+                let recipe = json!({(key): flag});
+                assert!(check_recipe_runtime(&recipe, "fastgentic 0.5.4").is_err());
+                assert!(check_recipe_runtime(&recipe, "fastgentic 0.5.5-dev").is_err());
+                assert!(check_recipe_runtime(&recipe, "fastgentic 0.5.5\n").is_ok());
+                assert!(check_recipe_runtime(&recipe, "fastgentic 0.5.10").is_ok());
+            }
+        }
+    }
     #[test]
     fn full_website_memory_floor_rejects_the_standard_hosted_arm_mac() {
         let gib = 1024 * 1024 * 1024;

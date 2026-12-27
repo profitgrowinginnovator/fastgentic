@@ -215,8 +215,11 @@ enum ReadFailure {
     Storage,
     Other,
 }
+// Newly published immutable snapshots may take longer than 45 seconds to
+// reach the download endpoint. Allow 150 seconds of cancellable backoff.
+const PREPARE_ATTEMPTS: u64 = 5;
 fn retry_prepare(arguments: &[&str], failure: ReadFailure, attempt: u64) -> bool {
-    arguments.first() == Some(&"prepare") && failure.retryable() && attempt < 2
+    arguments.first() == Some(&"prepare") && failure.retryable() && attempt < PREPARE_ATTEMPTS - 1
 }
 #[derive(Debug)]
 struct CliFailure {
@@ -319,7 +322,7 @@ impl Context {
     }
 
     fn cli(&self, arguments: &[&str]) -> Result<Value> {
-        for attempt in 0..3 {
+        for attempt in 0..PREPARE_ATTEMPTS {
             match self.cli_once(arguments) {
                 Err((failure, error)) if retry_prepare(arguments, failure, attempt) => {
                     // Preparation is an atomic, idempotent download/install.
@@ -878,7 +881,8 @@ mod tests {
         }
         assert!(retry_prepare(&["prepare"], ReadFailure::Transport, 0));
         assert!(retry_prepare(&["prepare"], ReadFailure::RateLimit, 1));
-        assert!(!retry_prepare(&["prepare"], ReadFailure::Transport, 2));
+        assert!(retry_prepare(&["prepare"], ReadFailure::Transport, 3));
+        assert!(!retry_prepare(&["prepare"], ReadFailure::Transport, 4));
         assert!(!retry_prepare(&["prepare"], ReadFailure::Integrity, 0));
     }
     #[test]
