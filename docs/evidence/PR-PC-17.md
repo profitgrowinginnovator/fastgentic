@@ -931,3 +931,25 @@ at the first check. The test now waits up to 45 seconds for a committed
 receipt without repeating the approval or delivery. The fresh run passed.
 This does not establish why the earlier acknowledgement was missing.
 These timings include browser actions and do not measure cold startup.
+
+### CLI 0.5.5 candidate on 27 December 2026
+
+The e75943b2 development CLI SHA-256 was
+`257722a6a5971bdb4f286141b020fd3bcd752d8690c066093c86e16740c76ec6`.
+The installed browser rehearsal above passed for manual 0.5.4 and
+assisted 0.5.6 with fresh synthetic sessions and verified DOCX and PMD
+receipts. The assisted application SHA-256 was
+`1486ac84bcb89f22edae47c7db27d9760ed5e1a8a439efe24f9e20bf24cf0178`.
+The manual application digest was unchanged.
+
+| Mode | Whole run | Completed executions | Receipted effects |
+| --- | ---: | ---: | ---: |
+| Manual with 30 extra entry reads | 301.00 s | 550 | 623 |
+| Assisted with Gemma 3 | 594.92 s | 633 | 710 |
+| Assisted with 30 extra reads before and after restart | 397.99 s | 693 | 770 |
+
+Set `FASTGENTIC_MEASURE_ENTRY=1` to collect 30 authenticated portfolio
+reads after entry. The [samples](pc17-entry-055.json) include a separate
+assisted rehearsal. These timings include local HTTP and execution.
+They do not isolate admission or deterministic compute, and do not
+establish cold-start performance. Other rehearsals shared the machine.
