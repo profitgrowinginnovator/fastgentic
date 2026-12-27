@@ -1,4 +1,5 @@
 // Run against a fresh, isolated installation. Never log credentials or retry an action.
+import { finishBrowserCheck } from "./webchat-exit.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
@@ -636,3 +637,5 @@ if (beforeRestart) {
     await browser.close();
   }
 }
+
+finishBrowserCheck();

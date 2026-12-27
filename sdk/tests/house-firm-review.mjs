@@ -1,5 +1,6 @@
 // Disposable --firm-review or --portfolio factory only. Both roles use the same browser
 // profile. Never retry an invocation after an uncertain model response.
+import { finishBrowserCheck } from "../../scripts/demos/webchat-exit.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
@@ -467,3 +468,5 @@ try {
 } finally {
   await browser.close();
 }
+
+finishBrowserCheck();

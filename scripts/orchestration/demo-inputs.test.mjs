@@ -274,3 +274,21 @@ test("sale packages resolve each granted query exactly once", async () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("macOS browser checks preserve failure status with inherited stderr", {
+  skip: process.platform !== "darwin",
+}, async () => {
+  const { spawnSync } = await import("node:child_process");
+  const script = `
+    import { spawn } from "node:child_process";
+    import { finishBrowserCheck } from "./scripts/demos/webchat-exit.mjs";
+    const child = spawn("/bin/sh", ["-c", "sleep 5 &"], { stdio: ["ignore", "ignore", "pipe"] });
+    child.on("exit", () => {
+      process.exitCode = 7;
+      setTimeout(() => { process.exitCode = 8; }, 2500).unref();
+      finishBrowserCheck();
+    });
+  `;
+  const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], { timeout: 8000 });
+  assert.equal(result.status, 7, result.stderr?.toString());
+});
