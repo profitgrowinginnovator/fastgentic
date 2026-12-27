@@ -85,6 +85,21 @@ async function executionPins(expectedStatus) {
     db.close();
   }
 }
+// A workspace refresh can replace a table after its menu was opened.
+// Only reopen a visibly collapsed menu. Never replay a business action.
+async function revealActions(page, task) {
+  const menu = { name: "Actions for " + task.row, exact: true };
+  const collapsed = page.getByRole("button", { ...menu, expanded: false });
+  const action = page.getByRole("button", { name: task.actions[0], exact: true });
+  await page.getByRole("button", menu).waitFor();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (await action.isVisible()) return;
+    if (await collapsed.isVisible()) await collapsed.click();
+    await action.or(collapsed).first().waitFor();
+  }
+  await action.waitFor();
+}
+
 // Launch once per qualification phase. Each sign-in still gets an isolated
 // context and the handoff context is discarded before the manual checks.
 let handoffBrowser;
@@ -135,16 +150,7 @@ if (existsSync(handoff)) {
             .waitFor();
         assert.ok(!new URL(page.url()).hash);
         if (beforeRestart && person !== reviewer?.actor) {
-          const task = scenario.tasks[0];
-          await page
-            .getByRole("button", {
-              name: "Actions for " + task.row,
-              exact: true,
-            })
-            .click();
-          await page
-            .getByRole("button", { name: task.actions[0], exact: true })
-            .waitFor();
+          await revealActions(page, scenario.tasks[0]);
         }
       }),
     );
@@ -330,8 +336,7 @@ if (beforeRestart) {
           await capture("detail");
           await button("Back to list").click();
         }
-        await expand.click();
-        await button(task.actions[0]).waitFor();
+        await revealActions(page, task);
         const decision = reviewer?.decisions[person];
         await act(task.actions[path === 0 || decision ? 1 : 0]);
         if (decision && index === 0) {

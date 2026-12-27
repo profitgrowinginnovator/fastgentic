@@ -245,15 +245,16 @@ try {
       if (!resuming) await control("Pause automation").click();
       await control("Resume automation").waitFor();
       assert.deepEqual(decisions(), before);
+      const { assets } = JSON.parse(
+        readFileSync(join(root, "website-launch.json"), "utf8"),
+      );
       const upload = async (person, filename) => {
         const page = tabs[person];
         await page.bringToFront();
         const section = page.getByRole("region", { name: "Your actions" });
         await section
           .locator("input[type=file]")
-          .setInputFiles(
-            join(process.env.FASTGENTIC_PACKAGE, "samples", filename),
-          );
+          .setInputFiles(join(assets, "samples", filename));
         const response = page.waitForResponse(
           (r) => new URL(r.url()).pathname === "/artifact-upload",
         );
