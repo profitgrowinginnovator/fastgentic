@@ -1113,3 +1113,22 @@ browser checks. An earlier Network attempt timed out on a reroute.
 Travel logged a 422 while reading actions before all tabs were ready.
 The completed runs show the synthetic journeys work but do not establish
 reliability under contention or parity with live connectors.
+
+### CLI 0.5.5 candidate on 27 December 2026
+
+The 0.5.4 strict factory reader at 7ad5b891 lacks the supervised MCP
+field. The 0.5.5 candidate at e75943b2 retains strict parsing and checks
+the version before qualification. Both 0.5.5 demo descriptors were rebuilt
+with their new launch hashes. A stale Travel artifact failed identity
+validation before startup, as expected. With fresh packages, the installed
+Chromium test verified twelve isolated paths per demo, restored decisions
+and matching local, loopback and offline content.
+
+| Demo | Application WASM SHA-256 | MCP calls | Whole run |
+| --- | --- | ---: | ---: |
+| Travel | `607bd5ca259d84f952f02b5681e11e11d63cef8e9ff7558c8eccbb818b7546c6` | 4 | 256.96 s |
+| Network | `84a7060e1b0d3ce976a1c5bd095d83ad78b5b94b5c58617ddcddb3fdd927bd46` | 3 | 152.34 s |
+
+Network first timed out after 60 seconds awaiting the third participant's
+reroute control while other sales ran. A fresh isolated run passed.
+The cause of that timeout is unresolved. These tests use synthetic peers.

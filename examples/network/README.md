@@ -8,8 +8,8 @@ Check the available capacity, then keep the route or roll back. The
 No real network equipment is connected.
 
 The published 0.5.4 [preview](../../README.md#network-operations-and-travel-preview)
-predates the supervised calendar. The source candidate requires a matching
-CLI and P3 providers. Before opening the optical incident, the signed flow
+predates the supervised calendar. The current source requires Fastgentic 0.5.5
+and matching P3 providers. Before opening the optical incident, the signed flow
 checks the [synthetic calendar](calendar.json) through an authenticated
 loopback [MCP tool](calendar-mcp.json). A scheduled window, different
 node or unsuccessful response stops the flow before the first record write.

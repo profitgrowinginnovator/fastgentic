@@ -154,7 +154,7 @@ Restore a fibre link in Leeds or help four travellers get home after a cancelled
 
 [Explore the decisions, review screens and mobile layouts](docs/demos/network-travel.md).
 
-**Availability.** Use Fastgentic 0.5.4 with the signed Network and Travel packages. Both previews use synthetic data. Reroutes and bookings are simulated.
+**Availability.** Use Fastgentic 0.5.5 or later for Network and Travel packages with supervised MCP. Older 0.5.4 packages predate this feature. Both previews use synthetic data. Reroutes and bookings are simulated.
 
 #### Network operations
 

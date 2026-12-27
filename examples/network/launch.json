@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "network",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "description": "Triage four simulated incidents, check backup capacity, authorise a reroute and verify recovery in Fastgentic webchat.",
   "platforms": [
     "portable"

@@ -105,8 +105,8 @@ choose **Review document** beside **Roof survey extract** to compare a manual re
 · [Buyer’s firm on a phone](screens/firm-buyer-phone.png)
 · [Seller’s firm on a phone](screens/firm-seller-phone.png)
 
-The published 0.5.4 walkthrough uses two analysts on demand. In the local
-candidate the estate agent starts work once for **18 Willow Avenue**.
+The earlier CLI 0.5.4 walkthrough uses two analysts on demand. In the 0.5.6
+package with CLI 0.5.5 the estate agent starts work once for **18 Willow Avenue**.
 Both firms process their assigned excerpts, including separate checks of
 the memorandum. Opening a saved finding after restart does not call the
 model again. Upload **Buyer-contribution.pmd** as the buyer and **Seller-fixtures.pmd**

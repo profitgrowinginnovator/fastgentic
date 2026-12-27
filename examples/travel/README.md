@@ -4,10 +4,10 @@ FG101 from Edinburgh to London is cancelled. In the
 [webchat preview](../../docs/demos/network-travel.md#my-journey), compare
 the two journeys, check the fare against company policy and choose a route.
 The [signed flow](decisions.json) controls who can decide and what happens
-next. All bookings are simulated. Use Fastgentic 0.5.4 with the
+next. All bookings are simulated. Use Fastgentic 0.5.5 with the
 [signed Travel package](../../README.md#network-operations-and-travel-preview).
 
-The source candidate requires a matching CLI with supervised MCP support.
+The current source requires Fastgentic 0.5.5 with supervised MCP support.
 A separate [synthetic flight service](disruption.json) confirms the
 cancellation through a [read-only tool](disruption-mcp.json) before the
 passenger can open a journey. A different case, flight or status stops the

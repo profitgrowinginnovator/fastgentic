@@ -153,14 +153,23 @@ async function exercise(role, restart = false, scoped = false, crash = false) {
         // Observe the commit independently, then stop only this disposable
         // supplier while its response is delayed. Never repeat the mutation.
         const lost = assert.rejects(book(subject, "train-1840"));
-        const db = new DatabaseSync(join(work, "bookings.sqlite"), { readOnly: true });
+        // The observer can meet SQLite's exclusive lock during COMMIT.
+        // Bound lock waits as well as polling under the delayed response.
+        const deadline = performance.now() + 5000;
+        const db = new DatabaseSync(join(work, "bookings.sqlite"), {
+          readOnly: true,
+          timeout: 1000,
+        });
         try {
           const lookup = db.prepare(
             "SELECT option FROM bookings JOIN booking_terms USING(case_id) WHERE case_id=?",
           );
-          for (let attempt = 0; attempt < 100 && !lookup.get(subject); attempt++)
+          let booking = lookup.get(subject);
+          while (!booking && performance.now() < deadline) {
             await new Promise((resolve) => setTimeout(resolve, 50));
-          assert.equal(lookup.get(subject)?.option, "train-1840");
+            booking = lookup.get(subject);
+          }
+          assert.equal(booking?.option, "train-1840");
         } finally {
           db.close();
           child.kill("SIGKILL");
