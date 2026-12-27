@@ -11,7 +11,13 @@ import {
 // Only public, fictional fixture sessions. Broadcasts carry progress hints,
 // never invitations, action references, model output or request payloads.
 type Phase =
-  "ready" | "starting" | "active" | "paused" | "stopped" | "complete";
+  | "ready"
+  | "starting"
+  | "active"
+  | "pausing"
+  | "paused"
+  | "stopped"
+  | "complete";
 export function SyntheticSession({
   client,
   actor,
@@ -80,21 +86,34 @@ export function SyntheticSession({
       try {
         await runStep(client, actor, plan, index, detail, signal);
         if (!signal.aborted) {
-          send("done");
-          advance();
+          running = false;
+          if (controller) await commitStep();
+          else send("done");
         }
       } catch {
         stop();
-      } finally {
-        running = false;
-        if (
-          !signal.aborted &&
-          phase === "active" &&
-          plan.steps[index]?.actor === actor
-        )
-          void execute();
       }
     };
+    // The controller orders all progress messages. A pause is acknowledged
+    // only after the active participant has received its outstanding receipt.
+    async function commitStep() {
+      if (phase === "pausing" && index + 1 < plan.steps.length) {
+        toggling = true;
+        try {
+          await command(client, plan, signal, "Pause automation");
+          if (signal.aborted) return;
+          clearTimeout(timer);
+          show("paused");
+          toggling = false;
+          send("paused");
+        } catch {
+          stop();
+          return;
+        }
+      }
+      send("advance");
+      advance();
+    }
     function advance() {
       index++;
       if (index === plan.steps.length) {
@@ -144,13 +163,15 @@ export function SyntheticSession({
         send("present");
         return;
       }
-      if (!session || session !== m.session || m.index !== index) return;
+      if (!session || session !== m.session) return;
+      if (m.type === "stop") return stop();
+      if (m.index !== index) return;
       if (m.type === "present" && controller) {
         if (present.has(m.actor)) return stop();
         present.set(m.actor, m.participant);
         void activate();
       }
-      if (m.type === "stop") stop();
+
       if (
         m.actor === plan.controller &&
         m.type === "active" &&
@@ -171,10 +192,20 @@ export function SyntheticSession({
         clearTimeout(timer);
       }
       if (
+        controller &&
+        !toggling &&
         m.type === "done" &&
         present.get(m.actor) === m.participant &&
         m.actor === plan.steps[index]?.actor &&
         m.actor !== actor &&
+        (phase === "active" || phase === "pausing")
+      )
+        void commitStep();
+      if (
+        !controller &&
+        m.type === "advance" &&
+        m.actor === plan.controller &&
+        present.get(m.actor) === m.participant &&
         (phase === "active" || phase === "paused")
       )
         advance();
@@ -209,24 +240,19 @@ export function SyntheticSession({
         timer = window.setTimeout(stop, 30000);
         return;
       }
-      if (phase !== "active" && phase !== "paused") return;
+      if (phase === "active") {
+        show("pausing");
+        return;
+      }
+      if (phase !== "paused") return;
       toggling = true;
       try {
-        const pause = phase === "active";
-        await command(
-          client,
-          plan,
-          signal,
-          pause ? "Pause automation" : "Resume automation",
-        );
-        if (signal.aborted || index === plan.steps.length) return;
-        show(pause ? "paused" : "active");
-        send(pause ? "paused" : "active");
-        if (pause) clearTimeout(timer);
-        else {
-          deadline();
-          void execute();
-        }
+        await command(client, plan, signal, "Resume automation");
+        if (signal.aborted) return;
+        show("active");
+        send("active");
+        deadline();
+        void execute();
       } catch {
         stop();
       } finally {
@@ -278,9 +304,11 @@ export function SyntheticSession({
             ? "Ready for simulation"
             : phase === "starting"
               ? "Connecting participants"
-              : phase === "paused"
-                ? "Paused"
-                : "Working · " + index + " of " + plan.steps.length,
+              : phase === "pausing"
+                ? "Pausing after this step"
+                : phase === "paused"
+                  ? "Paused"
+                  : "Working · " + index + " of " + plan.steps.length,
       tone: stopped ? "warning" : "success",
     }),
     detail: el("Answer", {
@@ -318,6 +346,7 @@ export function SyntheticSession({
   return (
     <section aria-label="Synthetic participants" aria-live="polite">
       <FastgenticSignedPresentation
+        key={phase}
         theme={dark ? "dark" : "light"}
         spec={{
           catalogue: "fastgentic.presentation@1",

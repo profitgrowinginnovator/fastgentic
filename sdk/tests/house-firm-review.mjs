@@ -89,6 +89,10 @@ try {
     viewport: { width: 1440, height: 990 },
   });
   context.setDefaultTimeout(65000);
+  const simulated =
+    !manual && prepared && published["matter_portfolio.buyer_findings"];
+  const restored =
+    simulated && process.env.FASTGENTIC_ACTIVATION_STAGE === "resume";
   const tabs = {};
   const reviews = [];
   context.on("request", (r) => {
@@ -122,6 +126,13 @@ try {
     await page.waitForLoadState("networkidle");
     if (name.includes("_"))
       assert.equal(await page.locator(".live-queue li").count(), 9);
+    if (restored) {
+      assert.equal(
+        await page.getByRole("button", { name: "Start simulation" }).count(),
+        0,
+      );
+      continue;
+    }
     const actions = page.getByRole("region", { name: "Your actions" });
     await actions
       .getByText("Memorandum of sale · Revision 2", { exact: true })
@@ -139,15 +150,30 @@ try {
     assert.equal(reviews.length, 0);
     console.log(name, "ready");
   }
-  const simulated =
-    !manual && prepared && published["matter_portfolio.buyer_findings"];
   if (simulated) {
     const page = tabs.estate_agent;
     await page.bringToFront();
     const panel = page.getByRole("region", { name: "Synthetic participants" });
     const captures = process.env.FASTGENTIC_SIMULATION_CAPTURES || out;
     mkdirSync(captures, { recursive: true, mode: 0o700 });
-    if (process.env.FASTGENTIC_ACTIVATION_STAGE !== "resume") {
+    if (restored) {
+      const db = new DatabaseSync(join(project, "sql/business.sqlite"), {
+        readOnly: true,
+      });
+      try {
+        assert.equal(
+          db
+            .prepare(
+              "SELECT count(*) n FROM completion_event WHERE case_id='CASE-01' AND event='registered'",
+            )
+            .get().n,
+          1,
+        );
+        assert.equal(reviews.length, 0);
+      } finally {
+        db.close();
+      }
+    } else {
       await page.exposeFunction("observeStage", (stage) => {
         if (/^Working · [0-9]+ of [0-9]+$/.test(stage)) console.log(stage);
       });
@@ -173,6 +199,17 @@ try {
       await panel.getByRole("button", { name: "Start simulation" }).click();
       await panel.getByText(/Working ·|Simulation stopped/).waitFor();
       await panel.screenshot({ path: join(captures, "simulation-active.png") });
+      if (process.env.FASTGENTIC_TEST_SIMULATION_PAUSE === "1") {
+        await panel.getByText("Working · 2 of 21", { exact: true }).waitFor();
+        await panel.getByRole("button", { name: "Pause automation" }).click();
+        const resume = panel.getByRole("button", { name: "Resume automation" });
+        await resume.waitFor({ timeout: 240000 });
+        const snapshot = await panel.innerText();
+        await page.waitForTimeout(1200);
+        assert.equal(await panel.innerText(), snapshot);
+        await resume.click();
+        console.log("Resumed at a verified step boundary");
+      }
       await panel
         .getByText(/Simulation complete|Simulation stopped/)
         .waitFor({ timeout: 480000 });
