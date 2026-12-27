@@ -1,11 +1,11 @@
 # PC-17 · Human and digital conveyancing review
 
-22 December 2026 · Prototype only · Base `85d560e` on the PC-15 design branch
-
-The owner requested a paired webchat prototype and a brief update. The
-[design guide](../prototypes/pc17/README.md) explains the journeys. No
-design approval, product acceptance, deployment, publication or retirement
-is recorded. Further implementation awaits owner review of the two designs.
+The approved one-click design runs in the signed shared webchat. The
+[installed sale rehearsal](#installed-sale-rehearsal) follows the five
+participants through document review, consent, signing and simulated
+registration. The [design guide](../prototypes/pc17/README.md) preserves
+the original prototype. The sale is synthetic. Signatures and financial
+decisions remain with separately authenticated participants.
 
 ## Closeout assessment of the preceding work
 
@@ -852,3 +852,61 @@ preserved exit status 7. Independent review caught the missing helper
 in isolated tooling. The public smoke copy list and workflow trigger now
 include it. The local distribution suite passed 58 tests and skipped 13
 environment-specific checks. Public acceptance still needs a published run.
+
+## Installed sale rehearsal
+
+On 27 December 2026 the owner selected synthetic assignments for local
+qualification and retained the legacy paths for real data. No ownership
+is inferred. The same signed workspace fixture supplies the buyer, seller,
+estate agent and two conveyancers. The assisted case adds private model
+and worker identities. The JavaScript SHA-256 in both packages was
+`81009108b8b4471b2f3640dd25018bfac8024b40b6b567da2be339c97ebfc3a6`.
+The HTML shells differ by the assisted workspace's authorised queue
+declaration. The two application digests are recorded above.
+
+From the repository root, supply the matching local package directory,
+CLI with its installed providers and Chrome executable. For the assisted
+case also supply the qualified model objects and test settings. The
+installer creates a disposable workspace. Do not use a real sale.
+
+```sh
+export FASTGENTIC_LOCAL_BROWSER=1 FASTGENTIC_COMPLETE_SALE=1
+export FASTGENTIC_PACKAGE FASTGENTIC_RETAINED_RUNTIME CHROMIUM_PATH
+export FASTGENTIC_DESCRIPTOR="$PWD/examples/house-buying/demo.json"
+cargo test --offline --locked -p fastgentic --bin fastgentic \
+  prepare_built_portable_package -- --ignored --nocapture
+export FASTGENTIC_DESCRIPTOR="$PWD/examples/house-buying-assisted/demo.json"
+export FASTGENTIC_PACKAGE="$ASSISTED_PACKAGE"
+export FASTGENTIC_TEST_OBJECTS FASTGENTIC_TEST_SETTINGS
+cargo test --offline --locked -p fastgentic --bin fastgentic \
+  prepare_built_portable_package -- --ignored --nocapture
+```
+
+Each browser decision uses a signed offer. The harness verifies that
+both firms have confirmed their document reviews before proceeding,
+the first party's consent cannot accept the price alone and the second
+creates exactly one event. Both firms compare the downloaded original
+and reviewed bytes and independently sign DOCX and PMD revisions.
+The separate receiver supplies two acknowledgements. The final audit
+verifies the signatures, evidence links, five clearance decisions, four
+settlement events, calendar, integrity and journal counts using only
+read-only database connections. Funding is simulated. This does not prove
+live source-of-funds checks or automated legal authority.
+
+The initial complete manual run passed in 772.59 seconds with 520
+completed executions and 593 receipted effects. The earlier 208/275
+comparison used another workload. The new run opens five authenticated
+sessions, exercises firm review and consent, reloads the signed workspace
+for each signer and clearance action, and verifies the final event trail.
+The counts measure the whole test, including reads. They cannot support
+a per-operation performance claim.
+
+A separate overloaded manual start logged HTTP 422 on the transition
+stream and timed out. The journal had a separate five-second wait mapping
+admission failures to invalid queries. It now shares the authenticated
+workspace gate and distinguishes unavailable capacity from rejected
+queries. A regression verifies HTTP 429 and release of the observation
+slot. The CLI and Travel suites passed 92 tests with five opt-in cases
+excluded. The Rig setup fixture now resolves both advisers through
+declared dependencies. The previous fixture assumed an obsolete name
+and failed GitHub's Rust check.
