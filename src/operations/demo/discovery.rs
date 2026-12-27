@@ -240,10 +240,14 @@ impl Components {
         };
         let mut profile = None;
         let mut recipe = None;
+        let mut supervised_mcp = false;
         for service in &manifest.services {
             let config: Value =
                 serde_json::from_slice(&read(&service.config, METADATA_LIMIT).await?)?;
             match config["kind"].as_str() {
+                Some("protocol-receiver") if config["contract"] == "adapter.mcp@1" => {
+                    supervised_mcp = true;
+                }
                 Some("workspace-http") => {
                     if profile.is_some() {
                         return Err("ambiguous workspace migration destination".into());
@@ -285,6 +289,9 @@ impl Components {
             .any(|name| name.contains("{{"))
         {
             return Err("workspace profile fields must be literal".into());
+        }
+        if recipe.requires_supervised_mcp != supervised_mcp {
+            return Err("MCP supervision requirement differs from authenticated services".into());
         }
         if recipe.requires_activated_continuations
             != profile.pointer("/continuations/activated").is_some()
@@ -597,6 +604,50 @@ mod tests {
         .await
         .unwrap_err();
         assert!(error.to_string().contains("activation requirement"));
+        let mut marked = publication.clone();
+        let mut spec: Value = serde_json::from_slice(&original).unwrap();
+        spec["requires_supervised_mcp"] = json!(true);
+        let marker = serde_json::to_vec(&spec).unwrap();
+        let item = marked
+            .artifacts
+            .iter_mut()
+            .find(|a| a.path == "recipe.json")
+            .unwrap();
+        item.bytes = marker.len() as u64;
+        item.sha256 = hash(&marker);
+        let mut with_peer = launch.clone();
+        let mut peer = launch.services[0].clone();
+        peer.id = "peer".into();
+        peer.config = "peer.json".into();
+        with_peer.services.insert(1, peer);
+        let data = br#"{"kind":"protocol-receiver","contract":"adapter.mcp@1","route":"mcp","identity":"transport","profile":"peer"}"#;
+        fs::write(source.path().join("peer.json"), data).unwrap();
+        let mut unmarked = publication.clone();
+        for p in [&mut unmarked, &mut marked] {
+            p.artifacts.push(Artifact {
+                path: "peer.json".into(),
+                bytes: data.len() as u64,
+                sha256: hash(data),
+                executable: false,
+                transport: None,
+            });
+        }
+        for (service, package, expected, content) in [
+            (&launch, &marked, false, &marker),
+            (&with_peer, &marked, true, &marker),
+            (&with_peer, &unmarked, false, &original),
+        ] {
+            fs::write(&path, content).unwrap();
+            let result = Components::read_profile(service, package, async |a| {
+                local_bytes(source.path(), &a.path, a.bytes)
+            })
+            .await;
+            if expected {
+                result.unwrap();
+            } else {
+                assert!(result.unwrap_err().to_string().contains("MCP supervision"));
+            }
+        }
         fs::write(path, original).unwrap();
         fs::write(source.path().join("template.json"), b"{}").unwrap();
         assert!(

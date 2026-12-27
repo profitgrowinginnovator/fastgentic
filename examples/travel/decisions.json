@@ -11,17 +11,21 @@
     "journey": {
       "kind": "fastgentic.flow@1",
       "permissions": [
+        "fs:mcp-client",
         "fs:sql",
         "invoke:approve_air",
         "invoke:book",
         "invoke:booking_receipt",
+        "invoke:confirm_disruption",
         "invoke:current_record",
         "invoke:decline_air",
         "invoke:hold_rail",
         "invoke:open_record",
         "invoke:release_seat",
         "invoke:request_air",
+        "invoke:research",
         "invoke:sql",
+        "mcp:tool:flight_status",
         "sql:plan:1230b776e2a2766fe273d1dcd6cf1e7cbcd59b9cd692bcdfadb84423085fe7cb",
         "sql:plan:4b37c66b08e965f7f454f97493648df3394bf81062f1bb5434b33d212aeaa30d",
         "sql:plan:58aa5ad4c784145ec8d7ed908c45bb16a9e87ee409e6c829576b190326eb3f31",
@@ -74,27 +78,16 @@
         ],
         "steps": [
           {
-            "op": "branch",
-            "field": "case_id",
-            "equals": "FG101",
-            "yes": [
-              {
-                "op": "branch",
-                "field": "event_id",
-                "equals": "FG101-journey",
-                "yes": [],
-                "no": [
-                  {
-                    "op": "reject"
-                  }
-                ]
-              }
-            ],
-            "no": [
-              {
-                "op": "reject"
-              }
-            ]
+            "op": "call",
+            "target": "confirm_disruption",
+            "contract": "travel.confirm_disruption@1",
+            "input": {
+              "case_id": "case_id",
+              "event_id": "event_id"
+            },
+            "output": {
+              "flight": "original_flight"
+            }
           },
           {
             "op": "rules",
@@ -118,10 +111,6 @@
             "op": "rules",
             "version": 1,
             "bindings": {
-              "original_flight": {
-                "kind": "cel",
-                "source": "\"FG101\""
-              },
               "preference": {
                 "kind": "cel",
                 "source": "\"rail\""
@@ -1846,6 +1835,126 @@
             "status": "status",
             "train": "train"
           }
+        }
+      }
+    },
+    "confirm_disruption": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:research",
+        "mcp:tool:flight_status"
+      ],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "event_id": "text",
+          "failed": "boolean",
+          "reported_case": "text",
+          "reported_flight": "text",
+          "disruption": "text"
+        },
+        "inputs": [
+          "case_id",
+          "event_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "FG101",
+            "yes": [
+              {
+                "op": "branch",
+                "field": "event_id",
+                "equals": "FG101-journey",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "call",
+                "target": "research",
+                "contract": "local.mcp-client@1",
+                "input": {},
+                "request": {
+                  "method": "tools/call",
+                  "params": {
+                    "name": "flight_status",
+                    "arguments": {
+                      "flight": {
+                        "$field": "case_id"
+                      },
+                      "case_id": {
+                        "$field": "case_id"
+                      }
+                    }
+                  }
+                },
+                "output": {
+                  "isError": "failed",
+                  "/structuredContent/flight": "reported_flight",
+                  "/structuredContent/case_id": "reported_case",
+                  "/structuredContent/status": "disruption"
+                }
+              },
+              {
+                "op": "branch",
+                "field": "failed",
+                "equals": false,
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "reported_case",
+                "equals": "FG101",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "reported_flight",
+                "equals": "FG101",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "disruption",
+                "equals": "cancelled",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              }
+            ],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "flight": "case_id"
         }
       }
     }

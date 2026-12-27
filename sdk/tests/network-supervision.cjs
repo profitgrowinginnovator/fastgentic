@@ -228,7 +228,9 @@ async function check(root) {
     assert(r.ok);
     if (id) {
       const b = await r.text();
-      return JSON.parse(b.startsWith(":") ? b.split("data: ")[1] : b).result;
+      const reply = JSON.parse(b.startsWith(":") ? b.split("data: ")[1] : b);
+      assert.equal(reply.id, id);
+      return reply.error ?? reply.result;
     }
   }
   async function connect() {
@@ -280,6 +282,12 @@ async function check(root) {
       node: "edge-a",
       scheduled: false,
     });
+    const denied = await rpc("tools/call", 3, {
+      name: "maintenance_window",
+      arguments: { node: "unmanaged" },
+    });
+    assert.equal(denied.code, -32602);
+    assert(!Object.hasOwn(denied, "structuredContent"));
     await rpc();
     save(tmp + "/call.json", { node: "edge-a" });
     const receipt = JSON.parse(
@@ -296,6 +304,24 @@ async function check(root) {
         { timeout: 120000 },
       ),
     );
+    if (receipt.status !== "completed") {
+      const { DatabaseSync } = require("node:sqlite");
+      const db = new DatabaseSync(tmp + "/state/executions.sqlite", {
+        readOnly: true,
+      });
+      try {
+        console.error(
+          "Listener windows",
+          db
+            .prepare(
+              "SELECT status, json_extract(record, '$.output_json') as result, count(*) as total FROM executions GROUP BY status, result",
+            )
+            .all(),
+        );
+      } finally {
+        db.close();
+      }
+    }
     assert.equal(receipt.status, "completed");
     assert.deepEqual(JSON.parse(receipt.output_json), {
       ...res.structuredContent,

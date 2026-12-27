@@ -773,3 +773,13 @@ establish a speedup, cold start, container parity or a human-mode result.
 All five tabs opened twice. Four initial findings survived pause, the two
 enrolled submissions produced their own findings and both human decisions
 were recorded.
+
+The manual-mode control used the same CLI and browser harness with the
+unassisted package, SHA-256 `614924615dfda05130bc1dcf44105cc802dcee4c95673f7e327711463f008b8d`.
+Thirty additional authenticated entry reads had p50 179.97 ms, p95
+241.12 ms and p99 252.95 ms. Both firms recorded human reviews.
+The manual series is separate in the raw file. The modes ran under
+different concurrent loads and are unsuitable for relative speed claims.
+
+The manual rehearsal passed local install, browser review, loopback
+publication and offline reuse in 268.25 seconds.

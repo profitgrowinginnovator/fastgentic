@@ -1,0 +1,36 @@
+{
+  "bindings": {
+    "mcp": {
+      "tools": [
+        {
+          "name": "flight_status",
+          "contract": "disruption.flight_status@1",
+          "description": "Check the reported disruption for the requested synthetic flight and case.",
+          "bound_input": {},
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "flight": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "const": "FG101"
+              },
+              "case_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "const": "FG101"
+              }
+            },
+            "required": [
+              "flight",
+              "case_id"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

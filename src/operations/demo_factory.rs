@@ -12,6 +12,8 @@ pub(super) struct Recipe {
     // Earlier gateways reject this field while authenticating the recipe.
     #[serde(default)]
     pub(super) requires_activated_continuations: bool,
+    #[serde(default)]
+    pub(super) requires_supervised_mcp: bool,
     validity_seconds: u64,
     keys: Vec<Key>,
     secrets: Vec<String>,

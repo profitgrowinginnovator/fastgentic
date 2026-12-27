@@ -472,6 +472,7 @@ if (config.fixture === "portfolio") {
       Object.hasOwn(deployment.routes, peer.route)
     )
       throw Error("Invalid peer binding");
+    recipe.requires_supervised_mcp = true;
     const adapter = compose(protocol, "peer-");
     recipe.keys.push({ id: "peer", outputs: [] });
     recipe.secrets.push("connection");

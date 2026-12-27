@@ -249,12 +249,14 @@ impl exports::fastgentic::runtime::application::Guest for Local {
         }
         #[cfg(feature = "mcp")]
         if ctx.capability == "mcp-client" {
-            return mcp::client::invoke(&ctx, &input).unwrap_or_else(|code| {
-                StepResult::Failed(Failure {
-                    code,
-                    retryable: false,
-                })
-            });
+            return mcp::client::invoke(&ctx, &input)
+                .await
+                .unwrap_or_else(|code| {
+                    StepResult::Failed(Failure {
+                        code,
+                        retryable: false,
+                    })
+                });
         }
         #[cfg(feature = "mcp")]
         if ctx.capability == "mcp" {

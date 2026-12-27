@@ -990,3 +990,50 @@ kernel rejected it as incompatible. The signed [lookup](../../examples/network/w
 now invokes the provider from an application execution. The P3 client's
 result matched the independent HTTP client on the same running service.
 Lookup SHA-256 `b39c4d46646941755ba6471b2b2cf2d002742501c288a6e066f85d1b301bfe5a`.
+
+### 27 December 2026 · Installed Network and Travel peers
+
+Both packages use the shared workspace builder and JSON-render webchat.
+Each peer has its own session signer, authenticated loopback endpoint and
+execution store. The workspace receives only the specific tool grant and
+the connection file. The calendar checks the optical link. Travel verifies
+FG101's cancellation through the signed disruption capability before
+opening a journey. The manager can still decline an above-policy choice.
+Neither peer controls equipment or executes a real booking.
+
+| Package | Application SHA-256 | Files | Browser observations |
+| --- | --- | ---: | --- |
+| Network | `7cbd508a8d94b55de3cac0b13ec93c0dcaf4c910ef150edfb4c21205b8efd49c` | 1,762 | Three participants, 12 paths, three calendar calls |
+| Travel | `016fcc043646bb4eb00d485af264598dab501ef10c28bfcc65580d697e24e34c` | 1,765 | Four passengers, one reviewer, 12 paths, four status calls |
+
+An independent read-only observer counts tool calls in the peer journal
+in aggregate. It does not establish per-case attribution. The installed
+Chrome checks include four viewport/theme combinations, axe-core 4.10.3,
+reconnect, record revisions and outcome receipts. Travel exercised
+approval, decline and a stale conflicting decision. Four initial 422s
+on the reviewer's empty assignments match the SDK's private pending-task
+lookup semantics.
+
+Earlier attempts found a cyclic dependency, use of unrelated assisted
+settings, a missing local axe-core package and a changing Cargo test
+executable during offline comparison. The signed launch order now has a
+negative preflight test. The isolated test executable avoided relinking
+during the comparison. The first Travel definition exceeded what the
+compiler accepted. Moving the check to a dedicated signed capability
+preserved the lowering limits. Earlier gateways reject the new
+`requires_supervised_mcp` recipe field. Current gateways match it to the
+authenticated receiver declarations.
+
+An invalid node originally reached a nested dispatch and left an unknown
+effect for reconciliation. The signed string schema now enforces an exact
+constant before dispatch. A separate outbound check once returned waiting
+and passed on a fresh run. The cause was not established. The client
+handles connection refusal before initialize with at most ten 50 ms waits.
+It never resends a request or resumes an unknown effect. No kernel, ABI
+or UI changes were required.
+
+Run `node --test scripts/orchestration/demo-inputs.test.mjs`,
+`cargo test --locked -p fastgentic-local-infrastructure --features protocol-adapters`
+and the installed browser package test above on each freshly built package.
+Keep the test executable path stable throughout local and offline checks.
+The protocol tests use disposable credentials.

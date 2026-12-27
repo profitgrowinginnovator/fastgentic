@@ -39,7 +39,7 @@ fn chunked(mut bytes: &[u8]) -> Result<Vec<u8>, ErrorCode> {
     }
 }
 impl Peer {
-    fn exchange(
+    async fn exchange(
         &self,
         method: &str,
         session: Option<&str>,
@@ -49,7 +49,28 @@ impl Peer {
         if body.len() > 8192 {
             return Err(ErrorCode::Exhausted);
         }
-        let mut socket = TcpStream::connect(self.address).map_err(|_| ErrorCode::Unavailable)?;
+        // A supervised listener briefly releases its port between windows.
+        // Only acquire the initial socket again. No HTTP bytes or session
+        // exist at this point, and no send, tool call or response is retried.
+        let mut attempts = 0;
+        let initializing = message
+            .as_ref()
+            .is_some_and(|m| m["method"] == "initialize");
+        let mut socket = loop {
+            match TcpStream::connect(self.address) {
+                Ok(socket) => break socket,
+                Err(e)
+                    if initializing
+                        && session.is_none()
+                        && attempts < 10
+                        && e.kind() == std::io::ErrorKind::ConnectionRefused =>
+                {
+                    attempts += 1;
+                    wasip3::clocks::monotonic_clock::wait_for(50_000_000).await;
+                }
+                Err(_) => return Err(ErrorCode::Unavailable),
+            }
+        };
         let mut send = || -> std::io::Result<()> {
             write!(
                 socket,
@@ -155,7 +176,7 @@ impl Peer {
         Ok(Response { session, value })
     }
 }
-pub fn invoke(ctx: &Context, input: &[u8]) -> Result<StepResult, ErrorCode> {
+pub async fn invoke(ctx: &Context, input: &[u8]) -> Result<StepResult, ErrorCode> {
     #[derive(Deserialize)]
     #[serde(deny_unknown_fields)]
     struct Call {
@@ -192,7 +213,7 @@ pub fn invoke(ctx: &Context, input: &[u8]) -> Result<StepResult, ErrorCode> {
     {
         return Err(ErrorCode::Denied);
     }
-    let init=peer.exchange("POST",None,Some(json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":PROTOCOL,"capabilities":{},"clientInfo":{"name":"Fastgentic","version":"0.1.0"}}})))?;
+    let init=peer.exchange("POST",None,Some(json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":PROTOCOL,"capabilities":{},"clientInfo":{"name":"Fastgentic","version":"0.1.0"}}}))).await?;
     if init.value["protocolVersion"] != PROTOCOL {
         return Err(ErrorCode::Incompatible);
     }
@@ -201,14 +222,17 @@ pub fn invoke(ctx: &Context, input: &[u8]) -> Result<StepResult, ErrorCode> {
         "POST",
         session,
         Some(json!({"jsonrpc":"2.0","method":"notifications/initialized"})),
-    )?;
-    let result = peer.exchange(
-        "POST",
-        session,
-        Some(json!({"jsonrpc":"2.0","id":2,"method":call.method,"params":call.params})),
-    );
+    )
+    .await?;
+    let result = peer
+        .exchange(
+            "POST",
+            session,
+            Some(json!({"jsonrpc":"2.0","id":2,"method":call.method,"params":call.params})),
+        )
+        .await;
     if session.is_some() {
-        let _ = peer.exchange("DELETE", session, None);
+        let _ = peer.exchange("DELETE", session, None).await;
     }
     Ok(StepResult::Completed(
         result?.value.to_string().into_bytes(),

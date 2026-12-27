@@ -444,7 +444,7 @@ if (beforeRestart) {
             people.length,
           );
           console.log(
-            "Verified one completed MCP lookup per incident",
+            "Verified aggregate MCP tool calls across participants",
             people.length,
           );
         } finally {

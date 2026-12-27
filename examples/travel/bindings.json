@@ -26,6 +26,7 @@
           "invoke:approve_air",
           "invoke:book",
           "invoke:booking_receipt",
+          "invoke:confirm_disruption",
           "invoke:current_record",
           "invoke:decline_air",
           "invoke:detail",
@@ -73,6 +74,7 @@
           "invoke:approve_air",
           "invoke:book",
           "invoke:booking_receipt",
+          "invoke:confirm_disruption",
           "invoke:current_record",
           "invoke:decline_air",
           "invoke:detail",
@@ -111,6 +113,7 @@
           "invoke:approve_air",
           "invoke:book",
           "invoke:booking_receipt",
+          "invoke:confirm_disruption",
           "invoke:current_record",
           "invoke:decline_air",
           "invoke:detail",
@@ -149,6 +152,7 @@
           "invoke:approve_air",
           "invoke:book",
           "invoke:booking_receipt",
+          "invoke:confirm_disruption",
           "invoke:current_record",
           "invoke:decline_air",
           "invoke:detail",
@@ -261,6 +265,10 @@
       "current_record": {
         "component": "{{session}}/project/travel.wasm",
         "release": "{{session}}/project/current_record.signed.json"
+      },
+      "confirm_disruption": {
+        "component": "{{session}}/project/travel.wasm",
+        "release": "{{session}}/project/confirm_disruption.signed.json"
       }
     },
     "trust_roots": {
