@@ -2,7 +2,10 @@
 
 **Depends on:** PC-11, PC-12, PC-13, PC-14, PC-15, PC-15.5
 
-**Planning status:** The owner accepted the one-click prototype and shared start, pause and resume controls. The [signed reservation recovery test](../../docs/evidence/PR-PC-17.md) uses synthetic grants. Live processing still requires independent verification of the executing release and original documents, per-firm authority and real agent dispatch. Five-session acceptance remains open.
+The owner accepted the one-click prototype and shared start, pause and
+resume controls. The [installed sale rehearsal](../../docs/evidence/PR-PC-17.md#installed-sale-rehearsal)
+passed for both manual and assisted sales using synthetic assignments. Keep legacy paths for real matters. Local
+qualification does not authorise migrating live records.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 

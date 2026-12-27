@@ -1,3 +1,4 @@
+import { finishBrowserCheck } from "../../scripts/demos/webchat-exit.mjs";
 import { offeredAction } from "./house-actions.mjs";
 // Continue an isolated factory session after both real browser deliveries.
 // Only signed presentation actions can change the sale. Never retry a mutation.
@@ -5,8 +6,11 @@ import assert from "node:assert/strict";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright";
-const [root, out] = process.argv.slice(2);
-const url = readFileSync(join(root, "url"), "utf8").trim();
+const [root, out, mode, endpoint] = process.argv.slice(2);
+const prepared = mode === "prepared";
+const url = prepared
+  ? endpoint
+  : readFileSync(join(root, "url"), "utf8").trim();
 assert.equal(new URL(url).hostname, "127.0.0.1");
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({
@@ -40,9 +44,20 @@ try {
     page.setDefaultTimeout(90000);
     try {
       await page.goto(url);
-      await page.getByLabel("Invite code", { exact: true }).fill(
-        readFileSync(join(root, "session/workspace/invitations", role), "utf8").trim(),
-      );
+      await page
+        .getByLabel("Invite code", { exact: true })
+        .fill(
+          readFileSync(
+            join(
+              root,
+              prepared
+                ? "credentials/website"
+                : "session/workspace/invitations",
+              role,
+            ),
+            "utf8",
+          ).trim(),
+        );
       await button("Open workspace").click();
       await page.getByText("Case overview", { exact: true }).waitFor();
       await page.waitForLoadState("networkidle");
@@ -111,3 +126,5 @@ try {
 } finally {
   await browser.close();
 }
+
+finishBrowserCheck();

@@ -23,6 +23,11 @@ const [
   variant,
   workerWasm,
   adapterWasm,
+  automation,
+  accessPath,
+  workersPath,
+  workforce,
+  reviewPath,
 ] = process.argv.slice(2);
 if (!Number.isInteger(+port) || +port < 1024 || +port > 65534)
   throw Error("Expected a local browser test port");
@@ -146,11 +151,14 @@ const adapterRoutes = new Set();
 if (assisted) {
   const dir = path.resolve(__dirname, "../../docs/prototypes/pc17/firm-review");
   const { actors, models, routes, bindings } = require(
-    path.join(dir, "access.json"),
+    accessPath ?? path.join(dir, "access.json"),
   );
-  const overlay = require(path.join(dir, "overlay.json"));
+  const overlay = require(reviewPath ?? path.join(dir, "overlay.json"));
   Object.assign(apps[0].app.capabilities, overlay.capabilities);
-  apps.push({ app: require(path.join(dir, "workers.json")), wasm: workerWasm });
+  apps.push({
+    app: require(workersPath ?? path.join(dir, "workers.json")),
+    wasm: workerWasm,
+  });
   Object.assign(conf.routes, routes);
   Object.assign(providers, models);
   for (const [actor, scopes] of Object.entries(actors))
@@ -169,6 +177,33 @@ if (assisted) {
     put(name + "/config.json", binding);
   }
 }
+const roles = [
+  "buyer",
+  "seller",
+  "buyer_conveyancer",
+  "seller_conveyancer",
+  "estate_agent",
+];
+let resolvedPlan;
+if (automation) {
+  if (!publish || !assisted) throw Error("Expected signed synthetic factory");
+  const enroll = require("./house-activation-fixture.cjs");
+  resolvedPlan = enroll.resolveRequests(require(automation), sample);
+  enroll({
+    deployment: conf,
+    profile,
+    recipe,
+    providers,
+    access: require(accessPath),
+    workers: require(workersPath),
+    plan: resolvedPlan,
+    steps: apps[0].app.capabilities.review.config.steps,
+    release: hash(read(workforce)),
+    component: hash(read(workerWasm)),
+    receiptComponent: hash(read(portfolio)),
+    participants: roles,
+  });
+}
 for (const [name, r] of Object.entries(conf.routes)) {
   const provider = providers[name];
   const binding = apps.find(({ app }) => Object.hasOwn(app.capabilities, name));
@@ -178,15 +213,17 @@ for (const [name, r] of Object.entries(conf.routes)) {
     max_grants: binding.app.capabilities[name].permissions.toSorted(),
   };
   const component = read(
-    adapterRoutes.has(name)
-      ? adapterWasm
-      : provider
-        ? name.endsWith("_attest") ||
-          name === "check_receipt" ||
-          name === "send_pair"
-          ? attestation
-          : sqlite
-        : binding.wasm,
+    name === "workforce"
+      ? workforce
+      : adapterRoutes.has(name)
+        ? adapterWasm
+        : provider
+          ? name.endsWith("_attest") ||
+            name === "check_receipt" ||
+            name === "send_pair"
+            ? attestation
+            : sqlite
+          : binding.wasm,
   );
   const digest = hash(component),
     file = "wasm/" + digest + ".wasm";
@@ -237,14 +274,7 @@ if (publish) {
   fs.chmodSync(assets + "/bin/pmd", 0o700);
 }
 put("profile.json", profile);
-const roles = [
-    "buyer",
-    "seller",
-    "buyer_conveyancer",
-    "seller_conveyancer",
-    "estate_agent",
-  ],
-  digests = {};
+const digests = {};
 for (const name of [...roles, "delegate"]) {
   recipe.secrets.push(name);
   put(
@@ -273,13 +303,9 @@ if (sample && !publish) {
 put("deployment.json", conf);
 for (const f of ["app.js", "index.html"])
   put("web/" + f, read(path.join(web, f)), "bytes");
-for (const name of ["portfolio", "signing", "signing/delivery", "clearance"])
-  for (const file of fs.readdirSync(src + name + "/statements"))
-    put(
-      "statements/" + file,
-      read(src + name + "/statements/" + file),
-      "bytes",
-    );
+const statements = require("./house-statements.cjs");
+for (const [name, source] of statements(src, providers.sql.max_grants))
+  put("statements/" + name, read(source), "bytes");
 const db = new DatabaseSync(assets + "/seed.sqlite");
 db.exec("PRAGMA foreign_keys=ON");
 for (const name of [
@@ -311,13 +337,40 @@ if (sample) {
     hash,
     validator: publish ? path.resolve(validatorPath) : assets + "/bin/pmd",
   });
-  if (assisted) {
-    const dir = path.resolve(__dirname, "../../docs/prototypes/pc17/firm-review");
+  if (automation) {
+    for (const { actor, submission } of resolvedPlan.services) {
+      if (!submission) continue;
+      const request = sample.requests.find(
+        (r) => r.id === submission.request && r.actor === submission.submitter,
+      );
+      if (
+        hash(read(path.join(root, "samples", request.file + ".pmd"))) !==
+        submission.publication
+      )
+        throw Error("Submission pin mismatch");
+      const identity = actor + "_receipt";
+      db.prepare(
+        "INSERT INTO matter_assignment(tenant,actor,case_id) VALUES(?,?,?)",
+      ).run("local", identity, submission.case_id);
+      db.prepare(
+        "INSERT INTO matter_publication_authority(tenant,actor,case_id) VALUES(?,?,?)",
+      ).run("local", identity, submission.case_id);
+    }
+    require("./house-activation-fixture.cjs").checkSources(
+      resolvedPlan,
+      sample.sales,
+      documents,
+    );
+  } else if (assisted) {
+    const dir = path.resolve(
+      __dirname,
+      "../../docs/prototypes/pc17/firm-review",
+    );
     seed.checkPassages(
       documents,
       apps[0].app.capabilities.review.config.steps,
-      require(path.join(dir, "access.json")),
-      require(path.join(dir, "workers.json")).capabilities,
+      require(accessPath ?? path.join(dir, "access.json")),
+      require(workersPath ?? path.join(dir, "workers.json")).capabilities,
     );
   }
 } else

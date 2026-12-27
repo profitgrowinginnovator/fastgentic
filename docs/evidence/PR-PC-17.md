@@ -1,11 +1,11 @@
 # PC-17 · Human and digital conveyancing review
 
-22 December 2026 · Prototype only · Base `85d560e` on the PC-15 design branch
-
-The owner requested a paired webchat prototype and a brief update. The
-[design guide](../prototypes/pc17/README.md) explains the journeys. No
-design approval, product acceptance, deployment, publication or retirement
-is recorded. Further implementation awaits owner review of the two designs.
+The approved one-click design runs in the signed shared webchat. The
+[installed sale rehearsal](#installed-sale-rehearsal) follows the five
+participants through document review, consent, signing and simulated
+registration. The [design guide](../prototypes/pc17/README.md) preserves
+the original prototype. The sale is synthetic. Signatures and financial
+decisions remain with separately authenticated participants.
 
 ## Closeout assessment of the preceding work
 
@@ -600,3 +600,334 @@ The native provider suite passed 34 tests with two opt-in exclusions.
 Sale and discount tests covered a substituted source, rollback, replay,
 stale reservation rejection and preparation with the new source pair.
 These checks use synthetic digests and do not establish live editing.
+
+### One-click analysis in the five-user assisted sale
+
+On 26 December 2026 the portable package test verified 2,046 files and
+opened all five roles in Chrome on macOS with local Gemma 3 and four
+private Rig bindings. One estate agent action started four signed worker
+executions for 18 Willow Avenue. Each firm handled its own document and
+the shared memorandum. The browser test compared execution IDs across
+pause and resume and checked the review table before human confirmation.
+Both conveyancers then used the existing manual analysis and confirmation
+path. The local, loopback publication and offline cache checks passed in
+250.60 seconds. This was a local test publisher.
+
+The application WASM digest was
+`24497d56ac00270a1a8167548fdabc4933c543d6284ed9f4ed6a0a3181737e95`.
+The workforce-only P3 test component digest was
+`abe07b69f812081af2aea8afa8486500913a8c28ec9117d131792904be2021e3`.
+The native provider suite passed 36 tests with two opt-in exclusions.
+Two gateway continuation tests passed. The gateway rejects changed plans,
+browser aliases, approval grants and changed workforce bytes.
+
+Run the ignored prepare_built_portable_package test with FASTGENTIC_PACKAGE,
+FASTGENTIC_DESCRIPTOR and FASTGENTIC_TEST_SETTINGS selecting local Ollama.
+Set FASTGENTIC_LOCAL_BROWSER=1 and FASTGENTIC_RETAINED_RUNTIME to the
+candidate executable in its runtime tree. CHROMIUM_PATH selects the browser.
+FASTGENTIC_TEST_OBJECTS optionally points to a directory containing only the
+model layers named by SHA-256. The installer verifies the copied objects.
+
+The signed demo binds a fixed set of synthetic passages at build time.
+The status control pauses new work at dispatch boundaries. It cannot cancel
+an in-flight inference. The automatic results remain private executions.
+Live document intake, revision-aware delivery of those results to the
+reviewer and replacement of manual inference still need qualification.
+
+The authenticated factory recipe now declares
+`requires_activated_continuations`. Earlier strict recipe readers reject
+the unknown field. The candidate compares it with the profile before launch.
+The mirror mismatch regression and a rebuilt five-role Chrome run passed
+in 0.08 and 222.50 seconds respectively. One private adapter logged an exit
+after both human confirmations during the final run. The first run had
+no such diagnostic. Both signed activation and advice reservation restart
+tests passed in 1,484.63 seconds. These exercise the provider separately.
+The browser toggled pause after completion. It did not interrupt active
+inference or restart a live five-user session.
+
+### Five-role gateway recovery and document integrity
+
+The assisted fixture now pins both the worker source component and the
+published PMD digest for every enrolled start. Private loopback port
+allocation changes the compiled component. Comparing its digest directly
+with the public WASM failed during the first integrity rehearsal.
+The authenticated factory now supplies the per-session digest for each
+enrolled component. Startup compares it with the installed route bytes.
+Each active start and resume checks the published file again using the
+same bounded reader as document delivery. Missing or substituted bytes
+suspend dispatch. The fixture checks the synthetic passage at packaging.
+This does not establish that a newly uploaded revision has been enrolled.
+
+The earlier private adapter exit diagnostic could occur when the parent
+and child received a group interrupt in either order. The supervisor
+now allows 100 ms for a matching stop after child exit. A standalone
+child exit still fails. The supervisor unit test covers both outcomes.
+
+The rebuilt portable browser test above passed in 289.33 seconds with
+2,046 files and the same application WASM digest. The five Chrome tabs
+opened twice. After the four analyses completed the controller paused
+automation. The test stopped only the gateway, retaining the model
+processes and session. On restart the controller saw Resume and the test
+verified identical execution IDs and review rows before and after resume.
+Both people then recorded their own decisions. No unexpected adapter
+exit appeared. This leaves interrupted inference, dynamic intake and
+delivery of the automatic results to the reviewers unverified.
+
+Additional checks passed with the following commands.
+
+```sh
+cargo test --locked --offline -p fastgentic --bin fastgentic continuations
+cargo test --locked --offline -p fastgentic --bin fastgentic adapter_exit_requires
+cargo clippy --locked --offline -p fastgentic --bin fastgentic --tests -- -D warnings
+node scripts/check-house-migration.mjs
+node --test scripts/orchestration/demo-inputs.test.mjs
+```
+
+### Delivery of findings to both firms
+
+The signed local test package ran in five Chrome sessions with Gemma 3.
+One start scheduled four analyses. After pause, gateway restart and
+resume, each stored result still referenced its original execution.
+The buyer opened the fee allowance finding in 430 ms and the seller
+opened the exclusions finding in 428 ms. These are single observations.
+Neither reviewer had model invocation authority. Each independently
+recorded a decision through the shared webchat. The package test
+finished in 585.78 seconds. The stripped workforce provider SHA-256 was
+`14d14c7bc923279f6c1165d8e7843dbeca4c3c974349f11a635c37f98d4d75ae`.
+
+Two earlier attempts timed out when reading required an unrelated
+watch grant. The provider now verifies enrollment and checks the read
+grant for that tenant, service, recipient and request. The browser run
+preceded the additional startup validation of paired grants. Separate
+negative tests exercise that validation. This covers four preconfigured
+requests. New uploads, interruption during inference and full settlement
+remain outside this rehearsal.
+
+### Assigned revision lookup in the assisted publisher
+
+The policy now identifies each document, revision, publication and
+question. The synthetic publisher selects the current assigned revision
+and constructs the passage directly from its body. It rejects ambiguous
+or superseded revisions and rechecks the resulting PMD digest before
+publication. The four existing requests produced the same factory SHA-256
+`c67ab13ac53ce46fa7fcc222ced474d411762e80437b3ccdb88bdce53f8a4cb3`
+and application WASM SHA-256
+`30e499b7b0c00c1c527ec1c0649224d320863763ddb00fdeb654bd46ce66d695`
+as the five-role rehearsal. All seven tests passed with
+`node --test scripts/orchestration/demo-inputs.test.mjs`.
+This checks evidence at publication time. Live upload intake remains open.
+
+### Policy checks before discovering work
+
+The [queue read procedure](pc17/worker-delivery.md#checking-a-queue-read-against-installed-policy)
+now checks the exact policy bytes against the enrolled firm and the selected
+signed service profile before producing an invocation. Sale and discount
+tests reject cross-tenant and cross-firm substitutions, generation changes,
+a changed queue and revoked policy. Discovery and preparation share the
+same release and exact input checks.
+
+`cargo test --locked --offline -p fastgentic-policy` passed 17 tests with
+four opt-in skips. Clippy passed for all policy targets. This covers
+planning only. The installed gateway still needs authenticated delivery
+from new uploads to the active worker queue.
+
+### 27 December 2026 · Enrolled submission pickup
+
+The installed candidate verified 2,035 files. The first browser attempt
+stopped on an outdated grant count. The test now compares exact grants.
+In the second run, Chrome opened all five participant tabs. Gemma 3
+processed the four initial assignments. The buyer uploaded the enrolled
+contribution during pause. After a gateway restart the test confirmed the
+four original findings, resumed and verified the fifth. A live seller
+fixtures upload produced the sixth. Neither assistant recorded a decision.
+The two conveyancers separately confirmed their reviews in the shared
+webchat. The two finding opens measured 941 ms and 1,677 ms.
+
+The receipt reader checks the current assignment, tenant and publication
+before the worker can use enrolled evidence. Unknown files still require
+manual review. This run covers the two named synthetic submissions only.
+It does not establish autonomous settlement or migration completion.
+
+### 27 December 2026 · Authenticated entry measurements
+
+The installed assisted package test completed in 458.24 seconds, including
+local publication, browser work, model calls, gateway restart and offline
+verification. This duration is for the entire test. With
+`FASTGENTIC_MEASURE_ENTRY=1` set on the installed browser rehearsal
+(`cargo test --offline --locked -p fastgentic --bin fastgentic prepare_built_portable_package -- --ignored --nocapture`),
+the browser harness issues 30 additional read-only buyer entry calls after a
+validated response on each gateway. No failed call is retried in a sample.
+The [raw series](pc17/entry-reads.json) includes sequential throughput and
+sample variance. Node 24.18.0 used the same authenticated token within each
+series. No tokens or business payloads are recorded.
+
+| Assisted gateway | p50 ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: |
+| Initial | 204.85 | 275.75 | 305.37 |
+| Restarted | 108.47 | 153.10 | 166.01 |
+
+These include local HTTP, execution and response parsing. Concurrent
+qualification work was running on this machine. These observations do not
+isolate admission, cached edits or deterministic execution. They cannot
+establish a speedup, cold start, container parity or a human-mode result.
+All five tabs opened twice. Four initial findings survived pause, the two
+enrolled submissions produced their own findings and both human decisions
+were recorded.
+
+The manual-mode control used the same CLI and browser harness with the
+unassisted package, SHA-256 `614924615dfda05130bc1dcf44105cc802dcee4c95673f7e327711463f008b8d`.
+Thirty additional authenticated entry reads had p50 179.97 ms, p95
+241.12 ms and p99 252.95 ms. Both firms recorded human reviews.
+The manual series is separate in the raw file. The modes ran under
+different concurrent loads and are unsuitable for relative speed claims.
+
+The manual rehearsal passed local install, browser review, loopback
+publication and offline reuse in 268.25 seconds.
+
+### Scoped sale packages on 27 December 2026
+
+The manual and assisted recipes contain exactly the 32 and 33 statements
+respectively named by their SQL provider grants. The recipes previously
+included 44 each. The settlement routes use check, apply and result.
+The unused open, record and receipt SQL sources were retired. Historical
+release artifacts remain unchanged. The inventory now counts 137 PC-17
+SQL files including 112 granted statements and three earlier detail
+readers retained for compatibility.
+
+`node scripts/check-house-migration.mjs` passed with the retired sources
+absent, including entry, publication and settlement against both generations
+of detail readers, 256 readiness combinations and snapshot recovery.
+`node --test scripts/orchestration/demo-inputs.test.mjs` passed 12 tests.
+These checks cover package scope and recovery only.
+
+### Five-session gateway admission on 27 December 2026
+
+During concurrent manual and assisted rehearsals on the scoped packages,
+the manual test passed in 478.38 seconds. Two assisted tabs received 429
+on presentation and invoke after gateway restart. The browser timed out
+waiting for Case overview. A fresh assisted run passed in 547.36 seconds
+without a competing rehearsal. Neither result establishes capacity.
+
+The shared gateway now waits up to nine seconds for an authenticated
+workspace session to acquire the single execution slot. Other requests
+retain the five-second admission bound. Session expiry and logout are
+checked again before dispatch. No action is retried. The existing
+20-second access-token lifetime and connection limit remain unchanged.
+
+Run `cargo test --locked -p fastgentic --bin fastgentic inspection_tests`
+with local socket access. Twelve tests passed in 6.01 seconds, including
+five simultaneous sessions behind a six-second hold, denial of a revoked
+queued session, expiry, permit recovery and the ordinary five-second
+timeout. The initial sandbox denied a local socket. The rebuilt development
+CLI SHA-256 is `d972500af69a643d9041c4789036eaa7eca8113638d264fef5fdfe6ba87b5e90`.
+The controlled hold tests admission only. Longer queues can still return
+429 and expired sessions require reauthentication.
+
+Review of the first fix identified the 190-second SDK artifact deadline
+and a schedule-control race during request body receipt. The final queue
+limit leaves 180 seconds for dispatch and one second of margin, excluding
+transport overhead. Schedule controls now recheck the session after
+loading the host. The revised CLI SHA-256 is
+`70092db3248852e69852e8e1b5ae53fb6bc82d0d28ca5501afd892acdee532ac`.
+`cargo test --locked -p fastgentic --bin fastgentic sdk_server:: -- --include-ignored`
+passed all 22 tests in 31.67 seconds including the installed P3 SQLite
+migration and invitation gate. Formatting and CLI Clippy passed.
+
+The nine-second build passed overlapping manual and assisted
+`prepare_built_portable_package --ignored --nocapture` rehearsals with
+`FASTGENTIC_LOCAL_BROWSER=1`, Chrome and the retained runtime above.
+The manual run finished in 208.56 seconds. Assisted mode with local
+Gemma 3 finished in 671.74 seconds. All five tabs reopened after restart,
+four findings persisted, queued and live submissions produced findings,
+and each firm recorded its own human confirmation. Neither log showed
+a 429. Both matched local, loopback and offline installation. These
+durations include setup and Chrome helper shutdown. They do not measure
+capacity or qualify other document types.
+
+A macOS Chrome crash reporter and updater inherited the test process
+stderr socket after Chrome closed. The standalone browser checks now
+allow normal shutdown first, then preserve the current exit status when
+only pipes and terminal handles remain. A child-process regression
+preserved exit status 7. Independent review caught the missing helper
+in isolated tooling. The public smoke copy list and workflow trigger now
+include it. The local distribution suite passed 58 tests and skipped 13
+environment-specific checks. Public acceptance still needs a published run.
+
+## Installed sale rehearsal
+
+On 27 December 2026 the owner selected synthetic assignments for local
+qualification and retained the legacy paths for real data. No ownership
+is inferred. The same signed workspace fixture supplies the buyer, seller,
+estate agent and two conveyancers. The assisted case adds private model
+and worker identities. The JavaScript SHA-256 in both packages was
+`81009108b8b4471b2f3640dd25018bfac8024b40b6b567da2be339c97ebfc3a6`.
+The HTML shells differ by the assisted workspace's authorised queue
+declaration. The manual application SHA-256 was
+`614924615dfda05130bc1dcf44105cc802dcee4c95673f7e327711463f008b8d`
+and the assisted application SHA-256 was
+`30e499b7b0c00c1c527ec1c0649224d320863763ddb00fdeb654bd46ce66d695`.
+
+From the repository root, supply the matching local package directory,
+CLI with its installed providers and Chrome executable. For the assisted
+case also supply the qualified model objects and test settings. The
+installer creates a disposable workspace. Do not use a real sale.
+
+```sh
+export FASTGENTIC_LOCAL_BROWSER=1 FASTGENTIC_COMPLETE_SALE=1
+export FASTGENTIC_PACKAGE FASTGENTIC_RETAINED_RUNTIME CHROMIUM_PATH
+export FASTGENTIC_DESCRIPTOR="$PWD/examples/house-buying/demo.json"
+cargo test --offline --locked -p fastgentic --bin fastgentic \
+  prepare_built_portable_package -- --ignored --nocapture
+export FASTGENTIC_DESCRIPTOR="$PWD/examples/house-buying-assisted/demo.json"
+export FASTGENTIC_PACKAGE="$ASSISTED_PACKAGE"
+export FASTGENTIC_TEST_OBJECTS FASTGENTIC_TEST_SETTINGS
+cargo test --offline --locked -p fastgentic --bin fastgentic \
+  prepare_built_portable_package -- --ignored --nocapture
+```
+
+Each browser decision uses a signed offer. The harness verifies that
+both firms have confirmed their document reviews before proceeding,
+the first party's consent cannot accept the price alone and the second
+creates exactly one event. Both firms compare the downloaded original
+and reviewed bytes and independently sign DOCX and PMD revisions.
+The separate receiver supplies two acknowledgements. The final audit
+verifies the signatures, evidence links, five clearance decisions, four
+settlement events, calendar, integrity and journal counts using only
+read-only database connections. Funding is simulated. This does not prove
+live source-of-funds checks or automated legal authority.
+
+The initial complete manual run passed in 772.59 seconds with 520
+completed executions and 593 receipted effects. The earlier 208/275
+comparison used another workload. The new run opens five authenticated
+sessions, exercises firm review and consent, reloads the signed workspace
+for each signer and clearance action, and verifies the final event trail.
+The counts measure the whole test, including reads. They cannot support
+a per-operation performance claim.
+
+A separate overloaded manual start logged HTTP 422 on the transition
+stream and timed out. The journal had a separate five-second wait mapping
+admission failures to invalid queries. It now shares the authenticated
+workspace gate and distinguishes unavailable capacity from rejected
+queries. A regression verifies HTTP 429 and release of the observation
+slot. The CLI and Travel suites passed 92 tests with five opt-in cases
+excluded. The Rig setup fixture now resolves both advisers through
+declared dependencies. The previous fixture assumed an obsolete name
+and failed GitHub's Rust check.
+
+### Local synthetic sale results
+
+The development CLI SHA-256 was
+`adeb2e07f32df29c75ce8f056cc985ee6e6dbd029f692faa06deae5a42adb6cb`.
+Both installed runs reached simulated registration with five participants,
+authorised decisions and verified DOCX and PMD delivery receipts.
+
+| Run | Whole rehearsal | Completed executions | Effects with receipts |
+| --- | ---: | ---: | ---: |
+| Manual | 610.35 s | 520 | 593 |
+| Assisted with local Gemma 3 | 561.97 s | 634 | 711 |
+
+An earlier assisted rehearsal did not observe the PMD acknowledgement
+at the first check. The test now waits up to 45 seconds for a committed
+receipt without repeating the approval or delivery. The fresh run passed.
+This does not establish why the earlier acknowledgement was missing.
+These timings include browser actions and do not measure cold startup.

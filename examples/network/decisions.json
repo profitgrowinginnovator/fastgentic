@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "application_id": "network",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "exports": {
     "optical": {},
     "latency": {},
@@ -12,15 +12,20 @@
     "optical": {
       "kind": "fastgentic.flow@1",
       "permissions": [
+        "fs:mcp-client",
         "fs:sql",
         "invoke:apply_route",
         "invoke:approve_route",
+        "invoke:current_record",
+        "invoke:maintenance",
         "invoke:open_record",
         "invoke:page_lead",
         "invoke:resolution_receipt",
         "invoke:sql",
         "invoke:undo_route",
         "invoke:verify_route",
+        "mcp:tool:maintenance_window",
+        "sql:plan:0e0046d278d5bdd64818bb7f5f1f329b965964b7518c3420555183c9eaa7b740",
         "sql:plan:18cc12f1f959347d053781998eaafc2f29f7f09c355f77ea1068098486f680fe",
         "sql:plan:45042be81147a99a973e8779d518dd113bebba4c1cb8c20456593b95dc21c8ef",
         "sql:plan:65caf950e43273a34eccaa441196285ebc577af4e5de450750ea0f24b818dc74",
@@ -58,7 +63,17 @@
           "received_priority": "text",
           "received_signal": "text",
           "received_summary": "text",
-          "matched": "boolean"
+          "matched": "boolean",
+          "current_capacity": "integer",
+          "current_demand": "integer",
+          "current_engineer": "text",
+          "current_link": "text",
+          "current_node": "text",
+          "current_status": "text",
+          "current_utilisation": "integer",
+          "calendar_node": "text",
+          "calendar_failed": "boolean",
+          "scheduled": "boolean"
         },
         "inputs": [
           "case_id",
@@ -74,6 +89,59 @@
                 "op": "branch",
                 "field": "event_id",
                 "equals": "INC-1042",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "call",
+                "target": "maintenance",
+                "contract": "local.mcp-client@1",
+                "input": {},
+                "request": {
+                  "method": "tools/call",
+                  "params": {
+                    "name": "maintenance_window",
+                    "arguments": {
+                      "node": "edge-a"
+                    }
+                  }
+                },
+                "output": {
+                  "isError": "calendar_failed",
+                  "/structuredContent/node": "calendar_node",
+                  "/structuredContent/scheduled": "scheduled"
+                }
+              },
+              {
+                "op": "branch",
+                "field": "calendar_failed",
+                "equals": false,
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "calendar_node",
+                "equals": "edge-a",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "scheduled",
+                "equals": false,
                 "yes": [],
                 "no": [
                   {
@@ -208,6 +276,44 @@
             ],
             "into": "choice",
             "timeout_ms": 3600000
+          },
+          {
+            "op": "call",
+            "target": "current_record",
+            "contract": "network.current_record@1",
+            "input": {
+              "id": "case_id"
+            },
+            "output": {
+              "capacity": "current_capacity",
+              "demand": "current_demand",
+              "engineer": "current_engineer",
+              "link": "current_link",
+              "node": "current_node",
+              "status": "current_status",
+              "utilisation": "current_utilisation"
+            }
+          },
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "matched": {
+                "kind": "cel",
+                "source": "current_capacity == capacity && current_demand == demand && current_engineer == engineer && current_link == link && current_node == node && current_status == status && current_utilisation == utilisation"
+              }
+            }
+          },
+          {
+            "op": "branch",
+            "field": "matched",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
           },
           {
             "op": "branch",
@@ -1761,6 +1867,83 @@
             "priority": "priority",
             "signal": "signal",
             "summary": "summary"
+          }
+        }
+      }
+    },
+    "current_record": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:0e0046d278d5bdd64818bb7f5f1f329b965964b7518c3420555183c9eaa7b740"
+      ],
+      "config": {
+        "history": [
+          {
+            "version": 1,
+            "entities": {
+              "incident": {
+                "fields": {
+                  "node": "text",
+                  "link": "text",
+                  "engineer": "text",
+                  "status": "text",
+                  "utilisation": "integer",
+                  "demand": "integer",
+                  "capacity": "integer"
+                },
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100",
+                "indexes": [
+                  "status"
+                ]
+              }
+            }
+          },
+          {
+            "version": 2,
+            "entities": {
+              "incident": {
+                "fields": {
+                  "node": "text",
+                  "link": "text",
+                  "engineer": "text",
+                  "status": "text",
+                  "utilisation": "integer",
+                  "demand": "integer",
+                  "capacity": "integer"
+                },
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100",
+                "indexes": [
+                  "status"
+                ]
+              },
+              "resolution": {
+                "fields": {
+                  "link": "text",
+                  "status": "text",
+                  "impact": "integer",
+                  "priority": "text",
+                  "signal": "text",
+                  "summary": "text"
+                },
+                "invariant": "impact > 0 && priority != \"\" && signal != \"\" && summary != \"\" && ((status == \"recovered\" && link == \"edge-b\") || ((status == \"rolled_back\" || status == \"escalated\") && link == \"edge-a\"))"
+              }
+            }
+          }
+        ],
+        "namespace": "incidents",
+        "operation": {
+          "op": "get",
+          "entity": "incident",
+          "projection": {
+            "capacity": "capacity",
+            "demand": "demand",
+            "engineer": "engineer",
+            "link": "link",
+            "node": "node",
+            "status": "status",
+            "utilisation": "utilisation"
           }
         }
       }

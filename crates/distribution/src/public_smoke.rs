@@ -647,6 +647,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
     }
     fs::write(tooling.join("sdk/package.json"), b"{}")?;
     for script in [
+        "house-actions.mjs",
         "house-firm-review.mjs",
         "house-warmup.mjs",
         "journal-revocation.mjs",
@@ -656,6 +657,8 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
             tooling.join("sdk/tests").join(script),
         )?;
     }
+    let cleanup = "scripts/demos/webchat-exit.mjs";
+    copy(root.join(cleanup), tooling.join(cleanup))?;
     let mut copied = BTreeSet::new();
     for entry in entries {
         let driver = field(entry, "browser")?;

@@ -471,33 +471,8 @@ pub(super) async fn serve(ctx: Context, input: &[u8]) -> Result<StepResult, Erro
         serde_json::from_value(profile.clone()).map_err(|_| ErrorCode::Incompatible)?;
     let rpc = ctx.capability == "a2a";
     let listener = TcpListener::bind(listen).map_err(|_| ErrorCode::Unavailable)?;
-    let mut stream = if let Some(window) = supervision {
-        if !ctx.scopes.iter().any(|s| s == "protocol:supervise") || !matches!(window, 250 | 3000) {
-            return Err(ErrorCode::Denied);
-        }
-        listener
-            .set_nonblocking(true)
-            .map_err(|_| ErrorCode::Unavailable)?;
-        let started = std::time::Instant::now();
-        loop {
-            if started.elapsed().as_millis() >= u128::from(window) {
-                return Ok(StepResult::Completed(b"null".to_vec()));
-            }
-            match listener.accept() {
-                Ok((stream, _)) => {
-                    stream
-                        .set_nonblocking(false)
-                        .map_err(|_| ErrorCode::Unavailable)?;
-                    break stream;
-                }
-                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                    wasip3::clocks::monotonic_clock::wait_for(50_000_000).await;
-                }
-                Err(_) => return Err(ErrorCode::Unavailable),
-            }
-        }
-    } else {
-        listener.accept().map_err(|_| ErrorCode::Unavailable)?.0
+    let Some(mut stream) = transport::accept(&listener, &ctx, supervision).await? else {
+        return Ok(StepResult::Completed(b"null".to_vec()));
     };
     let request = transport::receive_on(
         &mut stream,

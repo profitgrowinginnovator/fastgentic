@@ -838,3 +838,278 @@ a reviewed JSON update. Run the scoped flow tests and MCP suite above.
 Seven flow tests passed and the peer suite denied a second case and flight.
 Compiled local WASM SHA-256 was
 `771c24828c86a75b268cfa827f50d3268961fec86dbfef146a03ea70734a7f85`.
+
+### Rechecking external evidence after independent decisions
+
+Network grounding 1.0.2 checks the same node, link, assigned engineer
+and maintenance window again before reporting recovery. An inconsistent
+response escalates. A decision already requiring escalation skips those
+calls. The flow has no device write authority. The compiled WASM SHA-256
+was `67f7c602cbdc55d5c86790004b67dbd62adcc9887114a3de542c6550817e4287`.
+
+Travel reservation 1.1.1 checks the cancellation and both authorized offers
+again after passenger and manager approval. It rejects changed prices,
+currency, times, option IDs, case or flight before calling the supplier.
+The synthetic peer checks availability in its booking transaction. Keep the
+research connection alive until the booking stage. The signed local run
+waited at revisions 14 and 21, completed at revision 54, and returned
+DEMO-C1 for flight-1930. Independent SQLite inspection counted one booking.
+The compiled WASM SHA-256 was
+`ccf90384a28c0364b0788f5dcda15e8f7b093281289aef54e11823b8105ad914`.
+
+All eight tests passed with
+`cargo test --locked --offline -p fastgentic-events --test scoped_flows`.
+Use the existing separate build and local peer procedures above. Preserve
+the old signed releases for pinned executions. The Network result covers
+compilation and rule evaluation. The Travel rehearsal used separate
+loopback MCP peers and the signed host. The portable browser workflows
+still use simulated transactions.
+
+### Network device lookup
+
+Grounding 1.1.0 reads the imported device projection at observation and
+again after approval. Both calls require the same plan grant and bind
+the event node as the record ID. The standalone build produced SHA-256
+`3eb86fececde56e2099f1a93b3206d7837ae3dd79e8f32b4f448b2607988d098`.
+All nine scoped_flows tests passed. This build does not replace the
+portable incident simulations or retire the other statement consumers.
+
+### Portable case checks after the first decision
+
+Network optical and Travel journey 1.0.3 read the seven fields of the
+opening record for the same case and principal after the first choice.
+Any difference rejects the action. The subsequent write still requires
+the expected revision. These projections cover the local simulation.
+External inventory and supplier updates remain separate integrations.
+
+Travel initially failed sandbox lowering. Both booking paths now converge
+on one receipt check guarded by the booked flag. The manager decision
+remains independent. The compiler limits did not change.
+
+| Local test package | Application WASM SHA-256 | Verified files |
+| --- | --- | --- |
+| Network | `c514f6599e67d324370b21647aa4b0ada5d909e7a7c6469effff083017a49172` | 1751 |
+| Travel | `bedae84b8b8929cc590c6fd20a383e0b3f3a4fc8cd140a23dd8d989bd3626d1f` | 1753 |
+
+Both passed local preparation, loopback distribution and offline reuse
+with the package test above after allowing local sockets. The first
+restricted attempt failed to bind. Ten scoped flow tests and seven
+record transition tests passed, including substitution of each field
+and replay after reopening the database.
+
+```sh
+cargo test --locked --offline -p fastgentic-events --test scoped_flows
+cargo test --locked --offline -p fastgentic-sqlite-provider --features workforce --bin sqlite-provider record_transitions
+```
+
+With FASTGENTIC_LOCAL_BROWSER=1, the retained candidate runtime, Chrome
+and the pinned axe-core 4.10.3 on NODE_PATH, the installed package tests
+passed in 90.81 seconds for Network and 91.88 seconds for Travel.
+An initial run lacked axe-core. Two Travel builds then timed out awaiting
+manager review. The eight resumes include consuming the passenger event.
+The final definition computes fare and option alongside the comparison
+and places the two conditional waits together before the rail branch.
+The client and resume limit are unchanged.
+
+Chrome verified three operator decisions and four passenger journeys,
+including reconnects, record revisions and transaction receipts. Initial
+manager sign-in returned four 422 responses before assignments existed.
+The manager subsequently approved one exception and declined another.
+The conflicting stale-tab action was rejected. The accessibility scans
+covered 12 Network and 20 Travel captures. No new visual baseline was set.
+
+### Confirming the approved itinerary at the supplier
+
+Reservation 1.2.0 checks both departure times and transport modes in
+addition to fares, currency, arrivals, case and flight. This happens
+before passenger selection and again after approval. The scoped synthetic
+booking peer now needs the same flight and case_id as the research peer.
+It checks the selected terms inside the booking transaction and stores
+them alongside the reservation. Replays require an exact match. A legacy
+row without terms requires read-only reconciliation. Keep the previous
+peer with older pinned flows. The unscoped fixture retains its prior API.
+
+The signed loopback run for C1 and FG101 waited for selection at revision
+14, then for the independent manager at 21. The booking peer started
+after approval. Readback confirmed DEMO-C1 for flight-1930 at £385.
+Execution completed at revision 54 and independent inspection found one
+booking. Application WASM SHA-256 was
+`b463d13abc6dd20a25f8c37e7cf6c52a2d9c8a8267dde5d14ad51f25bbdc292b`.
+The first combined expression exceeded the CEL length limit. Separate
+schedule and fare checks fit the existing limit.
+
+Run `node examples/travel/mcp/check.mjs` with loopback permitted and
+`cargo test --locked --offline -p fastgentic-events --test scoped_flows`.
+Both passed. The fixture verifies changed terms before booking and after
+restart, including the stored terms for rail. This qualifies the separate
+MCP path. Portable webchat still uses the local simulation.
+
+### 27 December 2026 · Local supervised MCP calendar
+
+The signed [calendar](../../examples/network/calendar.json) and
+[tool binding](../../examples/network/calendar-mcp.json) were exercised
+with a temporary local signing identity, the P3 host and a bearer-authenticated
+loopback client. The first client assumed a JSON response and missed the
+event stream. A second attempt exposed a runnable intermediate checkpoint,
+which the synchronous tool correctly declined. The final calendar evaluates
+the managed node in one step and rejects other nodes. Initialize returned
+200, initialized returned 202, tools/call returned 200 with explicit
+`isError=false`, `node=edge-a`, `scheduled=false`, and DELETE returned 200.
+The host completed at revision 2 with one call. The guest ran with the
+3000 ms supervision window. This does not qualify portable webchat routing.
+
+Calendar WASM SHA-256 `e831c2158f03e37f474e6e07554d686027ee143d2fc0d730a2e6e647d588c334`.
+Stripped local guest SHA-256 `4d4b973a510f91a08f89db05968bd549f7e43fd2534a93e764abf247c39b9458`.
+
+Review of `161c9b6d` found that 64 connections could end supervision.
+With the corrected guest `a7b273dd80fe82b10eae5e74d1ea59e361843d5cb56ac84741ffbf8231a95c2e`,
+initialize, initialized and 62 authenticated list requests completed the
+window with zero tool calls. A second host execution bound the same address,
+served the signed calendar and closed with exactly one call. This test
+restarted the host explicitly. The standalone cap still returns Exhausted.
+The system wasm-tools rejected P3 encoding. The bundled 1.264.0 validator
+passed, as did the local infrastructure protocol-adapters tests and Clippy.
+
+### 27 December 2026 · Single-process MCP recovery and caller
+
+Run `node sdk/tests/network-supervision.cjs CLI CALENDAR ADAPTER STORE HOST LOOKUP`
+with the built CLI, compiled calendar, composed calendar MCP adapter,
+execution-store guest, P3 host and compiled window flow respectively.
+The test generates an ephemeral private workspace, signing material and
+loopback credential. No external endpoints are used.
+
+The default debug build missed the 90-second test readiness deadline.
+The CLI with development opt-level 2 for cranelift-codegen, wasmparser
+and wasmtime-internal-cranelift passed. A single demo-service process
+accepted initialize, initialized and 62 discovery requests, then renewed
+automatically. A fresh session had a distinct ID. A stale DELETE returned
+404 and the new session still completed the calendar call.
+
+The first outbound attempt tried to run a mounted provider directly. The
+kernel rejected it as incompatible. The signed [lookup](../../examples/network/window.json)
+now invokes the provider from an application execution. The P3 client's
+result matched the independent HTTP client on the same running service.
+Lookup SHA-256 `b39c4d46646941755ba6471b2b2cf2d002742501c288a6e066f85d1b301bfe5a`.
+
+### 27 December 2026 · Installed Network and Travel peers
+
+Both packages use the shared workspace builder and JSON-render webchat.
+Each peer has its own session signer, authenticated loopback endpoint and
+execution store. The workspace receives only the specific tool grant and
+the connection file. The calendar checks the optical link. Travel verifies
+FG101's cancellation through the signed disruption capability before
+opening a journey. The manager can still decline an above-policy choice.
+Neither peer controls equipment or executes a real booking.
+
+| Package | Application SHA-256 | Files | Browser observations |
+| --- | --- | ---: | --- |
+| Network | `7cbd508a8d94b55de3cac0b13ec93c0dcaf4c910ef150edfb4c21205b8efd49c` | 1,762 | Three participants, 12 paths, three calendar calls |
+| Travel | `016fcc043646bb4eb00d485af264598dab501ef10c28bfcc65580d697e24e34c` | 1,765 | Four passengers, one reviewer, 12 paths, four status calls |
+
+An independent read-only observer counts tool calls in the peer journal
+in aggregate. It does not establish per-case attribution. The installed
+Chrome checks include four viewport/theme combinations, axe-core 4.10.3,
+reconnect, record revisions and outcome receipts. Travel exercised
+approval, decline and a stale conflicting decision. Four initial 422s
+on the reviewer's empty assignments match the SDK's private pending-task
+lookup semantics.
+
+Earlier attempts found a cyclic dependency, use of unrelated assisted
+settings, a missing local axe-core package and a changing Cargo test
+executable during offline comparison. The signed launch order now has a
+negative preflight test. The isolated test executable avoided relinking
+during the comparison. The first Travel definition exceeded what the
+compiler accepted. Moving the check to a dedicated signed capability
+preserved the lowering limits. Earlier gateways reject the new
+`requires_supervised_mcp` recipe field. Current gateways match it to the
+authenticated receiver declarations.
+
+An invalid node originally reached a nested dispatch and left an unknown
+effect for reconciliation. The signed string schema now enforces an exact
+constant before dispatch. A separate outbound check once returned waiting
+and passed on a fresh run. The cause was not established. The client
+handles connection refusal before initialize with at most ten 50 ms waits.
+It never resends a request or resumes an unknown effect. No kernel, ABI
+or UI changes were required.
+
+Run `node --test scripts/orchestration/demo-inputs.test.mjs`,
+`cargo test --locked -p fastgentic-local-infrastructure --features protocol-adapters`
+and the installed browser package test above on each freshly built package.
+Keep the test executable path stable throughout local and offline checks.
+The protocol tests use disposable credentials.
+
+The final installed runs used a dedicated copy of the test executable
+with `prepare_built_portable_package --ignored --nocapture`,
+`FASTGENTIC_LOCAL_BROWSER=1`, a private package path and the matching
+retained CLI. The earlier Travel harness hung in browser cleanup after
+its assertions and was stopped. Both fresh runs closed their browsers
+and passed the complete local, loopback and offline checks. Total elapsed
+time was 162.87 seconds for Network and 169.01 seconds for Travel. These
+are rehearsal durations. The original unprivileged calendar check, stale
+session rejection, out-of-scope argument rejection and subsequent valid
+signed lookup passed together on a clean session.
+
+- Retained CLI SHA-256 `c8f673b2408e3dcc93eaf056c6f2319eda11e97ba475195f10a080ca47b49fe5`
+- Local provider SHA-256 `5300dcb80df188784841fc30650b0bf979dd80c0a0391a7873ee074eea4e6bc9`
+
+Review of `17707c88` identified an early return for packages with no
+workspace. The authenticated service check now runs before that return.
+The nine discovery tests include service-only fixtures with the marker
+present and absent. This final validation change received targeted tests
+after the browser binaries had been built. The source pin check also
+identified a changed argument test file and its digest was refreshed.
+
+These checks do not retire the 21 SQL files, replace the remaining
+supplier simulation, prove model parity or establish public distribution.
+Keep the previous installed packages and pinned executions for rollback.
+
+### Synthetic supplier response loss on 27 December 2026
+
+`node examples/travel/mcp/check.mjs` passed on loopback. The check
+submitted one scoped train reservation for CRASH1. An independent
+read-only connection observed the booking and terms in the same commit.
+The test terminated its disposable supplier during the delayed response
+and verified that the original client received no result. A new recovery
+credential read the same reference twice and could neither read C2 nor
+book another option. Final inspection found one CRASH1 booking with the
+expected fare, flight and times. The test never resubmitted that request.
+
+This qualifies synthetic supplier recovery at the MCP boundary. The
+portable webchat simulation and historical application effect reconciliation
+remain separate. No external supplier was contacted.
+
+### Complete historical readback on 27 December 2026
+
+After reopening the destination and reading each record under its assigned
+tenant and principal, compare the ordered readback to the original export.
+
+```sh
+archive-text verify mapping.ndjson "$APPROVED_MAPPING_SHA256" readback.json < rows.ndjson
+```
+
+Use the canonical batch envelope format with sorted object keys, compact
+UTF-8 JSON and one final LF. Obtain the mapping digest independently. Use
+the actual destination projection for the readback. Copying the packer's
+output would leave the database untested. This command only verifies the
+bytes supplied to it. It prints a row count on success and no records.
+The verifier rejects missing, excess, reordered or changed bytes, including
+altered assignments, duplicate fields and modified history fragments.
+
+The SQLite provider test reopened both synthetic legacy variants and
+checked segmented histories against the same verifier after replay.
+`cargo test --locked -p fastgentic-sqlite-provider record_transitions`
+passed nine tests. The assignments in the test are synthetic. Historical
+ownership still requires a reviewed mapping for the actual source.
+
+### Local synthetic qualification on 27 December
+
+With development CLI SHA-256
+`adeb2e07f32df29c75ce8f056cc985ee6e6dbd029f692faa06deae5a42adb6cb`,
+the installed Travel and Network rehearsals passed sequentially in
+Playwright Chromium. Travel took 253.31 seconds with four aggregate MCP
+calls and Network took 215.87 seconds with three. Each verified twelve
+isolated paths and restored decisions. Times include installation and
+browser checks. An earlier Network attempt timed out on a reroute.
+Travel logged a 422 while reading actions before all tabs were ready.
+The completed runs show the synthetic journeys work but do not establish
+reliability under contention or parity with live connectors.

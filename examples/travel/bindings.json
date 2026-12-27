@@ -26,6 +26,8 @@
           "invoke:approve_air",
           "invoke:book",
           "invoke:booking_receipt",
+          "invoke:confirm_disruption",
+          "invoke:current_record",
           "invoke:decline_air",
           "invoke:detail",
           "invoke:entry",
@@ -38,6 +40,7 @@
           "invoke:updates",
           "sql:plan:1230b776e2a2766fe273d1dcd6cf1e7cbcd59b9cd692bcdfadb84423085fe7cb",
           "sql:plan:4b37c66b08e965f7f454f97493648df3394bf81062f1bb5434b33d212aeaa30d",
+          "sql:plan:58aa5ad4c784145ec8d7ed908c45bb16a9e87ee409e6c829576b190326eb3f31",
           "sql:plan:694290bcd123af0b01eeb81637b5749e365081bfc52c75489199f2e4ffdd14cf",
           "sql:plan:803412343a4e4afa33f03c2cc42991c1df123cf047a907ac371e6afcfd06cf81",
           "sql:plan:879fa100896089ac2c13c1268b6eaf073eea815b8c669163b71aba86939a335d",
@@ -71,6 +74,8 @@
           "invoke:approve_air",
           "invoke:book",
           "invoke:booking_receipt",
+          "invoke:confirm_disruption",
+          "invoke:current_record",
           "invoke:decline_air",
           "invoke:detail",
           "invoke:entry",
@@ -83,6 +88,7 @@
           "invoke:updates",
           "sql:plan:1230b776e2a2766fe273d1dcd6cf1e7cbcd59b9cd692bcdfadb84423085fe7cb",
           "sql:plan:4b37c66b08e965f7f454f97493648df3394bf81062f1bb5434b33d212aeaa30d",
+          "sql:plan:58aa5ad4c784145ec8d7ed908c45bb16a9e87ee409e6c829576b190326eb3f31",
           "sql:plan:694290bcd123af0b01eeb81637b5749e365081bfc52c75489199f2e4ffdd14cf",
           "sql:plan:803412343a4e4afa33f03c2cc42991c1df123cf047a907ac371e6afcfd06cf81",
           "sql:plan:879fa100896089ac2c13c1268b6eaf073eea815b8c669163b71aba86939a335d",
@@ -107,6 +113,8 @@
           "invoke:approve_air",
           "invoke:book",
           "invoke:booking_receipt",
+          "invoke:confirm_disruption",
+          "invoke:current_record",
           "invoke:decline_air",
           "invoke:detail",
           "invoke:entry",
@@ -119,6 +127,7 @@
           "invoke:updates",
           "sql:plan:1230b776e2a2766fe273d1dcd6cf1e7cbcd59b9cd692bcdfadb84423085fe7cb",
           "sql:plan:4b37c66b08e965f7f454f97493648df3394bf81062f1bb5434b33d212aeaa30d",
+          "sql:plan:58aa5ad4c784145ec8d7ed908c45bb16a9e87ee409e6c829576b190326eb3f31",
           "sql:plan:694290bcd123af0b01eeb81637b5749e365081bfc52c75489199f2e4ffdd14cf",
           "sql:plan:803412343a4e4afa33f03c2cc42991c1df123cf047a907ac371e6afcfd06cf81",
           "sql:plan:879fa100896089ac2c13c1268b6eaf073eea815b8c669163b71aba86939a335d",
@@ -143,6 +152,8 @@
           "invoke:approve_air",
           "invoke:book",
           "invoke:booking_receipt",
+          "invoke:confirm_disruption",
+          "invoke:current_record",
           "invoke:decline_air",
           "invoke:detail",
           "invoke:entry",
@@ -155,6 +166,7 @@
           "invoke:updates",
           "sql:plan:1230b776e2a2766fe273d1dcd6cf1e7cbcd59b9cd692bcdfadb84423085fe7cb",
           "sql:plan:4b37c66b08e965f7f454f97493648df3394bf81062f1bb5434b33d212aeaa30d",
+          "sql:plan:58aa5ad4c784145ec8d7ed908c45bb16a9e87ee409e6c829576b190326eb3f31",
           "sql:plan:694290bcd123af0b01eeb81637b5749e365081bfc52c75489199f2e4ffdd14cf",
           "sql:plan:803412343a4e4afa33f03c2cc42991c1df123cf047a907ac371e6afcfd06cf81",
           "sql:plan:879fa100896089ac2c13c1268b6eaf073eea815b8c669163b71aba86939a335d",
@@ -249,6 +261,14 @@
       "booking_receipt": {
         "component": "{{session}}/project/travel.wasm",
         "release": "{{session}}/project/booking_receipt.signed.json"
+      },
+      "current_record": {
+        "component": "{{session}}/project/travel.wasm",
+        "release": "{{session}}/project/current_record.signed.json"
+      },
+      "confirm_disruption": {
+        "component": "{{session}}/project/travel.wasm",
+        "release": "{{session}}/project/confirm_disruption.signed.json"
       }
     },
     "trust_roots": {

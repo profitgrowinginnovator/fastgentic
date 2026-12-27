@@ -24,9 +24,16 @@ enum Field {
         min: usize,
         #[serde(rename = "maxLength")]
         max: usize,
+        #[serde(default, rename = "const", deserialize_with = "literal")]
+        constant: Option<String>,
     },
     #[serde(rename = "integer")]
     Integer { minimum: i64, maximum: i64 },
+}
+
+// Missing means unconstrained. Explicit null is invalid for a string field.
+fn literal<'de, D: serde::Deserializer<'de>>(de: D) -> Result<Option<String>, D::Error> {
+    String::deserialize(de).map(Some)
 }
 
 impl Schema {
@@ -42,7 +49,13 @@ impl Schema {
             && s.properties.iter().all(|(key, field)| {
                 !fixed.contains_key(key)
                     && match field {
-                        Field::Text { min, max } => min <= max && *max <= 8192,
+                        Field::Text { min, max, constant } => {
+                            min <= max
+                                && *max <= 8192
+                                && constant
+                                    .as_ref()
+                                    .is_none_or(|s| (*min..=*max).contains(&s.chars().count()))
+                        }
                         Field::Integer { minimum, maximum } => minimum <= maximum,
                     }
             }))
@@ -57,8 +70,10 @@ impl Schema {
         for (name, field) in &self.properties {
             let value = args.get(name)?;
             let valid = match field {
-                Field::Text { min, max } => {
-                    (*min..=*max).contains(&value.as_str()?.chars().count())
+                Field::Text { min, max, constant } => {
+                    let text = value.as_str()?;
+                    (*min..=*max).contains(&text.chars().count())
+                        && constant.as_deref().is_none_or(|expected| text == expected)
                 }
                 Field::Integer { minimum, maximum } => {
                     (*minimum..=*maximum).contains(&value.as_i64()?)

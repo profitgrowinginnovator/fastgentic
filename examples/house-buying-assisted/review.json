@@ -1,0 +1,645 @@
+{
+  "capabilities": {
+    "review": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "invoke:review_open",
+        "invoke:review_record",
+        "fs:sql",
+        "invoke:sql",
+        "sql:document_review_open",
+        "sql:document_review_record",
+        "sql:document_review_receipt",
+        "fs:workforce",
+        "invoke:workforce",
+        "workforce:read:808a33cf53ed6cee2bf7a4ffcebcc7e453e54da3f9353ca9229679dcd7ac91d1",
+        "workforce:read:0f4c29153645ace5d63afa49080f74886e65fc89d1f5806f648d57c61a043771",
+        "workforce:read:5424856bed1871eafcb969f6ab2c9f3d6a137aca44b03ba1ac3bbc167acdeed0",
+        "workforce:read:438e63c7eb5e6ff5421cc302ed28e407a5b1ea3e2dd940f09f34b7ea2603b574",
+        "workforce:read:eca0b6a37bcd8817a0dbacbf209646f3b62c576926abffb6ef96c4a93a36bbb8",
+        "workforce:read:28f23de52bb01e0a1950016f72de69f0fc1f053d250f37488f7d96b18a1aadab"
+      ],
+      "config": {
+        "fields": {
+          "tenant": "text",
+          "actor": "text",
+          "case_id": "text",
+          "document_id": "text",
+          "revision": "integer",
+          "pmd_sha256": "text",
+          "decision": "text",
+          "choice": "text",
+          "answer": "text",
+          "manual": "boolean",
+          "lender": "boolean",
+          "fixtures": "boolean",
+          "terms": "boolean",
+          "uncertain": "boolean",
+          "additional": "text"
+        },
+        "inputs": [
+          "case_id",
+          "document_id",
+          "revision"
+        ],
+        "outputs": {
+          "pmd_sha256": "pmd_sha256",
+          "decision": "decision"
+        },
+        "steps": [
+          {
+            "op": "call",
+            "target": "review_open",
+            "contract": "matter_portfolio.review_open@1",
+            "input": {
+              "case_id": "case_id",
+              "document_id": "document_id",
+              "revision": "revision"
+            },
+            "output": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "pmd_sha256": "pmd_sha256"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "actor",
+            "equals": "buyer_conveyancer",
+            "yes": [
+              {
+                "op": "set",
+                "into": "choice",
+                "value": "pending"
+              },
+              {
+                "op": "set",
+                "into": "manual",
+                "value": true
+              },
+              {
+                "op": "set",
+                "into": "lender",
+                "value": false
+              },
+              {
+                "op": "set",
+                "into": "fixtures",
+                "value": false
+              },
+              {
+                "op": "set",
+                "into": "terms",
+                "value": false
+              },
+              {
+                "op": "set",
+                "into": "uncertain",
+                "value": false
+              },
+              {
+                "op": "branch",
+                "field": "pmd_sha256",
+                "equals": "f7304463944a6624baa0b716b8cc4ab581bf0be7aa9c72f05c822a6fac229da3",
+                "yes": [
+                  {
+                    "op": "call",
+                    "target": "workforce",
+                    "contract": "local.workforce@1",
+                    "input": {},
+                    "request": {
+                      "work": "read_finding",
+                      "worker": "buyer_service",
+                      "key": "doc_94b469bfc0524341ee44babf28acbc70fe788752778bcea16227bed2811c"
+                    },
+                    "output": {
+                      "text": "answer"
+                    }
+                  },
+                  {
+                    "op": "call",
+                    "target": "workforce",
+                    "contract": "local.workforce@1",
+                    "input": {},
+                    "request": {
+                      "work": "read_finding",
+                      "worker": "buyer_service",
+                      "key": "doc_eeac7fd327f4d2d12decee1340936799056289ed3237942f0485d0292995"
+                    },
+                    "output": {
+                      "text": "additional"
+                    }
+                  },
+                  {
+                    "op": "rules",
+                    "version": 1,
+                    "bindings": {
+                      "answer": {
+                        "kind": "cel",
+                        "source": "additional == \"\" || additional == \"YES\" || additional == \"YES\\n\" ? answer : \"NO\""
+                      }
+                    }
+                  },
+                  {
+                    "op": "set",
+                    "into": "manual",
+                    "value": false
+                  },
+                  {
+                    "op": "branch",
+                    "field": "answer",
+                    "equals": "YES",
+                    "yes": [
+                      {
+                        "op": "set",
+                        "into": "lender",
+                        "value": true
+                      }
+                    ],
+                    "no": [
+                      {
+                        "op": "branch",
+                        "field": "answer",
+                        "equals": "YES\n",
+                        "yes": [
+                          {
+                            "op": "set",
+                            "into": "lender",
+                            "value": true
+                          }
+                        ],
+                        "no": [
+                          {
+                            "op": "set",
+                            "into": "uncertain",
+                            "value": true
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "no": []
+              },
+              {
+                "op": "branch",
+                "field": "pmd_sha256",
+                "equals": "f0ff1b9dcc8261013ec93286541c2017c40c6749cccc70729f7efef016219c6f",
+                "yes": [
+                  {
+                    "op": "call",
+                    "target": "workforce",
+                    "contract": "local.workforce@1",
+                    "input": {},
+                    "request": {
+                      "work": "read_finding",
+                      "worker": "buyer_service",
+                      "key": "doc_7fdc0b54c6e0acde051286bf2dd2931b4f6a35431ada2d29091ebe10b536"
+                    },
+                    "output": {
+                      "text": "answer"
+                    }
+                  },
+                  {
+                    "op": "set",
+                    "into": "manual",
+                    "value": false
+                  },
+                  {
+                    "op": "branch",
+                    "field": "answer",
+                    "equals": "YES",
+                    "yes": [
+                      {
+                        "op": "set",
+                        "into": "terms",
+                        "value": true
+                      }
+                    ],
+                    "no": [
+                      {
+                        "op": "branch",
+                        "field": "answer",
+                        "equals": "YES\n",
+                        "yes": [
+                          {
+                            "op": "set",
+                            "into": "terms",
+                            "value": true
+                          }
+                        ],
+                        "no": [
+                          {
+                            "op": "set",
+                            "into": "uncertain",
+                            "value": true
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "no": []
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "choice",
+                "value": "pending"
+              },
+              {
+                "op": "set",
+                "into": "manual",
+                "value": true
+              },
+              {
+                "op": "set",
+                "into": "lender",
+                "value": false
+              },
+              {
+                "op": "set",
+                "into": "fixtures",
+                "value": false
+              },
+              {
+                "op": "set",
+                "into": "terms",
+                "value": false
+              },
+              {
+                "op": "set",
+                "into": "uncertain",
+                "value": false
+              },
+              {
+                "op": "branch",
+                "field": "actor",
+                "equals": "seller_conveyancer",
+                "yes": [
+                  {
+                    "op": "branch",
+                    "field": "pmd_sha256",
+                    "equals": "774b624a148c559058682b523e0a295485c3c9d5e74374293a8023b54dacb5a4",
+                    "yes": [
+                      {
+                        "op": "call",
+                        "target": "workforce",
+                        "contract": "local.workforce@1",
+                        "input": {},
+                        "request": {
+                          "work": "read_finding",
+                          "worker": "seller_service",
+                          "key": "doc_6c9b7079834ecbf6ca60464d50b1a0f5aef6f416746ca05adb24d03863a2"
+                        },
+                        "output": {
+                          "text": "answer"
+                        }
+                      },
+                      {
+                        "op": "call",
+                        "target": "workforce",
+                        "contract": "local.workforce@1",
+                        "input": {},
+                        "request": {
+                          "work": "read_finding",
+                          "worker": "seller_service",
+                          "key": "doc_7efd483bee0560d719d800e047de28f0a8444c99e521bdcf47aaef9dd45a"
+                        },
+                        "output": {
+                          "text": "additional"
+                        }
+                      },
+                      {
+                        "op": "rules",
+                        "version": 1,
+                        "bindings": {
+                          "answer": {
+                            "kind": "cel",
+                            "source": "additional == \"\" || additional == \"YES\" || additional == \"YES\\n\" ? answer : \"NO\""
+                          }
+                        }
+                      },
+                      {
+                        "op": "set",
+                        "into": "manual",
+                        "value": false
+                      },
+                      {
+                        "op": "branch",
+                        "field": "answer",
+                        "equals": "YES",
+                        "yes": [
+                          {
+                            "op": "set",
+                            "into": "fixtures",
+                            "value": true
+                          }
+                        ],
+                        "no": [
+                          {
+                            "op": "branch",
+                            "field": "answer",
+                            "equals": "YES\n",
+                            "yes": [
+                              {
+                                "op": "set",
+                                "into": "fixtures",
+                                "value": true
+                              }
+                            ],
+                            "no": [
+                              {
+                                "op": "set",
+                                "into": "uncertain",
+                                "value": true
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "no": []
+                  },
+                  {
+                    "op": "branch",
+                    "field": "pmd_sha256",
+                    "equals": "f0ff1b9dcc8261013ec93286541c2017c40c6749cccc70729f7efef016219c6f",
+                    "yes": [
+                      {
+                        "op": "call",
+                        "target": "workforce",
+                        "contract": "local.workforce@1",
+                        "input": {},
+                        "request": {
+                          "work": "read_finding",
+                          "worker": "seller_service",
+                          "key": "doc_00856952a9790489696e454249bc3e807894d6dcd317e56b7c8811ca0b9b"
+                        },
+                        "output": {
+                          "text": "answer"
+                        }
+                      },
+                      {
+                        "op": "set",
+                        "into": "manual",
+                        "value": false
+                      },
+                      {
+                        "op": "branch",
+                        "field": "answer",
+                        "equals": "YES",
+                        "yes": [
+                          {
+                            "op": "set",
+                            "into": "terms",
+                            "value": true
+                          }
+                        ],
+                        "no": [
+                          {
+                            "op": "branch",
+                            "field": "answer",
+                            "equals": "YES\n",
+                            "yes": [
+                              {
+                                "op": "set",
+                                "into": "terms",
+                                "value": true
+                              }
+                            ],
+                            "no": [
+                              {
+                                "op": "set",
+                                "into": "uncertain",
+                                "value": true
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "no": []
+                  }
+                ],
+                "no": []
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "ack_document_review",
+            "choices": [
+              "record_review"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000,
+            "when": "manual"
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "inspect_lender",
+            "choices": [
+              "inspect_lender"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000,
+            "when": "lender"
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "inspect_fixtures",
+            "choices": [
+              "inspect_fixtures"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000,
+            "when": "fixtures"
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "inspect_terms",
+            "choices": [
+              "inspect_terms"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000,
+            "when": "terms"
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "inspect_uncertain",
+            "choices": [
+              "inspect_uncertain"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000,
+            "when": "uncertain"
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "pending",
+            "yes": [
+              {
+                "op": "reject"
+              }
+            ],
+            "no": []
+          },
+          {
+            "op": "call",
+            "target": "review_record",
+            "contract": "matter_portfolio.review_record@1",
+            "input": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "case_id": "case_id",
+              "document_id": "document_id",
+              "revision": "revision",
+              "pmd_sha256": "pmd_sha256"
+            },
+            "output": {
+              "decision": "decision"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "actions": {
+    "inspect_lender": {
+      "capability": "review",
+      "execution_event": {
+        "label": "AI found the fee allowance · Record review",
+        "subscription": "inspect_lender",
+        "payload": {
+          "choice": "inspect_lender"
+        }
+      }
+    },
+    "inspect_fixtures": {
+      "capability": "review",
+      "execution_event": {
+        "label": "AI found exclusions · Record review",
+        "subscription": "inspect_fixtures",
+        "payload": {
+          "choice": "inspect_fixtures"
+        }
+      }
+    },
+    "inspect_terms": {
+      "capability": "review",
+      "execution_event": {
+        "label": "AI found the price clause · Record review",
+        "subscription": "inspect_terms",
+        "payload": {
+          "choice": "inspect_terms"
+        }
+      }
+    },
+    "inspect_uncertain": {
+      "capability": "review",
+      "execution_event": {
+        "label": "AI inconclusive · Record manual review",
+        "subscription": "inspect_uncertain",
+        "payload": {
+          "choice": "inspect_uncertain"
+        }
+      }
+    }
+  },
+  "ui": {
+    "review": {
+      "spec": {
+        "elements": {
+          "review": {
+            "children": [
+              "receipt",
+              "record_review",
+              "inspect_fixtures",
+              "inspect_lender",
+              "inspect_terms",
+              "inspect_uncertain"
+            ],
+            "props": {
+              "title": "Document review",
+              "description": "Check the original before recording your review. A completed review leaves the document unsigned."
+            }
+          },
+          "inspect_fixtures": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "inspect_fixtures",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "inspect_fixtures"
+              }
+            }
+          },
+          "inspect_lender": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "inspect_lender",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "inspect_lender"
+              }
+            }
+          },
+          "inspect_terms": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "inspect_terms",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "inspect_terms"
+              }
+            }
+          },
+          "inspect_uncertain": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "inspect_uncertain",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "inspect_uncertain"
+              }
+            }
+          },
+          "receipt": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Review details",
+              "rows": [
+                {
+                  "label": "Reviewer",
+                  "value": "Your signed-in account"
+                },
+                {
+                  "label": "Evidence",
+                  "value": "This document revision only"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "text_bindings": []
+    }
+  }
+}

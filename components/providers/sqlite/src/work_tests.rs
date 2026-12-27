@@ -1512,3 +1512,102 @@ fn replacement_requires_its_own_source_and_fresh_assignment() {
         assert_eq!(response["ticket"]["extraction"], "b".repeat(64));
     }
 }
+
+#[test]
+fn observer_follows_only_its_own_live_activation() {
+    let p = policy("sale");
+    let mut db = Connection::open_in_memory().unwrap();
+    let (instruction, operator, item) = advice_fixture(&mut db, &p);
+    let (mut worker, _) = advice_request(&p, "analyst_a", &instruction, &item, "first", 1);
+    let query = json!({"work":"observe_activation","instruction":instruction});
+    assert_eq!(
+        call(&mut db, &worker, query.clone(), 2).unwrap(),
+        json!({"active":true,"generation":1,"release":instruction["release"],"policy":p.digest()})
+    );
+    call(
+        &mut db,
+        &operator,
+        json!({"work":"activation","instruction":instruction,"expected":1,"active":false}),
+        3,
+    )
+    .unwrap();
+    assert_eq!(
+        call(&mut db, &worker, query.clone(), 4).unwrap(),
+        json!({"active":false})
+    );
+    call(
+        &mut db,
+        &operator,
+        json!({"work":"activation","instruction":instruction,"expected":2,"active":true}),
+        5,
+    )
+    .unwrap();
+    assert_eq!(
+        call(&mut db, &worker, query.clone(), 6).unwrap()["generation"],
+        3
+    );
+    assert_eq!(
+        call(&mut db, &worker, query.clone(), 9999999).unwrap(),
+        json!({"active":false})
+    );
+    worker.actor = "operator".into();
+    assert_eq!(call(&mut db, &worker, query, 7), Err(E::Denied));
+}
+
+#[test]
+fn watching_status_does_not_allow_changing_the_instruction() {
+    let p = policy("sale");
+    let mut db = Connection::open_in_memory().unwrap();
+    let (instruction, op, _) = advice_fixture(&mut db, &p);
+    let pin = digest(&json!(["acme", instruction])).unwrap();
+    let mut viewer = ctx("viewer", &p);
+    viewer.scopes = vec!["fs:workforce".into(), format!("workforce:watch:{pin}")];
+    let visible = activation::screen(&db, &viewer, None, 2).unwrap();
+    assert_eq!(visible["actions"], json!([]));
+    let full = activation::screen(&db, &op, None, 2).unwrap();
+    let reference = full["actions"][0]["reference"].as_str().unwrap();
+    assert_eq!(
+        activation::screen(&db, &viewer, Some(reference.to_owned()), 2),
+        Err(E::Denied)
+    );
+    viewer.tenant = "other".into();
+    assert_eq!(activation::screen(&db, &viewer, None, 2), Err(E::Denied));
+}
+
+#[test]
+fn private_finding_is_immutable_and_cannot_cross_actors_or_activation() {
+    let p = policy("sale");
+    let mut db = Connection::open_in_memory().unwrap();
+    let (instruction, op, item) = advice_fixture(&mut db, &p);
+    let (mut worker, _) = advice_request(&p, "analyst_a", &instruction, &item, "first", 1);
+    let binding = digest(&json!(["acme", "analyst_a", "reviewer", "doc"])).unwrap();
+    let mut viewer = ctx("reviewer", &p);
+    viewer.scopes = vec!["fs:workforce".into(), format!("workforce:read:{binding}")];
+    let read = json!({"work":"read_finding","worker":"analyst_a","key":"doc"});
+    let mut write = json!({"work":"publish_finding","instruction":instruction,"generation":1,"key":"doc","reader":"reviewer","execution":"e1","text":"yes"});
+    assert_eq!(call(&mut db, &viewer, read.clone(), 2).unwrap()["text"], "");
+    assert_eq!(call(&mut db, &worker, write.clone(), 2), Err(E::Denied));
+    worker.scopes.push(format!("workforce:publish:{binding}"));
+    for _ in 0..2 {
+        call(&mut db, &worker, write.clone(), 2).unwrap();
+    }
+    write["text"] = json!("no");
+    assert_eq!(call(&mut db, &worker, write.clone(), 2), Err(E::Conflict));
+    assert_eq!(
+        call(&mut db, &viewer, read.clone(), 2).unwrap()["text"],
+        "yes"
+    );
+    viewer.actor = "other".into();
+    assert_eq!(call(&mut db, &viewer, read.clone(), 2), Err(E::Denied));
+    viewer.actor = "reviewer".into();
+    viewer.tenant = "foreign".into();
+    assert_eq!(call(&mut db, &viewer, read, 2), Err(E::Denied));
+    call(
+        &mut db,
+        &op,
+        json!({"work":"activation","instruction":instruction,"expected":1,"active":false}),
+        3,
+    )
+    .unwrap();
+    assert_eq!(call(&mut db, &worker, write, 4), Err(E::Denied));
+}

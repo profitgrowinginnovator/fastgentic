@@ -240,10 +240,14 @@ impl Components {
         };
         let mut profile = None;
         let mut recipe = None;
+        let mut supervised_mcp = false;
         for service in &manifest.services {
             let config: Value =
                 serde_json::from_slice(&read(&service.config, METADATA_LIMIT).await?)?;
             match config["kind"].as_str() {
+                Some("protocol-receiver") if config["contract"] == "adapter.mcp@1" => {
+                    supervised_mcp = true;
+                }
                 Some("workspace-http") => {
                     if profile.is_some() {
                         return Err("ambiguous workspace migration destination".into());
@@ -269,6 +273,13 @@ impl Components {
                 _ => {}
             }
         }
+        if recipe
+            .as_ref()
+            .is_some_and(|recipe| recipe.requires_supervised_mcp)
+            != supervised_mcp
+        {
+            return Err("MCP supervision requirement differs from authenticated services".into());
+        }
         let Some(path) = profile else {
             if manifest.requires.is_empty() {
                 return Ok(json!({}));
@@ -285,6 +296,11 @@ impl Components {
             .any(|name| name.contains("{{"))
         {
             return Err("workspace profile fields must be literal".into());
+        }
+        if recipe.requires_activated_continuations
+            != profile.pointer("/continuations/activated").is_some()
+        {
+            return Err("activation requirement differs from authenticated profile".into());
         }
         Ok(profile)
     }
@@ -572,6 +588,76 @@ mod tests {
         assert_eq!(requests.lock().unwrap().len(), 4);
         graph.match_migrations(&profile).unwrap();
         assert!(Components::default().match_migrations(&profile).is_err());
+        let path = source.path().join("recipe.json");
+        let original = fs::read(&path).unwrap();
+        let mut recipe: Value = serde_json::from_slice(&original).unwrap();
+        recipe["requires_activated_continuations"] = json!(true);
+        let changed = serde_json::to_vec(&recipe).unwrap();
+        fs::write(&path, &changed).unwrap();
+        let mut mismatch = publication.clone();
+        let item = mismatch
+            .artifacts
+            .iter_mut()
+            .find(|a| a.path == "recipe.json")
+            .unwrap();
+        item.bytes = changed.len() as u64;
+        item.sha256 = hash(&changed);
+        let error = Components::read_profile(&launch, &mismatch, async |a| {
+            local_bytes(source.path(), &a.path, a.bytes)
+        })
+        .await
+        .unwrap_err();
+        assert!(error.to_string().contains("activation requirement"));
+        let mut marked = publication.clone();
+        let mut spec: Value = serde_json::from_slice(&original).unwrap();
+        spec["requires_supervised_mcp"] = json!(true);
+        let marker = serde_json::to_vec(&spec).unwrap();
+        let item = marked
+            .artifacts
+            .iter_mut()
+            .find(|a| a.path == "recipe.json")
+            .unwrap();
+        item.bytes = marker.len() as u64;
+        item.sha256 = hash(&marker);
+        let mut with_peer = launch.clone();
+        let mut peer = launch.services[0].clone();
+        peer.id = "peer".into();
+        peer.config = "peer.json".into();
+        with_peer.services.insert(1, peer);
+        let data = br#"{"kind":"protocol-receiver","contract":"adapter.mcp@1","route":"mcp","identity":"transport","profile":"peer"}"#;
+        fs::write(source.path().join("peer.json"), data).unwrap();
+        let mut unmarked = publication.clone();
+        for p in [&mut unmarked, &mut marked] {
+            p.artifacts.push(Artifact {
+                path: "peer.json".into(),
+                bytes: data.len() as u64,
+                sha256: hash(data),
+                executable: false,
+                transport: None,
+            });
+        }
+        let mut receiver_only = with_peer.clone();
+        receiver_only.services.pop();
+        receiver_only.requires.clear();
+        for (service, package, expected, content) in [
+            (&launch, &marked, false, &marker),
+            (&receiver_only, &unmarked, false, &original),
+            (&receiver_only, &marked, true, &marker),
+            (&with_peer, &marked, true, &marker),
+            (&with_peer, &unmarked, false, &original),
+        ] {
+            fs::write(&path, content).unwrap();
+            let result = Components::read_profile(service, package, async |a| {
+                local_bytes(source.path(), &a.path, a.bytes)
+            })
+            .await;
+            if expected {
+                result.unwrap();
+            } else {
+                assert!(result.unwrap_err().to_string().contains("MCP supervision"));
+            }
+        }
+        fs::write(path, original).unwrap();
         fs::write(source.path().join("template.json"), b"{}").unwrap();
         assert!(
             Components::read_profile(&launch, &publication, async |a| {
@@ -699,6 +785,35 @@ mod tests {
 
     // Optional installed-runtime browser proof. The test publisher key
     // lives only inside this fixture. Resolve the session before each boot.
+    async fn start_retained_service(
+        runtime: &Path,
+        dir: &Path,
+        launch: &Path,
+        ready: &Path,
+        owned: &mut Owned,
+    ) {
+        let mut command = tokio::process::Command::new(runtime);
+        command
+            .args(["demo-service"])
+            .arg(launch)
+            .current_dir(dir)
+            .env_clear()
+            .stdin(Stdio::null())
+            .kill_on_drop(true);
+        #[cfg(unix)]
+        command.process_group(0);
+        let child = command.spawn().unwrap();
+        owned.0.push((child.id().unwrap(), child));
+        tokio::time::timeout(Duration::from_secs(600), async {
+            while !ready.exists() {
+                assert!(owned.0.last_mut().unwrap().1.try_wait().unwrap().is_none());
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+        })
+        .await
+        .unwrap();
+    }
+
     async fn retained_case(demo: &Path, id: &str, key: &str, stage: &str) {
         let Some(runtime) = std::env::var_os("FASTGENTIC_RETAINED_RUNTIME") else {
             eprintln!("skipped pending-case browser {stage}: set FASTGENTIC_RETAINED_RUNTIME");
@@ -709,7 +824,10 @@ mod tests {
         let scenarios: Value =
             serde_json::from_str(include_str!("../../../scripts/demos/webchat-browser.json"))
                 .unwrap();
-        let workspace = scenarios.get(&install.manifest.id).is_some();
+        let workspace = stage == "fresh" || scenarios.get(&install.manifest.id).is_some();
+        let models = &install.manifest.models;
+        let model_cache = model_collection(demo.parent().unwrap(), models).unwrap();
+        let ollama = (!models.is_empty()).then(|| external_ollama().unwrap());
         let inputs = bindings::resolve(
             &install,
             demo,
@@ -747,31 +865,50 @@ mod tests {
             } else {
                 (ready, launch)
             };
-            let config = json!({"schema_version":1,"session":dir,"assets":tree.join("files"),"config":tree.join("files").join(&service.config),"runtime":runtime,"ports":ports,"service":service.id,"ready_file":ready,"models":[],"configuration":inputs.config,"migration_pin":migration_pin});
+            let config = json!({"schema_version":1,"session":dir,"assets":tree.join("files"),"config":tree.join("files").join(&service.config),"runtime":runtime,"ports":ports,"service":service.id,"ready_file":ready,"models":models,"model_cache":model_cache,"ollama":ollama,"configuration":inputs.config,"migration_pin":migration_pin});
             atomic(&launch, &serde_json::to_vec(&config).unwrap()).unwrap();
-            let mut command = tokio::process::Command::new(&runtime);
-            command
-                .args(["demo-service"])
-                .arg(launch)
-                .current_dir(&dir)
-                .env_clear()
-                .stdin(Stdio::null())
-                .kill_on_drop(true);
-            #[cfg(unix)]
-            command.process_group(0);
             drop(listener);
-            let child = command.spawn().unwrap();
-            owned.0.push((child.id().unwrap(), child));
-            tokio::time::timeout(Duration::from_secs(600), async {
-                while !ready.exists() {
-                    assert!(owned.0.last_mut().unwrap().1.try_wait().unwrap().is_none());
-                    tokio::time::sleep(Duration::from_millis(200)).await;
-                }
-            })
+            start_retained_service(&runtime, &dir, &launch, &ready, &mut owned).await;
+        }
+        let restart = stage == "fresh" && profile.pointer("/continuations/activated").is_some();
+        // Restart only the gateway. Keep model processes, ports, private
+        // credentials and the signed factory workspace unchanged.
+        if restart {
+            assert!(install.manifest.services.last().unwrap().frontend);
+            let status = tokio::time::timeout(
+                Duration::from_secs(600),
+                tokio::process::Command::new("node")
+                    .arg("scripts/demos/webchat-browser.mjs")
+                    .arg(&dir)
+                    .env("FASTGENTIC_BROWSER_DEMO", &install.manifest.id)
+                    .env("FASTGENTIC_ACTIVATION_STAGE", "pause")
+                    .kill_on_drop(true)
+                    .status(),
+            )
             .await
+            .unwrap()
             .unwrap();
+            assert!(status.success());
+            let mut gateway = Owned(vec![owned.0.pop().unwrap()]);
+            gateway.stop().await;
+            gateway.0.clear();
+            let ready = dir.join("website.ready.json");
+            if ready.exists() {
+                fs::remove_file(&ready).unwrap();
+            }
+            start_retained_service(
+                &runtime,
+                &dir,
+                &dir.join("website-launch.json"),
+                &ready,
+                &mut owned,
+            )
+            .await;
         }
         let mut browser = tokio::process::Command::new("node");
+        if restart {
+            browser.env("FASTGENTIC_ACTIVATION_STAGE", "resume");
+        }
         if workspace {
             browser
                 .arg("scripts/demos/webchat-browser.mjs")
@@ -869,8 +1006,24 @@ mod tests {
             raw: "",
             key: &key,
         };
-        let root = temp.path().join("demos");
+        // Copy only selected local model objects. The normal installer rechecks
+        // their sizes and digests before making them available to a service.
+        fn seed_objects(root: &Path) {
+            if let Some(source) = std::env::var_os("FASTGENTIC_TEST_OBJECTS") {
+                let objects = root.join("objects");
+                private_dir(&objects).unwrap();
+                for entry in fs::read_dir(source).unwrap() {
+                    let entry = entry.unwrap();
+                    let name = entry.file_name();
+                    assert!(name.to_str().is_some_and(|n| n.len() == 64 && pin(n)));
+                    assert!(entry.file_type().unwrap().is_file());
+                    fs::copy(entry.path(), objects.join(name)).unwrap();
+                }
+            }
+        }
+        let root = temp.path().canonicalize().unwrap().join("demos");
         private_dir(&root).unwrap();
+        seed_objects(&root);
         let mut opts = settings::Options::default();
         if let Some(settings) = std::env::var_os("FASTGENTIC_TEST_SETTINGS") {
             opts.settings = Some(settings.into());
@@ -892,7 +1045,11 @@ mod tests {
             serde_json::from_slice(&fs::read(tree.join("installation.json")).unwrap()).unwrap();
         validate_tree_with(&tree, &install, &key).unwrap();
         let inputs = bindings::resolve(&install, &demo, version, None).unwrap();
-        assert_eq!(inputs.route.is_some(), install.manifest.setup.is_some());
+        assert_eq!(
+            inputs.route.is_some(),
+            install.manifest.setup.is_some()
+                && inputs.config.get("inference").and_then(Value::as_str) != Some("ollama")
+        );
         if inputs.route.is_some() {
             let mut local = tempfile::NamedTempFile::new().unwrap();
             serde_json::to_writer(&mut local, &json!({"config":{"inference":"ollama"}})).unwrap();
@@ -933,6 +1090,18 @@ mod tests {
             publication.artifacts.len()
         );
         if !upgrade {
+            if std::env::var_os("FASTGENTIC_LOCAL_BROWSER").is_some() {
+                assert!(std::env::var_os("FASTGENTIC_RETAINED_RUNTIME").is_some());
+                assert!(inputs.route.is_none());
+                let (mut session, dir, _, _) = select_session(&demo, None, None, &key).unwrap();
+                session.input_generation = inputs.generation.clone();
+                atomic(
+                    &dir.join("session.json"),
+                    &serde_json::to_vec(&session).unwrap(),
+                )
+                .unwrap();
+                retained_case(&demo, &session.id, &key, "fresh").await;
+            }
             // Exercise the actual portable package with an independent test publisher.
             // A loopback GitHub protocol fixture cannot attest to hosted publication.
             let (url, requests, server) =
@@ -946,6 +1115,7 @@ mod tests {
             };
             let clean = temp.path().join("remote");
             private_dir(&clean).unwrap();
+            seed_objects(&clean);
             let published = prepare_using(
                 &clean,
                 "github:other/publisher@published:demo.json",

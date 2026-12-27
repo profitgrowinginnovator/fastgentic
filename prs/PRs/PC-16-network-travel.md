@@ -2,10 +2,13 @@
 
 **Depends on:** PC-11, PC-12, PC-13, PC-14, PC-15, PC-15.5
 
-**Planning status** — The owner approved both prototypes and implementation.
+**Local synthetic journeys passed** — The owner approved both prototypes and implementation.
 The [local evidence](../../docs/evidence/PR-PC-16.md) and
 [21-file ledger](../../docs/evidence/pc16/legacy.tsv) track remaining gates.
-The owner accepted the Network and Travel gallery. The 33-device replay passed with explicit test ownership. Live connector and model parity, historical ownership, supplier recovery and caller migration remain open.
+The owner accepted the Network and Travel gallery. The 33-device replay passed with explicit test ownership. The owner selected synthetic assignments for local qualification and
+retained historical paths for real data. The synthetic supplier recovery
+test verifies a lost response after commit. Live connector and model
+parity, historical ownership and caller migration remain separate gates.
 
 The independent manager handoff is qualified for the local synthetic
 [Travel preview](../../docs/demos/network-travel.md#travel-approvals).

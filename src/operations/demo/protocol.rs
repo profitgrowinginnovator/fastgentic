@@ -1,4 +1,4 @@
-//! Supervise signed, single-request protocol adapters. The guest owns the
+//! Supervise signed protocol adapters across bounded listener sessions. The guest owns the
 //! socket, transport authentication and dispatch. The supervisor never
 //! receives a request body or repeats a failed execution.
 use super::*;
@@ -22,7 +22,7 @@ fn validate(receiver: &Receiver, deployment: &Value, listen: &str) -> Result<()>
     let files = route["files"].as_array().ok_or("missing listener mount")?;
     if !matches!(
         receiver.contract.as_str(),
-        "adapter.a2a@1" | "adapter.ag-ui@1"
+        "adapter.a2a@1" | "adapter.ag-ui@1" | "adapter.mcp@1"
     ) || route["infrastructure"] != true
         || deployment["execution_store"].is_null()
         || deployment["execution_limits"]["deadline_ms"]
@@ -100,7 +100,11 @@ mod tests {
 
     #[test]
     fn requires_exact_listener_authority_and_store() {
-        for (route, contract) in [("a2a", "adapter.a2a@1"), ("ag-ui", "adapter.ag-ui@1")] {
+        for (route, contract) in [
+            ("a2a", "adapter.a2a@1"),
+            ("ag-ui", "adapter.ag-ui@1"),
+            ("mcp", "adapter.mcp@1"),
+        ] {
             let receiver = Receiver {
                 profile: "receiver".into(),
                 identity: "transport".into(),

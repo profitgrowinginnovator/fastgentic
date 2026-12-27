@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0",
+  "application_id": "disruption",
+  "version": "1.0.0",
+  "exports": {
+    "flight_status": {}
+  },
+  "capabilities": {
+    "flight_status": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "flight": "text",
+          "case_id": "text",
+          "status": "text"
+        },
+        "inputs": [
+          "flight",
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "flight",
+            "equals": "FG101",
+            "yes": [
+              {
+                "op": "branch",
+                "field": "case_id",
+                "equals": "FG101",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "set",
+                "into": "status",
+                "value": "cancelled"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "status",
+                "value": "unknown"
+              },
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "flight": "flight",
+          "case_id": "case_id",
+          "status": "status"
+        }
+      }
+    }
+  }
+}

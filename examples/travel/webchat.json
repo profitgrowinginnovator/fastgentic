@@ -3,7 +3,8 @@
   "workspace": "examples/travel/workspace.json",
   "applications": {
     "travel": "examples/travel/decisions.json",
-    "review": "examples/travel/review.json"
+    "review": "examples/travel/review.json",
+    "disruption": "examples/travel/disruption.json"
   },
   "bindings": "examples/travel/bindings.json",
   "participants": [
@@ -86,5 +87,10 @@
         }
       }
     ]
+  },
+  "mcpPeer": {
+    "application": "disruption",
+    "route": "research",
+    "tools": "examples/travel/disruption-mcp.json"
   }
 }

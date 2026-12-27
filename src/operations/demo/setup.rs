@@ -407,16 +407,20 @@ mod tests {
             json!({"profile":{"scope":m.setup.as_ref().unwrap().scope}}).to_string(),
         )
         .unwrap();
+        let server = &m.setup.as_ref().unwrap().server;
+        let mut adapters = 0;
         for service in &m.services {
-            let fixture = match service.id.as_str() {
-                "models" => json!({"kind":"ollama"}),
-                "buyer-advisor" => {
-                    json!({"kind":"model-adapter","server":"models","settings":"settings.json"})
-                }
-                _ => json!({"kind":"fixture"}),
+            let fixture = if &service.id == server {
+                json!({"kind":"ollama"})
+            } else if !service.frontend && service.depends_on.contains(server) {
+                adapters += 1;
+                json!({"kind":"model-adapter","server":server,"settings":"settings.json"})
+            } else {
+                json!({"kind":"fixture"})
             };
             fs::write(files.join(&service.config), fixture.to_string()).unwrap();
         }
+        assert_eq!(adapters, 2);
         let mut previous: Option<PathBuf> = None;
         for model in ["model-a", "model-b"] {
             let endpoint = Endpoint {

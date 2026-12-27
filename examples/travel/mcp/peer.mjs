@@ -52,6 +52,15 @@ const bookingCase =
   config.role === "booking" && Object.hasOwn(config, "case_id")
     ? cases.parse(config.case_id)
     : null;
+const quotedFlight = bookingCase ? flight.parse(config.flight) : null;
+const quoteSchema = {
+  flight,
+  mode: z.enum(["train", "flight"]),
+  currency: z.literal("GBP"),
+  fare_gbp: z.number().int().positive(),
+  departure: z.string().length(5),
+  arrival: z.string().length(5),
+};
 const recoveryCase =
   config.role === "recovery" ? cases.parse(config.case_id) : null;
 const db =
@@ -62,7 +71,7 @@ const db =
     : null;
 if (config.role === "booking") {
   db.exec(
-    "PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS bookings(case_id TEXT PRIMARY KEY, option TEXT NOT NULL)",
+    "PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS bookings(case_id TEXT PRIMARY KEY, option TEXT NOT NULL); CREATE TABLE IF NOT EXISTS booking_terms(case_id TEXT PRIMARY KEY REFERENCES bookings(case_id), terms TEXT NOT NULL)",
   );
 }
 const result = (data) => ({
@@ -138,8 +147,14 @@ function register(server) {
   if (recoveryCase) return;
   server.registerTool(
     "book_option",
-    { inputSchema: { case_id: cases, option: options } },
-    async ({ case_id, option }) => {
+    {
+      inputSchema: {
+        case_id: cases,
+        option: options,
+        ...(bookingCase ? quoteSchema : {}),
+      },
+    },
+    async ({ case_id, option, ...quote }) => {
       if (bookingCase && bookingCase !== case_id)
         throw new Error("booking unavailable");
       db.exec("BEGIN IMMEDIATE");
@@ -150,6 +165,25 @@ function register(server) {
           .get(case_id);
         if (previous && previous.option !== option)
           throw new Error("case already booked with a different option");
+        if (bookingCase) {
+          const terms = JSON.stringify(
+            Object.keys(quoteSchema).map((k) => quote[k]),
+          );
+          if (previous) {
+            const stored = db
+              .prepare("SELECT terms FROM booking_terms WHERE case_id=?")
+              .get(case_id);
+            if (stored?.terms !== terms)
+              throw new Error("unconfirmed booking terms");
+          } else {
+            const current = {
+              ...offers.find((o) => o.option === option),
+              flight: quotedFlight,
+            };
+            if (Object.keys(quoteSchema).some((k) => quote[k] !== current[k]))
+              throw new Error("offer changed");
+          }
+        }
         if (!previous) {
           if (
             unavailable.includes(option) ||
@@ -160,6 +194,11 @@ function register(server) {
             throw new Error("option no longer available");
           }
           db.prepare("INSERT INTO bookings VALUES (?,?)").run(case_id, option);
+          if (bookingCase)
+            db.prepare("INSERT INTO booking_terms VALUES (?,?)").run(
+              case_id,
+              JSON.stringify(Object.keys(quoteSchema).map((k) => quote[k])),
+            );
         }
         db.exec("COMMIT");
       } catch (error) {

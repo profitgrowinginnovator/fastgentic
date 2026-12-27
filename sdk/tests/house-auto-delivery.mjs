@@ -22,7 +22,12 @@ export async function observeDelivery(cwd, a, db, confirm) {
   verifyDelivery(cwd, a, db);
 }
 
-export function verifyDelivery(cwd, a, db) {
+export function verifyDelivery(
+  cwd,
+  a,
+  db,
+  publicKeyFile = join(cwd, "receiver-key"),
+) {
   const read = (name) => readFileSync(join(cwd, name), "utf8");
   const task = a.subject.task;
   const inbox = join("inbox", hash(JSON.stringify([a.recipient, task])));
@@ -34,7 +39,7 @@ export function verifyDelivery(cwd, a, db) {
   const { approval, countersignature, ack } = JSON.parse(read(inbox));
   assert.equal(row.acknowledgment, JSON.stringify(ack));
   assert.equal(row.digest, hash(row.acknowledgment));
-  const key = read("receiver-key").trim();
+  const key = readFileSync(publicKeyFile, "utf8").trim();
   const publicKey = createPublicKey({
     format: "jwk",
     key: {

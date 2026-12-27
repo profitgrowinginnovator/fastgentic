@@ -52,3 +52,23 @@ fn existing_zero_argument_tools_keep_their_fixed_input() {
             .is_none()
     );
 }
+
+#[test]
+fn string_constant_filters_unassigned_values_before_dispatch() {
+    let mut spec = json!({"type":"object","additionalProperties":false,
+        "properties":{"item":{"type":"string","minLength":1,"maxLength":2,"const":"é猫"}},
+        "required":["item"]});
+    let fixed = json!({});
+    let schema = Schema::load(&spec, &fixed).unwrap();
+    for (item, allowed) in [("é猫", true), ("é犬", false), ("É猫", false)] {
+        let input = json!({"item":item});
+        assert_eq!(
+            schema.bind(&fixed, input.as_object().unwrap()).is_some(),
+            allowed
+        );
+    }
+    for invalid in [json!(null), json!(1), json!(""), json!("abc")] {
+        spec["properties"]["item"]["const"] = invalid;
+        assert!(Schema::load(&spec, &fixed).is_none());
+    }
+}

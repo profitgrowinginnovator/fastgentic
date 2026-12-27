@@ -275,7 +275,7 @@ fn webchat_migrations_are_operator_only_and_changes_are_private() {
             if plan["operation"]["op"] == "get" {
                 assert!(matches!(
                     name.as_str(),
-                    "resolution_receipt" | "booking_receipt"
+                    "resolution_receipt" | "booking_receipt" | "current_record"
                 ));
                 assert_eq!(plan["history"].as_array().unwrap().len(), 2);
                 assert!(
@@ -433,6 +433,8 @@ fn device_projection_matches_the_existing_lookup() {
 
 #[path = "../../../../scripts/inventory/archive_codec.rs"]
 mod archive_codec;
+#[path = "../../../../scripts/inventory/archive_map.rs"]
+mod archive_map;
 use archive_codec::{pack_text, restore_text};
 
 #[test]
@@ -722,10 +724,28 @@ fn historical_passengers_export_replay_and_rollback() {
             }
         };
         let key = json!({"id":id});
-        assert_eq!(
-            restore(apply(&mut target, &get, key.clone(), tenant, actor, &get).unwrap()),
-            snapshot
-        );
+        let readback = apply(&mut target, &get, key.clone(), tenant, actor, &get).unwrap();
+        if segmented {
+            use sha2::{Digest, Sha256};
+            // Synthetic assignment for this fixture only. Real imports need an
+            // operator pin from outside the export and provider.
+            let source = snapshot.to_string();
+            let mapping = json!({"id":id,"key":"case_id","field":"history",
+                "tenant":tenant,"owner":actor,"sha256":hex::encode(Sha256::digest(source.as_bytes()))}).to_string();
+            let pin = hex::encode(Sha256::digest(mapping.as_bytes()));
+            let envelopes = json!([{"tenant":tenant,"owner":actor,"record":readback}]);
+            let bytes = format!("{envelopes}\n");
+            assert_eq!(
+                archive_map::verify_batch(
+                    source.as_bytes(),
+                    mapping.as_bytes(),
+                    &pin,
+                    bytes.as_bytes()
+                ),
+                Some(1)
+            );
+        }
+        assert_eq!(restore(readback), snapshot);
         assert_eq!(
             apply(&mut target, &get, key, tenant, "other", &get),
             Err(Error::Conflict)
@@ -796,6 +816,14 @@ fn duplicate_open_after_restart_preserves_one_record_and_one_receipt() {
         drop(db);
         let mut db = Connection::open(&path).unwrap();
         assert_eq!(run(&mut db, plan, input.clone()).unwrap(), first);
+        let projection = &app["capabilities"]["current_record"]["config"];
+        let mut expected = input.clone();
+        expected.as_object_mut().unwrap().remove("request_id");
+        expected.as_object_mut().unwrap().remove("case_id");
+        assert_eq!(
+            run(&mut db, projection, json!({"id":"case-1"})).unwrap(),
+            expected
+        );
         let mut changed = input.clone();
         changed["case_id"] = json!("case-2");
         assert_eq!(run(&mut db, plan, changed), Err(Error::Conflict));

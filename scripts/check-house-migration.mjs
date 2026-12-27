@@ -15,7 +15,7 @@ import { backup, DatabaseSync } from "node:sqlite";
 import { addDateProposals } from "../examples/house-buying/portal/date-records.mjs";
 
 const root = "examples/house-buying/";
-const omitted = new Set(
+const retired = new Set(
   ["open", "receipt", "record"].map(
     (name) => "portfolio/statements/settlement_" + name + ".sql",
   ),
@@ -46,7 +46,7 @@ try {
   });
   for (const file of tracked.split("\0").filter(Boolean)) {
     const path = file.slice(root.length);
-    if (omitted.delete(path)) continue;
+    assert(!retired.has(path), "Unexpected legacy settlement statement " + path);
     if (
       !checks.includes(path) &&
       !path.endsWith(".sql") &&
@@ -57,13 +57,20 @@ try {
     mkdirSync(dirname(dest), { recursive: true });
     copyFileSync(file, dest);
   }
-  assert.equal(omitted.size, 0, "Revisit the settlement exclusion list");
   for (const check of checks)
     execFileSync(process.execPath, [check], {
       cwd: stage,
       stdio: "inherit",
       timeout: 30000,
     });
+
+  for (const name of ["workspace-entry", "document-publication", "settlement"]) {
+    execFileSync(process.execPath, ["portfolio/" + name + "-check.mjs", "--current-detail"], {
+      cwd: stage,
+      stdio: "inherit",
+      timeout: 30000,
+    });
+  }
 
   const prepared = new Set();
   const seller = new DatabaseSync(":memory:");

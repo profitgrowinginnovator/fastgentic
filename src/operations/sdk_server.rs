@@ -135,6 +135,24 @@ impl Session {
         !self.revoked.load(Ordering::Acquire) && self.expires > std::time::Instant::now()
     }
 }
+// A workspace may open several authenticated tabs together. Keep one writer
+// and bound the queue within the SDK’s 190-second deadline for a 180-second dispatch.
+async fn admit_request(
+    gate: Arc<Semaphore>,
+    session: Option<&Session>,
+    workspace: bool,
+) -> std::result::Result<tokio::sync::OwnedSemaphorePermit, u16> {
+    let seconds = if workspace && session.is_some() { 9 } else { 5 };
+    let result = tokio::time::timeout(Duration::from_secs(seconds), gate.acquire_owned()).await;
+    // Logout and expiry can race admission. Never dispatch a stale queued action.
+    if session.is_some_and(|s| !s.active()) {
+        return Err(401);
+    }
+    match result {
+        Ok(Ok(permit)) => Ok(permit),
+        _ => Err(429),
+    }
+}
 type Credentials = std::collections::HashMap<[u8; 32], String>;
 fn credentials(file: Option<&Path>, workspace: &Value, default_actor: &str) -> Result<Credentials> {
     let mut result = Credentials::new();
@@ -198,12 +216,7 @@ fn authorized_revision(root: &Path, receipt: &Value, part: &str) -> Option<Respo
 }
 
 const DOCX_MEDIA: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-fn artifact_bytes(
-    root: &Path,
-    digest: &str,
-    expected: Option<usize>,
-    media_type: &str,
-) -> Option<Response<Body>> {
+fn verified_publication(root: &Path, digest: &str, expected: Option<usize>) -> Option<Vec<u8>> {
     use std::io::Read;
     if digest.len() != 64
         || !digest
@@ -219,14 +232,6 @@ fn artifact_bytes(
     {
         return None;
     }
-    let mime = match media_type {
-        DOCX_MEDIA => DOCX_MEDIA,
-        "image/svg+xml" => "image/svg+xml",
-        "application/pdf" => "application/pdf",
-        "text/plain" => "text/plain",
-        "text/html" => "text/html",
-        _ => return None,
-    };
     let mut bytes = Vec::with_capacity(size);
     fs::File::open(candidate)
         .ok()?
@@ -236,6 +241,24 @@ fn artifact_bytes(
     if bytes.len() != size || hex::encode(Sha256::digest(&bytes)) != digest {
         return None;
     }
+    Some(bytes)
+}
+
+fn artifact_bytes(
+    root: &Path,
+    digest: &str,
+    expected: Option<usize>,
+    media_type: &str,
+) -> Option<Response<Body>> {
+    let mime = match media_type {
+        DOCX_MEDIA => DOCX_MEDIA,
+        "image/svg+xml" => "image/svg+xml",
+        "application/pdf" => "application/pdf",
+        "text/plain" => "text/plain",
+        "text/html" => "text/html",
+        _ => return None,
+    };
+    let bytes = verified_publication(root, digest, expected)?;
     let mut response = body(200, mime, bytes);
     response.headers_mut().insert(
         "content-disposition",
@@ -591,6 +614,7 @@ fn workspace_policy(
 struct Server {
     policy: Option<WorkspacePolicy>,
     continuations: Option<continuations::Continuations>,
+    activated: Vec<continuations::Activated>,
     schedules: Option<schedules::Board>,
     work: tempfile::TempDir,
     workspace_host: OnceCell<ResidentHost>,
@@ -598,6 +622,7 @@ struct Server {
     web: PathBuf,
     artifact_root: Option<PathBuf>,
     artifact_upload: Option<ArtifactUpload>,
+    submissions: tokio::sync::watch::Sender<()>,
     profile: Value,
     guest: u16,
     token: String,
@@ -820,6 +845,7 @@ impl Server {
         )?;
         let credentials = credentials(principal_digests, &workspace, string(&profile, "actor")?)?;
         Ok(Self {
+            activated: continuations::Activated::prepare(&profile, &workspace, &credentials)?,
             continuations: continuations::Continuations::prepare(
                 &profile,
                 &workspace,
@@ -834,6 +860,7 @@ impl Server {
             policy,
             artifact_root,
             artifact_upload,
+            submissions: tokio::sync::watch::channel(()).0,
             launches: Default::default(),
             credentials,
             profile,
@@ -997,6 +1024,9 @@ impl Server {
         if receipt.as_ref() != Some(&expected) {
             return Ok(reply(422, json!({"error":"submission was not recorded"})));
         }
+        if !revision {
+            self.submissions.send_replace(());
+        }
         Ok(reply(200, expected))
     }
 
@@ -1087,15 +1117,25 @@ impl Server {
 }
 
 impl Server {
+    async fn admit(
+        &self,
+        session: Option<&Session>,
+    ) -> std::result::Result<tokio::sync::OwnedSemaphorePermit, u16> {
+        admit_request(
+            self.gate.clone(),
+            session,
+            self.profile.get("workspace_deployment").is_some(),
+        )
+        .await
+    }
+
     async fn journal_page(
         self: &Rc<Self>,
         actor: &str,
         session: Option<&Session>,
         query: &fastgentic_host::ExecutionTransitionsQuery,
+        permit: tokio::sync::OwnedSemaphorePermit,
     ) -> Result<Value> {
-        let permit =
-            tokio::time::timeout(Duration::from_secs(5), self.gate.clone().acquire_owned())
-                .await??;
         self.resident_host("workspace", &self.workspace_host)
             .await?;
         if !session.is_none_or(Session::active) {
@@ -1132,9 +1172,14 @@ impl Server {
         let Ok(slot) = self.journal_slots.clone().try_acquire_owned() else {
             return Ok(reply(429, json!({})));
         };
+        // Distinguish capacity and expired sessions from a rejected query.
+        let permit = match self.admit(session.as_deref()).await {
+            Ok(permit) => permit,
+            Err(status) => return Ok(reply(status, json!({}))),
+        };
         let first_page = tokio::time::timeout(
             Duration::from_secs(180),
-            self.journal_page(&actor, session.as_deref(), &query),
+            self.journal_page(&actor, session.as_deref(), &query, permit),
         )
         .await?;
         if !session.as_deref().is_none_or(Session::active) {
@@ -1156,10 +1201,14 @@ impl Server {
                         if !session.as_deref().is_none_or(Session::active) {
                             return Ok(());
                         }
-                        page = tokio::time::timeout(
-                            Duration::from_secs(10),
-                            self.journal_page(&actor, session.as_deref(), &query),
-                        )
+                        page = tokio::time::timeout(Duration::from_secs(10), async {
+                            let permit = self
+                                .admit(session.as_deref())
+                                .await
+                                .map_err(|_| "journal admission denied")?;
+                            self.journal_page(&actor, session.as_deref(), &query, permit)
+                                .await
+                        })
                         .await
                         .map_err(|_| io::Error::other("journal timeout"))?
                         .map_err(|_| io::Error::other("journal unavailable"))?;
@@ -1399,17 +1448,6 @@ impl Server {
         let Ok(data) = serde_json::from_slice::<Value>(&raw) else {
             return Ok(reply(400, json!({})));
         };
-        if path == "/schedules" {
-            let host = self
-                .resident_host("workspace", &self.workspace_host)
-                .await?;
-            return self
-                .schedules
-                .as_ref()
-                .ok_or("schedule profile missing")?
-                .handle(host, &actor, &raw)
-                .await;
-        }
         if path == "/whoami" || path == "/logout" {
             if data != json!({}) {
                 return Ok(reply(400, json!({})));
@@ -1461,33 +1499,44 @@ impl Server {
             }
             return Ok(reply(200, response));
         }
+        let session = if expected.as_slice() == received {
+            None
+        } else {
+            let Some(session) = self
+                .sessions
+                .borrow()
+                .get(&received)
+                .cloned()
+                .filter(|session| session.active() && session.actor == actor)
+            else {
+                return Ok(reply(401, json!({})));
+            };
+            Some(session)
+        };
+        if path == "/schedules" {
+            let host = self
+                .resident_host("workspace", &self.workspace_host)
+                .await?;
+            if session.as_deref().is_some_and(|s| !s.active()) {
+                return Ok(reply(401, json!({})));
+            }
+            return self
+                .schedules
+                .as_ref()
+                .ok_or("schedule profile missing")?
+                .handle(host, &actor, &raw)
+                .await;
+        }
         if wants_journal {
             let Ok(query) = serde_json::from_value(data) else {
                 return Ok(reply(400, json!({})));
             };
-            let session = if expected.as_slice() == received {
-                None
-            } else {
-                let Some(session) = self
-                    .sessions
-                    .borrow()
-                    .get(&received)
-                    .cloned()
-                    .filter(|session| session.active() && session.actor == actor)
-                else {
-                    return Ok(reply(401, json!({})));
-                };
-                Some(session)
-            };
             return self.journal_stream(session, actor, query).await;
         }
-        let permit =
-            match tokio::time::timeout(Duration::from_secs(5), self.gate.clone().acquire_owned())
-                .await
-            {
-                Ok(Ok(p)) => p,
-                _ => return Ok(reply(429, json!({}))),
-            };
+        let permit = match self.admit(session.as_deref()).await {
+            Ok(permit) => permit,
+            Err(status) => return Ok(reply(status, json!({}))),
+        };
         if path == "/agent" {
             return self.agent(&data, permit).await;
         }
@@ -2125,6 +2174,15 @@ pub(super) async fn serve(
                     .await
                     .map_err(|_| "demo record migration timed out")??;
             }
+            if !interactive && !server.activated.is_empty(){return Err("activated starts require an isolated demo workspace".into())}
+            for index in 0..server.activated.len(){
+                let owner=server.clone();
+                tokio::task::spawn_local(async move {
+                    if let Some(host)=owner.workspace_host.get() && owner.activated[index].run(host,&owner).await.is_err(){
+                        eprintln!("Activated service suspended. Check the enrollment, grants and saved execution.");
+                    }
+                });
+            }
             if let Some(set) = &server.continuations {
                 let host = server
                     .workspace_host
@@ -2256,6 +2314,81 @@ pub(super) async fn serve(
 mod inspection_tests {
     use super::*;
 
+    #[tokio::test(flavor = "current_thread")]
+    async fn five_workspace_sessions_survive_a_busy_start() {
+        let gate = Arc::new(Semaphore::new(1));
+        let startup = gate.clone().acquire_owned().await.unwrap();
+        let tabs = (0..5).map(|n| {
+            let gate = gate.clone();
+            async move {
+                let session = Session {
+                    actor: n.to_string(),
+                    renewal: None,
+                    expires: std::time::Instant::now() + Duration::from_secs(20),
+                    revoked: AtomicBool::new(false),
+                };
+                let _permit = admit_request(gate.clone(), Some(&session), true)
+                    .await
+                    .unwrap();
+                assert_eq!(gate.available_permits(), 0);
+                tokio::task::yield_now().await;
+            }
+        });
+        let release = async {
+            tokio::time::sleep(Duration::from_secs(6)).await;
+            drop(startup);
+        };
+        let (_, _, ordinary) = tokio::join!(
+            release,
+            futures_util::future::join_all(tabs),
+            admit_request(gate.clone(), None, false)
+        );
+        assert_eq!(ordinary.unwrap_err(), 429);
+        assert_eq!(gate.available_permits(), 1);
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn workspace_admission_serializes_tabs_and_rechecks_logout() {
+        let gate = Arc::new(Semaphore::new(1));
+        let held = gate.clone().acquire_owned().await.unwrap();
+        let session = Session {
+            actor: "reader".into(),
+            renewal: None,
+            expires: std::time::Instant::now() + Duration::from_secs(20),
+            revoked: AtomicBool::new(false),
+        };
+        let waiting = admit_request(gate.clone(), Some(&session), true);
+        tokio::pin!(waiting);
+        assert!(futures_util::poll!(&mut waiting).is_pending());
+        session.revoked.store(true, Ordering::Release);
+        drop(held);
+        assert_eq!(waiting.await.unwrap_err(), 401);
+        assert_eq!(gate.available_permits(), 1);
+        let expired = Session {
+            expires: std::time::Instant::now(),
+            revoked: AtomicBool::new(false),
+            actor: "reader".into(),
+            renewal: None,
+        };
+        assert_eq!(
+            admit_request(gate.clone(), Some(&expired), true)
+                .await
+                .unwrap_err(),
+            401
+        );
+        let active = Session {
+            expires: std::time::Instant::now() + Duration::from_secs(20),
+            ..expired
+        };
+        let permit = admit_request(gate.clone(), Some(&active), true)
+            .await
+            .unwrap();
+        assert_eq!(gate.available_permits(), 0);
+        drop(permit);
+        gate.close();
+        assert_eq!(admit_request(gate, None, false).await.unwrap_err(), 429);
+    }
+
     #[test]
     fn review_transport_excludes_service_commands() {
         for work in ["screen", "directory_change", "list", "act"] {
@@ -2267,6 +2400,7 @@ mod inspection_tests {
             "initialize",
             "activation",
             "check_activation",
+            "observe_activation",
             "start",
             "collect",
             "advice",
@@ -2346,6 +2480,23 @@ mod inspection_tests {
                 .await
                 .is_err()
         );
+        // A valid observation with no available gateway must not look like
+        // an invalid query. Release its stream slot even on admission failure.
+        let server = Rc::new(server);
+        let slots = server.journal_slots.available_permits();
+        server.gate.close();
+        let query = fastgentic_host::ExecutionTransitionsQuery {
+            execution: "pending".into(),
+            after: None,
+            include_presentation: true,
+        };
+        let response = server
+            .clone()
+            .journal_stream(None, "operator".into(), query)
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 429);
+        assert_eq!(server.journal_slots.available_permits(), slots);
         fs::write(dir.join("current.json"), b"{}").unwrap();
         assert!(prepare(Some(dir)).is_err());
     }

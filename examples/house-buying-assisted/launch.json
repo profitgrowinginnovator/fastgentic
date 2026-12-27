@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "house-buying-assisted",
   "version": "0.5.5",
-  "description": "Five people reviewing a property sale with two local evidence analysts. Human confirmation required.",
+  "description": "Five people, two independently enrolled analysts and one property. Start the document checks from the estate agent workspace. People retain decision authority.",
   "platforms": [
     "portable"
   ],
@@ -40,10 +40,10 @@
       "frontend": false
     },
     {
-      "id": "buyer-advisor",
+      "id": "buyerbot-advisor",
       "kind": "installed",
       "artifact": "fastgentic",
-      "config": "services/buyer-advisor.json",
+      "config": "services/buyerbot-advisor.json",
       "depends_on": [
         "models"
       ],
@@ -51,10 +51,10 @@
       "frontend": false
     },
     {
-      "id": "seller-advisor",
+      "id": "sellerbot-advisor",
       "kind": "installed",
       "artifact": "fastgentic",
-      "config": "services/seller-advisor.json",
+      "config": "services/sellerbot-advisor.json",
       "depends_on": [
         "models"
       ],
@@ -70,8 +70,8 @@
         "factory",
         "receiver",
         "models",
-        "buyer-advisor",
-        "seller-advisor"
+        "buyerbot-advisor",
+        "sellerbot-advisor"
       ],
       "readiness_seconds": 600,
       "frontend": true

@@ -1,8 +1,11 @@
 // Disposable --firm-review or --portfolio factory only. Both roles use the same browser
 // profile. Never retry an invocation after an uncertain model response.
+import { offeredAction } from "./house-actions.mjs";
+import { finishBrowserCheck } from "../../scripts/demos/webchat-exit.mjs";
 import { DatabaseSync } from "node:sqlite";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
-import { readFileSync, mkdirSync } from "node:fs";
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright";
 const [root, url, out, mode] = process.argv.slice(2);
@@ -28,9 +31,45 @@ if (!manual)
         Object.keys(identities).filter((name) =>
           identities[name].scopes.includes("invoke:" + target),
         ),
-        [firm],
+        prepared ? [] : [firm],
       );
       assert(!Object.values(published).some(([route]) => route === target));
+    }
+    if (prepared) {
+      assert(!manifest("review").max_grants.includes("invoke:" + analyst));
+      const worker = side + "_service";
+      const group = read("profile.json").continuations.activated.find(
+        (job) => job.runner === worker,
+      );
+      assert.equal(group.starts.length, 3);
+      assert.equal(
+        group.starts.filter((job) => job.evidence.submission).length,
+        1,
+      );
+      const expected = group.starts.map((job) => {
+        assert.equal(job.evidence.reader, firm);
+        return (
+          "workforce:read:" +
+          createHash("sha256")
+            .update(
+              JSON.stringify([identities[firm].tenant, worker, firm, job.key]),
+            )
+            .digest("hex")
+        );
+      });
+      assert.deepEqual(
+        identities[firm].scopes
+          .filter((s) => s.startsWith("workforce:read:"))
+          .sort(),
+        expected.sort(),
+      );
+      assert(!identities[worker].scopes.includes("fs:sql"));
+      assert(
+        !Object.values(published).some(
+          ([route]) => route === "publication_open",
+        ),
+      );
+      continue;
     }
     const config = read(side + "_model/config.json");
     assert.equal(config.actor, firm);
@@ -100,7 +139,188 @@ try {
     assert.equal(reviews.length, 0);
     console.log(name, "ready");
   }
-  for (const [side, doc, privateTitle, expected] of [
+  if (!manual && prepared) {
+    const jobs = read("profile.json").continuations?.activated;
+    assert.deepEqual(
+      jobs?.map((job) => job.runner),
+      ["buyer_service", "seller_service"],
+    );
+    const controller = tabs.estate_agent;
+    await controller.bringToFront();
+    const control = (name) =>
+      controller.getByRole("button", { name, exact: true });
+    const stage = process.env.FASTGENTIC_ACTIVATION_STAGE;
+    const checkpoint = join(root, "activation-checkpoint.json");
+    const resuming = stage === "resume";
+    await control(
+      resuming ? "Resume automation" : "Start automation",
+    ).waitFor();
+    for (const page of Object.values(tabs)) {
+      if (page !== controller)
+        assert.equal(
+          await page
+            .getByRole("button", { name: /^(Start|Pause|Resume) automation$/ })
+            .count(),
+          0,
+        );
+    }
+
+    const business = new DatabaseSync(join(project, "sql/business.sqlite"), {
+      readOnly: true,
+    });
+    try {
+      const decisions = () =>
+        business
+          .prepare(
+            "SELECT * FROM matter_document_review_current ORDER BY case_id,actor,document_id,revision",
+          )
+          .all();
+      const before = decisions();
+      const rows = async (findings = false) => {
+        // A WASI writer can hold a rollback journal. Never recover it from
+        // the browser process. Retry only the read on a fresh connection.
+        for (let attempt = 0; ; attempt++) {
+          const db = new DatabaseSync(
+            join(
+              project,
+              findings ? "workforce/workforce.db" : "state/executions.sqlite",
+            ),
+            { readOnly: true },
+          );
+          try {
+            return db
+              .prepare(
+                findings
+                  ? "SELECT actor,json_extract(reply,'$.execution') id FROM review_receipt WHERE request_id LIKE 'finding:%' ORDER BY actor,id"
+                  : `SELECT id,status,json_extract(record,'$.actor') actor,
+        json_extract(record,'$.route') route FROM executions
+        WHERE json_extract(record,'$.route') IN ('buyer_intake','seller_intake') ORDER BY actor,id`,
+              )
+              .all();
+          } catch (error) {
+            if (attempt >= 50 || ![5, 776].includes(error.errcode)) throw error;
+          } finally {
+            db.close();
+          }
+          await controller.waitForTimeout(100);
+        }
+      };
+      if (resuming) {
+        const saved = JSON.parse(readFileSync(checkpoint, "utf8"));
+        assert.equal(
+          JSON.stringify({ completed: await rows(), before }),
+          JSON.stringify(saved),
+        );
+      } else {
+        assert.equal((await rows()).length, 0);
+        await control("Start automation").click();
+        await control("Pause automation").waitFor();
+        const deadline = Date.now() + 240000;
+        while (Date.now() < deadline) {
+          const current = await rows();
+          assert(current.length <= 4);
+          assert(!current.some((r) => /failed|cancelled/i.test(r.status)));
+          if (
+            current.length === 4 &&
+            current.every((r) => r.status === "Completed") &&
+            (await rows(true)).length === 4
+          )
+            break;
+          await controller.waitForTimeout(500);
+        }
+      }
+      const completed = await rows();
+      assert.deepEqual(
+        completed.map((r) => [r.actor, r.route, r.status]),
+        ["buyer", "buyer", "seller", "seller"].map((side) => [
+          side + "_service",
+          side + "_intake",
+          "Completed",
+        ]),
+      );
+      assert.deepEqual(
+        (await rows(true)).map((r) => [r.actor, r.id]),
+        completed.map((r) => [r.actor, r.id]),
+      );
+      if (!resuming) await control("Pause automation").click();
+      await control("Resume automation").waitFor();
+      assert.deepEqual(decisions(), before);
+      const upload = async (person, filename) => {
+        const page = tabs[person];
+        await page.bringToFront();
+        const section = page.getByRole("region", { name: "Your actions" });
+        await section
+          .locator("input[type=file]")
+          .setInputFiles(
+            join(process.env.FASTGENTIC_PACKAGE, "samples", filename),
+          );
+        const response = page.waitForResponse(
+          (r) => new URL(r.url()).pathname === "/artifact-upload",
+        );
+        await section
+          .getByRole("button", { name: "Upload document", exact: true })
+          .click();
+        assert.equal((await response).status(), 200);
+        console.log("Recorded submission", person);
+      };
+      const checkPickup = async (count) => {
+        const deadline = Date.now() + 120000;
+        while (Date.now() < deadline) {
+          const current = await rows();
+          assert(
+            current.length <= count &&
+              !current.some((r) => /failed|cancelled/i.test(r.status)),
+          );
+          const findings = await rows(true);
+          if (current.length === count && findings.length === count) {
+            assert.deepEqual(
+              current.map((r) => r.actor),
+              [
+                "buyer_service",
+                "buyer_service",
+                "buyer_service",
+                "seller_service",
+                "seller_service",
+                "seller_service",
+              ].slice(0, count),
+            );
+            assert.deepEqual(
+              current.map((r) => [r.actor, r.id, r.status]),
+              findings.map((r) => [r.actor, r.id, "Completed"]),
+            );
+            for (const prior of completed)
+              assert(current.some((r) => r.id === prior.id));
+            return;
+          }
+          await controller.waitForTimeout(400);
+        }
+        assert.fail("Missing automatic submission analysis");
+      };
+      if (!resuming) {
+        await upload("buyer", "Buyer-contribution.pmd");
+        await controller.waitForTimeout(1200);
+        assert.deepEqual(await rows(), completed);
+      }
+      if (stage === "pause") {
+        writeFileSync(checkpoint, JSON.stringify({ completed, before }), {
+          flag: "wx",
+          mode: 0o600,
+        });
+        console.log("Paused before gateway restart", completed.length);
+      } else {
+        await control("Resume automation").click();
+        await control("Pause automation").waitFor();
+        await checkPickup(5);
+        await upload("seller", "Seller-fixtures.pmd");
+        await checkPickup(6);
+        console.log("Verified queued and live submission findings");
+      }
+      assert.deepEqual(decisions(), before);
+    } finally {
+      business.close();
+    }
+  }
+  const reviewsToConfirm = [
     [
       "buyer",
       "Mortgage offer summary",
@@ -113,7 +333,15 @@ try {
       "Mortgage offer summary",
       "AI found exclusions",
     ],
-  ]) {
+  ];
+  if (
+    !manual &&
+    prepared &&
+    process.env.FASTGENTIC_ACTIVATION_STAGE === "pause"
+  )
+    reviewsToConfirm.length = 0;
+  let confirmed = 0;
+  for (const [side, doc, privateTitle, expected] of reviewsToConfirm) {
     const page = tabs[side + "_conveyancer"];
     await page.bringToFront();
     const button = (name) => page.getByRole("button", { name });
@@ -186,7 +414,10 @@ try {
     if (!manual)
       assert.equal(await button("Record document review").count(), 0);
     for (const width of [1440, 390]) {
-      await page.setViewportSize({ width, height: width === 1440 ? 990 : 844 });
+      await page.setViewportSize({
+        width,
+        height: width === 1440 ? 990 : 844,
+      });
       await finding.scrollIntoViewIfNeeded();
       assert(
         await page.evaluate(
@@ -233,9 +464,65 @@ try {
         .waitFor();
       assert.equal(await item.count(), 0);
       assert.equal(reviews.length, before + 1);
+      confirmed++;
       console.log(side, "human confirmation recorded, case action removed");
+    }
+  }
+  // Only the disposable installed sale uses this fixture. Never continue
+  // an inconclusive review or turn a worker finding into party consent.
+  if (prepared && reviewsToConfirm.length) {
+    assert.equal(confirmed, 2, "Both document reviews must be confirmed");
+    const db = new DatabaseSync(join(project, "sql/business.sqlite"), {
+      readOnly: true,
+    });
+    try {
+      const audit = () =>
+        db
+          .prepare(
+            "SELECT actor,perspective,decision,price_pence FROM matter_offer_decision WHERE tenant='local' AND case_id='CASE-01' AND revision=2 ORDER BY rowid",
+          )
+          .all()
+          .map((r) => [r.actor, r.perspective, r.decision, r.price_pence]);
+      const accepted = () =>
+        db
+          .prepare(
+            "SELECT count(*) AS n FROM case_event WHERE case_id='CASE-01' AND revision=2 AND event='offer_accepted' AND price_pence=62500000",
+          )
+          .get().n;
+      const expected = [];
+      assert.deepEqual(audit(), expected);
+      assert.equal(accepted(), 0);
+      for (const role of ["buyer", "seller"]) {
+        const page = tabs[role];
+        await page.bringToFront();
+        const button = (name) =>
+          page.getByRole("button", { name, exact: true });
+        const offer = await offeredAction(page, "Review revised offer");
+        await offer.click();
+        await page
+          .getByText("Revised offer · £625,000.00 · Revision 2", {
+            exact: true,
+          })
+          .waitFor();
+        await button("Decline revised offer").waitFor();
+        await button("Accept revised offer").click();
+        await page
+          .getByText(
+            role === "buyer" ? "Acceptance recorded" : "Both parties accepted",
+            { exact: true },
+          )
+          .waitFor();
+        expected.push([role, role, "accept_price", 62500000]);
+        assert.deepEqual(audit(), expected);
+        assert.equal(accepted(), role === "buyer" ? 0 : 1);
+        console.log(role, "accepted revised offer in assigned session");
+      }
+    } finally {
+      db.close();
     }
   }
 } finally {
   await browser.close();
 }
+
+finishBrowserCheck();

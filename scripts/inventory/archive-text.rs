@@ -1,72 +1,42 @@
 //! Offline qualification only. No database, credential or network access.
 mod archive_codec;
 mod archive_map;
-use archive_codec::{pack_text, restore_text};
-use serde::de::{Deserializer, MapAccess, Visitor};
-use serde_json::{Value, json};
+use archive_map::{convert, verify_batch};
+use serde_json::json;
 use std::io::{self, Read, Write};
 use std::process::ExitCode;
 
-struct Row;
-impl<'de> Visitor<'de> for Row {
-    type Value = Value;
-    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        f.write_str("a flat record with distinct text fields")
-    }
-    fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<Value, M::Error> {
-        let mut row = serde_json::Map::new();
-        while let Some((key, value)) = map.next_entry::<String, String>()? {
-            if row.insert(key, json!(value)).is_some() {
-                return Err(serde::de::Error::custom("duplicate field"));
-            }
-        }
-        Ok(Value::Object(row))
-    }
-}
-
-fn convert(input: &[u8], mode: &str, field: &str) -> Option<Value> {
-    if input.len() > 65536
-        || field.is_empty()
-        || field.len() > 64
-        || field.contains('\0')
-        || field.starts_with("part_")
-        || field == "text_sha256"
-    {
+fn regular_file(path: &str) -> Option<std::fs::File> {
+    // Reject FIFOs before open as well as non-files after open.
+    if !std::fs::metadata(path).ok()?.is_file() {
         return None;
     }
-    let mut de = serde_json::Deserializer::from_slice(input);
-    let row = de.deserialize_map(Row).ok()?;
-    de.end().ok()?;
-    if row.as_object()?.iter().any(|(key, v)| {
-        key.is_empty()
-            || key.len() > 64
-            || key.contains('\0')
-            || (key != field && v.as_str().is_none_or(|v| v.len() > 512 || v.contains('\0')))
-    }) {
-        return None;
-    }
-    let result = match mode {
-        "pack" => pack_text(row, field),
-        "unpack" => restore_text(row, field),
-        _ => None,
-    }?;
-    (result.to_string().len() < 65536).then_some(result)
+    let file = std::fs::File::open(path).ok()?;
+    file.metadata().ok()?.is_file().then_some(file)
 }
 
 fn main() -> ExitCode {
     let mut bytes = Vec::new();
     let mut manifest = Vec::new();
     let args: Vec<_> = std::env::args().skip(1).collect();
-    if let [mode, path, pin] = args.as_slice()
-        && mode == "batch"
-        && let Ok(file) = std::fs::File::open(path)
-        && file.metadata().is_ok_and(|m| m.is_file())
+    if let [mode, path, pin, extra @ ..] = args.as_slice()
+        && matches!((mode.as_str(), extra), ("batch", []) | ("verify", [_]))
+        && let Some(file) = regular_file(path)
         && file.take(262145).read_to_end(&mut manifest).is_ok()
         && io::stdin().take(4194305).read_to_end(&mut bytes).is_ok()
-        && let Some(rows) = archive_map::batch(&bytes, &manifest, pin)
-        && writeln!(io::stdout().lock(), "{rows}").is_ok()
     {
-        return ExitCode::SUCCESS;
+        if let [readback] = extra {
+            if let Some(file) = regular_file(readback)
+                && let Some(count) = verify_batch(&bytes, &manifest, pin, file)
+                && writeln!(io::stdout().lock(), "{}", json!({"verified":count})).is_ok()
+            {
+                return ExitCode::SUCCESS;
+            }
+        } else if let Some(rows) = archive_map::batch(&bytes, &manifest, pin)
+            && writeln!(io::stdout().lock(), "{rows}").is_ok()
+        {
+            return ExitCode::SUCCESS;
+        }
     }
     if let [mode, field] = args.as_slice()
         && io::stdin().take(65537).read_to_end(&mut bytes).is_ok()
@@ -75,7 +45,9 @@ fn main() -> ExitCode {
     {
         return ExitCode::SUCCESS;
     }
-    eprintln!("invalid archive input or mapping; use pack|unpack FIELD or batch MANIFEST SHA256");
+    eprintln!(
+        "invalid archive input or mapping; use pack|unpack FIELD or batch MANIFEST SHA256 or verify MANIFEST SHA256 READBACK"
+    );
     ExitCode::FAILURE
 }
 
@@ -94,5 +66,31 @@ fn preserves_row_and_rejects_ambiguous_input() {
         r#"{"notes":"a"}{}"#,
     ] {
         assert!(convert(input.as_bytes(), "pack", "notes").is_none());
+    }
+}
+
+#[test]
+fn readback_binds_every_assignment_and_history_byte() {
+    use sha2::{Digest, Sha256};
+    for (key, field) in [("case_id", "history"), ("matter", "audit")] {
+        let row = json!({(key):"A",(field):format!("{}🦀", "x".repeat(511)), "status":"waiting"})
+            .to_string();
+        let manifest=json!({"key":key,"field":field,"id":"A","tenant":"T1","owner":"P1","sha256":hex::encode(Sha256::digest(row.as_bytes()))}).to_string();
+        let pin = hex::encode(Sha256::digest(manifest.as_bytes()));
+        let check = |data: &[u8]| verify_batch(row.as_bytes(), manifest.as_bytes(), &pin, data);
+        let packed = archive_map::batch(row.as_bytes(), manifest.as_bytes(), &pin).unwrap();
+        let full = format!("{packed}\n");
+        assert_eq!(check(full.as_bytes()), Some(1));
+        for change in [
+            full.replace("T1", "T2"),
+            full.replace("P1", "P2"),
+            full.replace("waiting", "approved"),
+            full.replace("🦀", "x"),
+            full.replace("\"owner\":", "\"owner\":\"other\",\"owner\":"),
+            format!("{full}x"),
+            packed.to_string(),
+        ] {
+            assert_eq!(check(change.as_bytes()), None);
+        }
     }
 }

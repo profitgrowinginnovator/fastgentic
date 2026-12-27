@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "application_id": "travel",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "exports": {
     "journey": {},
     "updates": {},
@@ -11,18 +11,24 @@
     "journey": {
       "kind": "fastgentic.flow@1",
       "permissions": [
+        "fs:mcp-client",
         "fs:sql",
         "invoke:approve_air",
         "invoke:book",
         "invoke:booking_receipt",
+        "invoke:confirm_disruption",
+        "invoke:current_record",
         "invoke:decline_air",
         "invoke:hold_rail",
         "invoke:open_record",
         "invoke:release_seat",
         "invoke:request_air",
+        "invoke:research",
         "invoke:sql",
+        "mcp:tool:flight_status",
         "sql:plan:1230b776e2a2766fe273d1dcd6cf1e7cbcd59b9cd692bcdfadb84423085fe7cb",
         "sql:plan:4b37c66b08e965f7f454f97493648df3394bf81062f1bb5434b33d212aeaa30d",
+        "sql:plan:58aa5ad4c784145ec8d7ed908c45bb16a9e87ee409e6c829576b190326eb3f31",
         "sql:plan:694290bcd123af0b01eeb81637b5749e365081bfc52c75489199f2e4ffdd14cf",
         "sql:plan:803412343a4e4afa33f03c2cc42991c1df123cf047a907ac371e6afcfd06cf81",
         "sql:plan:879fa100896089ac2c13c1268b6eaf073eea815b8c669163b71aba86939a335d",
@@ -57,7 +63,14 @@
           "received_reference": "text",
           "received_fare": "integer",
           "received_itinerary": "text",
-          "matched": "boolean"
+          "matched": "boolean",
+          "db_choice": "text",
+          "db_flight": "boolean",
+          "db_original": "text",
+          "db_preference": "text",
+          "db_reference": "text",
+          "db_status": "text",
+          "db_train": "boolean"
         },
         "inputs": [
           "case_id",
@@ -65,27 +78,16 @@
         ],
         "steps": [
           {
-            "op": "branch",
-            "field": "case_id",
-            "equals": "FG101",
-            "yes": [
-              {
-                "op": "branch",
-                "field": "event_id",
-                "equals": "FG101-journey",
-                "yes": [],
-                "no": [
-                  {
-                    "op": "reject"
-                  }
-                ]
-              }
-            ],
-            "no": [
-              {
-                "op": "reject"
-              }
-            ]
+            "op": "call",
+            "target": "confirm_disruption",
+            "contract": "travel.confirm_disruption@1",
+            "input": {
+              "case_id": "case_id",
+              "event_id": "event_id"
+            },
+            "output": {
+              "flight": "original_flight"
+            }
           },
           {
             "op": "rules",
@@ -109,10 +111,6 @@
             "op": "rules",
             "version": 1,
             "bindings": {
-              "original_flight": {
-                "kind": "cel",
-                "source": "\"FG101\""
-              },
               "preference": {
                 "kind": "cel",
                 "source": "\"rail\""
@@ -185,9 +183,30 @@
             "timeout_ms": 3600000
           },
           {
+            "op": "call",
+            "target": "current_record",
+            "contract": "travel.current_record@1",
+            "input": {
+              "id": "case_id"
+            },
+            "output": {
+              "choice": "db_choice",
+              "flight": "db_flight",
+              "original_flight": "db_original",
+              "preference": "db_preference",
+              "reference": "db_reference",
+              "status": "db_status",
+              "train": "db_train"
+            }
+          },
+          {
             "op": "rules",
             "version": 1,
             "bindings": {
+              "matched": {
+                "kind": "cel",
+                "source": "db_choice == selection && db_flight == flight && db_original == original_flight && db_preference == preference && db_reference == reference && db_status == status && db_train == train"
+              },
               "fare": {
                 "kind": "cel",
                 "source": "choice == \"journey_yes\" ? 145 : 385"
@@ -197,6 +216,17 @@
                 "source": "choice == \"journey_yes\" ? \"train-1840\" : \"flight-1930\""
               }
             }
+          },
+          {
+            "op": "branch",
+            "field": "matched",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
           },
           {
             "op": "rules",
@@ -374,6 +404,19 @@
             "timeout_ms": 3600000
           },
           {
+            "op": "human_choice",
+            "when": "requires_manager",
+            "assignee": "jordan_blake",
+            "subscription": "review_fare",
+            "choices": [
+              "approve_exception",
+              "decline_exception"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000,
+            "independent": true
+          },
+          {
             "op": "branch",
             "field": "advance",
             "equals": true,
@@ -472,41 +515,6 @@
                         "op": "reject"
                       }
                     ]
-                  },
-                  {
-                    "op": "call",
-                    "target": "booking_receipt",
-                    "contract": "travel.booking_receipt@1",
-                    "input": {
-                      "id": "case_id"
-                    },
-                    "output": {
-                      "option": "received_option",
-                      "reference": "received_reference",
-                      "fare": "received_fare",
-                      "itinerary": "received_itinerary"
-                    }
-                  },
-                  {
-                    "op": "rules",
-                    "version": 1,
-                    "bindings": {
-                      "matched": {
-                        "kind": "cel",
-                        "source": "received_option == selection && received_reference == reference && received_fare == fare && received_itinerary == itinerary"
-                      }
-                    }
-                  },
-                  {
-                    "op": "branch",
-                    "field": "matched",
-                    "equals": true,
-                    "yes": [],
-                    "no": [
-                      {
-                        "op": "reject"
-                      }
-                    ]
                   }
                 ],
                 "no": [
@@ -570,19 +578,6 @@
               }
             ],
             "no": []
-          },
-          {
-            "op": "human_choice",
-            "when": "requires_manager",
-            "assignee": "jordan_blake",
-            "subscription": "review_fare",
-            "choices": [
-              "approve_exception",
-              "decline_exception"
-            ],
-            "into": "choice",
-            "timeout_ms": 3600000,
-            "independent": true
           },
           {
             "op": "branch",
@@ -718,41 +713,6 @@
                         "op": "reject"
                       }
                     ]
-                  },
-                  {
-                    "op": "call",
-                    "target": "booking_receipt",
-                    "contract": "travel.booking_receipt@1",
-                    "input": {
-                      "id": "case_id"
-                    },
-                    "output": {
-                      "option": "received_option",
-                      "reference": "received_reference",
-                      "fare": "received_fare",
-                      "itinerary": "received_itinerary"
-                    }
-                  },
-                  {
-                    "op": "rules",
-                    "version": 1,
-                    "bindings": {
-                      "matched": {
-                        "kind": "cel",
-                        "source": "received_option == selection && received_reference == reference && received_fare == fare && received_itinerary == itinerary"
-                      }
-                    }
-                  },
-                  {
-                    "op": "branch",
-                    "field": "matched",
-                    "equals": true,
-                    "yes": [],
-                    "no": [
-                      {
-                        "op": "reject"
-                      }
-                    ]
                   }
                 ],
                 "no": [
@@ -818,6 +778,49 @@
                         "op": "reject"
                       }
                     ]
+                  }
+                ]
+              }
+            ],
+            "no": []
+          },
+          {
+            "op": "branch",
+            "field": "booked",
+            "equals": true,
+            "yes": [
+              {
+                "op": "call",
+                "target": "booking_receipt",
+                "contract": "travel.booking_receipt@1",
+                "input": {
+                  "id": "case_id"
+                },
+                "output": {
+                  "option": "received_option",
+                  "reference": "received_reference",
+                  "fare": "received_fare",
+                  "itinerary": "received_itinerary"
+                }
+              },
+              {
+                "op": "rules",
+                "version": 1,
+                "bindings": {
+                  "matched": {
+                    "kind": "cel",
+                    "source": "received_option == selection && received_reference == reference && received_fare == fare && received_itinerary == itinerary"
+                  }
+                }
+              },
+              {
+                "op": "branch",
+                "field": "matched",
+                "equals": true,
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
                   }
                 ]
               }
@@ -1757,6 +1760,201 @@
             "fare": "fare",
             "itinerary": "itinerary"
           }
+        }
+      }
+    },
+    "current_record": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:58aa5ad4c784145ec8d7ed908c45bb16a9e87ee409e6c829576b190326eb3f31"
+      ],
+      "config": {
+        "history": [
+          {
+            "version": 1,
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "original_flight": "text",
+                  "preference": "text",
+                  "choice": "text",
+                  "status": "text",
+                  "reference": "text",
+                  "train": "boolean",
+                  "flight": "boolean"
+                },
+                "invariant": "(choice == \"\" || choice == \"train-1840\" || choice == \"flight-1930\") && ((status == \"booked\" && reference != \"\") || (status != \"booked\" && reference == \"\"))",
+                "indexes": [
+                  "status"
+                ]
+              }
+            }
+          },
+          {
+            "version": 2,
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "original_flight": "text",
+                  "preference": "text",
+                  "choice": "text",
+                  "status": "text",
+                  "reference": "text",
+                  "train": "boolean",
+                  "flight": "boolean"
+                },
+                "invariant": "(choice == \"\" || choice == \"train-1840\" || choice == \"flight-1930\") && ((status == \"booked\" && reference != \"\") || (status != \"booked\" && reference == \"\"))",
+                "indexes": [
+                  "status"
+                ]
+              },
+              "reservation": {
+                "fields": {
+                  "option": "text",
+                  "reference": "text",
+                  "fare": "integer",
+                  "itinerary": "text"
+                },
+                "invariant": "reference != \"\" && itinerary != \"\" && ((option == \"train-1840\" && fare == 145) || (option == \"flight-1930\" && fare == 385))"
+              }
+            }
+          }
+        ],
+        "namespace": "journeys",
+        "operation": {
+          "op": "get",
+          "entity": "disruption",
+          "projection": {
+            "choice": "choice",
+            "flight": "flight",
+            "original_flight": "original_flight",
+            "preference": "preference",
+            "reference": "reference",
+            "status": "status",
+            "train": "train"
+          }
+        }
+      }
+    },
+    "confirm_disruption": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:research",
+        "mcp:tool:flight_status"
+      ],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "event_id": "text",
+          "failed": "boolean",
+          "reported_case": "text",
+          "reported_flight": "text",
+          "disruption": "text"
+        },
+        "inputs": [
+          "case_id",
+          "event_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "FG101",
+            "yes": [
+              {
+                "op": "branch",
+                "field": "event_id",
+                "equals": "FG101-journey",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "call",
+                "target": "research",
+                "contract": "local.mcp-client@1",
+                "input": {},
+                "request": {
+                  "method": "tools/call",
+                  "params": {
+                    "name": "flight_status",
+                    "arguments": {
+                      "flight": {
+                        "$field": "case_id"
+                      },
+                      "case_id": {
+                        "$field": "case_id"
+                      }
+                    }
+                  }
+                },
+                "output": {
+                  "isError": "failed",
+                  "/structuredContent/flight": "reported_flight",
+                  "/structuredContent/case_id": "reported_case",
+                  "/structuredContent/status": "disruption"
+                }
+              },
+              {
+                "op": "branch",
+                "field": "failed",
+                "equals": false,
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "reported_case",
+                "equals": "FG101",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "reported_flight",
+                "equals": "FG101",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "disruption",
+                "equals": "cancelled",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              }
+            ],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "flight": "case_id"
         }
       }
     }

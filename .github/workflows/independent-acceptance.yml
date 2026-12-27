@@ -6,6 +6,7 @@ on:
       - .github/workflows/independent-acceptance.yml
       - scripts/demos/independent-origin.json
       - scripts/demos/webchat-browser.mjs
+      - scripts/demos/webchat-exit.mjs
 permissions:
   contents: read
 jobs:

@@ -18,12 +18,24 @@
       "frontend": false
     },
     {
+      "id": "peer",
+      "kind": "installed",
+      "artifact": "fastgentic",
+      "config": "services/peer.json",
+      "depends_on": [
+        "factory"
+      ],
+      "readiness_seconds": 600,
+      "frontend": false
+    },
+    {
       "id": "website",
       "kind": "installed",
       "artifact": "fastgentic",
       "config": "services/website.json",
       "depends_on": [
-        "factory"
+        "factory",
+        "peer"
       ],
       "readiness_seconds": 600,
       "frontend": true

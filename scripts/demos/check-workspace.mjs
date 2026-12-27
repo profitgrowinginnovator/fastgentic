@@ -36,7 +36,11 @@ export function checkWorkspace(id, read = readJSON) {
   assert.equal(manifest.id, id);
   assert.deepEqual(manifest.platforms, ["portable"]);
   assert.ok(manifest.services.length);
+  const started = new Set();
   for (const service of manifest.services) {
+    assert(!started.has(service.id), "Duplicate service");
+    assert(service.depends_on.every(name => started.has(name)), "Invalid service dependency order");
+    started.add(service.id);
     assert.equal(service.kind, "installed");
     assert.equal(service.artifact, "fastgentic");
   }
@@ -74,6 +78,34 @@ export function checkWorkspace(id, read = readJSON) {
       input(path),
     ]),
   );
+  const listener = manifest.services.find((service) => service.id === "peer");
+  assert.equal(Boolean(listener), Boolean(site.mcpPeer));
+  if (listener) {
+    const { application, tools, route } = site.mcpPeer;
+    assert.notEqual(application, site.root);
+    assert(!Object.hasOwn(deployment.routes, route));
+    assert(listener.depends_on.includes("factory"));
+    assert(manifest.services.find((s) => s.frontend).depends_on.includes(listener.id));
+    const peer = apps.get(application);
+    const names = new Set();
+    for (const tool of input(tools).bindings.mcp.tools) {
+      assert(!names.has(tool.name));
+      names.add(tool.name);
+      assert(Object.hasOwn(peer.exports, tool.name));
+      assert.equal(tool.contract, peer.application_id + "." + tool.name + "@1");
+      assert.deepEqual(peer.capabilities[tool.name].permissions, []);
+      assert(!Object.hasOwn(deployment.routes, tool.name));
+    }
+    const consumers = [...apps.values()].flatMap(app =>
+      Object.values(app.capabilities).filter(cap => cap.permissions.includes("invoke:" + route)));
+    assert(consumers.length);
+    for (const cap of consumers) {
+      assert(cap.permissions.includes("fs:mcp-client"));
+      const grants = cap.permissions.filter(p => p.startsWith("mcp:tool:"));
+      assert(grants.length && grants.every(g => names.has(g.slice(9))));
+      assert(!cap.permissions.some(p => p.startsWith("tcp:connect:")));
+    }
+  }
   if (scenario.records) {
     const { namespace, entity } = scenario.records;
     const plans = new Map();

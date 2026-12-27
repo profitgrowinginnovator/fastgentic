@@ -141,3 +141,41 @@ pub fn response(
         stream.write_all(body)
     }
 }
+
+// Supervised demos release an idle listener so the owner can stop it.
+// An admitted request always runs under the host's execution deadline.
+pub(crate) async fn accept(
+    listener: &std::net::TcpListener,
+    ctx: &Context,
+    supervision: Option<u16>,
+) -> Result<Option<TcpStream>, ErrorCode> {
+    let stream = if let Some(window) = supervision {
+        if !ctx.scopes.iter().any(|s| s == "protocol:supervise") || !matches!(window, 250 | 3000) {
+            return Err(ErrorCode::Denied);
+        }
+        listener
+            .set_nonblocking(true)
+            .map_err(|_| ErrorCode::Unavailable)?;
+        let started = std::time::Instant::now();
+        loop {
+            if started.elapsed().as_millis() >= u128::from(window) {
+                return Ok(None);
+            }
+            match listener.accept() {
+                Ok((stream, _)) => {
+                    stream
+                        .set_nonblocking(false)
+                        .map_err(|_| ErrorCode::Unavailable)?;
+                    break stream;
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    wasip3::clocks::monotonic_clock::wait_for(50_000_000).await;
+                }
+                Err(_) => return Err(ErrorCode::Unavailable),
+            }
+        }
+    } else {
+        listener.accept().map_err(|_| ErrorCode::Unavailable)?.0
+    };
+    Ok(Some(stream))
+}

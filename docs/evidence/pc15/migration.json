@@ -8,6 +8,33 @@
         "tests/signed_parallel.rs"
       ],
       "reason": "Disposable test database only. Signed join, reverse completion, missing input and cancellation passed without the travel and conveyancing drivers."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/settlement_open.sql",
+      "base": "24ef9f5dd4e03af63929d02335ddcb14d69afba84ada94087b840cc621e5fad9",
+      "replacement": [
+        "examples/house-buying/portfolio/statements/settlement_check.sql",
+        "examples/house-buying/portfolio/settlement-check.mjs"
+      ],
+      "reason": "No signed SQL grant. The portfolio uses settlement_check and the provider package includes only explicitly granted statements."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/settlement_receipt.sql",
+      "base": "9e71e855f4610e5467ccb05522fced73250a7b217cf399da2063704e6db8e47e",
+      "replacement": [
+        "examples/house-buying/portfolio/statements/settlement_result.sql",
+        "examples/house-buying/portfolio/settlement-check.mjs"
+      ],
+      "reason": "No signed SQL grant. The portfolio uses settlement_result and the provider package includes only explicitly granted statements."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/settlement_record.sql",
+      "base": "d6564b4e7e018f6393a11debb8572dc83434ea455b2d5676f5642a35d9aec932",
+      "replacement": [
+        "examples/house-buying/portfolio/statements/settlement_apply.sql",
+        "examples/house-buying/portfolio/settlement-check.mjs"
+      ],
+      "reason": "No signed SQL grant. The portfolio uses settlement_apply and the provider package includes only explicitly granted statements."
     }
   ],
   "extraSql": [
@@ -84,8 +111,8 @@
     {
       "path": "examples/travel/mcp/peer.mjs",
       "prior": "0af94edd57c30b8b6ebe95ccb52b8d11b39c3baef59b527c3c4f086eb84f1d7e",
-      "hash": "78217a79b3ffb8e496889369baa02e592cee73df0607882af79a81223e7a7d53",
-      "reason": "PC-16 synthetic MCP peer isolates case-scoped research, booking and read-only recovery. Retain the legacy fixture for existing clients."
+      "hash": "d9116bf3838f8dcef71e7c88375ed383bec7d9e63a545f7c5a7ca190db21fa9b",
+      "reason": "PC-16 synthetic MCP peer checks approved terms inside the case-scoped booking transaction and retains them for replay. Retain the legacy fixture for existing clients."
     },
     {
       "path": "examples/travel/runtime.mjs",
@@ -103,6 +130,24 @@
       "prior": "96d5e26fa1699bfee8205c85e7392e0c0b188845ede03a96011f1896754477e6",
       "hash": "8fd5090f4621073d1d30015d4513f81c7110934f6c4325ab771b06e70a8193d7",
       "reason": "PC-16 verifies the redacted host delivery denial and authorized replay at the original revision. No SQL or workflow behavior changed."
+    },
+    {
+      "path": "examples/house-buying/portfolio/workspace-entry-check.mjs",
+      "prior": "c721f266f30e6916fa503dae4e031af607de166486600d41cbc444d09e704541",
+      "hash": "f611e209caabeefa9b48ff22757100ec972c83f4d9f42e7ba40a4cc1b3796ba7",
+      "reason": "PC-17 repeats the retained detail assertions against the current signed portfolio read after applying the matching migrations."
+    },
+    {
+      "path": "examples/house-buying/portfolio/document-publication-check.mjs",
+      "prior": "7dd47753e92fdce7799aaeb37053f1bd6ad4be116ddd6aca5ea035113073b735",
+      "hash": "d48d43546a126fe726895e18e8495e245d2d7c83e8af589723ee672a4ac71bfb",
+      "reason": "PC-17 repeats the retained detail assertions against the current signed portfolio read after applying the matching migrations."
+    },
+    {
+      "path": "examples/house-buying/portfolio/settlement-check.mjs",
+      "prior": "bce47a0453443ab133b96c294e804d5af3b71c4850e3ec9344f534920a632a0d",
+      "hash": "5ec7924cd2a242fc48b3a7da197af46b1d3274650974d7c00c3ab50815cef142",
+      "reason": "PC-17 repeats the retained detail assertions against the current signed portfolio read after applying the matching migrations."
     }
   ],
   "compatibilityFixtures": [

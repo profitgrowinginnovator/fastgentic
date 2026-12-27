@@ -138,3 +138,158 @@ test("assisted sale ties each analyst passage to a reviewed document and assigne
   documents.clear();
   assert.throws(verify, /Unverified synthetic analyst/);
 });
+
+test("automatic findings require the assigned property, principal and exact revision", async () => {
+  const { default: fixture } = await import("../../sdk/tests/house-activation-fixture.cjs");
+  const document = { case_id: "case1", review: true, roles: ["reader"], title: "Offer", rev: 2, body: "Evidence" };
+  const sale = { id: "case1", address: "Subject", assigned: ["reader", "controller"] };
+  const input = { publication: "pin", prompt: "Question?\nPassage from Offer, revision 2:\nEvidence" };
+  const plan = { controller: "controller", subject: "Subject", services: [{ principal: "reader", documents: [input] }] };
+  const verify = () => fixture.checkSources(plan, [sale], new Map([["pin", document]]));
+  verify();
+  for (const [object, key, value] of [
+    [sale, "assigned", ["reader"]],
+    [sale, "address", "Other"],
+    [document, "case_id", "case2"],
+    [document, "roles", ["another"]],
+    [document, "body", "Changed"],
+    [document, "rev", 3],
+    [document, "review", false],
+    [input, "publication", "other"],
+  ]) {
+    const saved = object[key];
+    object[key] = value;
+    assert.throws(verify);
+    object[key] = saved;
+  }
+});
+
+test("analyst questions resolve only against unique current assigned revisions", async () => {
+  const { default: fixture } = await import("../../sdk/tests/house-activation-fixture.cjs");
+  const load = path => JSON.parse(readFileSync(new URL(path, import.meta.url)));
+  const policy = load("../../examples/house-buying-assisted/automation.json");
+  const sample = load("../../sdk/tests/fixtures/house-review/portfolio.json");
+  const resolve = () => fixture.resolveRequests(policy, sample);
+  const doc = sample.documents.find(d => d.case_id === "CASE-01" && d.id === "lender");
+  const request = policy.services[0].documents[0];
+  assert.equal(resolve().services[0].documents[0].prompt,
+    request.question + "\nPassage from " + doc.title + ", revision 1:\n" + doc.body);
+  assert.equal(request.prompt, undefined);
+  for (const rev of [doc.rev, doc.rev + 1]) {
+    sample.documents.push({ ...doc, rev });
+    assert.throws(resolve, /Invalid analyst request/);
+    sample.documents.pop();
+  }
+  for (const patch of [{ document: "fixtures" }, { revision: 2 }, { prompt: "substituted" }, { question: "first\nsecond" }]) {
+    const changed = structuredClone(policy);
+    Object.assign(changed.services[0].documents[0], patch);
+    assert.throws(() => fixture.resolveRequests(changed, sample), /Invalid analyst request/);
+  }
+});
+
+test("upload analysis is bound to the submitting party and assigned reader", async () => {
+  const { default: fixture } = await import("../../sdk/tests/house-activation-fixture.cjs");
+  const load = path => JSON.parse(readFileSync(new URL(path, import.meta.url)));
+  const policy = load("../../examples/house-buying-assisted/automation.json");
+  const sample = load("../../sdk/tests/fixtures/house-review/portfolio.json");
+  const resolved = fixture.resolveRequests(policy, sample);
+  for (const [i, service] of resolved.services.entries()) {
+    const request = sample.requests[i];
+    assert.equal(service.submission.prompt, service.submission.question + "\n" + request.markdown);
+    for (const patch of [
+      { submitter: "estate_agent" }, { request: "other" },
+      { prompt: "untrusted" }, { document: "different" },
+      { ...policy.services[1-i].submission, document: service.submission.document },
+    ]) {
+      const changed = structuredClone(policy);
+      Object.assign(changed.services[i].submission, patch);
+      assert.throws(() => fixture.resolveRequests(changed, sample), /Invalid assigned submission/);
+    }
+  }
+});
+
+test("entry observations preserve order and use nearest rank with sample variance", async () => {
+  const { summarizeReads } = await import("../../sdk/tests/house-warmup.mjs");
+  const samples = Array.from({ length: 30 }, (_, i) => 30 - i);
+  const report = summarizeReads(samples);
+  assert.equal(report.samples_ms[0], 30);
+  assert.equal(report.p50_ms, 15);
+  assert.equal(report.p95_ms, 29);
+  assert.equal(report.p99_ms, 30);
+  assert.equal(report.variance_ms2, 77.5);
+  assert.equal(report.reads_per_second, 1000 / 15.5);
+  assert.throws(() => summarizeReads(samples.slice(1)));
+  for (const invalid of [0, -1, NaN, Infinity])
+    assert.throws(() => summarizeReads([...samples, invalid]));
+});
+
+test("Network peer requires a separate unprivileged tool and a scoped client", () => {
+  const check = (mutate) => checkWorkspace("network", path => {
+    const value = JSON.parse(readFileSync(path));
+    mutate[path]?.(value);
+    return value;
+  });
+  assert.equal(check({}).actors, 3);
+  for (const mutation of [
+    { "examples/network/calendar.json": app => app.capabilities.maintenance_window.permissions.push("fs:sql") },
+    { "examples/network/calendar-mcp.json": peer => peer.bindings.mcp.tools[0].contract = "other.lookup@1" },
+    { "examples/network/decisions.json": app => app.capabilities.optical.permissions.push("mcp:tool:other") },
+    { "examples/network/webchat.json": site => site.mcpPeer.route = "sql" },
+    { "examples/network/bindings.json": b => b.deployment.routes.maintenance_window = {} },
+  ]) assert.throws(() => check(mutation), assert.AssertionError);
+});
+
+test("signed launch cannot depend on its own listener", async () => {
+  const { createHash } = await import("node:crypto");
+  const launch = JSON.parse(readFileSync("examples/network/launch.json"));
+  launch.services.find(s => s.id === "peer").depends_on.push("peer");
+  assert.throws(() => checkWorkspace("network", path => {
+    if (path === "examples/network/launch.json") return launch;
+    const value = JSON.parse(readFileSync(path));
+    if (path === "examples/network/demo.json")
+      value.launch_sha256 = createHash("sha256").update(JSON.stringify(launch)).digest("hex");
+    return value;
+  }), /Invalid service dependency order/);
+});
+
+test("sale packages resolve each granted query exactly once", async () => {
+  const { default: statements } = await import("../../sdk/tests/house-statements.cjs");
+  const { mkdirSync, symlinkSync } = await import("node:fs");
+  const root = mkdtempSync(join(tmpdir(), "sale-statements-"));
+  try {
+    const directory = join(root, "portfolio/statements");
+    mkdirSync(directory, { recursive: true });
+    const query = join(directory, "lookup.sql");
+    writeFileSync(query, "SELECT 1");
+    writeFileSync(join(directory, "unused.sql"), "SELECT 2");
+    symlinkSync(query, join(directory, "alias.sql"));
+    assert.deepEqual([...statements(root, ["fs:sql", "sql:lookup"])], [["lookup.sql", query]]);
+    for (const grant of ["sql:missing", "sql:alias", "sql:../lookup", "invoke:lookup", "sql:lookup"]) {
+      assert.throws(() => statements(root, ["sql:lookup", grant]), /Invalid statement|Expected one source/);
+    }
+    mkdirSync(join(root, "signing/statements"), { recursive: true });
+    writeFileSync(join(root, "signing/statements/lookup.sql"), "SELECT 3");
+    assert.throws(() => statements(root, ["sql:lookup"]), /Expected one source/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("macOS browser checks preserve failure status with inherited stderr", {
+  skip: process.platform !== "darwin",
+}, async () => {
+  const { spawnSync } = await import("node:child_process");
+  const script = `
+    import { spawn } from "node:child_process";
+    import { finishBrowserCheck } from "./scripts/demos/webchat-exit.mjs";
+    const child = spawn("/bin/sh", ["-c", "sleep 5 &"], { stdio: ["ignore", "ignore", "pipe"] });
+    child.on("exit", () => {
+      process.exitCode = 6;
+      setTimeout(() => { process.exitCode = 7; }, 1400);
+      setTimeout(() => { process.exitCode = 8; }, 3500).unref();
+      finishBrowserCheck();
+    });
+  `;
+  const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], { timeout: 8000 });
+  assert.equal(result.status, 7, result.stderr?.toString());
+});

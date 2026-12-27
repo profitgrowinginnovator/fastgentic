@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
 const source = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const current = process.argv.includes("--current-detail");
 const db = new DatabaseSync(":memory:");
 try {
   db.exec("PRAGMA foreign_keys=ON");
@@ -13,6 +14,12 @@ try {
   db.exec(source("./documents.sql"));
   db.exec(source("./document-assets.sql"));
   db.exec(source("./document-publications.sql"));
+  if (current) {
+    db.exec(source("./document-reviews.sql"));
+    db.exec(source("./document-approvals.sql"));
+    db.exec(source("./settlement-tasks.sql"));
+    db.exec(source("./offer-decisions.sql"));
+  }
   db.exec(source("./workspace-entry.sql"));
   db.prepare("INSERT INTO sale VALUES (?, ?, ?, ?)").run(
     "sample",
@@ -35,7 +42,9 @@ try {
   register.run("seller", "seller");
   assert.throws(() => register.run("missing", "seller"), /FOREIGN KEY/);
   const entry = db.prepare(source("./statements/workspace_entry.sql"));
-  const detail = db.prepare(source("./statements/matter_detail.sql"));
+  const detail = db.prepare(
+    current ? source("./statements/matter_detail_price.sql") : source("./statements/matter_detail.sql"),
+  );
   assert.equal(entry.get("local", "buyer").workspace_title, "Your purchase");
   assert.equal(entry.get("local", "buyer").case_id, "sample");
   assert.equal(entry.get("local", "seller").workspace_title, "Your sale");

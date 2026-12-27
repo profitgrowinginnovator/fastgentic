@@ -7,6 +7,12 @@ The [signed flow](decisions.json) controls who can decide and what happens
 next. All bookings are simulated. Use Fastgentic 0.5.4 with the
 [signed Travel package](../../README.md#network-operations-and-travel-preview).
 
+The source candidate requires a matching CLI with supervised MCP support.
+A separate [synthetic flight service](disruption.json) confirms the
+cancellation through a [read-only tool](disruption-mcp.json) before the
+passenger can open a journey. A different case, flight or status stops the
+flow. The service cannot book a ticket or approve a fare.
+
 | Synthetic alternative | London arrival | Fare | Policy TRAVEL-4.2 |
 | --- | --- | ---: | --- |
 | 18:40 train | 21:05 | £145 | Within the £250 limit |

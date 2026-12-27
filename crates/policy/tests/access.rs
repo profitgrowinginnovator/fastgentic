@@ -920,7 +920,7 @@ async fn evidence_on_signed_reservation() {
     .unwrap();
     assert_eq!(
         digest(&guest),
-        "443b7a9a8c0c8d1cffe88cbafcdce420b9e59b03cd71151a1633dbaf0bd435da"
+        "5905714ac9da4323ccde36abf46db9373dae5489a9c23bf343f0361f4dd08a00"
     );
     let signer = key();
     for case in advice::CASES {
@@ -1274,5 +1274,69 @@ fn pickup_binds_the_selected_policy_to_one_discovered_revision() {
         let mut changed = input.clone();
         *changed.pointer_mut(path).unwrap() = value;
         assert!(plan(changed).is_err(), "{path}");
+    }
+}
+
+#[test]
+fn queue_reads_bind_service_enrollment_and_current_policy() {
+    use fastgentic_policy::advice::QueueRead;
+    for ((source, policy_hash, _), encoded) in advice::CASES.into_iter().zip([
+        include_str!("sale-policy.json"),
+        include_str!("discount-policy.json"),
+    ]) {
+        let encoded = encoded.trim_end();
+        assert_eq!(digest(encoded.as_bytes()), policy_hash);
+        let policy = &serde_json::from_str::<Value>(source).unwrap()["capabilities"]["review"]["config"]
+            ["steps"][0]["policy"];
+        assert_eq!(&serde_json::from_str::<Value>(encoded).unwrap(), policy);
+        let signer = key();
+        let mut instruction = json!({"controller":"operator","subject":"record","release":digest(b"workforce"),"expires_ms":(now()+600)*1000,"workers":[{"actor":"analyst","firm":"office","policy":policy_hash}]});
+        instruction.sort_all_objects();
+        let pin = digest(&bytes(&json!(["acme", instruction])));
+        let input = json!({"discovery":{"actor":"analyst","tenant":"acme","instruction_pin":pin,"generation":1},"instruction":instruction,"policy_json":encoded,"execution":"poll-1"});
+        let parse = |v| serde_json::from_value::<QueueRead>(v).unwrap();
+        let preview = parse(input.clone()).preview().unwrap();
+        let mut payload =
+            json!({"work":"next_advice","generation":1,"instruction":instruction,"policy":policy});
+        payload.sort_all_objects();
+        assert_eq!(preview.input_digest, digest(&bytes(&payload)));
+        let mut doc = json!({"schema":1,"revision":1,"expires":now()+1800,
+            "actors":[{"id":"analyst","tenant":"acme","kind":"service","roles":["analyst"]}],
+            "resources":[{"tenant":"acme","owner":"analyst","class":"advice","target":"workforce","operation":"invoke","application":instruction["release"],"inputs":[preview.input_digest]}],
+            "policies":[r#"permit(principal,action,resource) when {principal.roles.contains("analyst")};"#]});
+        let profile = |d: &Value| {
+            serde_json::from_value::<Profile>(json!({"public_key":public(&signer),"minimum_revision":1,"envelope":signed(&signer,d)})).unwrap()
+        };
+        let floor = tempfile::tempdir().unwrap();
+        profile(&doc).install_floor(floor.path(), 0).unwrap();
+        let plan = parse(input.clone())
+            .plan(profile(&doc), floor.path())
+            .unwrap();
+        assert_eq!(plan["check"], json!(preview));
+        assert_eq!(plan["input_json"], serde_json::to_string(&payload).unwrap());
+        assert_eq!(plan["permissions"].as_array().unwrap().len(), 3);
+        for (path, value) in [
+            ("/discovery/actor", json!("operator")),
+            ("/discovery/tenant", json!("other")),
+            ("/discovery/generation", json!(2)),
+            ("/instruction/subject", json!("other")),
+            (
+                "/policy_json",
+                json!(encoded.replace(policy["queue"].as_str().unwrap(), "other")),
+            ),
+            ("/policy_json", json!(format!("{encoded} "))),
+            ("/policy_json", json!(encoded.replace("office", "other"))),
+        ] {
+            let mut changed = input.clone();
+            *changed.pointer_mut(path).unwrap() = value;
+            assert!(
+                parse(changed).plan(profile(&doc), floor.path()).is_err(),
+                "{path}"
+            );
+        }
+        doc["revision"] = json!(2);
+        doc["policies"] = json!(["forbid(principal,action,resource);"]);
+        profile(&doc).install_floor(floor.path(), 1).unwrap();
+        assert!(parse(input).plan(profile(&doc), floor.path()).is_err());
     }
 }
