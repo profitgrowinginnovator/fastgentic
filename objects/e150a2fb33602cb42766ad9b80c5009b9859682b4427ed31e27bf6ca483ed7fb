@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "actor": "buyer_service",
+  "scope": {
+    "project": "purchase",
+    "environment": "local",
+    "application": "firm_advice",
+    "tenant": "local"
+  },
+  "profiles": [
+    "assistant"
+  ],
+  "capability": "buyerbot_model",
+  "endpoint": "127.0.0.1:{{port:buyerbot-advisor}}",
+  "schemas": [],
+  "tools": []
+}

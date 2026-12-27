@@ -1,0 +1,31 @@
+{
+  "key_id": "development",
+  "manifest": {
+    "abi": "fastgentic:runtime/application@0.1.0",
+    "capability": "workforce",
+    "contract": "local.workforce@1",
+    "max_grants": [
+      "fs:workforce",
+      "workforce:activate:ae4d33143273d7c76d50b9ba6ac51fe3e6c8b8ca150dbe3e444f4007985e8ee6",
+      "workforce:initialize:e69710b2fa29508f406b7790e90e7814fb27bd52dfadb112b62fb86e70c76750",
+      "workforce:observe:ae4d33143273d7c76d50b9ba6ac51fe3e6c8b8ca150dbe3e444f4007985e8ee6",
+      "workforce:publish:0f4c29153645ace5d63afa49080f74886e65fc89d1f5806f648d57c61a043771",
+      "workforce:publish:28f23de52bb01e0a1950016f72de69f0fc1f053d250f37488f7d96b18a1aadab",
+      "workforce:publish:438e63c7eb5e6ff5421cc302ed28e407a5b1ea3e2dd940f09f34b7ea2603b574",
+      "workforce:publish:5424856bed1871eafcb969f6ab2c9f3d6a137aca44b03ba1ac3bbc167acdeed0",
+      "workforce:publish:808a33cf53ed6cee2bf7a4ffcebcc7e453e54da3f9353ca9229679dcd7ac91d1",
+      "workforce:publish:eca0b6a37bcd8817a0dbacbf209646f3b62c576926abffb6ef96c4a93a36bbb8",
+      "workforce:read:0f4c29153645ace5d63afa49080f74886e65fc89d1f5806f648d57c61a043771",
+      "workforce:read:28f23de52bb01e0a1950016f72de69f0fc1f053d250f37488f7d96b18a1aadab",
+      "workforce:read:438e63c7eb5e6ff5421cc302ed28e407a5b1ea3e2dd940f09f34b7ea2603b574",
+      "workforce:read:5424856bed1871eafcb969f6ab2c9f3d6a137aca44b03ba1ac3bbc167acdeed0",
+      "workforce:read:808a33cf53ed6cee2bf7a4ffcebcc7e453e54da3f9353ca9229679dcd7ac91d1",
+      "workforce:read:eca0b6a37bcd8817a0dbacbf209646f3b62c576926abffb6ef96c4a93a36bbb8",
+      "workforce:watch:ae4d33143273d7c76d50b9ba6ac51fe3e6c8b8ca150dbe3e444f4007985e8ee6"
+    ],
+    "schema": 1,
+    "tenant": "local",
+    "sha256": "b4fedf7eb7b9925fa1051e12bd42a48aa8e81cbfaf3205bdaae9c5435eb745ac",
+    "valid_until_unix_ms": "{{expires_unix_ms}}"
+  }
+}
