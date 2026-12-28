@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "id": "house-buying-assisted",
-  "version": "0.5.8",
-  "description": "Open five fictional participants and start one simulated sale from the estate agent workspace. AI checks the evidence. Pre-authorised demo instructions cover both firms, test signatures and simulated registration.",
+  "version": "0.5.9",
+  "description": "Open five tabs for a fictional sale. The buyer and seller make decisions while the estate agent and both firms work automatically. A separate hands-free simulation uses pre-authorised test instructions.",
   "platforms": [
     "portable"
   ],
