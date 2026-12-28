@@ -1743,13 +1743,35 @@ async fn run(
     } else {
         install.manifest.models.as_slice()
     };
-    let model_cache = model_collection(root, models)?;
+    // Only the installed workspace factory can run without model access.
+    // Overlap its local staging with full model verification. Preserve the
+    // original ordering on resume and for independently packaged services.
+    let stage_first = if resume.is_none()
+        && !models.is_empty()
+        && install.manifest.portable()
+        && let Some(first) = install.manifest.services.first()
+        && !first.frontend
+    {
+        read(tree.join("files").join(&first.config))?["kind"] == "workspace-factory"
+    } else {
+        false
+    };
+    let mut model_cache = if stage_first {
+        None
+    } else {
+        model_collection(root, models)?
+    };
     let ollama = if models.is_empty() {
         None
     } else {
         Some(external_ollama()?)
     };
     let mut owned = Owned(Vec::new());
+    // Compile functions in parallel without sizing each service's pool to
+    // the full host on high-core runners or oversubscribing small containers.
+    let compiler_threads = std::thread::available_parallelism()
+        .map_or(1, |n| n.get().min(6))
+        .to_string();
     let stop = tokio::signal::ctrl_c();
     tokio::pin!(stop);
     for (service, listener) in install.manifest.services.iter().zip(listeners) {
@@ -1806,6 +1828,9 @@ async fn run(
             .stdout(Stdio::from(log.try_clone()?))
             .stderr(Stdio::from(log))
             .kill_on_drop(true);
+        if install.manifest.portable() {
+            command.env("RAYON_NUM_THREADS", &compiler_threads);
+        }
         if let Some(route) = &route
             && read(tree.join("files").join(&service.config))?["kind"] == "model-adapter"
         {
@@ -1819,6 +1844,11 @@ async fn run(
         let pid = child.id().ok_or("worker has no process ID")?;
         owned.0.push((pid, child));
         let deadline = tokio::time::Instant::now() + Duration::from_secs(service.readiness_seconds);
+        if stage_first && owned.0.len() == 1 {
+            // No listener or model consumer is started on a verification
+            // failure. Owned tears down the private staging process.
+            model_cache = model_collection(root, models)?;
+        }
         loop {
             if owned
                 .0
@@ -3329,6 +3359,9 @@ mod snapshot_protocol_tests {
             .join("blobs")
             .join(format!("sha256-{weights_sha}"));
         fs::write(&link, b"corrupt previous inode").unwrap();
+        // A previously prepared collection must not authorize model startup
+        // when its shared source has since changed.
+        assert!(model_collection(&storage, &models).is_err());
         atomic(&objects.join(&weights_sha), weights).unwrap();
         prepare_models(&storage, &models, Some(&assets))
             .await

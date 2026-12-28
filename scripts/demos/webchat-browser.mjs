@@ -94,6 +94,10 @@ async function executionPins(expectedStatus, participant) {
 async function revealActions(page, task) {
   const menu = { name: "Actions for " + task.row, exact: true };
   const collapsed = page.getByRole("button", { ...menu, expanded: false });
+  const unavailable = page
+    .getByRole("group", { name: task.row + " actions", exact: true })
+    .getByRole("status")
+    .filter({ hasText: /^(Actions unavailable\.|No active actions\.)/ });
   const action = page.getByRole("button", {
     name: task.actions[0],
     exact: true,
@@ -102,7 +106,9 @@ async function revealActions(page, task) {
   for (let attempt = 0; attempt < 3; attempt++) {
     if (await action.isVisible()) return;
     if (await collapsed.isVisible()) await collapsed.click();
-    await action.or(collapsed).first().waitFor();
+    await action.or(collapsed).or(unavailable).first().waitFor();
+    if (await unavailable.isVisible())
+      throw Error("Expanded task has no available actions");
   }
   await action.waitFor();
 }
@@ -128,6 +134,12 @@ if (existsSync(handoff)) {
     await Promise.all(
       participants.map(async (person) => {
         const page = await context.newPage();
+        // Report only route classes, never launch URLs, bodies or credentials.
+        page.on("requestfailed", (request) => {
+          const route = new URL(request.url()).pathname.split("/")[1];
+          if (["invoke", "resume", "local-access-token", "executions"].includes(route))
+            console.log("Participant request failed", person, route);
+        });
         page.on("response", (response) => {
           if (!response.ok())
             console.log(
