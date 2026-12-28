@@ -525,3 +525,33 @@ body {
 @media(max-width:680px) {
  .live-workspace .live-case:has(.fg-next) .mobile-toggle span {display:none}
 }
+
+/* A session summary can grow taller than the viewport. Keep the transcript
+   in document flow so it remains reachable below the summary and files. */
+.live-case:has(> .live-session) {
+  height: auto;
+  min-height: var(--portal-height);
+}
+.live-case > .live-session {
+  width: min(100%, 69rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  overflow-wrap: anywhere;
+}
+.live-case > .live-session > * + * {
+  margin-top: 1rem;
+}
+.live-case:has(> .live-session) > .live-documents {
+  padding-inline: max(clamp(1rem, 3vw, 1.5rem), calc((100% - 66rem) / 2));
+}
+.live-case:has(> .live-session) > .fg-webchat {
+  flex: none;
+}
+.live-case:has(> .live-session) .fg-webchat .workspace[data-compact="true"] {
+  height: auto;
+  overflow: visible;
+}
+.live-case:has(> .live-session) .transcript {
+  flex: none;
+  overflow: visible;
+}
