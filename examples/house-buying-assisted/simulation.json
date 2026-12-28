@@ -2,7 +2,7 @@
   "subject": "18 Willow Avenue",
   "controller": "estate_agent",
   "caseId": "CASE-01",
-  "notice": "Fictional instructions only. Two AI analysts check the evidence. Five simulated participants use test signatures. No real funds move.",
+  "notice": "Fictional sale · Test signatures only. No real money moves or registration is filed.",
   "firms": {
     "buyer_conveyancer": "Buyer’s conveyancer",
     "seller_conveyancer": "Seller’s conveyancer"
@@ -10,25 +10,63 @@
   "steps": [
     {
       "actor": "buyer",
-      "title": "Buyer supplied contribution statement",
+      "title": "Buyer submitted the contribution statement",
       "upload": {
         "request": "Contribution-statement",
         "file": "Buyer-contribution.pmd",
         "digest": "568fc6f644a3435b2ff26f5f6504b28e7d6b35549525821f62f9a8730255f5d7"
+      },
+      "id": "step0",
+      "stage": 1,
+      "decision": {
+        "title": "Submit your contribution statement?",
+        "text": "Confirm that your statement records £102,000 savings and a non-repayable £25,000 gift.",
+        "choices": [
+          {
+            "label": "Send contribution statement",
+            "action": "submit"
+          },
+          {
+            "label": "Withhold document",
+            "action": null,
+            "hold": "No document was submitted. The firm requires evidence before proceeding."
+          }
+        ]
       }
     },
     {
       "actor": "seller",
-      "title": "Seller confirmed fixtures",
+      "title": "Seller confirmed the garden shed stays",
       "upload": {
         "request": "Fixtures-confirmation",
         "file": "Seller-fixtures.pmd",
         "digest": "62b51f18e311ae32665607bb1e01c9ff3dc04e0a690b6eb72e1a950341af9c2d"
+      },
+      "id": "step1",
+      "stage": 1,
+      "decision": {
+        "title": "Submit the fixtures confirmation?",
+        "text": "You are confirming that the fitted kitchen, wardrobes and shed stay.",
+        "choices": [
+          {
+            "label": "Send fixtures confirmation",
+            "action": "submit"
+          },
+          {
+            "label": "Withhold document",
+            "action": null,
+            "hold": "No document was submitted. The firm requires evidence before proceeding."
+          }
+        ]
+      },
+      "updates": {
+        "buyer_conveyancer": "I’m waiting for written confirmation that the shed stays.",
+        "seller_conveyancer": "I’ve prepared the fixtures confirmation for the seller to submit."
       }
     },
     {
       "actor": "buyer_conveyancer",
-      "title": "Three AI checks confirmed",
+      "title": "Buyer’s firm matched the lender’s allowance, contribution and revised terms",
       "findings": {
         "application": "matter_portfolio",
         "capability": "buyer_findings",
@@ -49,11 +87,13 @@
           "repayable": false,
           "publication": "568fc6f644a3435b2ff26f5f6504b28e7d6b35549525821f62f9a8730255f5d7"
         }
-      }
+      },
+      "id": "step2",
+      "stage": 1
     },
     {
       "actor": "buyer_conveyancer",
-      "title": "Lender allowance reviewed",
+      "title": "Buyer’s firm recorded its lender review",
       "route": {
         "application": "matter_portfolio",
         "capability": "review"
@@ -63,11 +103,13 @@
         "document_id": "lender",
         "revision": 1
       },
-      "label": "AI found the fee allowance · Record review"
+      "label": "AI found the fee allowance · Record review",
+      "id": "step3",
+      "stage": 1
     },
     {
       "actor": "seller_conveyancer",
-      "title": "Three AI checks confirmed",
+      "title": "Seller’s firm checked the removals, included items and revised terms",
       "findings": {
         "application": "matter_portfolio",
         "capability": "seller_findings",
@@ -76,11 +118,13 @@
           "submission": "YES",
           "terms": "YES"
         }
-      }
+      },
+      "id": "step4",
+      "stage": 1
     },
     {
       "actor": "seller_conveyancer",
-      "title": "Fixtures exclusions reviewed",
+      "title": "Seller’s firm recorded the fixtures review",
       "route": {
         "application": "matter_portfolio",
         "capability": "review"
@@ -90,29 +134,71 @@
         "document_id": "fixtures",
         "revision": 1
       },
-      "label": "AI found exclusions · Record review"
+      "label": "AI found exclusions · Record review",
+      "id": "step5",
+      "stage": 1
     },
     {
       "actor": "buyer",
-      "title": "Buyer accepted £625,000",
+      "title": "Buyer approved the reduced offer of £625,000",
       "task": "price_task",
       "expected": {
         "case_id": "CASE-01",
         "revision": 2,
         "price_pence": 62500000
       },
-      "label": "Accept revised offer"
+      "label": "Accept revised offer",
+      "id": "step6",
+      "stage": 0,
+      "decision": {
+        "title": "Offer £625,000 after the survey?",
+        "text": "The roof repairs and scaffolding total £10,000. Accept the reduction or decline it to keep the original price.",
+        "choices": [
+          {
+            "label": "Offer £625,000",
+            "action": "Accept revised offer"
+          },
+          {
+            "label": "Keep £635,000",
+            "action": "Decline revised offer",
+            "hold": "The original price plus fees exceeds available funds by £10,000. The firms need new funding evidence or a new offer."
+          }
+        ],
+        "evidence": "The survey estimates £8,400 for repairs and £1,600 for scaffolding."
+      }
     },
     {
       "actor": "seller",
-      "title": "Seller accepted £625,000",
+      "title": "Seller accepted £625,000. Both firms can proceed.",
       "task": "price_task",
       "expected": {
         "case_id": "CASE-01",
         "revision": 2,
         "price_pence": 62500000
       },
-      "label": "Accept revised offer"
+      "label": "Accept revised offer",
+      "id": "step7",
+      "stage": 0,
+      "decision": {
+        "title": "Accept the revised £625,000 offer?",
+        "text": "The buyer accepted a £10,000 reduction for roof repairs. Your decision sets the price for both firms.",
+        "choices": [
+          {
+            "label": "Accept £625,000",
+            "action": "Accept revised offer"
+          },
+          {
+            "label": "Decline offer",
+            "action": "Decline revised offer",
+            "hold": "The seller declined the revised offer. There is no authority to exchange at £625,000."
+          }
+        ]
+      },
+      "updates": {
+        "estate_agent": "I sent the buyer’s £625,000 offer to the seller.",
+        "buyer_conveyancer": "My client approved the lower price. I’m waiting for the seller’s response.",
+        "seller_conveyancer": "I compared the two prices. The change is £10,000, with the original fixtures still included."
+      }
     },
     {
       "actor": "buyer_conveyancer",
@@ -128,7 +214,9 @@
         "reviewed": "884bdc19de48665cad7126b18ec0a12d85477d63e76921747e3351eab37f2555"
       },
       "file": "reviewed.docx",
-      "label": "Sign reviewed document"
+      "label": "Sign reviewed document",
+      "id": "step8",
+      "stage": 2
     },
     {
       "actor": "seller_conveyancer",
@@ -143,7 +231,9 @@
         "original": "c3160519f4ae273f2cc0aeeeb297de7e8579c18f42963cd36d056402929c3646",
         "reviewed": "884bdc19de48665cad7126b18ec0a12d85477d63e76921747e3351eab37f2555"
       },
-      "label": "Countersign reviewed document"
+      "label": "Countersign reviewed document",
+      "id": "step9",
+      "stage": 2
     },
     {
       "actor": "buyer_conveyancer",
@@ -159,7 +249,9 @@
         "reviewed": "b0b0fd544225040679abbcbe662e4af072e7205ce203bc54e8fa5ee0e1d95c5f"
       },
       "file": "reviewed.pmd",
-      "label": "Sign reviewed document"
+      "label": "Sign reviewed document",
+      "id": "step10",
+      "stage": 2
     },
     {
       "actor": "seller_conveyancer",
@@ -174,7 +266,9 @@
         "original": "3df1f701042e53be4a9fb2ea50e333aa9a0e07ff3bf5e49d36834987f0efd087",
         "reviewed": "b0b0fd544225040679abbcbe662e4af072e7205ce203bc54e8fa5ee0e1d95c5f"
       },
-      "label": "Countersign reviewed document"
+      "label": "Countersign reviewed document",
+      "id": "step11",
+      "stage": 2
     },
     {
       "actor": "seller_conveyancer",
@@ -182,7 +276,9 @@
       "task": "respond_task",
       "label": "Answer evidence enquiry",
       "revision": 2,
-      "summary": "£625,000.00 · Completion 2027-01-12 · DOCX and PMD delivered"
+      "summary": "£625,000.00 · Completion 2027-01-12 · DOCX and PMD delivered",
+      "id": "step12",
+      "stage": 2
     },
     {
       "actor": "buyer_conveyancer",
@@ -190,7 +286,9 @@
       "task": "clear_task",
       "label": "Approve evidence response",
       "revision": 2,
-      "summary": "£625,000.00 · Completion 2027-01-12 · DOCX and PMD delivered"
+      "summary": "£625,000.00 · Completion 2027-01-12 · DOCX and PMD delivered",
+      "id": "step13",
+      "stage": 2
     },
     {
       "actor": "buyer",
@@ -198,7 +296,28 @@
       "task": "consent_task",
       "label": "Agree date and authorise exchange",
       "revision": 2,
-      "summary": "£625,000.00 · Completion 2027-01-12 · Replacement date for conflicting schedules"
+      "summary": "£625,000.00 · Completion 2027-01-12 · Replacement date for conflicting schedules",
+      "id": "step14",
+      "stage": 2,
+      "decision": {
+        "title": "Authorise exchange for 12 January 2027?",
+        "text": "Both firms verified the test documents. Confirm £625,000 and the completion date to give your separate authority to exchange.",
+        "choices": [
+          {
+            "label": "Authorise exchange",
+            "action": "Agree date and authorise exchange"
+          },
+          {
+            "label": "Withhold authority",
+            "action": null,
+            "hold": "Exchange is blocked. Both clients must agree to the price and date."
+          }
+        ]
+      },
+      "updates": {
+        "buyer_conveyancer": "I verified the documents. I need my client’s authority to exchange.",
+        "seller_conveyancer": "I’ve returned both countersigned documents."
+      }
     },
     {
       "actor": "seller",
@@ -206,14 +325,37 @@
       "task": "consent_task",
       "label": "Agree date and authorise exchange",
       "revision": 2,
-      "summary": "£625,000.00 · Completion 2027-01-12 · Replacement date for conflicting schedules"
+      "summary": "£625,000.00 · Completion 2027-01-12 · Replacement date for conflicting schedules",
+      "id": "step15",
+      "stage": 2,
+      "decision": {
+        "title": "Authorise exchange for 12 January 2027?",
+        "text": "Both firms verified the test documents. Confirm £625,000 and the completion date to give your separate authority to exchange.",
+        "choices": [
+          {
+            "label": "Authorise exchange",
+            "action": "Agree date and authorise exchange"
+          },
+          {
+            "label": "Withhold authority",
+            "action": null,
+            "hold": "Exchange is blocked. Both clients must agree to the price and date."
+          }
+        ]
+      },
+      "updates": {
+        "buyer_conveyancer": "My client authorised exchange. I’m waiting for the seller’s authority.",
+        "seller_conveyancer": "I need my client’s authority before exchange can proceed."
+      }
     },
     {
       "actor": "buyer_conveyancer",
       "title": "Contracts exchanged",
       "task": "exchange_task",
       "label": "Exchange contracts",
-      "revision": 2
+      "revision": 2,
+      "id": "step16",
+      "stage": 3
     },
     {
       "actor": "buyer_conveyancer",
@@ -221,28 +363,257 @@
       "task": "funds_task",
       "label": "Verify simulated completion",
       "revision": 2,
-      "summary": "£625,000.00 · Completion 2027-01-12 · Lender £500,000 · Buyer £127,000 · Fees £2,000 · Redemption £200,000 · Proceeds £425,000"
+      "summary": "£625,000.00 · Completion 2027-01-12 · Lender £500,000 · Buyer £127,000 · Fees £2,000 · Redemption £200,000 · Proceeds £425,000",
+      "id": "step17",
+      "stage": 4
     },
     {
       "actor": "buyer_conveyancer",
       "title": "Sale completed",
       "task": "complete_task",
       "label": "Complete sale",
-      "revision": 2
+      "revision": 2,
+      "id": "step18",
+      "stage": 4
     },
     {
       "actor": "estate_agent",
       "title": "Keys released",
       "task": "release_keys_task",
       "label": "Record key release",
-      "revision": 2
+      "revision": 2,
+      "id": "step19",
+      "stage": 4
     },
     {
       "actor": "buyer_conveyancer",
       "title": "Simulated registration recorded",
       "task": "register_task",
       "label": "Record simulated registration",
-      "revision": 2
+      "revision": 2,
+      "id": "step20",
+      "stage": 5
     }
-  ]
+  ],
+  "interactive": {
+    "people": {
+      "buyer": "Buyer",
+      "seller": "Seller"
+    },
+    "agents": {
+      "estate_agent": "Estate agent",
+      "buyer_conveyancer": "Buyer’s conveyancer",
+      "seller_conveyancer": "Seller’s conveyancer"
+    },
+    "milestones": [
+      "Offer",
+      "Enquiries",
+      "Documents",
+      "Exchange",
+      "Completion",
+      "Registration"
+    ],
+    "prompts": [
+      {
+        "actor": "buyer",
+        "title": "Buyer answered the funding enquiry",
+        "route": {
+          "application": "matter_portfolio",
+          "capability": "funding_instruction"
+        },
+        "input": {
+          "case_id": "CASE-01",
+          "revision": 2
+        },
+        "id": "gift",
+        "stage": 1,
+        "decision": {
+          "title": "Is the gift repayable?",
+          "text": "The £500,000 mortgage, £102,000 savings and £25,000 gift cover the price and £2,000 fees. Confirm the statement before your firm submits it.",
+          "choices": [
+            {
+              "label": "No repayment expected",
+              "action": "No repayment expected"
+            },
+            {
+              "label": "It must be repaid",
+              "action": "It must be repaid",
+              "hold": "The declaration conflicts with the buyer’s instructions. Corrected evidence and lender review are required."
+            }
+          ],
+          "evidence": "The contribution statement says the £25,000 from your parents is a gift with no repayment expected."
+        }
+      },
+      {
+        "actor": "seller",
+        "title": "Seller answered the fixtures enquiry",
+        "route": {
+          "application": "matter_portfolio",
+          "capability": "fixture_instruction"
+        },
+        "input": {
+          "case_id": "CASE-01",
+          "revision": 2
+        },
+        "id": "shed",
+        "stage": 1,
+        "decision": {
+          "title": "Will you leave the garden shed?",
+          "text": "The buyer’s firm asks whether the shed stays at the lower price. Removing it requires the buyer’s agreement.",
+          "choices": [
+            {
+              "label": "Include the shed",
+              "action": "Include the shed",
+              "next": "step1",
+              "receipt": "Seller’s firm → Buyer’s firm · The garden shed stays."
+            },
+            {
+              "label": "Take the shed",
+              "action": "Take the shed",
+              "receipt": "Seller’s firm → Buyer’s firm · The seller wants to remove the shed. Will your client agree?"
+            }
+          ],
+          "evidence": "The original terms include the fitted kitchen, garden shed and two parking spaces."
+        },
+        "updates": {
+          "buyer_conveyancer": "I asked whether the shed stays at the lower price.",
+          "seller_conveyancer": "I’m checking the fixtures with my client before replying."
+        }
+      },
+      {
+        "actor": "buyer",
+        "title": "Buyer answered the proposed change",
+        "route": {
+          "application": "matter_portfolio",
+          "capability": "fixture_reply"
+        },
+        "input": {
+          "case_id": "CASE-01",
+          "revision": 2
+        },
+        "id": "reply",
+        "stage": 1,
+        "decision": {
+          "title": "Accept the sale without the shed?",
+          "text": "The seller wants to take the shed. The price stays at £625,000. Accepting requires an amended fixtures document.",
+          "choices": [
+            {
+              "label": "Ask to keep the shed",
+              "action": "Ask to keep the shed",
+              "receipt": "Buyer’s firm → Seller’s firm · Please keep the shed in the agreed sale."
+            },
+            {
+              "label": "Accept the exclusion",
+              "action": "Accept the exclusion",
+              "hold": "The parties agreed to exclude the shed. An amended fixtures document is required before signing. The original confirmation was not submitted."
+            }
+          ]
+        },
+        "updates": {
+          "buyer_conveyancer": "I’m waiting for the buyer to approve or challenge this change.",
+          "seller_conveyancer": "I sent the proposed exclusion to the buyer’s firm. I’ll wait for their response."
+        }
+      },
+      {
+        "actor": "seller",
+        "title": "Seller reconsidered the fixtures",
+        "route": {
+          "application": "matter_portfolio",
+          "capability": "fixture_revision"
+        },
+        "input": {
+          "case_id": "CASE-01",
+          "revision": 2
+        },
+        "id": "reconsider",
+        "stage": 1,
+        "decision": {
+          "title": "The buyer still wants the shed",
+          "text": "The buyer wants to keep the original terms. Will you leave the shed?",
+          "choices": [
+            {
+              "label": "Leave the shed",
+              "action": "Leave the shed",
+              "receipt": "Seller’s firm → Buyer’s firm · The seller has agreed to leave the shed."
+            },
+            {
+              "label": "Keep sale on hold",
+              "action": "Keep sale on hold",
+              "hold": "The firms need matching instructions before signing."
+            }
+          ]
+        },
+        "updates": {
+          "buyer_conveyancer": "I asked the seller to honour the original fixtures agreement.",
+          "seller_conveyancer": "The buyer wants the shed included. I need instructions from the seller."
+        }
+      }
+    ],
+    "order": [
+      "step6",
+      "step7",
+      "gift",
+      "step0",
+      "shed",
+      "reply",
+      "reconsider",
+      "step1",
+      "step2",
+      "step3",
+      "step4",
+      "step5",
+      "step8",
+      "step9",
+      "step10",
+      "step11",
+      "step12",
+      "step13",
+      "step14",
+      "step15",
+      "step16",
+      "step17",
+      "step18",
+      "step19",
+      "step20"
+    ],
+    "updates": [
+      [
+        "I’ll record the agreed price once both clients respond.",
+        "I’m waiting for the buyer’s decision on the survey reduction.",
+        "I’ll check the seller’s instructions against the revised price."
+      ],
+      [
+        "Both firms have the revised price. I’m tracking their enquiries.",
+        "I’m checking the lender’s offer and the buyer’s contribution.",
+        "I’m comparing the original agreement with the fixtures list."
+      ],
+      [
+        "I’ll wait for both clients to authorise 12 January.",
+        "I’m verifying the signed copies and the response to the evidence enquiry.",
+        "I’m checking the document revisions and returning the countersigned copies."
+      ],
+      [
+        "The keys stay with me until completion.",
+        "I’m exchanging the verified contracts under the clients’ instructions.",
+        "I’m waiting for confirmation of exchange."
+      ],
+      [
+        "I’ll record the handover once completion is confirmed.",
+        "I’m checking the simulated settlement against the agreed price.",
+        "I’m waiting for completion to be recorded."
+      ],
+      [
+        "The keys have been released.",
+        "I’m recording the transfer in the fictional register.",
+        "The signed documents have been returned."
+      ]
+    ],
+    "labels": {
+      "start": "Start interactive sale",
+      "progress": "Sale progress",
+      "held": "Sale on hold",
+      "controller": "Keep all five tabs open. Choose interactive for buyer and seller decisions, or Start simulation for hands-free operation with fictional instructions.",
+      "participant": "The estate agent starts the sale. Keep this tab open for your part."
+    }
+  }
 }

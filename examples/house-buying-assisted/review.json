@@ -775,6 +775,218 @@
           }
         ]
       }
+    },
+    "funding_instruction": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "revision": "integer",
+          "choice": "text"
+        },
+        "inputs": [
+          "case_id",
+          "revision"
+        ],
+        "outputs": {
+          "choice": "choice"
+        },
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "CASE-01",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "branch",
+            "field": "revision",
+            "equals": 2,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "funding_instruction",
+            "choices": [
+              "gift_confirm",
+              "loan_confirm"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          }
+        ]
+      }
+    },
+    "fixture_instruction": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "revision": "integer",
+          "choice": "text"
+        },
+        "inputs": [
+          "case_id",
+          "revision"
+        ],
+        "outputs": {
+          "choice": "choice"
+        },
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "CASE-01",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "branch",
+            "field": "revision",
+            "equals": 2,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "fixture_instruction",
+            "choices": [
+              "include_shed",
+              "exclude_shed"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          }
+        ]
+      }
+    },
+    "fixture_reply": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "revision": "integer",
+          "choice": "text"
+        },
+        "inputs": [
+          "case_id",
+          "revision"
+        ],
+        "outputs": {
+          "choice": "choice"
+        },
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "CASE-01",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "branch",
+            "field": "revision",
+            "equals": 2,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "fixture_reply",
+            "choices": [
+              "require_shed",
+              "accept_removal"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          }
+        ]
+      }
+    },
+    "fixture_revision": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "revision": "integer",
+          "choice": "text"
+        },
+        "inputs": [
+          "case_id",
+          "revision"
+        ],
+        "outputs": {
+          "choice": "choice"
+        },
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "CASE-01",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "branch",
+            "field": "revision",
+            "equals": 2,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "fixture_revision",
+            "choices": [
+              "restore_shed",
+              "hold_shed"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          }
+        ]
+      }
     }
   },
   "actions": {
@@ -815,6 +1027,86 @@
         "subscription": "inspect_uncertain",
         "payload": {
           "choice": "inspect_uncertain"
+        }
+      }
+    },
+    "gift_confirm": {
+      "capability": "funding_instruction",
+      "execution_event": {
+        "label": "No repayment expected",
+        "subscription": "funding_instruction",
+        "payload": {
+          "choice": "gift_confirm"
+        }
+      }
+    },
+    "loan_confirm": {
+      "capability": "funding_instruction",
+      "execution_event": {
+        "label": "It must be repaid",
+        "subscription": "funding_instruction",
+        "payload": {
+          "choice": "loan_confirm"
+        }
+      }
+    },
+    "include_shed": {
+      "capability": "fixture_instruction",
+      "execution_event": {
+        "label": "Include the shed",
+        "subscription": "fixture_instruction",
+        "payload": {
+          "choice": "include_shed"
+        }
+      }
+    },
+    "exclude_shed": {
+      "capability": "fixture_instruction",
+      "execution_event": {
+        "label": "Take the shed",
+        "subscription": "fixture_instruction",
+        "payload": {
+          "choice": "exclude_shed"
+        }
+      }
+    },
+    "require_shed": {
+      "capability": "fixture_reply",
+      "execution_event": {
+        "label": "Ask to keep the shed",
+        "subscription": "fixture_reply",
+        "payload": {
+          "choice": "require_shed"
+        }
+      }
+    },
+    "accept_removal": {
+      "capability": "fixture_reply",
+      "execution_event": {
+        "label": "Accept the exclusion",
+        "subscription": "fixture_reply",
+        "payload": {
+          "choice": "accept_removal"
+        }
+      }
+    },
+    "restore_shed": {
+      "capability": "fixture_revision",
+      "execution_event": {
+        "label": "Leave the shed",
+        "subscription": "fixture_revision",
+        "payload": {
+          "choice": "restore_shed"
+        }
+      }
+    },
+    "hold_shed": {
+      "capability": "fixture_revision",
+      "execution_event": {
+        "label": "Keep sale on hold",
+        "subscription": "fixture_revision",
+        "payload": {
+          "choice": "hold_shed"
         }
       }
     }
@@ -904,10 +1196,174 @@
         }
       },
       "text_bindings": []
+    },
+    "funding_instruction": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "card",
+        "elements": {
+          "card": {
+            "type": "Card",
+            "props": {
+              "title": "Is the gift repayable?"
+            },
+            "children": [
+              "gift_confirm",
+              "loan_confirm"
+            ]
+          },
+          "gift_confirm": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "gift_confirm"
+            },
+            "on": {
+              "press": {
+                "action": "gift_confirm"
+              }
+            }
+          },
+          "loan_confirm": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "loan_confirm"
+            },
+            "on": {
+              "press": {
+                "action": "loan_confirm"
+              }
+            }
+          }
+        }
+      }
+    },
+    "fixture_instruction": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "card",
+        "elements": {
+          "card": {
+            "type": "Card",
+            "props": {
+              "title": "Will you leave the garden shed?"
+            },
+            "children": [
+              "include_shed",
+              "exclude_shed"
+            ]
+          },
+          "include_shed": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "include_shed"
+            },
+            "on": {
+              "press": {
+                "action": "include_shed"
+              }
+            }
+          },
+          "exclude_shed": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "exclude_shed"
+            },
+            "on": {
+              "press": {
+                "action": "exclude_shed"
+              }
+            }
+          }
+        }
+      }
+    },
+    "fixture_reply": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "card",
+        "elements": {
+          "card": {
+            "type": "Card",
+            "props": {
+              "title": "Accept the sale without the shed?"
+            },
+            "children": [
+              "require_shed",
+              "accept_removal"
+            ]
+          },
+          "require_shed": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "require_shed"
+            },
+            "on": {
+              "press": {
+                "action": "require_shed"
+              }
+            }
+          },
+          "accept_removal": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "accept_removal"
+            },
+            "on": {
+              "press": {
+                "action": "accept_removal"
+              }
+            }
+          }
+        }
+      }
+    },
+    "fixture_revision": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "card",
+        "elements": {
+          "card": {
+            "type": "Card",
+            "props": {
+              "title": "The buyer still wants the shed"
+            },
+            "children": [
+              "restore_shed",
+              "hold_shed"
+            ]
+          },
+          "restore_shed": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "restore_shed"
+            },
+            "on": {
+              "press": {
+                "action": "restore_shed"
+              }
+            }
+          },
+          "hold_shed": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "hold_shed"
+            },
+            "on": {
+              "press": {
+                "action": "hold_shed"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "exports": {
     "buyer_findings": {},
-    "seller_findings": {}
+    "seller_findings": {},
+    "funding_instruction": {},
+    "fixture_instruction": {},
+    "fixture_reply": {},
+    "fixture_revision": {}
   }
 }

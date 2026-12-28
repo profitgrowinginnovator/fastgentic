@@ -9,6 +9,18 @@
       "deliver:inspect_fixtures",
       "deliver:inspect_terms",
       "deliver:inspect_uncertain"
+    ],
+    "buyer": [
+      "invoke:funding_instruction",
+      "deliver:funding_instruction",
+      "invoke:fixture_reply",
+      "deliver:fixture_reply"
+    ],
+    "seller": [
+      "invoke:fixture_instruction",
+      "deliver:fixture_instruction",
+      "invoke:fixture_revision",
+      "deliver:fixture_revision"
     ]
   },
   "models": {
@@ -73,6 +85,22 @@
     "seller_findings": {
       "files": [],
       "infrastructure": false
+    },
+    "funding_instruction": {
+      "files": [],
+      "infrastructure": false
+    },
+    "fixture_instruction": {
+      "files": [],
+      "infrastructure": false
+    },
+    "fixture_reply": {
+      "files": [],
+      "infrastructure": false
+    },
+    "fixture_revision": {
+      "files": [],
+      "infrastructure": false
     }
   },
   "bindings": {
@@ -119,6 +147,22 @@
     "matter_portfolio.seller_findings": [
       "seller_findings",
       "matter_portfolio.seller_findings@1"
+    ],
+    "matter_portfolio.funding_instruction": [
+      "funding_instruction",
+      "matter_portfolio.funding_instruction@1"
+    ],
+    "matter_portfolio.fixture_instruction": [
+      "fixture_instruction",
+      "matter_portfolio.fixture_instruction@1"
+    ],
+    "matter_portfolio.fixture_reply": [
+      "fixture_reply",
+      "matter_portfolio.fixture_reply@1"
+    ],
+    "matter_portfolio.fixture_revision": [
+      "fixture_revision",
+      "matter_portfolio.fixture_revision@1"
     ]
   },
   "observers": {

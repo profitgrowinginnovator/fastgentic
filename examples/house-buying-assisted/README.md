@@ -2,15 +2,27 @@
 
 Follow the [assisted sale walkthrough](../../docs/demos/webchat.md#try-the-same-sale-with-two-ai-analysts).
 
-In the 0.5.7 demo with CLI 0.5.5, keep all five tabs open in one browser profile.
-In the estate agent tab, choose **Start simulation** for **18 Willow Avenue**.
-Watch the activity in either firm’s tab. No other participant needs to click.
+In demo 0.5.9 with CLI 0.5.5, open all five tabs in one browser profile.
+In the estate agent tab for **18 Willow Avenue**, choose a mode once.
 
-Two AI analysts check the supplied documents and client submissions.
-The fictional participants follow separate, pre-authorised instructions for
-the £625,000 offer and 12 January 2027 completion. They use disposable
-signatures for the DOCX and PMD files, exchange evidence, verify the simulated
-funds and record registration. No real consent, funds or registration are involved.
+- **Start interactive sale** leaves decisions with the buyer and seller.
+  Follow the waiting indicator to the named tab. The buyer proposes £625,000
+  and the seller accepts or declines. Confirm the gift, submit the buyer’s
+  statement, then decide whether the shed stays and submit the fixtures list.
+  Both clients separately authorise exchange for 12 January 2027.
+- **Start simulation** uses pre-authorised fictional client instructions
+  for the full sale. No further clicks are required.
+
+Try **Take the shed**, then **Ask to keep the shed** in the buyer tab.
+The seller can agree to leave it or put the transaction on hold. An agreed
+exclusion requires amended evidence because the supplied confirmation says
+the shed stays. A repayable loan conflicts with the buyer’s statement.
+Neither case allows automatic signing of contradictory documents.
+
+Two AI analysts check the documents and submissions. The signed workflows
+and synthetic participants handle test signatures, evidence, exchange,
+simulated funds, key release and registration. No real consent, funds or
+registration are involved.
 
 If a check fails, inspect the current case before taking further action.
 Closing a tab interrupts coordination. The signed records survive a restart,

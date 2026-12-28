@@ -1017,3 +1017,37 @@ counts alone cannot establish a speedup or equivalent workloads.
 
 The qualification receipt was sealed. The working simulation still needs
 final visual acceptance. Keep the previous signed package for rollback.
+
+### Two human participants · 28 December 2026
+
+The owner approved the interactive prototype for a buyer and seller with
+an automated estate agent and two conveyancers. The 0.5.9 demo candidate
+retains the separate hands-free route and CLI 0.5.5. The additional role
+prompts are signed flows with actor-specific invocation and delivery scopes.
+The browser orders these fictional steps. It cannot change the signed
+offer, confirm payment, sign a different revision or release keys by
+broadcasting a progress message.
+
+The browser fixture checks that only the intended client sees each
+decision. The local signed-package rehearsal took the removal branch,
+requested that the shed stay, obtained the seller's agreement and submitted
+the matching document. A gateway restart preserved registration. The
+independent audit verified six private findings, the two offer decisions,
+separate client consents, both delivery receipts and registration. The
+first run took 263.17 seconds including setup, audit and cache verification.
+It used the local test publisher and Gemma 3 on macOS arm64.
+
+To exercise both modes, use the installed-package harness with
+`FASTGENTIC_COMPLETE_SALE=1` and set `FASTGENTIC_TEST_INTERACTIVE=1`
+or `0` in separate fresh sessions. Run `npm --prefix sdk test`,
+`node scripts/check-house-migration.mjs` and
+`node scripts/check-migration-inventory.mjs` for the shared controls.
+
+All fixture text and browser progress are synthetic. Client grants and
+receipts remain separate. Only the assigned UI displays the funding prompt,
+but the fictional examples are packaged together. Never put real private
+financial data in the scenario. Withholding authority pauses this simulation
+without submitting consent. An agreed exclusion requires a revised signed
+fixture before completion. Closing a tab can require manual recovery.
+Keep 0.5.8 available for rollback. Final visual acceptance and production
+publication are separate from local qualification.

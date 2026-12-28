@@ -3,7 +3,23 @@ import { workspaceRead } from "./workspace-read";
 
 type Route = { application: string; capability: string };
 type Fields = Record<string, string | number | boolean>;
-type Step = {
+type Choice = {
+  label: string;
+  action: string | null;
+  receipt?: string;
+  hold?: string;
+  next?: string;
+};
+export type Step = {
+  id?: string;
+  stage?: number;
+  updates?: Record<string, string>;
+  decision?: {
+    title: string;
+    text: string;
+    evidence?: string;
+    choices: Choice[];
+  };
   actor: string;
   title: string;
   upload?: { request: string; file: string; digest: string };
@@ -19,6 +35,18 @@ type Step = {
   subject?: Record<string, string>;
 };
 export type Simulation = {
+  interactive?: {
+    labels: Record<
+      "start" | "progress" | "held" | "controller" | "participant",
+      string
+    >;
+    people: Record<string, string>;
+    agents: Record<string, string>;
+    milestones: string[];
+    updates: string[][];
+    prompts: Step[];
+    order: string[];
+  };
   controller: string;
   notice: string;
   subject: string;
@@ -33,6 +61,26 @@ export type Directory = Route & {
 };
 function check(ok: unknown): asserts ok {
   if (!ok) throw Error("Unverified simulation instruction");
+}
+// Resolve only declared steps. Every client action in the interactive route
+// requires a local decision, including any future upload added to the plan.
+export function interactiveSteps(plan: Simulation) {
+  const ui = plan.interactive;
+  check(ui && ui.order.length > 0 && ui.order.length <= 64);
+  const all = [...plan.steps, ...ui.prompts];
+  const ids = new Map(all.map((step) => [step.id, step]));
+  check(ids.size === all.length && new Set(ui.order).size === ui.order.length);
+  return ui.order.map((id, index) => {
+    const step = ids.get(id);
+    check(step && !!ui.people[step.actor] !== !!ui.agents[step.actor]);
+    if (ui.people[step.actor]) check(step.decision?.choices.length);
+    for (const c of step.decision?.choices ?? []) {
+      check(
+        (c.action || c.hold) && (!c.next || ui.order.indexOf(c.next) > index),
+      );
+    }
+    return step;
+  });
 }
 function same(a: Fields, b: Fields) {
   return (

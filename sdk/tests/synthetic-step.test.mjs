@@ -11,7 +11,7 @@ const { outputFiles } = await build({
   format: "esm",
   platform: "browser",
 });
-const { runStep } = await import(
+const { runStep, interactiveSteps } = await import(
   "data:text/javascript;base64," +
     Buffer.from(outputFiles[0].contents).toString("base64")
 );
@@ -143,5 +143,42 @@ test("long findings resume the same execution and stop at waits or the bound", a
     assert.equal(calls, 1);
     assert.equal(resumes, end === "runnable" ? 16 : 12);
     assert.deepEqual(effects, []);
+  }
+});
+
+test("interactive routes cannot silently automate a person or loop after an effect", () => {
+  const human = {
+    id: "order",
+    actor: "customer",
+    decision: {
+      choices: [
+        { label: "Confirm order", action: "Confirm order", next: "reserve" },
+      ],
+    },
+  };
+  const plan = {
+    steps: [human, { ...step, id: "reserve" }],
+    interactive: {
+      order: ["order", "reserve"],
+      people: { customer: "Customer" },
+      agents: { operator: "Operator" },
+      prompts: [],
+    },
+  };
+  assert.deepEqual(interactiveSteps(plan), plan.steps);
+  for (const change of [
+    { decision: undefined },
+    { actor: "unknown" },
+    { decision: { choices: [{ action: "Confirm order", next: "order" }] } },
+    { decision: { choices: [{ action: null }] } },
+  ]) {
+    assert.throws(
+      () =>
+        interactiveSteps({
+          ...plan,
+          steps: [{ ...human, ...change }, plan.steps[1]],
+        }),
+      /Unverified/,
+    );
   }
 });

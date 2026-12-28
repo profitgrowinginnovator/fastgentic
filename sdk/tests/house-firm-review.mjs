@@ -196,8 +196,108 @@ try {
         );
       }
       await panel.screenshot({ path: join(captures, "simulation-ready.png") });
-      await panel.getByRole("button", { name: "Start simulation" }).click();
-      await panel.getByText(/Working ·|Simulation stopped/).waitFor();
+      const interactive =
+        process.env.FASTGENTIC_TEST_INTERACTIVE !== "0" &&
+        process.env.FASTGENTIC_TEST_SIMULATION_PAUSE !== "1" &&
+        !!published["matter_portfolio.funding_instruction"];
+      if (interactive) {
+        for (const [capability, assignee] of Object.entries({
+          funding_instruction: "buyer",
+          fixture_reply: "buyer",
+          fixture_instruction: "seller",
+          fixture_revision: "seller",
+        })) {
+          for (const scope of ["invoke:", "deliver:"])
+            assert.deepEqual(
+              Object.keys(identities).filter((id) =>
+                identities[id].scopes.includes(scope + capability),
+              ),
+              [assignee],
+            );
+        }
+        const decide = async (actor, label) => {
+          const prompt = tabs[actor].getByRole("region", {
+            name: "Synthetic participants",
+          });
+          const button = prompt.getByRole("button", {
+            name: label,
+            exact: true,
+          });
+          await button.waitFor({ timeout: 180000 });
+          await prompt
+            .getByText(/Fictional sale · Test signatures only/)
+            .waitFor();
+          for (const [other, tab] of Object.entries(tabs))
+            if (actor !== other)
+              assert.equal(
+                await tab
+                  .getByRole("region", { name: "Synthetic participants" })
+                  .getByRole("button", { name: label, exact: true })
+                  .count(),
+                0,
+              );
+          if (label === "No repayment expected") {
+            await prompt.getByText(/£102,000 savings/).waitFor();
+            await prompt.getByText("Review evidence", { exact: true }).click();
+            await prompt.getByText(/contribution statement says/).waitFor();
+            for (const [name, tab] of Object.entries(tabs))
+              if (name !== actor)
+                assert.equal(
+                  await tab
+                    .getByRole("region", { name: "Synthetic participants" })
+                    .getByText(/£102,000/)
+                    .count(),
+                  0,
+                );
+          }
+          console.log("Assigned decision", actor, label);
+          await prompt.screenshot({
+            path: join(
+              captures,
+              "interactive-" +
+                actor +
+                "-" +
+                label.replace(/[^a-zA-Z]/g, "") +
+                ".png",
+            ),
+          });
+          if (label === "Ask to keep the shed") {
+            const buyer = tabs[actor];
+            const original = buyer.viewportSize();
+            await buyer.setViewportSize({ width: 390, height: 844 });
+            await buyer
+              .getByRole("button", { name: "Switch to dark mode" })
+              .click();
+            await prompt.screenshot({
+              path: join(captures, "negotiation-mobile.png"),
+            });
+            assert(
+              await buyer.evaluate(
+                () => document.documentElement.scrollWidth <= innerWidth + 1,
+              ),
+            );
+            await buyer
+              .getByRole("button", { name: "Switch to light mode" })
+              .click();
+            await buyer.setViewportSize(original);
+          }
+          await button.click();
+        };
+        await decide("estate_agent", "Start interactive sale");
+        await decide("buyer", "Offer £625,000");
+        await decide("seller", "Accept £625,000");
+        await decide("buyer", "No repayment expected");
+        await decide("buyer", "Send contribution statement");
+        await decide("seller", "Take the shed");
+        await decide("buyer", "Ask to keep the shed");
+        await decide("seller", "Leave the shed");
+        await decide("seller", "Send fixtures confirmation");
+        await decide("buyer", "Authorise exchange");
+        await decide("seller", "Authorise exchange");
+      } else {
+        await panel.getByRole("button", { name: "Start simulation" }).click();
+        await panel.getByText(/Working ·|Simulation stopped/).waitFor();
+      }
       await panel.screenshot({ path: join(captures, "simulation-active.png") });
       if (process.env.FASTGENTIC_TEST_SIMULATION_PAUSE === "1") {
         await panel.getByText("Working · 2 of 21", { exact: true }).waitFor();
