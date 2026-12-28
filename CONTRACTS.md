@@ -93,6 +93,18 @@ one deployment identity. Tenant, required membership, current grants and expirat
 remain mandatory. Only humans can use interactive turn, presentation and delivery
 operations under this profile. Scope claims never add host permissions.
 
+## Presentation offer lookup
+
+An authenticated POST to `/presentation-actions` accepts either the original
+single `execution` or a single `executions` array of 1–24 distinct execution
+IDs. The plural response contains an `offers` array of execution, revision
+and signed action references. It omits unknown, unavailable and unauthorized
+candidates without per-ID errors. The single form retains its redacted
+denial. A failed store read must never become an empty successful result.
+Results are independently authorized reads, not a cross-execution snapshot.
+Submitting an action always rechecks the principal, grants, pinned definition
+and current revision. See [the decision](docs/adr/0078-presentation-offers.md).
+
 ## Scoped authorization
 
 The [signed authorization profile](docs/operations/authorization.md) narrows

@@ -109,6 +109,19 @@ export async function verifyPrivateOffer(url, owner, peer, execution) {
       return value;
     };
     const before = await offer();
+    // Existing published CLIs support only the single-execution query.
+    if (process.env.FASTGENTIC_TEST_OFFERS === "1") {
+      const candidates = { executions: ["absent-execution", execution] };
+      for (const [token, expected] of [[assigned, [before]], [other, []]]) {
+        const response = await request("/presentation-actions", token, candidates);
+        assert.equal(response.status, 200);
+        assert.deepEqual(await response.json(), { offers: expected });
+      }
+      for (const body of [{ executions: [execution, execution] }, { ...candidates, execution }]) {
+        assert.equal((await request("/presentation-actions", assigned, body)).status, 400);
+      }
+      console.log("Verified authorized offer list and hidden unavailable candidates");
+    }
     const reference = before.actions[0].reference;
     assert.ok(/^[0-9a-f]{64}$/.test(reference));
     for (const [path, body] of [

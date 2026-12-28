@@ -1743,6 +1743,15 @@ impl Server {
                     after,
                 },
             )
+        } else if path == "/presentation-actions" && data.get("executions").is_some() {
+            let Some(query) = fastgentic_host::OfferQuery::parse(&data) else {
+                return Ok(reply(400, json!({})));
+            };
+            (
+                "workspace",
+                &self.workspace_host,
+                HostOperation::PresentationOffers(query),
+            )
         } else if let Some(alias) = path
             .strip_prefix("/invoke/")
             .or_else(|| path.strip_prefix("/assignment/"))

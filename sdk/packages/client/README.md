@@ -31,6 +31,11 @@ journal cursor and yields versioned frames. The final frame pairs the
 authorized structured result with a signed JSON-render presentation from the
 same execution revision. `client.presentationActions(execution, signal?)`
 lists references assigned to the current reviewer.
+`client.presentationOffers(executions, signal?)` checks 1–24 distinct execution
+IDs in a single read. It returns only currently authorized offers. Missing,
+closed and inaccessible requests are omitted. A successful empty list
+means there is nothing available among those candidates. Each offer has
+its own revision. Refresh before acting on stale work.
 `client.performPresentationAction(execution, reference, signal?)` submits an
 issued reference through the gateway. If a response is interrupted, read
 the current action list and execution revision before attempting a new

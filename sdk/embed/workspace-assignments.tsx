@@ -51,18 +51,28 @@ export function AssignedInbox({
     const { signal } = controller;
     void (async () => {
       const open: Offer[] = [];
-      for (const item of directory.items) {
-        if (signal.aborted) return;
-        try {
-          const result = await client.presentationActions(
-            item.execution,
-            signal,
-          );
-          if (result.actions.length) open.push({ ...item, ...result });
-        } catch (error) {
-          // Missing, completed and unauthorised assignments are indistinguishable.
-          if (!(error instanceof FastgenticError && error.status === 422))
-            throw error;
+      try {
+        const offers = await client.presentationOffers(
+          directory.items.map(item => item.execution),
+          signal,
+        );
+        const current = new Map(offers.map(offer => [offer.execution, offer]));
+        for (const item of directory.items) {
+          const offer = current.get(item.execution);
+          if (offer) open.push({ ...item, ...offer });
+        }
+      } catch (error) {
+        // Older local gateways reject the plural request shape before dispatch.
+        // Never retry a submission or reinterpret a failed batch as empty.
+        if (!(error instanceof FastgenticError && error.status === 400)) throw error;
+        for (const item of directory.items) {
+          if (signal.aborted) return;
+          try {
+            const result = await client.presentationActions(item.execution, signal);
+            if (result.actions.length) open.push({ ...item, ...result });
+          } catch (legacy) {
+            if (!(legacy instanceof FastgenticError && legacy.status === 422)) throw legacy;
+          }
         }
       }
       if (!signal.aborted) setOffers(open);

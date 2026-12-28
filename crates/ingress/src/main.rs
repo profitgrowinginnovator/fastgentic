@@ -466,7 +466,12 @@ impl Service {
             return Ok(json_response(400, json!({"error":"invalid request"})));
         }
         let payload: Value = serde_json::from_slice(&body)?;
-        let operation = if matches!(
+        let operation = if path == "/presentation-actions" && payload.get("executions").is_some() {
+            let Some(query) = fastgentic_host::OfferQuery::parse(&payload) else {
+                return Ok(json_response(400, json!({"error":"invalid action query"})));
+            };
+            HostOperation::PresentationOffers(query)
+        } else if matches!(
             path.as_str(),
             "/resume"
                 | "/cancel"

@@ -825,15 +825,49 @@ impl Kernel {
         principal: &Principal,
         id: &str,
     ) -> Result<(fastgentic_contracts::execution::Execution, Vec<u8>), ErrorCode> {
-        use fastgentic_contracts::execution::{Request, Response, Status};
+        self.delivery_definition(
+            binding,
+            principal,
+            fastgentic_contracts::execution::Request::Get { id: id.into() },
+        )
+        .await
+    }
+
+    /// Read a candidate without confusing a missing execution with a store error.
+    pub async fn find_delivery_definition(
+        &self,
+        binding: &crate::ExecutionStoreBinding,
+        principal: &Principal,
+        id: &str,
+    ) -> Result<Option<(fastgentic_contracts::execution::Execution, Vec<u8>)>, ErrorCode> {
+        match self
+            .delivery_definition(
+                binding,
+                principal,
+                fastgentic_contracts::execution::Request::Find { id: id.into() },
+            )
+            .await
+        {
+            Ok(value) => Ok(Some(value)),
+            Err(ErrorCode::Denied) => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
+
+    async fn delivery_definition(
+        &self,
+        binding: &crate::ExecutionStoreBinding,
+        principal: &Principal,
+        request: fastgentic_contracts::execution::Request,
+    ) -> Result<(fastgentic_contracts::execution::Execution, Vec<u8>), ErrorCode> {
+        use fastgentic_contracts::execution::{Response, Status};
         if binding.principal.tenant != principal.tenant {
             return Err(ErrorCode::Denied);
         }
-        let Response::Execution(record) = self
-            .store_request(binding, &Request::Get { id: id.to_owned() })
-            .await?
-        else {
-            return Err(ErrorCode::Incompatible);
+        let record = match self.store_request(binding, &request).await? {
+            Response::Execution(record) => record,
+            Response::Missing { .. } => return Err(ErrorCode::Denied),
+            _ => return Err(ErrorCode::Incompatible),
         };
         if record.tenant != principal.tenant
             || record.status != Status::Waiting

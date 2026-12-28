@@ -132,6 +132,33 @@ pub struct PublicCapability {
     pub required_scope: Option<String>,
 }
 
+/// A bounded set of candidate IDs, never a grant to read them.
+#[derive(serde::Serialize)]
+pub struct OfferQuery(Vec<String>);
+
+impl OfferQuery {
+    pub fn parse(value: &Value) -> Option<Self> {
+        let ids = value.get("executions")?.as_array()?;
+        if value.as_object()?.len() != 1 || !(1..=24).contains(&ids.len()) {
+            return None;
+        }
+        let mut candidates = Vec::with_capacity(ids.len());
+        for id in ids {
+            let id = id.as_str()?;
+            if !(1..=160).contains(&id.len())
+                || !id
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
+                || candidates.iter().any(|seen| seen == id)
+            {
+                return None;
+            }
+            candidates.push(id.to_owned());
+        }
+        Some(Self(candidates))
+    }
+}
+
 /// An authenticated operation handled by a resident host.
 ///
 /// The operation contains only request data. Identity, artifact and execution
@@ -169,6 +196,7 @@ pub enum HostOperation {
         execution: String,
     },
     PresentationAction(PresentationActionQuery),
+    PresentationOffers(OfferQuery),
     PresentationActions {
         execution: String,
     },
@@ -209,7 +237,9 @@ fn operation_name(operation: &HostOperation) -> &'static str {
         HostOperation::Status { .. } => "status",
         HostOperation::Presentation { .. } => "presentation",
         HostOperation::PresentationAction(_) => "presentation-action",
-        HostOperation::PresentationActions { .. } => "presentation-actions",
+        HostOperation::PresentationActions { .. } | HostOperation::PresentationOffers(_) => {
+            "presentation-actions"
+        }
         HostOperation::Conversation(_) => "conversation",
         HostOperation::ConversationMessage(_) => "conversation-message",
         HostOperation::ConversationTurn { .. } => "conversation-turn",
@@ -1220,6 +1250,35 @@ impl ResidentHost {
                         "subscription":result.subscription,"output_json":result.output_json,"failure":result.failure,
                     })).map_err(|_| "encoding error".into());
                 }
+                HostOperation::PresentationOffers(OfferQuery(candidates)) => {
+                    let mut offers = Vec::new();
+                    let mut bytes = 0;
+                    for execution in candidates {
+                        let Some((record, definition)) = self
+                            .kernel
+                            .find_delivery_definition(&binding, &principal, &execution)
+                            .await
+                            .map_err(|_| "presentation lookup failed")?
+                        else {
+                            continue;
+                        };
+                        let definition = serde_json::from_slice(&definition)
+                            .map_err(|_| "invalid execution presentation")?;
+                        let actions =
+                            authorized_presentation_actions(&record, &definition, &principal);
+                        if !actions.is_empty() {
+                            let offer = json!({"execution":execution,"revision":record.revision,"actions":actions});
+                            bytes += serde_json::to_vec(&offer)
+                                .map_err(|_| "encoding error")?
+                                .len();
+                            if bytes > 240 * 1024 {
+                                return Err("presentation offers exceed budget".into());
+                            }
+                            offers.push(offer);
+                        }
+                    }
+                    json!({"offers":offers})
+                }
                 HostOperation::PresentationActions { execution } => {
                     let (record, definition) = self
                         .kernel
@@ -1940,6 +1999,23 @@ fn project_grant(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn offer_candidates_are_bounded_unique_and_unambiguous() {
+        assert!(OfferQuery::parse(&json!({"executions":["a","b_2"]})).is_some());
+        for invalid in [
+            json!([]),
+            json!(["a", "a"]),
+            json!(["x/"]),
+            json!([""]),
+            json!([null]),
+            json!(["x".repeat(161)]),
+            json!(vec!["x"; 25]),
+        ] {
+            assert!(OfferQuery::parse(&json!({"executions":invalid})).is_none());
+        }
+        assert!(OfferQuery::parse(&json!({"executions":["a"],"execution":"b"})).is_none());
+    }
 
     fn host(identity: Identity) -> ResidentHost {
         ResidentHost {

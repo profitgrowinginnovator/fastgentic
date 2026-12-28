@@ -555,6 +555,26 @@ export class FastgenticClient {
     return { revision: value.revision, actions: presentationActions(value.actions) };
   }
 
+  /** Only current, authorized actions from the caller's bounded candidate set. */
+  async presentationOffers(executions: readonly string[], signal?: AbortSignal) {
+    if (!Array.isArray(executions) || executions.length < 1 || executions.length > 24 ||
+        executions.some(id => typeof id !== "string" || !executionId.test(id)) ||
+        new Set(executions).size !== executions.length)
+      throw new FastgenticError("Invalid presentation candidates");
+    const remaining = new Set(executions);
+    const value = await this.postJson("presentation-actions", { executions }, signal);
+    if (!record(value) || !Array.isArray(value.offers) || value.offers.length > remaining.size)
+      throw new FastgenticError("Invalid presentation offers");
+    return value.offers.map((offer: unknown) => {
+      if (!record(offer) || typeof offer.execution !== "string" || !remaining.delete(offer.execution) ||
+          typeof offer.revision !== "number" || !Number.isSafeInteger(offer.revision) || offer.revision < 0)
+        throw new FastgenticError("Invalid presentation offer");
+      const actions = presentationActions(offer.actions);
+      if (!actions.length) throw new FastgenticError("Empty presentation offer");
+      return { execution: offer.execution, revision: offer.revision, actions };
+    });
+  }
+
   async performPresentationAction(
     execution: string,
     reference: string,

@@ -676,3 +676,31 @@ test("assignment lookup uses only the read endpoint and validates the receipt", 
   await assert.rejects(client.lookupAssignment({...request,capability:"bad/name"}));
   assert.equal(calls,2);
 });
+
+test("review offers use one bounded read and reject substituted or duplicate executions", async () => {
+  const offer = { execution: "b", revision: 2, actions: [
+    {id: "confirm", label: "Confirm", reference: "a".repeat(64)}
+  ]};
+  let offers = [offer], calls = 0;
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "test-token",
+    fetch: async (url, init) => {
+      calls++;
+      assert.equal(url.pathname, "/presentation-actions");
+      assert.deepEqual(JSON.parse(init.body), {executions: ["a", "b"]});
+      return Response.json({offers});
+    },
+  });
+  for (const invalid of [[], ["a", "a"], ["x/"], Array.from({length:25}, (_,i)=>String(i))])
+    await assert.rejects(client.presentationOffers(invalid), /candidates/);
+  assert.equal(calls, 0);
+  const read = () => client.presentationOffers(["a", "b"]);
+  assert.deepEqual(await read(), [offer]);
+  assert.equal(calls, 1);
+  offers = [];
+  assert.deepEqual(await read(), []);
+  for (offers of [[offer,offer], [{...offer, execution:"c"}], [{...offer, revision:-1}],
+    [{...offer, actions:[]}], [{...offer, actions:[{...offer.actions[0], reference:"forged"}]}]])
+    await assert.rejects(read(), /offer|action/);
+});
