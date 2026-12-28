@@ -98,3 +98,84 @@ Formatting, strict Clippy and the CLI suite passed on the test changes.
 and `cargo test --locked --offline -j3 -p fastgentic --bin fastgentic`
 reported 90 ordinary CLI tests passed, five opt-in cases ignored by default.
 The package and gateway cases above ran explicitly.
+
+## S2, S3 and H8 · Independent readback after rejected operations
+
+Follow-up based on f53df4e4. The three SQLite cases above now use sqlite3
+3.51.0 in read-only mode to compare logical database dumps before and after
+operations that should leave no changes. The dump includes tables, index
+definitions, schema history, IDs and the transactional outbox. The tests keep
+these bytes in memory without logging the dump. The PostgreSQL cases retain
+their existing provider assertions. No new production dependency.
+
+Running the same three explicitly selected records_catalog cases with the
+webchat guest passed in 441.98 seconds. The snapshots matched across duplicate
+assignment, conflicting assignment, denied reads and writes, revoked case
+membership, stale closure, failed partial-index creation and reopen, grant
+denial, migration dry run, booking ID collision and confirmation replay.
+These comparisons check committed logical state at the boundaries. They
+cannot establish the absence of an intermediate external effect.
+
+An additional independent read of the synthetic stores used
+`sqlite3 -readonly "$DB" 'SELECT request_id,payload FROM fg8evidence_outbox ORDER BY request_id;'`
+for the assignment and the equivalent query against fg5holds_outbox for
+reservations. Assignment requests a, b, close and other had one receipt
+each. The first active item was closed before its successor was admitted.
+The winning confirmation for each reservation had a single receipt
+containing both the hold transition from revision one and the new booking.
+Neither the colliding request nor the losing expiry emitted a receipt.
+`SELECT c_id,c_state,c_revision,c_finalized FROM fg5holds_e_hold ORDER BY c_id;`
+returned two booked holds at revision two, both finalized. An earlier
+ad hoc query used id instead of c_id and failed before reading rows.
+This satisfies the two-model SQLite concurrency check. Keep the sale-specific
+audit and installed role checks separate.
+
+## S2 · Pending work on both sides of rollback
+
+Extended concurrent_portable_upgrade_and_pinned_rollback to start distinct
+pending sessions on the original and replacement releases. Resume the first
+under the new active release. Reject an older signed sequence, then explicitly
+select the original cached installation and resume the second session under
+that older active release. Check that its completion does not switch the
+active pointer. Keep the highest publication sequence at two.
+
+The first Network attempt failed before resuming because the test fixture
+allocated new listener ports. The retained workspace authorizes the original
+addresses. The production CLI already reclaims the persisted bindings.
+The test now saves the service port map in session.json, uses the common
+lease directory and requests the original ports on resume. No production
+grant, listener, policy, CLI behavior or application definition changed.
+A temporary rerun script also failed to set its binary path before any test
+started. The corrected invocation used the explicitly built test binary.
+
+Follow [the package race procedure](../evidence/PR-PC-16.md#upgrade-with-pending-browser-decisions)
+with a temporary webchat.json pointing the root application at a temporary
+decisions.json. Change only that file's application version from 1.0.3 to
+1.0.4. Keep the original demo descriptor and launch manifest. Use the
+[local candidate and browser](README.md#installed-runtime-sample) and
+FASTGENTIC_RETAINED_RUNTIME. Omitting that variable skips the browser proof.
+
+Network passed in 208.32 seconds. Application WASM changed from
+`84a7060e1b0d3ce976a1c5bd095d83ad78b5b94b5c58617ddcddb3fdd927bd46`
+to `811494b9d081f915d8d3dc9e2a872f87f64b15c4ecbea9dbbba7fe319050b54b`.
+Both sessions restored all three execution IDs and original application
+digests through completion. Each passed all twelve browser paths, outcome,
+revision and receipt checks. The releases used synthetic publisher keys.
+
+Travel passed in 167.20 seconds. Application WASM changed from
+`607bd5ca259d84f952f02b5681e11e11d63cef8e9ff7558c8eccbb818b7546c6`
+to `476833b5248d35ed124717fcc9e6c67a286a276955c729381a7721db731017e4`.
+Each session opened four concurrent waits, preserved execution IDs and
+digests through restart, rejected a conflicting stale decision and verified
+independent approval and decline. Both passed twelve browser paths and the
+four participants' revision and receipt assertions. Across the four starts
+there were 16 HTTP 422 presentation-actions responses during manager sign-in.
+The fixture still uses a fixed assignment directory. S4 and N3 remain open.
+
+Formatting and both strict Clippy checks passed, including
+`cargo clippy --locked --offline -j3 -p fastgentic-compiler --test records_catalog -- -D warnings`.
+The CLI suite passed 90 ordinary tests with five opt-in tests ignored
+by default. This adds PC-16 pin and outbox evidence. The version-only
+upgrade did not exercise a breaking schema change or a real customer
+migration. The two house sale policies still require their own pinned
+upgrade and rollback proof in H18 and H19.

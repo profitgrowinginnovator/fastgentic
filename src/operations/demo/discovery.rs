@@ -820,7 +820,7 @@ mod tests {
             return;
         };
         let runtime = PathBuf::from(runtime).canonicalize().unwrap();
-        let (session, dir, tree, install) = select_session(demo, None, Some(id), key).unwrap();
+        let (mut session, dir, tree, install) = select_session(demo, None, Some(id), key).unwrap();
         let scenarios: Value =
             serde_json::from_str(include_str!("../../../scripts/demos/webchat-browser.json"))
                 .unwrap();
@@ -840,15 +840,31 @@ mod tests {
             .await
             .unwrap();
         let migration_pin = crate::operations::sdk_server::migration_pin(&profile).unwrap();
-        let leases = dir.join("leases");
+        let leases = demo.parent().unwrap().join(".port-leases");
         private_dir(&leases).unwrap();
         let mut reserved = Vec::new();
-        let mut ports = session.ports;
+        // The installed factory binds listener grants to the original
+        // addresses. As in demo run, resume must reclaim those exact ports.
         for service in &install.manifest.services {
-            let (listener, lease) = reserve_loopback(&leases, 0).unwrap();
-            ports.insert(service.id.clone(), listener.local_addr().unwrap().port());
+            let requested = if stage == "resume" {
+                session.ports[&service.id]
+            } else {
+                0
+            };
+            let (listener, lease) = reserve_loopback(&leases, requested).unwrap();
+            session
+                .ports
+                .insert(service.id.clone(), listener.local_addr().unwrap().port());
             reserved.push((listener, lease));
         }
+        if stage != "resume" {
+            atomic(
+                &dir.join("session.json"),
+                &serde_json::to_vec(&session).unwrap(),
+            )
+            .unwrap();
+        }
+        let ports = &session.ports;
         let mut owned = Owned(Vec::new());
         let mut locks = vec![];
         for (service, (listener, lease)) in install.manifest.services.iter().zip(reserved) {
@@ -1321,7 +1337,12 @@ mod tests {
             serde_json::from_slice(&fs::read(new_tree.join("installation.json")).unwrap()).unwrap();
         validate_tree_with(&new_tree, &upgraded, &key).unwrap();
         assert_eq!(install.cli_sha256, upgraded.cli_sha256);
+        // Leave real work pending on both sides of the activation boundary.
+        // Reopening metadata alone would miss a gateway loading the active
+        // release instead of the one pinned by the newer session.
         let second_session = retain(&next_version);
+        assert_ne!(first_session.id, second_session.id);
+        retained_case(&demo, &second_session.id, &key, "start").await;
         retained_case(&demo, &first_session.id, &key, "resume").await;
         resume(&first_session, &original);
         assert!(select_session(&demo, Some(&next_version), Some(&first_session.id), &key).is_err());
@@ -1347,6 +1368,8 @@ mod tests {
         assert_eq!(restored["cache"], "verified");
         assert_eq!(fs::read_to_string(&pointer).unwrap(), version);
         assert_eq!(fs::read_to_string(demo.join("sequence")).unwrap(), "2");
+        retained_case(&demo, &second_session.id, &key, "resume").await;
+        assert_eq!(fs::read_to_string(&pointer).unwrap(), version);
         resume(&second_session, &revised);
         resume(&first_session, &original);
     }

@@ -657,6 +657,21 @@ async fn invoice_upgrade(installed: bool) {
     );
 }
 
+// An independent reader checks persisted rows, indexes and outbox entries.
+// Compare logical contents rather than database pages or lock metadata.
+fn sqlite_snapshot(path: &std::path::Path) -> String {
+    let output = std::process::Command::new("sqlite3")
+        .args(["-batch", "-readonly"])
+        .arg(path.join("business.sqlite"))
+        .arg(".dump")
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let dump = String::from_utf8(output.stdout).unwrap();
+    assert!(dump.contains("_outbox") && dump.trim_end().ends_with("COMMIT;"));
+    dump
+}
+
 /// Rehearse export and import on the synthetic old invoice profile only.
 /// The legacy test assigned these rows to acme/alice at invocation.
 #[tokio::test]
@@ -757,7 +772,7 @@ async fn imported_device_projection() {
 }
 
 #[tokio::test]
-#[ignore = "requires a freshly built PC-15.5 SQLite WASI P3 component"]
+#[ignore = "requires a freshly built PC-15.5 SQLite WASI P3 component and sqlite3"]
 async fn case_membership_and_active_uniqueness() {
     exercise_cases(false).await
 }
@@ -805,7 +820,7 @@ async fn exercise_cases(pg: bool) {
     let scopes = register_provider(
         &k,
         pg,
-        path,
+        path.clone(),
         &[&migrate, &write, &read, &close, &report],
         guest,
     )
@@ -829,6 +844,8 @@ async fn exercise_cases(pg: bool) {
         }
         pair => panic!("expected one winner: {pair:?}"),
     };
+    let unchanged = || (!pg).then(|| sqlite_snapshot(&path));
+    let committed = unchanged();
     db.ok(&write, winner.clone()).await;
     rejected(db.send(&write, waiting.clone()).await, ErrorCode::Conflict);
     let get = json!({"records":read,"arguments":{"case_id":"shared","id":winner["item"]}});
@@ -875,14 +892,20 @@ async fn exercise_cases(pg: bool) {
             .await,
         ErrorCode::Denied,
     );
+    assert!(
+        unchanged() == committed,
+        "denial or replay changed case state"
+    );
     let mut release = winner.clone();
     release["expected"] = json!(1);
     release["live"] = json!(false);
     release["request_id"] = json!("close");
     db.ok(&close, release.clone()).await;
     db.ok(&write, waiting.clone()).await;
+    let successor = unchanged();
     release["request_id"] = json!("stale");
     rejected(db.send(&close, release).await, ErrorCode::Conflict);
+    assert!(unchanged() == successor, "stale close changed case state");
     let mut other = waiting.clone();
     other["item"] = json!("another");
     other["request_id"] = json!("other");
@@ -912,7 +935,7 @@ async fn exercise_cases(pg: bool) {
 }
 
 #[tokio::test]
-#[ignore = "requires fresh signed P3 SQLite component"]
+#[ignore = "requires fresh signed P3 SQLite component and sqlite3"]
 async fn sqlite_migration_recovery() {
     migration_recovery(false).await;
 }
@@ -1002,6 +1025,8 @@ async fn migration_recovery(pg: bool) {
     // The first namespace commits independently. The second must roll back
     // the new column and backfill when creating its partial index fails.
     db.ok(&first, json!({})).await;
+    let snapshot = || (!pg).then(|| sqlite_snapshot(&path));
+    let before = snapshot();
     failed(db.send(&upgrade, json!({})).await, ErrorCode::Conflict);
     drop(db);
     let mut db = open().await;
@@ -1014,9 +1039,14 @@ async fn migration_recovery(pg: bool) {
         ErrorCode::Incompatible,
     );
     failed(db.send(&drift, json!({})).await, ErrorCode::Incompatible);
+    assert!(
+        snapshot() == before,
+        "failed migration changed persisted state"
+    );
     let repair =
         json!({"item":"b","active":false,"resource":"same","request_id":"close","expected":1});
     db.ok(&close, repair.clone()).await;
+    let repaired = snapshot();
     db.ok(&close, repair).await;
     let permission = grant(&upgrade);
     db.scopes.retain(|s| s != &permission);
@@ -1029,6 +1059,10 @@ async fn migration_recovery(pg: bool) {
     failed(
         db.send(&intermediate, json!({"id":"a"})).await,
         ErrorCode::Incompatible,
+    );
+    assert!(
+        snapshot() == repaired,
+        "replay, denial or dry run changed persisted state"
     );
     for _ in 0..2 {
         assert_eq!(
@@ -1046,7 +1080,7 @@ async fn migration_recovery(pg: bool) {
 }
 
 #[tokio::test]
-#[ignore = "requires signed P3 SQLite guest"]
+#[ignore = "requires signed P3 SQLite guest and sqlite3"]
 async fn sqlite_reservation_and_history() {
     reservation_and_history(false).await
 }
@@ -1116,7 +1150,7 @@ async fn reservation_and_history(pg: bool) {
     let scopes = register_provider(
         &k,
         pg,
-        path,
+        path.clone(),
         &[
             &schema, &reserve, &expire, &confirm, &lookup, &receipt, &append, &export,
         ],
@@ -1218,18 +1252,29 @@ async fn reservation_and_history(pg: bool) {
     db.fails(&confirm, wrong).await;
     let first = booking(held(id, 1), "confirmed", "first");
     db.ok(&confirm, first.clone()).await;
+    let snapshot = || (!pg).then(|| sqlite_snapshot(&path));
+    let confirmed = snapshot();
     db.ok(&confirm, first).await;
+    assert!(
+        snapshot() == confirmed,
+        "confirmation replay changed the store"
+    );
     assert_eq!(
         db.ok(&receipt, read("first")).await,
         json!({"locked":true,"hold":id,"pin":pin})
     );
     db.ok(&reserve, held("second", 2)).await;
+    let before_collision = snapshot();
     // Booking ID collision in the second change must roll back the first change.
     db.fails(&confirm, booking(held("second", 2), "collision", "first"))
         .await;
     assert_eq!(
         db.ok(&lookup, read("second")).await,
         json!({"locked":false,"revision":1,"state":"held","pin":pin})
+    );
+    assert!(
+        snapshot() == before_collision,
+        "collision left a partial write"
     );
     let mut expiry = held("second", 2);
     expiry["state"] = json!("expired");
@@ -1246,6 +1291,7 @@ async fn reservation_and_history(pg: bool) {
         db.ok(&lookup, read("second")).await,
         json!({"locked":true,"revision":2,"state":state,"pin":pin})
     );
+    let final_state = snapshot();
     if booked {
         db.ok(&confirm, book).await;
         assert_eq!(
@@ -1256,4 +1302,8 @@ async fn reservation_and_history(pg: bool) {
         db.ok(&expire, expiry).await;
         db.fails(&receipt, read("secondorder")).await;
     }
+    assert!(
+        snapshot() == final_state,
+        "finalization replay changed the store"
+    );
 }
