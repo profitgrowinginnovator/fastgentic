@@ -19,7 +19,8 @@ export function npmNotices(output){
    if(existsSync(join(path,"node_modules")))packages(join(path,"node_modules"));
   }
  }
- const webchatOnly = process.env.FASTGENTIC_ONLY_DEMO && JSON.parse(readFileSync(join(root,"scripts/demos/catalog.json"))).demos.some(entry => entry.id === process.env.FASTGENTIC_ONLY_DEMO && entry.builder.script === "scripts/demos/webchat.mjs");
+ const selected = JSON.parse(readFileSync(join(root,"scripts/demos/catalog.json"))).demos.filter(entry => !process.env.FASTGENTIC_ONLY_DEMO || entry.id === process.env.FASTGENTIC_ONLY_DEMO);
+ const webchatOnly = selected.length > 0 && selected.every(entry => entry.builder.script === "scripts/demos/webchat.mjs");
  for(const directory of webchatOnly ? ["sdk"] : ["sdk","examples/federation","examples/travel/mcp"])packages(join(root,directory,"node_modules"));
  const text="NPM workspace and build dependency notices (includes unused build tools).\n\n"+parts.join("\n---\n\n");
  if(Buffer.byteLength(text)>32*1024*1024)throw Error("Dependency notices exceed byte budget");
