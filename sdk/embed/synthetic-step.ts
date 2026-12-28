@@ -7,7 +7,7 @@ type Step = {
   actor: string;
   title: string;
   upload?: { request: string; file: string; digest: string };
-  findings?: Route & { expected: Record<string, string> };
+  findings?: Route & { input?: Fields; expected: Record<string, string> };
   route?: Route;
   input?: Fields;
   task?: string;
@@ -113,7 +113,7 @@ export async function runStep(
   if (step.findings) {
     const { expected } = step.findings;
     for (let n = 0; n < 120; n++) {
-      const values = await read(step.findings, {});
+      const values = await read(step.findings, step.findings.input ?? {});
       let pending = false;
       for (const [field, expectedValue] of Object.entries(expected)) {
         if (values[field] === "") pending = true;

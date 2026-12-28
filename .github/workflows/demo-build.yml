@@ -120,7 +120,7 @@ jobs:
         run: |
           echo "P3_DEV_ROOT=/tmp/fastgentic-p3-qualification" >> "$GITHUB_ENV"
           mkdir -p target/webchat-providers
-          if [[ "$FASTGENTIC_ONLY_DEMO" == house-buying* ]]; then
+          if [[ -z "$FASTGENTIC_ONLY_DEMO" || "$FASTGENTIC_ONLY_DEMO" == house-buying* ]]; then
             cp "$FASTGENTIC_RELEASE_LIB/pmd" target/webchat-providers/
           fi
           npm ci --prefix sdk

@@ -19,7 +19,8 @@ jobs:
   qualify:
     env:
       FASTGENTIC_INDEPENDENT_COMMIT: ${{ inputs.independent_commit }}
-      FASTGENTIC_ONLY_DEMO: ${{ inputs.demo }}
+      # Pull requests use one aggregate build. Only the journey selector varies.
+      FASTGENTIC_ONLY_DEMO: ${{ github.event_name == 'workflow_dispatch' && inputs.demo || '' }}
     permissions:
       contents: read
       actions: read

@@ -195,15 +195,43 @@ if (automation) {
     const cap = apps[0].app.capabilities[name];
     if (
       !roles.includes(actor) ||
-      !cap?.config.steps.every(
+      cap?.kind !== "fastgentic.flow@1" ||
+      !cap.permissions.every(
+        (scope) =>
+          scope === "fs:workforce" ||
+          scope === "invoke:workforce" ||
+          /^workforce:read:[0-9a-f]{64}$/.test(scope),
+      ) ||
+      !cap.config.steps.some((step) => step.op === "call") ||
+      !cap.config.steps.every(
         (step) =>
-          step.op === "call" &&
-          step.target === "workforce" &&
-          step.request.work === "read_finding",
+          (step.op === "branch" &&
+            step.yes.length === 0 &&
+            step.no.length === 1 &&
+            step.no[0].op === "reject") ||
+          (step.op === "rules" &&
+            Object.values(step.bindings).every((b) => b.kind === "cel")) ||
+          (step.op === "call" &&
+            step.target === "workforce" &&
+            step.request.work === "read_finding"),
       )
     )
       throw Error("Invalid finding observer");
     conf.identities[actor].scopes.push("invoke:" + name);
+  }
+  for (const [requestId, markdown] of Object.entries(
+    require(automation).samples ?? {},
+  )) {
+    const requests = sample.requests.filter(
+      (request) => request.id === requestId,
+    );
+    if (
+      requests.length !== 1 ||
+      typeof markdown !== "string" ||
+      !markdown.trim()
+    )
+      throw Error("Unknown synthetic document request");
+    requests[0].markdown = markdown;
   }
   resolvedPlan = enroll.resolveRequests(require(automation), sample);
   enroll({

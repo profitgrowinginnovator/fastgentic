@@ -16,7 +16,7 @@
         "workforce:read:0f4c29153645ace5d63afa49080f74886e65fc89d1f5806f648d57c61a043771",
         "workforce:read:5424856bed1871eafcb969f6ab2c9f3d6a137aca44b03ba1ac3bbc167acdeed0",
         "workforce:read:438e63c7eb5e6ff5421cc302ed28e407a5b1ea3e2dd940f09f34b7ea2603b574",
-        "workforce:read:eca0b6a37bcd8817a0dbacbf209646f3b62c576926abffb6ef96c4a93a36bbb8",
+        "workforce:read:0c49684829059c95c223ecd51d3c52e4991ec49b8231a400072362d8b6d963b5",
         "workforce:read:28f23de52bb01e0a1950016f72de69f0fc1f053d250f37488f7d96b18a1aadab"
       ],
       "config": {
@@ -124,7 +124,7 @@
                     "request": {
                       "work": "read_finding",
                       "worker": "buyer_service",
-                      "key": "doc_eeac7fd327f4d2d12decee1340936799056289ed3237942f0485d0292995"
+                      "key": "doc_78a7616abaa68047dcf7c4b9c58bb8f5fa14b4b2e4b652311b143420e921"
                     },
                     "output": {
                       "text": "additional"
@@ -518,20 +518,41 @@
         "fs:workforce",
         "invoke:workforce",
         "workforce:read:808a33cf53ed6cee2bf7a4ffcebcc7e453e54da3f9353ca9229679dcd7ac91d1",
-        "workforce:read:eca0b6a37bcd8817a0dbacbf209646f3b62c576926abffb6ef96c4a93a36bbb8",
+        "workforce:read:0c49684829059c95c223ecd51d3c52e4991ec49b8231a400072362d8b6d963b5",
         "workforce:read:0f4c29153645ace5d63afa49080f74886e65fc89d1f5806f648d57c61a043771"
       ],
       "config": {
         "fields": {
           "document": "text",
           "submission": "text",
-          "terms": "text"
+          "terms": "text",
+          "case_id": "text",
+          "revision": "integer",
+          "price": "integer",
+          "fees": "integer",
+          "mortgage": "integer",
+          "savings": "integer",
+          "gift": "integer",
+          "repayable": "boolean",
+          "publication": "text",
+          "funding": "text"
         },
-        "inputs": [],
+        "inputs": [
+          "case_id",
+          "revision",
+          "price",
+          "fees",
+          "mortgage",
+          "savings",
+          "gift",
+          "repayable",
+          "publication"
+        ],
         "outputs": {
           "document": "document",
           "submission": "submission",
-          "terms": "terms"
+          "terms": "terms",
+          "funding": "funding"
         },
         "steps": [
           {
@@ -556,7 +577,7 @@
             "request": {
               "work": "read_finding",
               "worker": "buyer_service",
-              "key": "doc_eeac7fd327f4d2d12decee1340936799056289ed3237942f0485d0292995"
+              "key": "doc_78a7616abaa68047dcf7c4b9c58bb8f5fa14b4b2e4b652311b143420e921"
             },
             "output": {
               "text": "submission"
@@ -574,6 +595,115 @@
             },
             "output": {
               "text": "terms"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "CASE-01",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "branch",
+            "field": "revision",
+            "equals": 2,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "branch",
+            "field": "price",
+            "equals": 62500000,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "branch",
+            "field": "fees",
+            "equals": 200000,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "branch",
+            "field": "mortgage",
+            "equals": 50000000,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "branch",
+            "field": "savings",
+            "equals": 10200000,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "branch",
+            "field": "gift",
+            "equals": 2500000,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "branch",
+            "field": "repayable",
+            "equals": false,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "branch",
+            "field": "publication",
+            "equals": "568fc6f644a3435b2ff26f5f6504b28e7d6b35549525821f62f9a8730255f5d7",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "funding": {
+                "kind": "cel",
+                "source": "mortgage + savings + gift == price + fees && savings + gift == 12700000 ? \"MATCH\" : \"BLOCKED\""
+              }
             }
           }
         ]

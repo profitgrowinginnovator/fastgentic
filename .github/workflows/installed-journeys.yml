@@ -1,0 +1,35 @@
+name: Verify installed journeys before merge
+on:
+  pull_request:
+    paths:
+      - "examples/house-buying-assisted/**"
+      - "examples/travel/**"
+      - "examples/network/**"
+      - "sdk/embed/synthetic-*.ts*"
+      - "sdk/tests/house-sale-audit.mjs"
+      - "sdk/tests/journal-revocation.mjs"
+      - "scripts/demos/webchat-browser.mjs"
+      - ".github/workflows/installed-journeys.yml"
+permissions:
+  contents: read
+  actions: read
+  statuses: read
+concurrency:
+  group: installed-journeys-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  build:
+    uses: ./.github/workflows/demo-build.yml
+    with:
+      demo: ""
+  browser:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        # Full assisted inference requires 16 GiB or the protected main Rig route.
+        # The aggregate PR build and scoped_flows still check its package and rules.
+        demo: [travel, network]
+    uses: ./.github/workflows/demo-qualify.yml
+    with:
+      demo: ${{ matrix.demo }}

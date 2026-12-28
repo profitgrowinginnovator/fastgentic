@@ -67,3 +67,60 @@ export async function verifyJournalRevocation(url, owner, peer, execution) {
     assert.equal((await post("/logout", token)).status, 200);
   console.log("Private journal isolated, revoked during delivery and reopened");
 }
+
+// Verify the actual waiting offer, including a reference learned by a different
+// client. Never deliver an action as its authorised owner from this probe.
+export async function verifyPrivateOffer(url, owner, peer, execution) {
+  const base = new URL(url);
+  assert.equal(base.hostname, "127.0.0.1");
+  const request = (path, credential, body = {}) =>
+    fetch(new URL(path, base), {
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(30000),
+      headers: {
+        Authorization: "Bearer " + credential,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+  const sessions = [];
+  const open = async (invitation) => {
+    const res = await request("/local-access-token", invitation);
+    assert.equal(res.status, 200);
+    const { access_token } = await res.json();
+    assert.ok(typeof access_token === "string" && access_token.length > 0);
+    sessions.push(access_token);
+    return access_token;
+  };
+  try {
+    const assigned = await open(owner);
+    const other = await open(peer);
+    const offer = async () => {
+      const res = await request("/presentation-actions", assigned, {
+        execution,
+      });
+      assert.equal(res.status, 200);
+      const value = await res.json();
+      assert.equal(value.execution, execution);
+      assert.ok(
+        Number.isSafeInteger(value.revision) && value.actions.length > 0,
+      );
+      return value;
+    };
+    const before = await offer();
+    const reference = before.actions[0].reference;
+    assert.ok(/^[0-9a-f]{64}$/.test(reference));
+    for (const [path, body] of [
+      ["/presentation-actions", { execution }],
+      ["/presentation-action", { execution, reference }],
+    ]) {
+      const res = await request(path, other, body);
+      assert.equal(res.status, 422);
+      assert.deepEqual(await res.json(), { error: "request rejected" });
+    }
+    assert.deepEqual(await offer(), before);
+  } finally {
+    for (const token of sessions) await request("/logout", token);
+  }
+}
