@@ -125,7 +125,11 @@ try {
     await page.getByText("Case overview", { exact: true }).waitFor();
     await page.waitForLoadState("networkidle");
     // Older signed workspaces predate the session layout.
-    if (simulated && name === "buyer" && (await page.locator(".live-session").count()))
+    if (
+      simulated &&
+      name === "buyer" &&
+      (await page.locator(".live-session").count())
+    )
       await checkSessionLayout(page);
     if (name.includes("_"))
       assert.equal(await page.locator(".live-queue li").count(), 9);
@@ -226,7 +230,17 @@ try {
             name: label,
             exact: true,
           });
-          await button.waitFor({ timeout: 180000 });
+          // An exchange prompt follows several automated steps. Observe the
+          // controller's five-minute limit, but fail on a stop or hold now.
+          const stopped = prompt.getByText(
+            /^(Simulation stopped|Sale on hold)$/,
+          );
+          await button.or(stopped).first().waitFor({ timeout: 300000 });
+          assert.equal(
+            await stopped.count(),
+            0,
+            "Sale stopped before " + label,
+          );
           await prompt
             .getByText(/Fictional sale · Test signatures only/)
             .waitFor();

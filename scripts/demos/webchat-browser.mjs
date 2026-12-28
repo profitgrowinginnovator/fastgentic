@@ -107,8 +107,14 @@ async function revealActions(page, task) {
     if (await action.isVisible()) return;
     if (await collapsed.isVisible()) await collapsed.click();
     await action.or(collapsed).or(unavailable).first().waitFor();
-    if (await unavailable.isVisible())
-      throw Error("Expanded task has no available actions");
+    if (await unavailable.isVisible()) {
+      const missing = await unavailable
+        .filter({ hasText: /^No active/ })
+        .isVisible();
+      throw Error(
+        missing ? "Task has no active actions" : "Task action lookup failed",
+      );
+    }
   }
   await action.waitFor();
 }
@@ -137,7 +143,11 @@ if (existsSync(handoff)) {
         // Report only route classes, never launch URLs, bodies or credentials.
         page.on("requestfailed", (request) => {
           const route = new URL(request.url()).pathname.split("/")[1];
-          if (["invoke", "resume", "local-access-token", "executions"].includes(route))
+          if (
+            ["invoke", "resume", "local-access-token", "executions"].includes(
+              route,
+            )
+          )
             console.log("Participant request failed", person, route);
         });
         page.on("response", (response) => {
@@ -286,6 +296,15 @@ if (beforeRestart) {
     await context.addInitScript({ content: axe.source });
     for (const [path, person] of people.entries()) {
       const page = await context.newPage();
+      page.on("response", (response) => {
+        if (!response.ok())
+          console.log(
+            "Workspace HTTP status",
+            path + 1,
+            response.status(),
+            new URL(response.url()).pathname.split("/")[1],
+          );
+      });
       const button = (name) => page.getByRole("button", { name, exact: true });
       const visible = (name) =>
         page.getByText(name, { exact: true }).first().waitFor();
