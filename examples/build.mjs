@@ -200,7 +200,7 @@ if (variant === "webchat-providers") {
     run(tool, "strip", join(cargoDir, "wasm32-wasip3/release", file + ".wasm"), "-o", output);
     run(tool, "validate", "--features", "all", output);
   }
-  if (process.env.FASTGENTIC_ONLY_DEMO === undefined ||
+  if (!process.env.FASTGENTIC_ONLY_DEMO ||
       read("scripts/demos/catalog.json").demos.some(entry =>
         entry.id === process.env.FASTGENTIC_ONLY_DEMO && entry.providers?.includes("workforce"))) {
     cargo("--release", "-p", "fastgentic-sqlite-provider", "--features", "audited-workforce,execution-history");
