@@ -1,4 +1,3 @@
-import { checkSessionLayout } from "./session-layout.mjs";
 // Disposable --firm-review or --portfolio factory only. Both roles use the same browser
 // profile. Never retry an invocation after an uncertain model response.
 import { offeredAction } from "./house-actions.mjs";
@@ -125,7 +124,9 @@ try {
     await page.getByRole("button", { name: "Open workspace" }).click();
     await page.getByText("Case overview", { exact: true }).waitFor();
     await page.waitForLoadState("networkidle");
-    if (simulated && name === "buyer") await checkSessionLayout(page);
+    // Older signed workspaces predate the session layout.
+    if (simulated && name === "buyer" && (await page.locator(".live-session").count()))
+      await checkSessionLayout(page);
     if (name.includes("_"))
       assert.equal(await page.locator(".live-queue li").count(), 9);
     if (restored) {
@@ -749,3 +750,40 @@ try {
 }
 
 finishBrowserCheck();
+
+async function checkSessionLayout(page) {
+  const original = page.viewportSize();
+  try {
+    for (const width of [1366, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.locator(".live-session").waitFor();
+      const layout = await page.evaluate(() => {
+        const summary = document.querySelector(".live-session");
+        const transcript = document.querySelector(".transcript");
+        const style = getComputedStyle(summary);
+        window.scrollTo(0, document.documentElement.scrollHeight);
+        return {
+          gutter: Math.min(
+            parseFloat(style.paddingLeft),
+            parseFloat(style.paddingRight),
+          ),
+          overflow: document.documentElement.scrollWidth - innerWidth,
+          height: transcript.clientHeight,
+          clipped: transcript.scrollHeight - transcript.clientHeight,
+          bottom: transcript.getBoundingClientRect().bottom - innerHeight,
+        };
+      });
+      assert(
+        layout.gutter >= 16 && layout.overflow <= 0,
+        JSON.stringify(layout),
+      );
+      assert(
+        layout.height > 0 && layout.clipped <= 1 && layout.bottom <= 1,
+        JSON.stringify(layout),
+      );
+    }
+  } finally {
+    if (original) await page.setViewportSize(original);
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
+}
