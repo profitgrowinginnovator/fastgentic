@@ -993,3 +993,27 @@ sign-in timeouts and a stop at the buyer finding. The PR builds the package.
 The full browser audit requires a 16 GiB local host or the protected Rig
 workflow on main. Keep legacy support while
 live research, migration and matched container performance remain open.
+
+### Protected five-user run on 28 December 2026
+
+[The first protected run](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/52241002701)
+stopped after two uploads. The signed 13-step buyer flow needs 12 resumes.
+The simulation client allowed eight. At c5efd704 it allows 16 and preserves
+the execution and revision on every resume. The new unrelated supply test
+failed before the change. All four tests in
+`node --test sdk/tests/synthetic-step.test.mjs` passed after it.
+
+[Protected qualification](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/52252205040/job/161587353751)
+verified five tabs and one start through all 21 steps, six private findings,
+document revisions, the synthetic gift, authorised decisions and registration.
+The first working state to completion took 13.932 s excluding startup.
+The audit reported 161 completed executions and 246 receipted effects.
+The historical 208/275 trace used a different journey. The simulation
+automates participant interactions and checks private findings, so these
+counts alone cannot establish a speedup or equivalent workloads.
+
+- DOCX SHA-256 `cbcc6a5e957affd2b7ec345952e16f122c16e7a609c618cb0a65a9f739174401`
+- PMD SHA-256 `632484f204de549b9a4d8a58b7ff39cf88cb01c331a357e8a32a9f1b4f503058`
+
+The qualification receipt was sealed. The working simulation still needs
+final visual acceptance. Keep the previous signed package for rollback.

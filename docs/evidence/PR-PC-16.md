@@ -1150,3 +1150,23 @@ The Travel MCP test passed role restrictions, response loss, restart,
 conflict and replay. The standalone Network incident and Travel recovery
 controls did not complete. Retain historical profiles, data and signed
 artifacts until equivalent integrated connector behavior is verified.
+
+### Recovery rerun on 28 December 2026
+
+The earlier standalone timeouts were resolved in a sequential run on macOS
+arm64 with the signed 0.5.5 host, Node 24.18.0 and WASI SDK 34. The controls
+ran across the checkout transition from 4dff9b5a to c5efd704. Both trees
+have identical example code. With the release library, asset directory and
+qualification manifest configured as above, both commands exited 0.
+
+- `node examples/travel/centre/recovery-check.mjs` restored manager approval,
+  recovered after a supplier commit and asserted one flight-1930 reservation.
+- `node examples/network/incident.mjs "$FASTGENTIC_EXAMPLE_ASSETS/incident-$RANDOM"`
+  returned link_down for edge-a, the optical-link playbook and field-tech
+  confirmation. Model a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a
+  used 125 input and 14 output tokens.
+
+The [installed Travel run](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/52241015375)
+and [Network run](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/52241005789)
+also passed on 4d4532a4. The standalone connectors and installed browser
+simulations are distinct. Retain historical paths pending integrated parity.
