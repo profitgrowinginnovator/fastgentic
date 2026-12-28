@@ -179,3 +179,14 @@ by default. This adds PC-16 pin and outbox evidence. The version-only
 upgrade did not exercise a breaking schema change or a real customer
 migration. The two house sale policies still require their own pinned
 upgrade and rollback proof in H18 and H19.
+
+Independent review of 0918d252 identified that a checkpoint could preserve
+an initially incorrect digest. The fixture now compares every execution's
+checkpoint against the SHA-256 of the selected installation's authenticated
+files/application.wasm at start and resume. The browser separately compares
+live waiting and completed executions to that checkpoint. Repeating the same
+package races with these assertions passed in 158.40 s for Network and
+166.11 s for Travel. All six Network and eight Travel executions matched
+their respective original or revised package digests above at both stages.
+The 16 Travel sign-in responses persisted. Formatting and strict CLI test
+Clippy passed again.

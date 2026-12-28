@@ -951,6 +951,22 @@ mod tests {
         owned.stop().await;
         owned.0.clear();
         assert!(status.success());
+        if workspace && matches!(stage, "start" | "resume") {
+            // The browser checks continuity against its checkpoint. Also
+            // verify that those executions ran the selected signed root.
+            let expected = digest(tree.join("files/application.wasm")).unwrap();
+            let pins: Vec<(String, String, String)> =
+                serde_json::from_slice(&fs::read(dir.join("browser-checkpoint.json")).unwrap())
+                    .unwrap();
+            assert!(!pins.is_empty());
+            for (_, _, actual) in &pins {
+                assert_eq!(actual, &expected, "wrong application on {stage}");
+            }
+            eprintln!(
+                "Verified {} execution pins against {expected} on {stage}",
+                pins.len()
+            );
+        }
     }
 
     // Exercise discovery before activation, using the same authenticated
