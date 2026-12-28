@@ -194,7 +194,7 @@ export async function runStep(
   }
   check(route && input && input[detail.input] === plan.caseId);
   async function settle(result: Execution) {
-    for (let n = 0; n < 8 && result.status === "runnable"; n++)
+    for (let n = 0; n < 16 && result.status === "runnable"; n++)
       result = await client.resume(result.execution, signal, result.revision);
     return result;
   }
