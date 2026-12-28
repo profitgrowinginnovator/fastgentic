@@ -30,6 +30,19 @@ const { ports } = JSON.parse(
   readFileSync(join(session, "website-launch.json"), "utf8"),
 );
 const url = "http://127.0.0.1:" + ports.website;
+function routeClass(address) {
+  const route = new URL(address).pathname.split("/")[1];
+  return [
+    "invoke",
+    "resume",
+    "local-access-token",
+    "executions",
+    "presentation",
+    "presentation-actions",
+  ].includes(route)
+    ? route
+    : "other";
+}
 const directory = join(session, "credentials/website");
 const participants = readdirSync(directory)
   .filter((x) => x !== "gateway-operator")
@@ -142,12 +155,8 @@ if (existsSync(handoff)) {
         const page = await context.newPage();
         // Report only route classes, never launch URLs, bodies or credentials.
         page.on("requestfailed", (request) => {
-          const route = new URL(request.url()).pathname.split("/")[1];
-          if (
-            ["invoke", "resume", "local-access-token", "executions"].includes(
-              route,
-            )
-          )
+          const route = routeClass(request.url());
+          if (route !== "other")
             console.log("Participant request failed", person, route);
         });
         page.on("response", (response) => {
@@ -156,7 +165,7 @@ if (existsSync(handoff)) {
               "Automatic sign-in HTTP status",
               person,
               response.status(),
-              new URL(response.url()).pathname.split("/")[1],
+              routeClass(response.url()),
             );
         });
         const ticket = tickets[person];
@@ -302,7 +311,7 @@ if (beforeRestart) {
             "Workspace HTTP status",
             path + 1,
             response.status(),
-            new URL(response.url()).pathname.split("/")[1],
+            routeClass(response.url()),
           );
       });
       const button = (name) => page.getByRole("button", { name, exact: true });
