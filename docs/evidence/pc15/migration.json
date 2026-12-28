@@ -1,4 +1,19 @@
 {
+  "retiredCallers": [
+    {
+      "path": "src/bin/fastgentic-travel-demo.rs",
+      "base": "f806084b87eb03d808c7cc49e417ec3333896012147e33c4a0019b71e16d068d",
+      "reviewer": "/root/review",
+      "evidence": "docs/cleanup/travel-server.md",
+      "replacement": {
+        "tests/travel_policy.rs": "599f697a4abc5d23944a82e37d885ecfb35715438fdc2c83cb8df31a897feb54",
+        "scripts/demos/webchat.mjs": "54e96c130a27e2c6b3deb7d68bcbb03a82f2b3f29ee496f0694fc93c28156d6d",
+        "examples/travel/webchat.json": "7e1a8f54090a1cede43db78cac44fc79a77938161eff47d0d264306ab8eef74e",
+        "scripts/demos/webchat-browser.mjs": "2e6e9b7ba7b673f91212892dc337231e3152e323098ec956b61dce10c4ad91ed",
+        "docs/cleanup/travel-server.md": "7e351d705f2dd55642a1f67a05ed8e34b1fe87fea23d315335776a57a9fc1122"
+      }
+    }
+  ],
   "retired": [
     {
       "path": "examples/parallel/check.mjs",

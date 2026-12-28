@@ -1,4 +1,4 @@
-// Test only. Exercise historical readers without the three unbound files.
+// Test only. Exercise historical readers without retired SQL files.
 // Nothing in this scratch tree is signed, installed or used by a running demo.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -15,11 +15,9 @@ import { backup, DatabaseSync } from "node:sqlite";
 import { addDateProposals } from "../examples/house-buying/portal/date-records.mjs";
 
 const root = "examples/house-buying/";
-const retired = new Set(
-  ["open", "receipt", "record"].map(
-    (name) => "portfolio/statements/settlement_" + name + ".sql",
-  ),
-);
+const retired = new Set(JSON.parse(readFileSync("docs/evidence/pc15/migration.json", "utf8")).retired
+  .filter(({ path }) => path.startsWith(root) && path.endsWith(".sql"))
+  .map(({ path }) => path.slice(root.length)));
 const checks = [
   "buyerfunding/review/check.mjs",
   "clearance/check.mjs",
@@ -46,7 +44,7 @@ try {
   });
   for (const file of tracked.split("\0").filter(Boolean)) {
     const path = file.slice(root.length);
-    assert(!retired.has(path), "Unexpected legacy settlement statement " + path);
+    assert(!retired.has(path), "Unexpected retired statement " + path);
     if (
       !checks.includes(path) &&
       !path.endsWith(".sql") &&

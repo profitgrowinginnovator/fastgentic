@@ -5,9 +5,14 @@
 | Demo | Who signs in | What to try |
 | --- | --- | --- |
 | `review-desk` | Two reviewers | Release an invoice to payment scheduling and record customer consent. |
-| `shared-inbox` | Five reviewers | Claim an invoice or an onboarding review. The separate team package has passed local browser tests and awaits publication. |
+| `shared-inbox` | Five reviewers | Claim an invoice or an onboarding review. |
 | `house-buying` | Buyer, seller, both conveyancers and estate agent | Review the same sale with different document permissions. |
-| `house-buying-assisted` | The same five people | Request a finding through Fastgentic Rig. A person still confirms each review. |
+| `house-buying-assisted` | The same five people | Start the assisted sale. The buyer and seller respond while the estate agent and conveyancers handle routine work. |
+| `network` | Three participants | Review private offers and reconnect to a decision. |
+| `travel` | Travellers and managers | Approve or decline a fare exception as an independent reviewer. |
+
+All six packages use the shared Fastgentic CLI and JSON-render webchat.
+See the [Network and Travel walkthrough](network-travel.md).
 
 ## Source inventory and historical qualification notes
 

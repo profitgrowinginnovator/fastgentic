@@ -9,6 +9,10 @@ on:
       - "sdk/tests/house-sale-audit.mjs"
       - "sdk/tests/journal-revocation.mjs"
       - "scripts/demos/webchat-browser.mjs"
+      - "scripts/demos/webchat-browser.json"
+      - "scripts/demos/catalog.json"
+      - ".github/workflows/demo-build.yml"
+      - ".github/workflows/demo-qualify.yml"
       - ".github/workflows/installed-journeys.yml"
 permissions:
   contents: read
@@ -18,18 +22,42 @@ concurrency:
   group: installed-journeys-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
+  scope:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      plan: ${{ steps.scope.outputs.plan }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { changes, installedChecks } from "./scripts/orchestration/documentation.mjs";
+          import { appendFileSync, readFileSync } from "node:fs";
+          const catalog = JSON.parse(readFileSync("scripts/demos/catalog.json", "utf8"));
+          const plan = installedChecks(changes(process.env.BASE), catalog.demos);
+          appendFileSync(process.env.GITHUB_OUTPUT, "plan=" + JSON.stringify(plan) + "\n");
+          NODE
   build:
+    needs: scope
+    if: fromJSON(needs.scope.outputs.plan).build
     uses: ./.github/workflows/demo-build.yml
     with:
       demo: ""
   browser:
-    needs: build
+    needs: [scope, build]
+    if: fromJSON(needs.scope.outputs.plan).selected[0] != null
     strategy:
       fail-fast: false
       matrix:
         # Full assisted inference requires 16 GiB or the protected main Rig route.
         # The aggregate PR build and scoped_flows still check its package and rules.
-        demo: [travel, network]
+        demo: ${{ fromJSON(needs.scope.outputs.plan).selected }}
     uses: ./.github/workflows/demo-qualify.yml
     with:
       demo: ${{ matrix.demo }}

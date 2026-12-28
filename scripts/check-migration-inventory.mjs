@@ -1,8 +1,9 @@
 // Qualification only. Compare the historical retirement ledger with tracked
 // examples and the explicitly inspected source changes. Never write a baseline.
+import { verifyRetirements } from "./retirement-evidence.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync, lstatSync } from "node:fs";
 import { strict as assert } from "node:assert";
 
 const read = (path) => readFileSync(path, "utf8");
@@ -39,8 +40,7 @@ for (const row of ledger) {
   const removal = retired.get(path);
   if (removal) {
     if (kind === "statement") {
-      assert.match(path, /^examples\/house-buying\/portfolio\/statements\/settlement_(open|record|receipt)\.sql$/);
-      assert.ok(removal.replacement.some(p => p.endsWith(".sql")));
+      assert.ok(path.endsWith(".sql"), path);
       retiredStatements.add(path);
     } else assert.equal(kind, "embedded SQL or driver");
     assert.equal(removal.base, prior);
@@ -136,16 +136,37 @@ assert.equal(additional.size, inventory.additionalCandidates.length);
 const callers = read("docs/evidence/pc15/callers.tsv").trimEnd().split("\n");
 assert.equal(callers.shift(), "path\tsha256\towner\tkind\tevidence");
 const counts = new Map();
+const removed = new Map(current.retiredCallers.map(r => [r.path, r]));
+assert.equal(removed.size, current.retiredCallers.length);
 for (const row of callers) {
   const [file, hash, owner, kind, evidence, ...extra] = row.split("\t");
   assert.ok(
-    additional.delete(file) && !seen.has(file) && tracked.has(file),
+    additional.delete(file) && !seen.has(file),
     "Reconcile candidate " + file,
   );
   assert.equal(extra.length, 0, file);
   assert.match(owner, /^PC-(15|16|17|19)$/, file);
   assert.match(kind, /^(metadata|probe|platform|packaging|migrate)$/, file);
   assert.ok(evidence?.trim(), file);
+  if (removed.has(file)) {
+    const r = removed.get(file);
+    removed.delete(file);
+    assert(kind === "migrate" && r.base === hash && !tracked.has(file) && !existsSync(file), file);
+    assert(r.reviewer.trim() && r.replacement[r.evidence], file);
+    for (const [input, pin] of Object.entries(r.replacement)) {
+      assert(tracked.has(input) && lstatSync(input).isFile(), input);
+      assert.equal(createHash("sha256").update(readFileSync(input)).digest("hex"), pin, input);
+    }
+    const report = read(r.evidence);
+    assert(report.includes(file) && report.includes(r.reviewer), file);
+    const stem = file.split("/").pop().replace(/\.rs$/, "");
+    for (const path of tracked)
+      if (/\.(?:rs|[cm]?[jt]sx?|toml|ya?ml|sh|py|json)$/.test(path) && !/^(docs|prs)\//.test(path))
+        assert(!read(path).includes(stem), "Retired caller in " + path);
+    counts.set("retired", (counts.get("retired") ?? 0) + 1);
+    continue;
+  }
+  assert(tracked.has(file), file);
   assert.equal(
     createHash("sha256").update(readFileSync(file)).digest("hex"),
     hash,
@@ -153,6 +174,7 @@ for (const row of callers) {
   );
   counts.set(kind, (counts.get(kind) ?? 0) + 1);
 }
+assert.equal(removed.size, 0);
 assert.deepEqual([...additional], [], "Missing caller evidence");
 for (const [pc, files] of buckets) {
   console.log(pc, files.length, "active SQL files");
@@ -213,3 +235,7 @@ if (process.argv.includes("--statement-callers")) {
   }
 }
 console.log("PC-17 statements with local SQL grants", statements.filter((p) => bindings.has(p)).length);
+
+const suites = verifyRetirements(tracked, current.retired, JSON.parse(read("docs/cleanup/retirement-reviews.json")));
+for (const runner of suites)
+  execFileSync(process.execPath, [runner], { stdio: "inherit", timeout: 180000 });

@@ -1,0 +1,29 @@
+[
+  {
+    "path": "examples/house-buying/portfolio/statements/settlement_open.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Retain historical data, released artifacts and portfolio detail readers.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/settlement-review.md",
+    "sha256": "cc13083aef8c20c5edddaf48a7c9fd6e91b0baca697683da0ff4e337a5711a73"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/settlement_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Retain historical data, released artifacts and portfolio detail readers.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/settlement-review.md",
+    "sha256": "4857962a95e6fec571f83a79997ed50fe5a8c00b595dc8b30d09a9a5a95ada8e"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/settlement_record.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Retain historical data, released artifacts and portfolio detail readers.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/settlement-review.md",
+    "sha256": "4ca0e27dceeefd6aab06b960b5420ce478df5d285d5b26cadb09f51110e4c807"
+  }
+]

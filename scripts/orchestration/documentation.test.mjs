@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { checks, changes, document, workspaceChecks } from "./documentation.mjs";
+import { installedChecks, checks, changes, document, workspaceChecks } from "./documentation.mjs";
 import { readFileSync } from "node:fs";
 
 test("workspace PR checks select each active demo independently", () => {
@@ -76,4 +76,16 @@ test("select relevant PR checks and fail closed on unknown comparisons", () => {
   for(const files of [[],["Cargo.toml"],["unknown"],["examples/invalid\nfile.json"]]) {
     assert(Object.values(checks(files)).every(Boolean));
   }
+});
+
+test("installed journeys reuse the complete diff and retain shared coverage", () => {
+  const demos = JSON.parse(readFileSync("scripts/demos/catalog.json")).demos;
+  const plan = (...paths) => installedChecks(paths, demos);
+  assert.deepEqual(plan("examples/network/decisions.json"), { build: true, selected: ["network"] });
+  assert.deepEqual(plan("examples/travel/webchat.json"), { build: true, selected: ["travel"] });
+  assert.deepEqual(plan("examples/house-buying-assisted/simulation.json"), { build: true, selected: [] });
+  assert.deepEqual(plan("docs/cli.md"), { build: false, selected: [] });
+  for (const paths of [[], ["examples/travel/runtime.mjs"], ["scripts/demos/webchat-browser.mjs"], ["sdk/tests/journal-revocation.mjs"],
+      ["examples/network/decisions.json", "examples/travel/webchat.json"]])
+    assert.deepEqual(plan(...paths), { build: true, selected: ["network","travel"] });
 });

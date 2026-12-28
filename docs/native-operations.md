@@ -1,5 +1,7 @@
 # Native operations migration
 
+The [cleanup inventory](cleanup/README.md) records retired publisher, installer and Travel sources. Paths below describe earlier releases. Use the Rust distribution tools and signed demo catalogue for current installations.
+
 The current migration branch has removed the Python programs from `cli/` and `deployment/`. The public Rust CLI owns local and cloud operations, offline deployment and SDK generation. The production dispatcher and smoke image run Rust binaries. Repository qualification still uses Python for fixtures and independent checks. The source inventory below names historical paths to show where each responsibility moved.
 
 The historical v0.1.0/v0.2.0 installers and earlier Cloud Run/SDK-demo workflows require an interpreter. The consolidated release candidate replaces their CLI and deployment runtime paths with Rust. Keep their documented prerequisites until superseding releases pass the gates below.
