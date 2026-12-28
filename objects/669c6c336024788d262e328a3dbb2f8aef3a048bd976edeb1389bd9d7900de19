@@ -1,0 +1,307 @@
+{
+  "actor": "gateway",
+  "workspace_deployment": "deployment.json",
+  "public": {
+    "matter_portfolio.list": [
+      "list",
+      "matter_portfolio.list@1"
+    ],
+    "matter_portfolio.detail": [
+      "detail",
+      "matter_portfolio.detail@1"
+    ],
+    "matter_portfolio.documents": [
+      "documents",
+      "matter_portfolio.documents@1"
+    ],
+    "matter_portfolio.document": [
+      "document",
+      "matter_portfolio.document@1"
+    ],
+    "matter_portfolio.entry": [
+      "entry",
+      "matter_portfolio.entry@1"
+    ],
+    "document_signing.signature_tasks": [
+      "signature_tasks",
+      "document_signing.signature_tasks@1"
+    ],
+    "document_signing.sign_revision": [
+      "sign_revision",
+      "document_signing.sign_revision@1"
+    ],
+    "document_signing.countersign_revision": [
+      "countersign_revision",
+      "document_signing.countersign_revision@1"
+    ],
+    "receipt_delivery.delivery_pair": [
+      "delivery_pair",
+      "receipt_delivery.delivery_pair@1",
+      "invoke:accept_delivery"
+    ],
+    "receipt_delivery.accept_delivery": [
+      "accept_delivery",
+      "receipt_delivery.accept_delivery@1"
+    ],
+    "sale_clearance.clearance_tasks": [
+      "clearance_tasks",
+      "sale_clearance.clearance_tasks@1"
+    ],
+    "sale_clearance.respond": [
+      "respond",
+      "sale_clearance.respond@1"
+    ],
+    "sale_clearance.clear": [
+      "clear",
+      "sale_clearance.clear@1"
+    ],
+    "sale_clearance.consent": [
+      "consent",
+      "sale_clearance.consent@1"
+    ],
+    "sale_clearance.funds": [
+      "funds",
+      "sale_clearance.funds@1"
+    ],
+    "matter_portfolio.exchange": [
+      "exchange",
+      "matter_portfolio.exchange@1"
+    ],
+    "matter_portfolio.complete": [
+      "complete",
+      "matter_portfolio.complete@1"
+    ],
+    "matter_portfolio.release_keys": [
+      "release_keys",
+      "matter_portfolio.release_keys@1"
+    ],
+    "matter_portfolio.register": [
+      "register",
+      "matter_portfolio.register@1"
+    ],
+    "matter_portfolio.price_review": [
+      "price_review",
+      "matter_portfolio.price_review@1"
+    ],
+    "matter_portfolio.review": [
+      "review",
+      "matter_portfolio.review@1"
+    ],
+    "matter_portfolio.buyer_findings": [
+      "buyer_findings",
+      "matter_portfolio.buyer_findings@1"
+    ],
+    "matter_portfolio.seller_findings": [
+      "seller_findings",
+      "matter_portfolio.seller_findings@1"
+    ]
+  },
+  "artifact_read": {
+    "directory": "publications",
+    "route": [
+      "document_asset",
+      "matter_portfolio.document_asset@1"
+    ]
+  },
+  "artifact_upload": {
+    "directory": "incoming",
+    "validator": "{{installed-validator}}",
+    "validator_sha256": "{{installed-validator-sha256}}",
+    "revision": {
+      "mirrors": [
+        "subjects",
+        "peer-subjects"
+      ],
+      "authorize": [
+        "revision_open",
+        "document_signing.revision_open@1"
+      ],
+      "record": [
+        "revision_record",
+        "document_signing.revision_record@1"
+      ]
+    },
+    "authorize": [
+      "submission_open",
+      "matter_portfolio.submission_open@1"
+    ],
+    "record": [
+      "submission_record",
+      "matter_portfolio.submission_record@1"
+    ]
+  },
+  "workforce_directory": {
+    "activation": {
+      "controller": "estate_agent",
+      "expires_ms": 1893456000000,
+      "release": "b4fedf7eb7b9925fa1051e12bd42a48aa8e81cbfaf3205bdaae9c5435eb745ac",
+      "subject": "18 Willow Avenue",
+      "workers": [
+        {
+          "actor": "buyer_service",
+          "firm": "buyer",
+          "policy": "2a81ea7f91147c0e38e59eab73aed8552ada4c181e2af94de3476bb72b86c012"
+        },
+        {
+          "actor": "seller_service",
+          "firm": "seller",
+          "policy": "ad313da2bc316bd8c37843e5903df72faef9012a9f035b2b21004233c86dd34e"
+        }
+      ]
+    },
+    "evidence": [],
+    "workers": [
+      {
+        "actor": "buyer_service",
+        "capacity": 1,
+        "clearance": [
+          "18 Willow Avenue"
+        ],
+        "firm": "buyer",
+        "qualifications": [],
+        "roles": []
+      },
+      {
+        "actor": "seller_service",
+        "capacity": 1,
+        "clearance": [
+          "18 Willow Avenue"
+        ],
+        "firm": "seller",
+        "qualifications": [],
+        "roles": []
+      }
+    ]
+  },
+  "workforce_review": [
+    "workforce",
+    "local.workforce@1",
+    "fs:workforce"
+  ],
+  "activated_components": {
+    "d473e585ea2c26211a9c1c3edaf85a73f78b6320ee0234726e92eabfbe58edc0": "{{component:d473e585ea2c26211a9c1c3edaf85a73f78b6320ee0234726e92eabfbe58edc0}}",
+    "fa243d5dd5bb2c930a97e8828d9b2de05248adcbf63a4c80796ce91ef14c2a9f": "{{component:fa243d5dd5bb2c930a97e8828d9b2de05248adcbf63a4c80796ce91ef14c2a9f}}"
+  },
+  "continuations": {
+    "activated": [
+      {
+        "runner": "buyer_service",
+        "dedicated_timer_store": "state",
+        "executions": [],
+        "starts": [
+          {
+            "route": "buyer_intake",
+            "contract": "firm_advice.buyer_intake@1",
+            "key": "doc_94b469bfc0524341ee44babf28acbc70fe788752778bcea16227bed2811c",
+            "evidence": {
+              "component": "d473e585ea2c26211a9c1c3edaf85a73f78b6320ee0234726e92eabfbe58edc0",
+              "publication": "f7304463944a6624baa0b716b8cc4ab581bf0be7aa9c72f05c822a6fac229da3",
+              "reader": "buyer_conveyancer"
+            },
+            "input": {
+              "prompt": "Does the stated buyer contribution include an allowance for fees?\nPassage from Mortgage offer summary, revision 1:\n## Buyer file · Private\n\nThe lender has offered £500,000 against the revised valuation. The buyer will contribute £127,000 including the £2,000 fee allowance.\n\n## Evidence requested\n\nPlease upload the training contribution statement under Your actions for your conveyancer."
+            }
+          },
+          {
+            "route": "buyer_intake",
+            "contract": "firm_advice.buyer_intake@1",
+            "key": "doc_7fdc0b54c6e0acde051286bf2dd2931b4f6a35431ada2d29091ebe10b536",
+            "evidence": {
+              "component": "d473e585ea2c26211a9c1c3edaf85a73f78b6320ee0234726e92eabfbe58edc0",
+              "publication": "f0ff1b9dcc8261013ec93286541c2017c40c6749cccc70729f7efef016219c6f",
+              "reader": "buyer_conveyancer"
+            },
+            "input": {
+              "prompt": "Does the previous price remain in effect pending acceptance?\nPassage from Memorandum of sale, revision 2:\n## Proposed amendment · 12 December\n\nThe buyer proposes £625,000 after the roof inspection. This is a reduction of £10,000. The earlier price remains in place until both parties accept.\n\n## Terms unchanged\n\nThe fitted kitchen, garden shed and both parking spaces remain included. The agent will coordinate access."
+            }
+          },
+          {
+            "route": "buyer_intake",
+            "contract": "firm_advice.buyer_intake@1",
+            "key": "doc_eeac7fd327f4d2d12decee1340936799056289ed3237942f0485d0292995",
+            "evidence": {
+              "component": "d473e585ea2c26211a9c1c3edaf85a73f78b6320ee0234726e92eabfbe58edc0",
+              "publication": "96889ab549ff4fbe58679fe2105fc6097b9bf556eae595bf044863b167550cfb",
+              "reader": "buyer_conveyancer",
+              "submission": {
+                "identity": "buyer_service_receipt",
+                "component": "fa243d5dd5bb2c930a97e8828d9b2de05248adcbf63a4c80796ce91ef14c2a9f",
+                "route": "publication_open",
+                "contract": "matter_portfolio.publication_open@1",
+                "permission": "sql:document_publication_open",
+                "input": {
+                  "case_id": "CASE-01",
+                  "submitter": "buyer",
+                  "request_id": "Contribution-statement",
+                  "pmd_sha256": "96889ab549ff4fbe58679fe2105fc6097b9bf556eae595bf044863b167550cfb"
+                }
+              }
+            },
+            "input": {
+              "prompt": "Does the buyer confirm a contribution of £127,000?\n# Buyer contribution\n\nI confirm the training contribution of £127,000 for 18 Willow Avenue, subject to the revised terms.\n\nSynthetic file · CASE-01\n"
+            }
+          }
+        ]
+      },
+      {
+        "runner": "seller_service",
+        "dedicated_timer_store": "state",
+        "executions": [],
+        "starts": [
+          {
+            "route": "seller_intake",
+            "contract": "firm_advice.seller_intake@1",
+            "key": "doc_6c9b7079834ecbf6ca60464d50b1a0f5aef6f416746ca05adb24d03863a2",
+            "evidence": {
+              "component": "d473e585ea2c26211a9c1c3edaf85a73f78b6320ee0234726e92eabfbe58edc0",
+              "publication": "774b624a148c559058682b523e0a295485c3c9d5e74374293a8023b54dacb5a4",
+              "reader": "seller_conveyancer"
+            },
+            "input": {
+              "prompt": "Does the seller intend to remove any items?\nPassage from Fixtures and fittings, revision 1:\n## Seller file · Private\n\nThe seller is leaving the integrated oven, induction hob and fitted wardrobes. The dining table and freestanding bookcase will be removed.\n\n## Evidence requested\n\nPlease upload the training fixtures confirmation under Your actions."
+            }
+          },
+          {
+            "route": "seller_intake",
+            "contract": "firm_advice.seller_intake@1",
+            "key": "doc_00856952a9790489696e454249bc3e807894d6dcd317e56b7c8811ca0b9b",
+            "evidence": {
+              "component": "d473e585ea2c26211a9c1c3edaf85a73f78b6320ee0234726e92eabfbe58edc0",
+              "publication": "f0ff1b9dcc8261013ec93286541c2017c40c6749cccc70729f7efef016219c6f",
+              "reader": "seller_conveyancer"
+            },
+            "input": {
+              "prompt": "Does the previous price remain in effect pending acceptance?\nPassage from Memorandum of sale, revision 2:\n## Proposed amendment · 12 December\n\nThe buyer proposes £625,000 after the roof inspection. This is a reduction of £10,000. The earlier price remains in place until both parties accept.\n\n## Terms unchanged\n\nThe fitted kitchen, garden shed and both parking spaces remain included. The agent will coordinate access."
+            }
+          },
+          {
+            "route": "seller_intake",
+            "contract": "firm_advice.seller_intake@1",
+            "key": "doc_7efd483bee0560d719d800e047de28f0a8444c99e521bdcf47aaef9dd45a",
+            "evidence": {
+              "component": "d473e585ea2c26211a9c1c3edaf85a73f78b6320ee0234726e92eabfbe58edc0",
+              "publication": "62b51f18e311ae32665607bb1e01c9ff3dc04e0a690b6eb72e1a950341af9c2d",
+              "reader": "seller_conveyancer",
+              "submission": {
+                "identity": "seller_service_receipt",
+                "component": "fa243d5dd5bb2c930a97e8828d9b2de05248adcbf63a4c80796ce91ef14c2a9f",
+                "route": "publication_open",
+                "contract": "matter_portfolio.publication_open@1",
+                "permission": "sql:document_publication_open",
+                "input": {
+                  "case_id": "CASE-01",
+                  "submitter": "seller",
+                  "request_id": "Fixtures-confirmation",
+                  "pmd_sha256": "62b51f18e311ae32665607bb1e01c9ff3dc04e0a690b6eb72e1a950341af9c2d"
+                }
+              }
+            },
+            "input": {
+              "prompt": "Does the seller confirm that the garden shed is included?\n# Seller fixtures\n\nI confirm that the kitchen fittings, wardrobes and garden shed are included in the Willow Avenue sale.\n\nSynthetic file · CASE-01\n"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
