@@ -8,6 +8,8 @@ the [brief](../../prs/PRs/PC-16-network-travel.md) and its prerequisites.
 
 ## What works locally
 
+See the [inbox qualification](../cleanup/qualification.md#travel-and-network-inbox-reads--28-december-2026) for the later manager sign-in fix and its limits.
+
 The [browser gallery](../demos/network-travel.md) shows the real shared webchat.
 Commit `46f1c7f` added the two JSON workspaces and interactive demo setup.
 Commit `47cace6` integrated the installed-CLI packaging work.

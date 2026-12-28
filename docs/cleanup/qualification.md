@@ -190,3 +190,38 @@ package races with these assertions passed in 158.40 s for Network and
 their respective original or revised package digests above at both stages.
 The 16 Travel sign-in responses persisted. Formatting and strict CLI test
 Clippy passed again.
+
+## Travel and Network inbox reads · 28 December 2026
+
+The reviewed local runtime at `4b9dc961` includes the shared inbox change
+from `931e7743`. A manager signing in before submissions previously triggered
+four failed individual reads per start. The client now requests a bounded
+list of offers. Both gateways filter unavailable candidates. The initial
+implementation also hid a denied store read. Independent review caught it
+and approved the correction after the kernel separated store errors from
+candidate filtering. See [ADR 0078](../adr/0078-presentation-offers.md).
+
+The offline release build of fastgentic 0.5.5 for local testing had SHA-256
+`80c3e803a79bf9a8675c3a7cfe4f42cfa9afcaa7f41e8294b7cdc7ae4b300414`.
+This is a private build. Published binaries were unchanged.
+The signed Travel and Network application digests matched the original
+packages above. The rebuilt browser client used the shared SDK.
+
+- `cargo test --locked --offline -p fastgentic-kernel --test execution_store denied_store_is_not_an_empty_offer_list`
+  passed with the SQLite provider in 85.25 s. Removing invoke:state changed
+  the result from missing to denied. PostgreSQL was not rerun here.
+- `cargo test --locked --offline -p fastgentic --bin fastgentic` passed
+  90 tests with five ignored in 6.38 s. Formatting and strict Clippy for
+  the execution store test passed. Gitleaks 8.30.1 found zero issues in
+  4,260 files.
+- Ran prepare_built_portable_package with --ignored --nocapture,
+  FASTGENTIC_LOCAL_BROWSER=1 and FASTGENTIC_TEST_OFFERS=1 against the
+  installed private runtime. Travel passed in 158.94 s and Network in
+  120.35 s. Each browser run restored 12 paths and logged zero
+  sign-in HTTP 422 responses. Travel checked four private offers and
+  rejected a stale decision. Network checked three private offers.
+  These are functional test durations, outside the performance gate.
+
+S4 and N3 remain open. The synthetic directory still supplies candidate IDs.
+Private discovery, concurrent claims and changing eligibility require
+separate verification. This run did not qualify the PC-17 sale workflows.
