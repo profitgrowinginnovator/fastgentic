@@ -1,3 +1,4 @@
+import { checkSessionLayout } from "./session-layout.mjs";
 // Disposable --firm-review or --portfolio factory only. Both roles use the same browser
 // profile. Never retry an invocation after an uncertain model response.
 import { offeredAction } from "./house-actions.mjs";
@@ -124,6 +125,7 @@ try {
     await page.getByRole("button", { name: "Open workspace" }).click();
     await page.getByText("Case overview", { exact: true }).waitFor();
     await page.waitForLoadState("networkidle");
+    if (simulated && name === "buyer") await checkSessionLayout(page);
     if (name.includes("_"))
       assert.equal(await page.locator(".live-queue li").count(), 9);
     if (restored) {

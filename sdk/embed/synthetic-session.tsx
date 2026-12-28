@@ -524,7 +524,7 @@ export function SyntheticSession({
     );
   add("root", "Stack", { gap: "spacious" }, root);
   return (
-    <section aria-label="Synthetic participants" aria-live="polite">
+    <section className="live-session" aria-label="Synthetic participants" aria-live="polite">
       {ui && (interactive || phase === "ready") && (
         <div className="fg-presentation" data-theme={dark ? "dark" : "light"}>
           <FastgenticProcessTimeline
