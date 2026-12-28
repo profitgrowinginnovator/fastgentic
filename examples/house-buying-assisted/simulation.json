@@ -2,7 +2,7 @@
   "subject": "18 Willow Avenue",
   "controller": "estate_agent",
   "caseId": "CASE-01",
-  "notice": "Fictional sale · Test signatures only. No funds move and no real registration is filed.",
+  "notice": "Fictional sale · Test signatures only. No real money moves or registration is filed.",
   "firms": {
     "buyer_conveyancer": "Buyer’s conveyancer",
     "seller_conveyancer": "Seller’s conveyancer"
@@ -193,6 +193,11 @@
             "hold": "The seller declined the revised offer. There is no authority to exchange at £625,000."
           }
         ]
+      },
+      "updates": {
+        "estate_agent": "I sent the buyer’s £625,000 offer to the seller.",
+        "buyer_conveyancer": "My client approved the lower price. I’m waiting for the seller’s response.",
+        "seller_conveyancer": "I compared the two prices. The change is £10,000, with the original fixtures still included."
       }
     },
     {
@@ -308,6 +313,10 @@
             "hold": "Exchange is blocked. Both clients must agree to the price and date."
           }
         ]
+      },
+      "updates": {
+        "buyer_conveyancer": "I verified the documents. I need my client’s authority to exchange.",
+        "seller_conveyancer": "I’ve returned both countersigned documents."
       }
     },
     {
@@ -333,6 +342,10 @@
             "hold": "Exchange is blocked. Both clients must agree to the price and date."
           }
         ]
+      },
+      "updates": {
+        "buyer_conveyancer": "My client authorised exchange. I’m waiting for the seller’s authority.",
+        "seller_conveyancer": "I need my client’s authority before exchange can proceed."
       }
     },
     {
@@ -461,6 +474,10 @@
             }
           ],
           "evidence": "The original terms include the fitted kitchen, garden shed and two parking spaces."
+        },
+        "updates": {
+          "buyer_conveyancer": "I asked whether the shed stays at the lower price.",
+          "seller_conveyancer": "I’m checking the fixtures with my client before replying."
         }
       },
       {
@@ -567,8 +584,8 @@
       ],
       [
         "Both firms have the revised price. I’m tracking their enquiries.",
-        "I’m checking the lender’s offer and the buyer’s statement. I’ve asked whether the shed stays.",
-        "I’m checking the seller’s fixtures reply against the original agreement."
+        "I’m checking the lender’s offer and the buyer’s contribution.",
+        "I’m comparing the original agreement with the fixtures list."
       ],
       [
         "I’ll wait for both clients to authorise 12 January.",

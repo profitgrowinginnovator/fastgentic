@@ -449,6 +449,7 @@ export function SyntheticSession({
     }),
     answer("detail", description),
   ];
+  if (description !== plan.notice) parts.push(answer("notice", plan.notice));
   if (mine && decision) {
     if (decision.evidence)
       parts.push(
@@ -490,8 +491,9 @@ export function SyntheticSession({
             ? "No further action."
             : phase === "ready"
               ? "Standing by"
-              : ((interactive ? current?.updates?.[id] : undefined) ??
-                ui?.updates[stage]?.[i] ??
+              : ((interactive
+                  ? (current?.updates?.[id] ?? ui?.updates[stage]?.[i])
+                  : undefined) ??
                 latest ??
                 "Waiting for instructions");
         return add("agent" + i, "Card", { title }, [

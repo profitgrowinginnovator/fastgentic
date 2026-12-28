@@ -224,6 +224,9 @@ try {
             exact: true,
           });
           await button.waitFor({ timeout: 180000 });
+          await prompt
+            .getByText(/Fictional sale · Test signatures only/)
+            .waitFor();
           for (const [other, tab] of Object.entries(tabs))
             if (actor !== other)
               assert.equal(
@@ -258,6 +261,26 @@ try {
                 ".png",
             ),
           });
+          if (label === "Ask to keep the shed") {
+            const buyer = tabs[actor];
+            const original = buyer.viewportSize();
+            await buyer.setViewportSize({ width: 390, height: 844 });
+            await buyer
+              .getByRole("button", { name: "Switch to dark mode" })
+              .click();
+            await prompt.screenshot({
+              path: join(captures, "negotiation-mobile.png"),
+            });
+            assert(
+              await buyer.evaluate(
+                () => document.documentElement.scrollWidth <= innerWidth + 1,
+              ),
+            );
+            await buyer
+              .getByRole("button", { name: "Switch to light mode" })
+              .click();
+            await buyer.setViewportSize(original);
+          }
           await button.click();
         };
         await decide("estate_agent", "Start interactive sale");
