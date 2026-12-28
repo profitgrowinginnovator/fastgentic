@@ -1,7 +1,7 @@
 # PC-16 and PC-17 remaining acceptance work
 
 Both milestones are open. Assessment follows [cleanup and controls](README.md)
-at 00d54236. This is a plan. No new feature implementation has started.
+at 00d54236. This is the original plan. See [qualification progress](qualification.md) for subsequent results.
 The estimates are focused engineering time for one bounded change and its
 targeted check. Waiting for hardware, review, external services or approvals
 is excluded. A failing parity comparison keeps that path supported.

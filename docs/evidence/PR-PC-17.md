@@ -1051,3 +1051,43 @@ without submitting consent. An agreed exclusion requires a revised signed
 fixture before completion. Closing a tab can require manual recovery.
 Keep 0.5.8 available for rollback. Final visual acceptance and production
 publication are separate from local qualification.
+
+### H1 · Historical sale acceptance cross-check, 28 December 2026
+
+At cleanup base dc0e1afb, `gh pr view 79 --json state,headRefOid,mergedAt,mergeCommit,title`
+reported [#79](https://github.com/profitgrowinginnovator/fastgentic/pull/79)
+open with head `12b1cc900ca4fd14037fbb5a0098d504eadb6fad7ed4f8ee501b15550047f962`
+and no merge. Its [last diagnostic](https://github.com/profitgrowinginnovator/fastgentic/blob/12b1cc900ca4fd14037fbb5a0098d504eadb6fad7ed4f8ee501b15550047f962/docs/evidence/PR-RD-14.md)
+found zero participant rows after two instruction downloads. A second host
+reading assigned_case encountered exclusive ownership until the gateway
+stopped. The six-runner build produced candidate hashes only. The current
+engine source is e75943b20ad0a7335e8dd8ec22e7fdf252dd0a091ea371541408a0e24ae59b0f.
+Do not replace those pins or infer parity from that repair branch.
+
+Run `node scripts/check-migration-inventory.mjs --house-dispositions` with
+Node 24.18.0. After the normal recovery checks, each tab-separated row
+identifies the baseline file, disposition and callers or replacements.
+The first reconciliation omitted 20 schema rows and failed its coverage
+check. Including both historical kinds produced 140 unique dispositions.
+112 have exact local grants, three have checked direct probes, 22 have
+historical discovery roots and three are retired with approved replacements.
+Historical discovery includes 20 schemas and two statements outside statement
+directories. It does not establish that every reference is current. Retain
+all 137 live files pending reviewed parity. See the historical installer
+checks above and [H9–H20](../cleanup/completion.md#pc-17-domain-work).
+
+| RD-14 and repair obligation | Evidence retained | Remaining acceptance |
+|---|---|---|
+| One launch, five isolated perspectives and shared webchat | [Installed controls](../cleanup/README.md#installed-synthetic-journeys), five tabs per sale | H2, H3, H22–H23 for fallback, denial, mobile and owner review |
+| Offer, terms, independent firms and private gift declaration | Assisted 0.5.8 arithmetic and 0.5.9 client decisions | H4, H7, H15. Reproduce two enrolled instructions under one gateway owner and require the correct private assignment after restart. |
+| Original DOCX, PMD, revision signatures, peer delivery and countersignature | Protected run hashes above and local receipt checks | H5–H6, H17. Verify signed A2A handoff and stale rejection on both sides of the journal boundary. |
+| Local inference, RAG and reserved human authority | 0.5.6 local model, six findings, [worker delivery](pc17/worker-delivery.md) | S7, H4, H7. Prove exact passage binding and new work without a controlling browser tab. |
+| Fraud hold, conflicting dates, withdrawal, funds, settlement, keys and registration | Existing coordinator probes and complete synthetic sale audits | H3, H8–H16, H21 for failed writes, role parity, one settlement and auditable completion |
+| Waiting v1, concurrent v2, JSON approval and presentation change | Activation fixture and prior release rehearsals | H18–H19. Include an additional approval and catalogue component, verify uninterrupted old wait and rollback. |
+| Independent organisations and removal of worker, portal and relay | Portal cursor and federation probes | H20, X1–X2. Keep nonportable historical readers and signed data until independently cleared. |
+
+For H18 use the prior manual 0.5.4 and assisted 0.5.6 walkthroughs above,
+retain assisted 0.5.8 for rollback and compare 0.5.9 separately. Use the
+recorded application hashes and authenticated installation metadata to
+distinguish releases. Current installed control pins are in
+[installed.jsonl](../cleanup/installed.jsonl). No real client data was used.

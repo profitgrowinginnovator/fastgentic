@@ -937,6 +937,64 @@ mod tests {
         assert!(status.success());
     }
 
+    // Exercise discovery before activation, using the same authenticated
+    // publication over the filesystem and the GitHub protocol fixture.
+    async fn preflight_package(
+        source: &str,
+        transport: &SnapshotTransport<'_>,
+        settings: Option<PathBuf>,
+    ) -> Value {
+        let scratch = tempfile::tempdir().unwrap();
+        let root = scratch.path().join("uninstalled");
+        let mut options = settings::Options {
+            describe: true,
+            non_interactive: true,
+            ..Default::default()
+        };
+        let description = prepare_using(&root, source, false, LIMIT, transport, &options)
+            .await
+            .unwrap();
+        let template = scratch.path().join("template.json");
+        options.describe = false;
+        options.write_template = Some(template.clone());
+        prepare_using(&root, source, false, LIMIT, transport, &options)
+            .await
+            .unwrap();
+        let blank: Value = serde_json::from_slice(&fs::read(&template).unwrap()).unwrap();
+        let requirements: Requirements =
+            serde_json::from_value(description["requirements"].clone()).unwrap();
+        assert_eq!(blank, requirements.template());
+        assert!(
+            blank["secrets"]
+                .as_object()
+                .unwrap()
+                .values()
+                .all(Value::is_null)
+        );
+        assert!(!root.exists());
+        options.write_template = None;
+        options.validate_only = true;
+        options.settings = Some(settings.unwrap_or(template));
+        let valid = prepare_using(&root, source, false, LIMIT, transport, &options)
+            .await
+            .unwrap();
+        assert_eq!(valid["valid"], true);
+        assert_eq!(valid["demo"], description["application"]);
+        assert!(!root.exists());
+        let mut invalid = tempfile::NamedTempFile::new_in(scratch.path()).unwrap();
+        serde_json::to_writer(&mut invalid, &json!({"config":{"!undeclared":true}})).unwrap();
+        options.settings = Some(invalid.path().into());
+        let error = prepare_using(&root, source, false, LIMIT, transport, &options)
+            .await
+            .unwrap_err();
+        assert!(
+            error.to_string().contains("unknown deployment key"),
+            "{error}"
+        );
+        assert!(!root.exists());
+        description
+    }
+
     async fn exercise_package(upgrade: bool) {
         fn collect(root: &Path, dir: &Path, out: &mut Vec<Artifact>) {
             for item in fs::read_dir(dir).unwrap() {
@@ -1113,6 +1171,12 @@ mod tests {
                 raw: &url,
                 key: &key,
             };
+            let source = "github:other/publisher@published:demo.json";
+            let local_description =
+                preflight_package(file.to_str().unwrap(), &transport, opts.settings.clone()).await;
+            let remote_description =
+                preflight_package(source, &remote, opts.settings.clone()).await;
+            assert_eq!(local_description, remote_description);
             let clean = temp.path().join("remote");
             private_dir(&clean).unwrap();
             seed_objects(&clean);

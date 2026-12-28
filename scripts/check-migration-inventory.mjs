@@ -239,3 +239,31 @@ console.log("PC-17 statements with local SQL grants", statements.filter((p) => b
 const suites = verifyRetirements(tracked, current.retired, JSON.parse(read("docs/cleanup/retirement-reviews.json")));
 for (const runner of suites)
   execFileSync(process.execPath, [runner], { stdio: "inherit", timeout: 180000 });
+
+// Reconcile the original house ledger without maintaining a second copy.
+// Historical discovery roots are evidence, not proof of a current caller.
+if (process.argv.includes("--house-dispositions")) {
+  const remaining = new Set(buckets.get("PC-17"));
+  const decisions = new Map(current.retired.map(r => [r.path, r]));
+  const rows = [];
+  for (const row of ledger) {
+    const [path, , , kind, , discovery] = row.split("\t");
+    if (!path.endsWith(".sql") || group(path) !== "PC-17") continue;
+    assert(kind === "statement" || kind === "schema", path);
+    const retired = decisions.get(path);
+    if (retired) {
+      assert(retiredStatements.has(path));
+      rows.push([path, "retired", retired.replacement.join(",")]);
+      continue;
+    }
+    assert(remaining.delete(path), path);
+    const grant = bindings.get(path);
+    const probe = probes.get(path.split("/").pop().slice(0, -4));
+    const caller = grant?.join(",") ?? (probe ? portfolio + probe : discovery);
+    assert(caller?.trim(), path);
+    rows.push([path, grant ? "grant" : probe ? "probe" : "historical-discovery", caller]);
+  }
+  assert.equal(remaining.size, 0);
+  assert.equal(rows.length, 140, "Reconcile original PC-17 transfer");
+  for (const row of rows) console.log(row.join("\t"));
+}

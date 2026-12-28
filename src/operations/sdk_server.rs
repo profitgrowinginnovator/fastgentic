@@ -2783,7 +2783,10 @@ mod migration_startup {
         let canonical = r#"{"namespace":"items","history":[{"version":1,"entities":{"item":{"fields":{"name":"text"},"unique":[],"indexes":[],"references":{},"invariant":null}}}],"operation":{"op":"migrate","dry_run":false}}"#;
         let grant = format!("sql:plan:{}", hex::encode(Sha256::digest(canonical)));
         let plan: Value = serde_json::from_str(canonical).unwrap();
-        let profile = json!({"actor":"operator","workspace_deployment":"deployment.json","record_migrations":[plan]});
+        let second = canonical.replace(r#""items""#, r#""catalog""#);
+        let second_grant = format!("sql:plan:{}", hex::encode(Sha256::digest(&second)));
+        let second_plan: Value = serde_json::from_str(&second).unwrap();
+        let profile = json!({"actor":"operator","workspace_deployment":"deployment.json","record_migrations":[plan, second_plan]});
         let pin = migration_pin(&profile).unwrap();
         write(base.join("profile.json"), &profile).unwrap();
         let guest = Path::new("target/pc155-guests/wasm32-wasip3/release/sqlite-provider.wasm")
@@ -2797,7 +2800,7 @@ mod migration_startup {
         let key = SigningKey::from_bytes(&[63; 32]);
         let expires = 4102444800000u64;
         let release = base.join("sql.release");
-        let manifest=json!({"schema":1,"abi":"fastgentic:runtime/application@0.1.0","sha256":digest,"tenant":"acme","capability":"sql","contract":"local.sql@1","max_grants":["fs:sql",grant],"valid_until_unix_ms":expires}).to_string();
+        let manifest=json!({"schema":1,"abi":"fastgentic:runtime/application@0.1.0","sha256":digest,"tenant":"acme","capability":"sql","contract":"local.sql@1","max_grants":["fs:sql",grant,second_grant],"valid_until_unix_ms":expires}).to_string();
         write(&release,&json!({"key_id":"test","signature":hex::encode(key.sign(manifest.as_bytes()).to_bytes()),"manifest":manifest})).unwrap();
         let mut deployment = json!({
            "trust_roots":{"test":{"public_key":hex::encode(key.verifying_key().as_bytes()),"valid_until_unix_ms":expires,"revoked":false}},
@@ -2838,6 +2841,41 @@ mod migration_startup {
             .unwrap()
             .push(json!(grant));
         write(base.join("deployment.json"), &deployment).unwrap();
+        // Allow only the first namespace. Its migration commits, but the
+        // gateway must not admit a participant to a partially upgraded store.
+        let partial = start(pin.clone()).await.unwrap_err();
+        assert!(
+            partial.to_string().contains("migration denied"),
+            "{partial}"
+        );
+        assert!(!links.exists() && !token.exists());
+        {
+            let db = rusqlite::Connection::open_with_flags(
+                data.join("business.sqlite"),
+                rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+            )
+            .unwrap();
+            assert_eq!(
+                db.query_row("SELECT version FROM fg5items_schema", [], |row| row
+                    .get::<_, i64>(0))
+                    .unwrap(),
+                1
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT count(*) FROM sqlite_master WHERE name='fg7catalog_schema'",
+                    [],
+                    |row| row.get::<_, i64>(0)
+                )
+                .unwrap(),
+                0
+            );
+        }
+        deployment["identities"]["operator"]["scopes"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!(second_grant));
+        write(base.join("deployment.json"), &deployment).unwrap();
         tokio::select! {
             result=start(pin) => panic!("gateway exited before handoff: {result:?}"),
             _=async {while !links.exists() {tokio::time::sleep(Duration::from_millis(10)).await;}} => {
@@ -2845,7 +2883,9 @@ mod migration_startup {
                 assert!(invitations["reader"].is_string());
                 assert!(invitations.get("operator").is_none());
                 let db=rusqlite::Connection::open_with_flags(data.join("business.sqlite"),rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
-                assert_eq!(db.query_row("SELECT version FROM fg5items_schema", [],|row|row.get::<_,i64>(0)).unwrap(),1);
+                for table in ["fg5items_schema", "fg7catalog_schema"] {
+                    assert_eq!(db.query_row(&format!("SELECT count(*) FROM {table} WHERE version=1"), [],|row|row.get::<_,i64>(0)).unwrap(),1);
+                }
             }
             _=tokio::time::sleep(Duration::from_secs(730))=>panic!("gateway handoff timeout")
         }
