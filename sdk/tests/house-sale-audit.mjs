@@ -1,4 +1,5 @@
 // Run after stopping the gateway. This audit has no write access.
+import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -157,6 +158,87 @@ assert.equal(
     .length,
   2,
 );
+// Check the sale independently of the UI and of the simulation's progress feed.
+if (prepared) {
+  const plan = rows(
+    "SELECT p.price,s.lender,s.buyer,s.fees,s.redemption,s.proceeds,s.deposit FROM clearance_plan p JOIN settlement s USING(case_id,revision) WHERE p.tenant='local' AND p.case_id='CASE-01' AND p.revision=2",
+  );
+  assert.equal(plan.length, 1);
+  const { price, lender, buyer, fees, redemption, proceeds, deposit } = plan[0];
+  assert.deepEqual(
+    [price, lender, buyer, fees, deposit],
+    [62500000, 50000000, 12700000, 200000, 6250000],
+  );
+  assert.equal(lender + buyer, price + fees);
+  assert.equal(redemption + proceeds, price);
+  const profile = JSON.parse(readFileSync(join(project, "profile.json")));
+  if (profile.public["matter_portfolio.buyer_findings"]) {
+    const work = new DatabaseSync(join(project, "workforce/workforce.db"), {
+      readOnly: true,
+    });
+    try {
+      const receipts = work
+        .prepare(
+          "SELECT actor,digest,json_extract(reply,'$.execution') AS execution FROM review_receipt WHERE tenant='local' AND request_id LIKE 'finding:%'",
+        )
+        .all();
+      assert.equal(receipts.length, 6);
+      assert.equal(new Set(receipts.map((r) => r.execution)).size, 6);
+      for (const { runner, starts } of profile.continuations.activated) {
+        const side = runner === "buyer_service" ? "buyer" : "seller";
+        assert.equal(runner, side + "_service");
+        const reader = side + "_conveyancer";
+        for (const { key, evidence } of starts) {
+          assert.equal(evidence.reader, reader);
+          const binding = createHash("sha256")
+            .update(JSON.stringify(["local", runner, reader, key]))
+            .digest("hex");
+          assert.equal(
+            receipts.filter(
+              (r) => r.actor === runner && r.digest === binding && r.execution,
+            ).length,
+            1,
+          );
+          if (evidence.submission) {
+            const submission = db
+              .prepare(
+                "SELECT pmd_sha256 FROM matter_document_submission WHERE tenant='local' AND actor=? AND case_id='CASE-01' AND request_id=?",
+              )
+              .all(side, evidence.submission.input.request_id);
+            assert.equal(submission.length, 1);
+            assert.equal(submission[0].pmd_sha256, evidence.publication);
+            if (side === "buyer") {
+              assert.equal(
+                evidence.publication,
+                "568fc6f644a3435b2ff26f5f6504b28e7d6b35549525821f62f9a8730255f5d7",
+              );
+              assert.equal(buyer, 10200000 + 2500000);
+            }
+          } else {
+            const docs = db
+              .prepare(
+                "SELECT document_id,revision,reviewed FROM matter_document_review_current WHERE tenant='local' AND actor=? AND case_id='CASE-01' AND pmd_sha256=?",
+              )
+              .all(reader, evidence.publication);
+            assert.equal(docs.length, 1);
+            const row = docs[0];
+            if (row.document_id === "terms") assert.equal(row.revision, 2);
+            else
+              assert.deepEqual(
+                [row.document_id, row.revision, row.reviewed],
+                [side === "buyer" ? "lender" : "fixtures", 1, 1],
+              );
+          }
+        }
+      }
+      console.log(
+        "Validated six private findings, exact document revisions and the synthetic gifted contribution",
+      );
+    } finally {
+      work.close();
+    }
+  }
+}
 db.close();
 console.log(
   "DOCX and PMD receipts, authorised decisions and registration verified",

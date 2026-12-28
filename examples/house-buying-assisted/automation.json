@@ -25,8 +25,8 @@
       "submission": {
         "submitter": "buyer",
         "request": "Contribution-statement",
-        "publication": "96889ab549ff4fbe58679fe2105fc6097b9bf556eae595bf044863b167550cfb",
-        "question": "Does the buyer confirm a contribution of £127,000?",
+        "publication": "568fc6f644a3435b2ff26f5f6504b28e7d6b35549525821f62f9a8730255f5d7",
+        "question": "Does the buyer confirm a £127,000 contribution including a £25,000 gift with no repayment expected?",
         "document": "f7304463944a6624baa0b716b8cc4ab581bf0be7aa9c72f05c822a6fac229da3"
       }
     },
@@ -57,5 +57,8 @@
         "document": "774b624a148c559058682b523e0a295485c3c9d5e74374293a8023b54dacb5a4"
       }
     }
-  ]
+  ],
+  "samples": {
+    "Contribution-statement": "# Buyer contribution\n\n18 Willow Avenue · CASE-01 · Offer revision 2\n\nI confirm a £127,000 contribution, made up of £102,000 savings and a £25,000 gift from my parents. No repayment is expected. This includes £2,000 for fees. The mortgage is £500,000 and the price is £625,000.\n\nFictional training declaration only. No funds will move.\n"
+  }
 }

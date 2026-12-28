@@ -1132,3 +1132,21 @@ and matching local, loopback and offline content.
 Network first timed out after 60 seconds awaiting the third participant's
 reroute control while other sales ran. A fresh isolated run passed.
 The cause of that timeout is unresolved. These tests use synthetic peers.
+
+### Installed decision isolation, 28 December 2026
+
+The browser probe reads an assigned offer, attempts both discovery and
+submission with another participant's session, expects a redacted 422
+for each, then compares the original offer and revision. Only the assigned
+browser submits the real decision. The Network package passed all three
+cross-participant checks, twelve browser paths and the three-call MCP
+ledger in 125.50 seconds including setup. Travel passed the four-call
+ledger and twelve paths before this probe was added. Later local attempts
+timed out opening the train choice. The PR job runs the installed Travel
+journey to check the additional assertion.
+
+The signed 0.5.5 control used Node 24.18.0 and the local WASI SDK 34.
+The Travel MCP test passed role restrictions, response loss, restart,
+conflict and replay. The standalone Network incident and Travel recovery
+controls did not complete. Retain historical profiles, data and signed
+artifacts until equivalent integrated connector behavior is verified.

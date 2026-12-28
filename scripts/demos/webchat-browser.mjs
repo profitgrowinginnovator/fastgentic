@@ -13,7 +13,10 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkEntry } from "../../sdk/tests/house-warmup.mjs";
-import { verifyJournalRevocation } from "../../sdk/tests/journal-revocation.mjs";
+import {
+  verifyJournalRevocation,
+  verifyPrivateOffer,
+} from "../../sdk/tests/journal-revocation.mjs";
 
 const session = process.argv[2];
 const scenarios = JSON.parse(
@@ -42,7 +45,7 @@ const handoff = join(session, "website.ready.tabs");
 const beforeRestart = process.env.FASTGENTIC_BEFORE_RESTART === "1";
 const checkpoint = join(session, "browser-checkpoint.json");
 if (beforeRestart) assert.ok(scenario?.records && existsSync(handoff));
-async function executionPins(expectedStatus) {
+async function executionPins(expectedStatus, participant) {
   const { DatabaseSync } = await import("node:sqlite");
   const db = new DatabaseSync(
     join(session, "workspace/project/historystate/executions.sqlite"),
@@ -55,12 +58,13 @@ async function executionPins(expectedStatus) {
       json_extract(record, '$.application_digest') AS digest
       FROM executions WHERE json_extract(record, '$.route') = ? ORDER BY actor`,
       )
-      .all(scenario.records.route);
+      .all(scenario.records.route)
+      .filter((row) => !participant || row.actor === participant);
     assert.deepEqual(
       rows.map((r) => r.actor),
-      people,
+      participant ? [participant] : people,
     );
-    if (reviewer) {
+    if (reviewer && !participant) {
       const workspace = JSON.parse(
         readFileSync(
           new URL(
@@ -356,6 +360,15 @@ if (beforeRestart) {
           await button("Back to list").click();
         }
         await revealActions(page, task);
+        if (index === 0 && scenario.records) {
+          const [[owner, execution]] = await executionPins("Waiting", person);
+          const peer = people[(path + 1) % people.length];
+          await verifyPrivateOffer(url, code(owner), code(peer), execution);
+          console.log(
+            "Verified private offer and rejected cross-participant decision",
+            path + 1,
+          );
+        }
         const decision = reviewer?.decisions[person];
         await act(task.actions[path === 0 || decision ? 1 : 0]);
         if (decision && index === 0) {

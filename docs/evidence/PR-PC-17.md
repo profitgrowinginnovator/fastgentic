@@ -974,3 +974,21 @@ The browser coordinates a single bounded session. Closing tabs, losing a
 response or changing the fixture can require manual recovery. An existing
 session must be inspected before anyone retries an effect. Real clients,
 funds and registry connections are outside the simulation.
+
+### Assisted sale 0.5.8 qualification
+
+The fictional buyer supplies a revision-2 declaration for £102,000 in
+savings and a £25,000 non-repayable gift. The signed findings flow binds
+the exact publication, buyer instructions and amounts. Its arithmetic
+check covers the £625,000 price, £2,000 fees and £500,000 mortgage. The
+model reads the submitted passage. The synthetic participant requires
+positive findings and a deterministic match before it advances. This
+fixture does not establish independent donor verification.
+
+Run `cargo test --locked -p fastgentic-events --test scoped_flows`.
+All eleven tests passed, including altered funding amounts. The browser
+audit checks six finding receipts, scoped document versions, both
+submissions and the settlement totals. Local browser attempts included
+sign-in timeouts and a stop at the buyer finding. Use the PR browser
+check for independent package verification. Keep legacy support while
+live research, migration and matched container performance remain open.

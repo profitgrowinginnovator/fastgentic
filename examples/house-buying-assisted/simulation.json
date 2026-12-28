@@ -14,7 +14,7 @@
       "upload": {
         "request": "Contribution-statement",
         "file": "Buyer-contribution.pmd",
-        "digest": "96889ab549ff4fbe58679fe2105fc6097b9bf556eae595bf044863b167550cfb"
+        "digest": "568fc6f644a3435b2ff26f5f6504b28e7d6b35549525821f62f9a8730255f5d7"
       }
     },
     {
@@ -35,7 +35,19 @@
         "expected": {
           "document": "YES",
           "submission": "YES",
-          "terms": "YES"
+          "terms": "YES",
+          "funding": "MATCH"
+        },
+        "input": {
+          "case_id": "CASE-01",
+          "revision": 2,
+          "price": 62500000,
+          "fees": 200000,
+          "mortgage": 50000000,
+          "savings": 10200000,
+          "gift": 2500000,
+          "repayable": false,
+          "publication": "568fc6f644a3435b2ff26f5f6504b28e7d6b35549525821f62f9a8730255f5d7"
         }
       }
     },

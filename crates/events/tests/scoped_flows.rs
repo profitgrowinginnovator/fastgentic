@@ -521,3 +521,36 @@ fn portable_cases_recheck_current_records_after_choice() {
         }
     }
 }
+
+#[test]
+fn gifted_contribution_is_pinned_to_the_approved_revision_and_balances() {
+    let flow = load(
+        include_str!("../../../examples/house-buying-assisted/review.json"),
+        "buyer_findings",
+    );
+    let scenario: Value = serde_json::from_str(include_str!(
+        "../../../examples/house-buying-assisted/simulation.json"
+    ))
+    .unwrap();
+    let steps = scenario["steps"].as_array().unwrap();
+    let decision = steps
+        .iter()
+        .find(|s| s["findings"]["capability"] == "buyer_findings")
+        .unwrap();
+    let input = &decision["findings"]["input"];
+    assert_eq!(decision["actor"], "buyer_conveyancer");
+    assert_eq!(input["publication"], steps[0]["upload"]["digest"]);
+    assert_eq!(input["repayable"], false);
+    assert_eq!(input["gift"], 2500000);
+    assert_eq!(input["revision"], 2);
+    for (key, value) in input.as_object().unwrap() {
+        assert!(flow.steps.iter().any(|s|matches!(s,Action::Branch{field,equals,yes,no} if field==key && equals==value && yes.is_empty() && matches!(no.as_slice(),[Action::Reject]))),"unbound funding field {key}");
+    }
+    let index = flow.steps.len() - 1;
+    assert_eq!(evaluate(&flow, index, input.clone())["funding"], "MATCH");
+    for key in ["gift", "savings", "price", "mortgage", "fees"] {
+        let mut altered = input.clone();
+        altered[key] = json!(input[key].as_i64().unwrap() + 1);
+        assert_eq!(evaluate(&flow, index, altered)["funding"], "BLOCKED");
+    }
+}
