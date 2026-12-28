@@ -825,29 +825,39 @@ impl Kernel {
         principal: &Principal,
         id: &str,
     ) -> Result<(fastgentic_contracts::execution::Execution, Vec<u8>), ErrorCode> {
-        self.delivery_definition(
-            binding,
-            principal,
-            fastgentic_contracts::execution::Request::Get { id: id.into() },
-        )
-        .await
+        use fastgentic_contracts::execution::{Request, Response};
+        if binding.principal.tenant != principal.tenant {
+            return Err(ErrorCode::Denied);
+        }
+        let Response::Execution(record) = self
+            .store_request(binding, &Request::Get { id: id.into() })
+            .await?
+        else {
+            return Err(ErrorCode::Incompatible);
+        };
+        self.delivery_definition(principal, *record).await
     }
 
-    /// Read a candidate without confusing a missing execution with a store error.
+    /// Only filter candidates after the store authenticated and answered.
     pub async fn find_delivery_definition(
         &self,
         binding: &crate::ExecutionStoreBinding,
         principal: &Principal,
         id: &str,
     ) -> Result<Option<(fastgentic_contracts::execution::Execution, Vec<u8>)>, ErrorCode> {
-        match self
-            .delivery_definition(
-                binding,
-                principal,
-                fastgentic_contracts::execution::Request::Find { id: id.into() },
-            )
-            .await
+        use fastgentic_contracts::execution::{Request, Response};
+        if binding.principal.tenant != principal.tenant {
+            return Err(ErrorCode::Denied);
+        }
+        let record = match self
+            .store_request(binding, &Request::Find { id: id.into() })
+            .await?
         {
+            Response::Execution(record) => record,
+            Response::Missing { .. } => return Ok(None),
+            _ => return Err(ErrorCode::Incompatible),
+        };
+        match self.delivery_definition(principal, *record).await {
             Ok(value) => Ok(Some(value)),
             Err(ErrorCode::Denied) => Ok(None),
             Err(error) => Err(error),
@@ -856,19 +866,10 @@ impl Kernel {
 
     async fn delivery_definition(
         &self,
-        binding: &crate::ExecutionStoreBinding,
         principal: &Principal,
-        request: fastgentic_contracts::execution::Request,
+        record: fastgentic_contracts::execution::Execution,
     ) -> Result<(fastgentic_contracts::execution::Execution, Vec<u8>), ErrorCode> {
-        use fastgentic_contracts::execution::{Response, Status};
-        if binding.principal.tenant != principal.tenant {
-            return Err(ErrorCode::Denied);
-        }
-        let record = match self.store_request(binding, &request).await? {
-            Response::Execution(record) => record,
-            Response::Missing { .. } => return Err(ErrorCode::Denied),
-            _ => return Err(ErrorCode::Incompatible),
-        };
+        use fastgentic_contracts::execution::Status;
         if record.tenant != principal.tenant
             || record.status != Status::Waiting
             || record.subscription.as_ref().is_none_or(|subscription| {
@@ -892,7 +893,7 @@ impl Kernel {
         let definition = self
             .export_entry_definition(principal.clone(), entry)
             .await?;
-        Ok((*record, definition))
+        Ok((record, definition))
     }
 
     /// Resolve a pinned definition for a legacy raw producer. The host checks

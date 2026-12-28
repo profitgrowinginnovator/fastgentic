@@ -1149,3 +1149,27 @@ async fn delegated_children_reauthorize_after_restart() {
 
 #[path = "support/operations.rs"]
 mod operations;
+
+#[tokio::test]
+async fn denied_store_is_not_an_empty_offer_list() {
+    let (kernel, mut binding) = setup("second-client", false).await;
+    let principal = Principal {
+        tenant: binding.principal.tenant.clone(),
+        actor: "reviewer".into(),
+        scopes: ["deliver:review".into()].into(),
+    };
+    assert!(
+        kernel
+            .find_delivery_definition(&binding, &principal, "pending")
+            .await
+            .unwrap()
+            .is_none()
+    );
+    assert!(binding.principal.scopes.remove("invoke:state"));
+    assert!(matches!(
+        kernel
+            .find_delivery_definition(&binding, &principal, "pending")
+            .await,
+        Err(ErrorCode::Denied)
+    ));
+}
