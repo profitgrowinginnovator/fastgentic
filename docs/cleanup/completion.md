@@ -1,0 +1,120 @@
+# PC-16 and PC-17 remaining acceptance work
+
+Both milestones are open. Assessment follows [cleanup and controls](README.md)
+at 00d54236. This is a plan. No new feature implementation has started.
+The estimates are focused engineering time for one bounded change and its
+targeted check. Waiting for hardware, review, external services or approvals
+is excluded. A failing parity comparison keeps that path supported.
+
+| Workstream | Tasks | Focused minutes |
+|---|---:|---:|
+| Shared | 10 | 615 |
+| PC-16 | 9 | 645 |
+| PC-17 sales | 23 | 1620 |
+| Performance | 7 | 435 |
+| External | 3 | 165 |
+| Closeout | 2 | 75 |
+| Total | 54 | 3,555 |
+
+The 59 h 15 min estimate includes the conditional 60-minute P6 repair. It is a planning estimate, not an elapsed deadline. Owner and external rows estimate preparation and verification time only. Start with S1 and H1. Reuse proof whenever the exact signed inputs match.
+
+## Evidence and test conventions
+
+- **N** means [PC-16 evidence](../evidence/PR-PC-16.md), especially installed peers, 33-device readback, supplier response loss, independent decisions and the 28 December recovery rerun. [Brief](../../prs/PRs/PC-16-network-travel.md) lines 22–81. Independent publication and owner gallery approval stand. Reuse the installed runs on 4d4532a4 and the current 12 restored paths per app.
+- **H** means [PC-17 evidence](../evidence/PR-PC-17.md), especially installed sale rehearsal, five-role recovery, scoped sale packages and two human participants. [Brief](../../prs/PRs/PC-17-house-buying.md) lines 12–194. Retain manual, interactive and earlier hands-free results. Simulation confirms fictional receipt paths. It cannot establish that a delegated worker will process new work with its tab closed.
+- **S** means the [shared capability matrix](../../prs/PC-15.5-CAPABILITIES.md). A–C and E–J apply to both. D is mandatory for PC-17. For each row compare the full linked assertion, including denial and crash paths, against the actual installed package. Reuse valid passing cases with matching inputs and add only missing assertions. Never infer missing product code solely from missing proof.
+- **P** means the [installed measurements](../evidence/pc16-17-performance/parallel/README.md), [older Linux results](../evidence/pc16-17-performance/README.md) and cleanup controls. A different install, workload or cache state cannot establish a speedup.
+- **L** means `node scripts/check-migration-inventory.mjs --statement-callers`. **R** means `cargo test --locked -p fastgentic-compiler --test records_catalog`. **F** means `cargo test --locked -p fastgentic-compiler --test flow_rules`. **Q** means `node --test scripts/orchestration/retirements.test.mjs`. **J(app)** means the exact [signed package command](../evidence/pc16-17-performance/parallel/journeys/README.md#reproduction) with that descriptor and fresh synthetic home. Use FASTGENTIC_TEST_INTERACTIVE=1 for assisted unless stated otherwise.
+- **T(id)** expands to `node --test --test-name-pattern="^$id$" sdk/tests/acceptance.test.mjs` with the shell variable id set to the exact row ID (for example `id=N1`). This is a **planned** named assertion in the existing SDK test suite, absent today. Add each named case as part of its row, reusing the existing client, fixture and audit helpers. Run against disposable signed installs and an independent observer, never a new product runner. Require one matching pass, fail on zero tests or missing prerequisites. For destructive recovery use copies only. No product flags or alternate business paths. Where the row specifies a second command, both are required.
+- Types are **proof** for missing test or reconciliation evidence, **code** for a change to a known remaining path, **perf** for measurement or a threshold miss, **owner** for human decisions and **external** for real data or infrastructure. Each row lists its dependencies. Subject to the [delivery contract](../../prs/DELIVERY-CONTRACT.md), retain base/head, commands, environment, input and output digests, raw results, skips and failure owner in the corresponding evidence record.
+
+## Shared checks
+
+| ID · type · min | Existing evidence and gap → smallest change | Test and measurable exit | Needs |
+|---|---|---|---|
+| S1 proof 45 | S A, N/H demo.json and CLI discovery. Cross-source matrix incomplete. Add descriptor round trips for local and GitHub sources, interactive and unattended settings, optional providers and empty templates. | T(S1). Four apps, identical declared requirements per source, no stored invites, invalid settings leave zero mutations. | Pinned signed packages and read access |
+| S2 proof 60 | S B, startup migrations and tests/signed_activation.rs. Inject interrupted operator upgrade, grant and schema drift, competing stale writers. | T(S2) + R. Restore or resume before invitations, exactly one commit with matching receipt and outbox, old wait resumable. | S1 |
+| S3 proof 60 | S C, scoped sale packages and private decisions. Compare server projections on list, get, search, report, export, event, mutation and delegated access. | T(S3). Same revision for entitled readers, zero restricted fields, denied writes leave row and event hashes unchanged. | S1, separate principals |
+| S4 proof 75 | S E, inbox and fixed local assignments. Test dynamic discovery without a prepared offer directory, concurrent pages, claims, reassignment, revised evidence, expiry, revocation and reconnect. | T(S4). One claimant, renewed offers only for current eligibility, bounded case timeline restores after restart. | S3 |
+| S5 proof 75 | S F, crates/events and record outboxes. Exercise signed ingress, duplicates, ordering, timers, delayed notification, crash between commit and delivery and reconciliation. | T(S5) + F. One correlated effect per tenant key, no lost event, uncertain delivery held for reconciliation. | S2 |
+| S6 proof 60 | S G, records and rule tests. Add effective-date, ambiguous lookup, typed joins, stable pagination, totals, rates, rounding and currency boundaries to signed cases. | T(S6) + R. Exact expected totals and pages, ambiguous and overflow cases rejected without mutation. | S3 |
+| S7 proof 75 | S H, standalone model and six H findings. Trace signed flow through Rig and bounded tools into pinned citations. Inject stale, hostile, low-confidence, conflicting and timed-out results. | T(S7) + F. Real inference trace per permitted route, no forbidden tool calls, named human escalation and no privileged model approval. | Local model and scoped grants |
+| S8 proof 60 | S I, N historical reads and H document receipts. Replay oversized history through protected references with a missing and a corrupt object. | T(S8). Exact bytes, ordering, signatures, owners and release pins survive restore. Corruption fails closed. | S2, synthetic assignments |
+| S9 proof 45 | S J, runtime history and process metrics. Query two scopes and compare bounded pages to observed events, queues, SLA, retries, dead letters, worker, evaluation and index health. | T(S9). Totals reconcile, stale and denied queries disclose nothing, per-case attribution excludes process totals. | S4–S5 |
+| S10 proof 60 | N/H evidence and scripts/evaluation. Bind each signed workload to its rubric and baseline, separate model wait and protocol traces. | T(S10) + `cargo test --locked --manifest-path scripts/evaluation/Cargo.toml`. Four scorecards, all mandatory rubric gates pass with raw traces and latency. | S7, domain cases below |
+
+## PC-16 domain work
+
+Use the [21-row ledger](../evidence/pc16/legacy.tsv) and [packaging changes](../evidence/pc16/packaging.json). The Travel server was removed. The centre, approval and embedded callers are separate.
+
+| ID · type · min | Existing evidence and gap → smallest change | Test and measurable exit | Needs |
+|---|---|---|---|
+| N1 proof 60 | N edge-a and installed Network are separate. Feed a duplicate synthetic alert through signed inventory, diagnostic limits, playbook and Rig routing. Remove knowledge and connector grants separately. | T(N1) + J(network). Three sessions, one incident, grounded severity, privileged action waits for authority, one resolution or escalation notification after restart, no device changes. | S5, S7 |
+| N2 code 75 | N read_node.sql and 33-device replay. Redirect embedded and Explorer read callers to the shared scoped record projection. | T(N2) + L. All 33 device projections and missing-device behavior match. No cross-tenant read. | S3, synthetic map |
+| N3 proof 60 | N research, optional inference, MCP and independent review are separately proven. Join four passengers and a live manager queue with preferences, policy, deadlines, disruption, alternatives and stale approval. | T(N3) + J(travel). Four isolated itineraries, one eligible manager queue, no supplier credential for simulation, missing protected grant makes zero bookings. | S4, S6, S7 |
+| N0 code 60 | Root Travel schema and five open, choice, confirmation and read statements. Redirect historical standalone callers to the shared case and choice operations. | T(N0) + L. Six mapped files, identical pending case and choice under restart, conflicting choices rejected. | N3, S2 |
+| N4 code 90 | Travel approval migration and seven statements. Replace remaining research, decision and booking callers with conditionally committed shared record operations. | T(N4) + R. One state, event and receipt under two racing decisions. Denial leaves all three unchanged. | N3, S2 |
+| N5 code 90 | Centre schema and statements, profile.json and runtime.mjs. Bind centre itinerary and history reads to the shared plan, preserve references. | T(N5) + L. Complete ordered readback, historical owners and pending approvals match before and after rollback. | N4, S8 |
+| N6 code 75 | Centre recovery-check and reconciliation. Route remaining supplier writes through durable idempotent effects and explicit uncertainty recovery. | T(N6) + `node examples/travel/centre/recovery-check.mjs` before retirement. One flight-1930 reservation despite lost response, visible itinerary and one notification. | N5, S5, configured legacy fixture |
+| N7 proof 75 | N synthetic imports. Rehearse read-only backup, scoped restore, replay, interrupted cutover and rollback on both apps including pinned sessions and operator bindings. | T(N7). Zero row, reference, event, owner, grant or pin differences. Unknown assignments quarantined. | N0–N6 |
+| N8 code 60 | Native browser probes, reference scripts, embedded worker, packaging and old centre UI still need disposition. Port unique checks, then remove only cleared callers and record reviewed replacement pins. | L + Q + J(network) + J(travel). All 21 paths and RD-13 variants have parity or explicit bounded retention. No required prepared launch. | N7, independent review, X1 or approved retention |
+
+## PC-17 domain work
+
+The original 140 SQL files include three reviewed retirements. The remaining
+137 are divided below. These are historical obligations even where the current
+signed workflow already works. For H8–H17 compare each old statement with its
+current JSON operation first. Where already equivalent, change only tests,
+caller references and the ledger. Apply the same scenarios to manual and
+digital policies with equivalent starting facts and one unchanged SDK digest.
+
+| ID · type · min | Existing evidence and gap → smallest change | Test and measurable exit | Needs |
+|---|---|---|---|
+| H1 proof 45 | H, PR #79 and [RD-14](../../prs/archived/PR-RD-14.md). Cross-index previously qualified cases, packages and role sequence. Record each unsupported variant explicitly. | L + `git diff --check`. 140 dispositions, prior release pins and every RD-14 gate linked to evidence or one row below. | Historical manifests |
+| H2 proof 60 | H five tabs and sdk/tests/house-disconnect.mjs. Add private TTY invite, no-open, blocked browser, refused, reused and expired handoff, safe redirects, reload, single logout and offline return cases. | T(H2). One sale and gateway, five isolated tabs in one profile per mode, no role switch, worker invite or leaked ticket. Same property after restart. | S1 |
+| H3 proof 75 | H offers and house-actions.mjs. Compare counteroffer, simultaneous decisions, stale revision, withdrawal, title mismatch, missing gift, conflicting dates and holds on the same case. | T(H3). One winning revision, receipt before next action, private funds and legal notes absent from seller and agent projections. | H2, S3 |
+| H4 code 90 | [Worker delivery](../evidence/pc17/worker-delivery.md) and browser-ordered fictional steps. Connect signed incoming work to existing workforce pickup under separate firm enrolments and one writable queue owner. | T(H4). Close oversight tabs, submit fresh work, each assigned firm advances once without client impersonation. Restart and revoke one worker. Only eligible work resumes. | S4–S5, signed workforce grants |
+| H5 proof 75 | H firm review, current intake and independent receiver. Race claims and interrupt review. Replace original bytes, countersign across firms, revoke peer and replay an old approval. | T(H5). DOCX and PMD preview and download match source hashes, one claimant, stale signatures denied, historic approvals verify after rollback. | H4, S8 |
+| H6 proof 75 | H house-auto-delivery.mjs, house-supervised-receiver.mjs and journal-revocation.mjs. Crash either side of receipt journalling. Compare independent receiver and original artifacts. | T(H6). Exactly one acknowledged original per version. Unknown outcomes reconcile before retry, revoked credentials fail. | H5 |
+| H7 proof 75 | H local findings and gift handoff. Exercise live scoped retrieval, private declaration and changed evidence under each firm's own identity. | T(H7). Exact version and passage cited, superseded findings invalid, uncertain evidence escalates, zero model signatures, exchange authorisations or money movements. | H4, S7 |
+| H8 proof 60 | S D and compiler records. Exercise partial uniqueness and atomic status audit with competing assignment and reservation keys. | T(H8) + R. One winner per scope, successor after closure, old rows retained, failed transition changes neither state nor audit. | S2, two unrelated signed consumers |
+| H9 code 75 | Portfolio 37, first slice. Redirect membership, workspace, matter detail, pagination and price callers, including the three grantless detail probes. | T(H9) + L. Equal role views, pagination, prices and denials at each revision. | H1, S3, S6 |
+| H10 code 75 | Portfolio second slice. Replace document assets, submissions, publication, review and approval paths with reviewed records and artifact references. | T(H10) + L. Each operation and receipt matches the historical projection and H5 hashes. | H5, H9 |
+| H11 code 60 | Portfolio last slice. Bind settlement tasks and check, apply and result to current approvals and input digests. | T(H11) + L. One simulated settlement on replay and restart. Changed inputs stop before effects. All 37 accounted for. | H8–H10 |
+| H12 code 75 | Coordinator 42, first slice. Replace schema, case opening, instruction, proposal, acceptance and supersession callers. | T(H12) + F. One correlated sale, current proposal only, both firm instructions retained. | H3, H8 |
+| H13 code 75 | Coordinator second slice. Migrate legal checks, blockers, case status, fraud, escalation, payee, date and withdrawal transitions. | T(H13). No advance through disputed dates, failed checks, withdrawal or fraud hold. Replay preserves the latest valid owner. | H12 |
+| H14 code 75 | Coordinator last slice. Bind funds, reconciliation, exchange, completion, registration and keys to signed events. | T(H14) + L. Ordered receipt chain, no duplicate effect, all 42 paths mapped. | H11, H13, S5 |
+| H15 code 75 | Buyer funding 17 and knowledge 3. Retire duplicate preparation and review callers after scoped declaration and evidence parity. | T(H15) + L. All 20 mapped, matching minor units, private evidence stays with buyer firm, readiness alone crosses boundary. | H7, S6 |
+| H16 code 75 | Seller firm 17 and clearance 5. Replace statement preparation and clearance callers and test cursor restoration. | T(H16) + L. All 22 mapped, equivalent proceeds, clearance and holder grants after replay. | H8, H13 |
+| H17 code 75 | Signing 12 and portal 4. Redirect remaining mutable signing and private portal projections to shared queues, attestations and JSON-render. | T(H17) + L. All 16 accounted for, original signatures verify through rollback. No bespoke production portal. | H5–H6, H16 |
+| H18 proof 90 | H synthetic recovery and sdk/tests/house-upgrade.mjs. Rehearse export, scoped import, replay and rollback with original documents, histories, waits and bindings from each pinned walkthrough. | T(H18). Identical rows, references, ordered events, buyer and seller histories and pending approvals. No unknown ownership inferred. | H9–H17, S8 |
+| H19 proof 75 | H activation fixture. Change checklist, field, policy, task UI and subscription by JSON only. Activate one mode while the other and a pending wait remain pinned. | T(H19). New release handles new case, old release resumes wait, invalid update rolls back. Same host, gateway and frontend hashes. | H18, S2 |
+| H20 code 75 | Federation, prepared worker and old task engine callers. Port unique authority, handoff, enquiry and parallel pin assertions. Remove cleared duplicate launchers, relays and screens only after reviewed recovery. | T(H20) + L + Q. No required manual bootstrap, dedicated runtime or parallel writable workforce. Every retained path has owner and exit. | H18, X1 or approved retention |
+| H21 proof 75 | H and current 520/593 and 266/343 execution/effect observations. Diff role-by-role outcomes, signed policy pins, blocked actions, grants, tool traces and audit against contextual 208/275. | J(house-buying) + J(house-buying-assisted) + T(H21). Same permitted outcome through registration, explain every count delta. Real model and independent signatures where required. Synthetic funds explicitly labelled. | H3–H7, H19–H20 |
+| H22 proof 60 | H activation captures and README. Fill missing real phone buyer/seller, professional, cross-party handoff, error, empty, loading and reconnect states in both themes. Verify docs and remove invite data. | T(H22) + `npm --prefix sdk test`. Both CLI walkthroughs reproducible, unchanged renderer, accessibility and visual budgets pass for both modes. | H21, approved design. Any new UI requires prototype approval first. |
+| H23 owner 30 | Existing prototype, control and layout approvals cover narrower scopes. Present final working gallery and compare both policies. | Review H22 captures and record decision against digests. Explicit acceptance required. | Owner |
+
+## Performance and external gates
+
+| ID · type · min | Existing evidence and gap → smallest change | Test and measurable exit | Needs |
+|---|---|---|---|
+| P1 perf 60 | P lacks comparable full baseline and image. Prepare identical signed installs, five clients, receiver, PMD, providers, cache policy and limits. | T(P1). Two workload manifests per target. Same data and resource limits, verified process, image, CLI and package digests. | X3, baseline artifacts |
+| P2 perf 75 | installed-performance.mjs measures end-to-end reads. Add phase stamps, CPU, RSS, cache bytes, external waits and separate admission, execution and edit timings to existing harness. | T(P2). Validated response, independent observer agrees with phase boundaries. No hidden prewarming. | P1, S9 |
+| P3 perf 60 | P macOS control. Run empty-cache launches on reference machine for baseline and candidate, each mode separately. | T(P3). At least five per combination, each candidate ≤30 s and ≥5× improvement when comparable baseline ≥150 s. | P2 |
+| P4 perf 60 | P Linux earlier misses. Repeat P3 inside matched native container including assisted and receiver. | T(P4). Same sample count and thresholds, all process and image costs reported. No emulation substitution. | P2, X3 |
+| P5 perf 75 | P warm read totals cannot establish internal budgets. Measure each case per target and separate external costs. | T(P5). ≥30 samples per metric and case. Admission p95 ≤250 ms, cached edit to healthy response ≤5 s, deterministic execution ≤100 ms. Include raw data, p50/p95/p99, variance and throughput. | P3–P4 |
+| P6 perf 60 | Earlier Linux results exceeded target on different workloads. Only if reproduced, isolate the largest measured startup or warm phase, correct that shared path and rerun affected series. | Repeat failed P3, P4 or P5 exactly. No worse security, memory limits or digest isolation. Stop after three failed repairs and report blocker. | Reproducible miss. Further defects cannot be costed until traced. |
+| P7 proof 45 | P lacks independent matched reproduction. Independent reviewer reruns matched measurements from retained inputs. | T(P3), T(P4), T(P5) on reviewed pins. Both targets independently pass. | P5 and applicable P6 |
+| X1 external 60 | Synthetic assignment approved. Real historical ownership, original operator grants and private backup evidence unavailable. Validate a reviewed mapping on private read-only copies only. | T(X1). All real owners verified or quarantined, zero inferred assignments, reversible export. | Data owner, approved digest and isolated copies |
+| X2 external 60 | N/H simulations and local inference do not qualify real operator endpoints. Verify scoped read-only diagnostics, supplier sandbox, protected Rig and independent firm infrastructure without live changes. | T(X2). Authenticated traces, zero real bookings, device changes or transfers. Missing grants fail closed. | Approved endpoints, scoped credentials and independent operators |
+| X3 external 45 | Earlier ARM64 Linux lacked PMD and Docker limit was 10 GiB. Obtain a supported native PMD and matched ≥16 GiB target or qualify an equivalent supported native pair. | T(X3). Both sale packages resolve all providers and the independent receiver on each target, no placeholders. | Compatible artifacts and hardware. No spend authorised by this plan. |
+| Z1 proof 45 | Dependency acceptance and governance. Reconcile PC-11 through PC-15.5, all S rows, ADRs, licences, WIT, security and current ledgers with exact input hashes per milestone. | L + `cargo fmt --all --check` + `python3 scripts/check-native-boundary.py` + `python3 scripts/audit-source.py` and applicable locked test and Clippy commands from .github/workflows/quality-security.yml. Zero unexplained failures or unowned retained paths. | Applicable domain, performance and external gates |
+| Z2 owner 30 | Independent acceptance for each final head remains open. Update both evidence reports and obtain review of all six constitution questions, rollback and remaining risks. | `git diff --check b83c57a2 HEAD` plus independent signed-off evidence review. Both local decisions recorded before any push. | Z1, H23, owner decisions and applicable protected delivery gates |
+
+**Proposed PC-20 transfer for owner decision only.** Move the real customer
+portion of X1 and production endpoint exercise of X2 to PC-20. Until approved
+they remain open here. Keep synthetic recovery, scoped protection, real local
+inference, approved test adapters, signed publication evidence and matched
+performance in these milestones. Never remove the last real-data recovery path
+on the strength of a synthetic import. PC-17 does not depend on PC-16.
+No new release, deployment, merge or GitHub push is part of this report.
