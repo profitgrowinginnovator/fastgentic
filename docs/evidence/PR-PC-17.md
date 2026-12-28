@@ -989,6 +989,7 @@ Run `cargo test --locked -p fastgentic-events --test scoped_flows`.
 All eleven tests passed, including altered funding amounts. The browser
 audit checks six finding receipts, scoped document versions, both
 submissions and the settlement totals. Local browser attempts included
-sign-in timeouts and a stop at the buyer finding. Use the PR browser
-check for independent package verification. Keep legacy support while
+sign-in timeouts and a stop at the buyer finding. The PR builds the package.
+The full browser audit requires a 16 GiB local host or the protected Rig
+workflow on main. Keep legacy support while
 live research, migration and matched container performance remain open.
