@@ -114,3 +114,34 @@ test("no retry when confirmation is lost", async () => {
   await assert.rejects(run());
   assert.equal(effects.length, 1);
 });
+
+test("long findings resume the same execution and stop at waits or the bound", async () => {
+  for (const end of ["completed", "waiting", "runnable"]) {
+    const { client, run, effects } = fixture();
+    let calls = 0,
+      resumes = 0;
+    client.invoke = async () => {
+      calls++;
+      return { status: "runnable", execution: "check", revision: 1 };
+    };
+    client.resume = async (id, signal, revision) => {
+      assert.equal(id, "check");
+      assert.equal(revision, ++resumes);
+      return {
+        status: resumes >= 12 ? end : "runnable",
+        execution: id,
+        revision: revision + 1,
+        output_json: '{"stock":"MATCH"}',
+      };
+    };
+    const result = run({
+      actor: "operator",
+      findings: { ...detail, expected: { stock: "MATCH" } },
+    });
+    if (end === "completed") await result;
+    else await assert.rejects(result, /Unverified simulation instruction/);
+    assert.equal(calls, 1);
+    assert.equal(resumes, end === "runnable" ? 16 : 12);
+    assert.deepEqual(effects, []);
+  }
+});
