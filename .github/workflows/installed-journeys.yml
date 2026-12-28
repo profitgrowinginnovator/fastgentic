@@ -27,7 +27,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        demo: [travel, network, house-buying-assisted]
+        # Full assisted inference requires 16 GiB or the protected main Rig route.
+        # The aggregate PR build and scoped_flows still check its package and rules.
+        demo: [travel, network]
     uses: ./.github/workflows/demo-qualify.yml
     with:
       demo: ${{ matrix.demo }}
