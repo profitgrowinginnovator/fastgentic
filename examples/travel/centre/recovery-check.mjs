@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -13,6 +13,21 @@ import { reconcile } from "../mcp/reconcile.mjs";
 const work = mkdtempSync(join(tmpdir(), "travel-recovery-"));
 const case_id = "CRASHNATIVE";
 let site, task;
+// Opt-in snapshots contain only this probe's synthetic business data.
+// Never export the session credentials, execution store or supplier grants.
+const snapshots = process.env.TRAVEL_CENTRE_SNAPSHOTS;
+if (snapshots) mkdirSync(snapshots, { mode: 0o700 });
+function snapshot(name) {
+  if (!snapshots) return;
+  const db = new DatabaseSync(join(site.dir, "sql/business.sqlite"), {
+    readOnly: true,
+  });
+  try {
+    db.prepare("VACUUM INTO ?").run(join(snapshots, name + ".sqlite"));
+  } finally {
+    db.close();
+  }
+}
 async function drive(until) {
   for (let i = 0; i < 32; i++) {
     const row = await site.call("resume", "execute", "api", task);
@@ -75,6 +90,7 @@ try {
   const restored = await site.snapshot(task);
   assert.equal(restored.revision, manager.revision);
   assert.equal(restored.subscription, "manager_decision");
+  snapshot("pending");
   await deliver("manager", restored.revision, "manager_decision", "approve");
   const bookings = () =>
     query(
@@ -152,6 +168,7 @@ try {
   assert.equal((await site.snapshot(task)).status, "completed");
   assert.deepEqual(await itinerary(), recovered);
   assert.deepEqual(bookings(), ["flight-1930"]);
+  snapshot("recovered");
   console.log(
     "Recovered one supplier reservation and verified the signed itinerary and ordered history after restart",
   );

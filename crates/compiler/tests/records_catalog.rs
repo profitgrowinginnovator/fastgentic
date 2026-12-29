@@ -1488,9 +1488,6 @@ async fn travel_approval_archive_cutover() {
     // Explicit synthetic assignments only. The three independent sessions
     // deliberately have the same DEMO1 identifier and different owners.
     let sessions = PathBuf::from(env::var_os("TRAVEL_APPROVAL_FIXTURES").unwrap());
-    let base = root().join(format!("target/travel-cutover-{}", std::process::id()));
-    fs::create_dir(&base).unwrap();
-    let dest = base.join("records");
     let mut exports = Vec::new();
     for (scenario, owner, status, choice, export_pin) in [
         (
@@ -1524,30 +1521,8 @@ async fn travel_approval_archive_cutover() {
             dir.starts_with("init-") && dir.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
         );
         let source = folder.join(dir).join("sql/business.sqlite");
-        // Reject an incomplete single-case export before opening the target.
-        assert!(fs::metadata(&source).unwrap().len() <= 1 << 20);
-        let check = std::process::Command::new("sqlite3")
-            .arg("-readonly")
-            .arg(&source)
-            .arg("SELECT count(*) FROM disruption; PRAGMA foreign_key_check; PRAGMA integrity_check;")
-            .output()
-            .unwrap();
-        assert!(check.status.success() && check.stdout == b"1\nok\n");
         let before = digest(&fs::read(&source).unwrap());
-        let output = std::process::Command::new("sqlite3")
-            .args(["-readonly", "-json"])
-            .arg(&source)
-            .args([".parameter init", ".parameter set ?1 DEMO1"])
-            .arg(include_str!(
-                "../../../examples/travel/approval/statements/view_itinerary.sql"
-            ))
-            .output()
-            .unwrap();
-        assert!(output.status.success());
-        // Only these reviewed fixture exports may receive synthetic owners.
-        assert_eq!(digest(&output.stdout), export_pin);
-        let [row]: [Value; 1] = serde_json::from_slice(&output.stdout).unwrap();
-        assert_eq!(row["case_id"], "DEMO1");
+        let row = itinerary_export(&source, "DEMO1", export_pin);
         assert_eq!(row["status"], status);
         assert_eq!(row["choice"], choice);
         assert_eq!(
@@ -1556,6 +1531,91 @@ async fn travel_approval_archive_cutover() {
         );
         exports.push((owner, row, source, before));
     }
+    verify_archive("approval", "DEMO1", exports).await;
+}
+
+#[tokio::test]
+#[ignore = "requires synthetic Travel Centre recovery snapshots and P3 SQLite"]
+async fn travel_centre_archive_cutover() {
+    let sessions = PathBuf::from(env::var_os("TRAVEL_CENTRE_SNAPSHOTS").unwrap());
+    let mut exports = Vec::new();
+    // These are independent immutable snapshots, never a replacement for
+    // the live task, its manager grant or its original execution digest.
+    for (name, owner, pin) in [
+        (
+            "pending",
+            "alice",
+            "6f9836746ff77da6cf56cd8ee9d73892f55324c9d67e782e8f99048a4f87cf45",
+        ),
+        (
+            "recovered",
+            "bob",
+            "7cd8b564c919406c8497ab6c3018eb771d012bf997daf94fec8091d9447e13dc",
+        ),
+    ] {
+        let source = sessions.join(format!("{name}.sqlite"));
+        let before = digest(&fs::read(&source).unwrap());
+        let row = itinerary_export(&source, "CRASHNATIVE", pin);
+        assert_eq!(row["original_flight"], "FG216");
+        assert_eq!(row["choice"], "flight-1930");
+        let mut events = vec![
+            "case_opened",
+            "research_completed",
+            "awaiting_manager:flight-1930",
+        ];
+        if name == "pending" {
+            assert_eq!(row["status"], "awaiting_manager");
+            assert_eq!(row["reference"], "");
+        } else {
+            assert_eq!(row["status"], "booked");
+            assert_eq!(row["reference"], "DEMO-CRASHNATIVE");
+            events.extend(["approved:flight-1930", "booked:flight-1930"]);
+        }
+        assert_eq!(
+            serde_json::from_str::<Vec<String>>(row["history"].as_str().unwrap()).unwrap(),
+            events
+        );
+        exports.push((owner, row, source, before));
+    }
+    verify_archive("centre", "CRASHNATIVE", exports).await;
+}
+
+fn itinerary_export(source: &std::path::Path, key: &str, export_pin: &str) -> Value {
+    // Reject an incomplete single-case export before opening the target.
+    assert!(fs::metadata(source).unwrap().len() <= 1 << 20);
+    let check = std::process::Command::new("sqlite3")
+        .arg("-readonly")
+        .arg(source)
+        .arg("SELECT count(*) FROM disruption; PRAGMA foreign_key_check; PRAGMA integrity_check;")
+        .output()
+        .unwrap();
+    assert!(check.status.success() && check.stdout == b"1\nok\n");
+    let output = std::process::Command::new("sqlite3")
+        .args(["-readonly", "-json"])
+        .arg(source)
+        .args([".parameter init", &format!(".parameter set ?1 {key}")])
+        .arg(include_str!(
+            "../../../examples/travel/approval/statements/view_itinerary.sql"
+        ))
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    // Only these reviewed fixture exports may receive synthetic owners.
+    assert_eq!(digest(&output.stdout), export_pin);
+    let [row]: [Value; 1] = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(row["case_id"], key);
+
+    row
+}
+
+async fn verify_archive(label: &str, key: &str, exports: Vec<(&str, Value, PathBuf, String)>) {
+    let base = root().join(format!(
+        "target/travel-{label}-cutover-{}",
+        std::process::id()
+    ));
+    fs::create_dir(&base).unwrap();
+    let dest = base.join("records");
+    let expected = exports.len();
     let import: Value =
         serde_json::from_str(include_str!("../../../examples/travel/history-import.json")).unwrap();
     let migrate = op(&import, json!({"op":"migrate","dry_run":false}));
@@ -1593,7 +1653,7 @@ async fn travel_approval_archive_cutover() {
     }
     let args = |row: &Value| {
         let mut args = row.clone();
-        args["request_id"] = json!("import-DEMO1");
+        args["request_id"] = json!(format!("import-{key}"));
         args
     };
     let db = open().await;
@@ -1607,7 +1667,7 @@ async fn travel_approval_archive_cutover() {
     drop(db);
     let db = open().await;
     let before = sqlite_snapshot(&dest);
-    let id = json!({"id":"DEMO1"});
+    let id = json!({"id":key});
     for (owner, row, source, pin) in exports {
         let restored = value(scoped(&db, "acme", owner, &read, id.clone()).await);
         assert_eq!(restored, row);
@@ -1637,5 +1697,5 @@ async fn travel_approval_archive_cutover() {
         .output()
         .unwrap();
     assert!(count.status.success());
-    assert_eq!(count.stdout, b"3\n");
+    assert_eq!(count.stdout, format!("{expected}\n").as_bytes());
 }

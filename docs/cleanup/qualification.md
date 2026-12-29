@@ -530,3 +530,38 @@ receipt. The shared setup also passed
 `node examples/explorer/records-check.mjs target/explorer-shared`,
 including delegated lookup and missing-device conflict. Native boundary,
 WIT and source audit passed with zero Gitleaks findings.
+
+## N7 · Signed Travel Centre recovery snapshots
+
+Use a fresh private directory for each synthetic recovery probe. With
+the signed 0.5.5 source controls and matching SQLite P3 provider, run
+
+```sh
+export TRAVEL_CENTRE_SNAPSHOTS="$PWD/target/centre-export-1"
+node examples/travel/centre/recovery-check.mjs
+cargo test --locked --offline -j3 -p fastgentic-compiler --test records_catalog -- --ignored --exact travel_centre_archive_cutover --nocapture
+```
+
+Without the variable the probe still removes its entire session. With it,
+only two synthetic business database snapshots survive. The pending copy
+was taken after restoring the manager wait at its original revision.
+The recovered copy was taken after interrupting the supplier after commit,
+reconciling the unknown effects and reopening the completed task. The
+signed Centre run verified exactly one flight-1930 booking and five
+ordered events. Both SQLite snapshots passed integrity checks.
+
+The archive test pins the two itinerary exports before opening the
+destination. Alice and Bob are synthetic owners of independent snapshots
+of the same CRASHNATIVE key. The pending copy is read-only historical
+evidence. Its manager authority and original execution remain with the
+source. Never use these test assignments for a real import. The three
+Approval exports passed the shared verifier again in 353.27 seconds.
+
+Centre passed in 183.06 seconds with SQLite provider SHA-256
+`7864bd61dffbaeab209e9b91b869c5b63ef45f35375df66573ced895e9649cdf`.
+Reopening after the first import, reverse replay, full field readback,
+conflicting replay rejection, tenant and actor isolation and exactly two
+outbox entries passed. Both source file hashes stayed unchanged. The
+archive does not take over active supplier writes or notifications.
+Formatting, focused strict Clippy, migration inventory, native boundary
+and source audit passed with zero Gitleaks findings.
