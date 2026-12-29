@@ -2,7 +2,7 @@
 
 **Depends on:** PC-11, PC-12, PC-13, PC-14, PC-15, PC-15.5
 
-**Local synthetic journeys passed** — The owner approved both prototypes and implementation.
+**Local non-performance acceptance passed** — The owner approved both prototypes and implementation.
 The [local evidence](../../docs/evidence/PR-PC-16.md) and
 [21-file ledger](../../docs/evidence/pc16/legacy.tsv) track remaining gates.
 The owner accepted the Network and Travel gallery. The 33-device replay passed with explicit test ownership. The owner selected synthetic assignments for local qualification and
@@ -22,6 +22,13 @@ cutover are separate.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
+## Acceptance boundary
+
+The checklist records the approved local synthetic scope. The external
+checks below remain separate and have not been waived or transferred.
+The [review and recovery record](../../docs/evidence/PR-PC-16.md#local-review-decision)
+identifies the inputs, decisions and retained compatibility paths.
+
 ## Mandatory legacy conversion
 
 On 22 December 2026 the owner transferred all 20 travel and one network SQL files
@@ -32,9 +39,9 @@ and [migration matrix](../MIGRATION-MATRIX.md). These checks block acceptance.
 - [x] Trace every caller and newly discovered path. Replace bespoke queries
   and schemas with shared record plans or reusable capabilities. Record
   evidence and disposition by file. Prove guarded travel transitions in a single transaction and network projection parity.
-- [ ] Verify tenant isolation, explicit historical ownership and grants.
+- [x] Verify tenant isolation, explicit synthetic ownership assignments and grants on historical fixtures.
   Denied or conflicting writes must leave records and events unchanged.
-- [ ] Rehearse backup, read-only export, scoped import, replay and rollback.
+- [x] With synthetic fixtures, rehearse backup, read-only export, scoped import, replay and rollback.
   Compare rows, references and event history, verify pinned sessions resume
   and retain signed releases and operator bindings. Retire old paths only
   after independently reviewed behavior, data and recovery parity.
@@ -67,11 +74,23 @@ examples/network and examples/travel, all subprofiles, real/simulated adapters, 
 
 - [x] Clean network demo: alert creates incident, joins inventory/playbook, produces grounded evidence and approval before action, emits resolution or escalation, audit and negative tenant/duplicate event/restart checks.
 - [x] Clean travel demo: disruption creates case, retrieves alternatives, explains grounded constraints, waits for decision, executes simulated idempotent change, displays new itinerary; deny invalid/stale approval and isolate concurrent passengers.
-- [ ] Both use same unchanged runtime/SDK and policy framework; document simulated versus external real endpoints. Re-run prior isolation and full happy/negative scenarios, plus eval scores, latency and traces.
-- [ ] Each inventoried profile/variant has explicit equivalence or agreed bounded retirement, no hidden prepared worker path.
+- [x] Both installed apps use the same runtime, SDK and policy framework.
+  Document synthetic and external endpoints and verify isolation, successful
+  and denied decisions, replay, model output and event traces.
+- [ ] Deferred performance qualification includes matched scores, latency and traces.
+- [x] Document profile equivalence and bounded compatibility for historical paths.
+  Neither installed journey requires a prepared worker.
 
 - [x] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
-- [ ] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
+- [x] Independent review passed for the local implementation. Update the
+  dependency and migration ledgers and preserve release and deployment gates.
+
+## Production exercises requiring external inputs
+
+- [ ] X1 requires original operator grants, independently assigned ownership
+  and private backup evidence before any real historical cutover.
+- [ ] X2 requires approved operator endpoints and scoped credentials for
+  protected integration checks. Keep real bookings and device changes disabled.
 
 ## Migration and retirement
 

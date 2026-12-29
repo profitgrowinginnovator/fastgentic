@@ -1381,3 +1381,19 @@ Formatting, strict targeted Clippy, caller and migration checks passed.
 Gitleaks 8.30.1 reported zero findings in 4,281 files. No public releases
 were modified. The hosted evidence remains tied to the previously
 published digests. The owner has deferred performance.
+
+### Local review decision
+
+Independent reviewer /root/review found no non-performance local blocker
+at `8ef39e5d6e51df26bed2463eec568dab64e8c8f53da06458c1f31863bffc13aa`.
+The two installed journeys use JSON definitions, shared capabilities,
+the same paired host, SDK and renderer, and no prepared worker. The
+review confirmed the signed digests, security denials, replay, recovery
+and the retention conditions above. The native Travel server was removed.
+
+This closes the local synthetic acceptance work except performance.
+The common [PC-15.5 local prerequisite](PR-PC-15.5.md#local-acceptance)
+and existing gallery decision stand. X1 and X2 remain recorded under
+[external gates](../cleanup/completion.md#performance-and-external-gates).
+A real cutover, external operator qualification, publication and a change
+of milestone ownership each require their own authority.
