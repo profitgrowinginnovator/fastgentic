@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EventEmitter } from "node:events";
-import { itineraryRecord, supplierReady } from "../runtime.mjs";
+import { mkdtempSync, existsSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { setTimeout as sleep } from "node:timers/promises";
+import { itineraryRecord, native, supplierReady } from "../runtime.mjs";
 
 const row = {
   case_id: "A",
@@ -69,4 +73,35 @@ test("unexpected output, early exit and silence fail closed", async () => {
   await assert.rejects(supplierReady(peer, 1234, 5), /timed out/);
   assert.equal(peer.listenerCount("exit"), 0);
   assert.equal(peer.stdout.listenerCount("data"), 0);
+});
+
+test("native cancellation waits for a delayed child shutdown", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "travel-cancel-"));
+  const controller = new AbortController();
+  const script = `
+    const fs = require("node:fs");
+    process.on("SIGTERM", () => setTimeout(() => {
+      fs.writeFileSync("stopped", "");
+      process.exit(0);
+    }, 150));
+    setInterval(() => {}, 1000);
+    fs.writeFileSync("ready", "");
+  `;
+  const task = native(process.execPath, ["-e", script], {
+    cwd: dir,
+    signal: controller.signal,
+  });
+  const cancelled = assert.rejects(task, { name: "AbortError" });
+  try {
+    for (let i = 0; i < 500 && !existsSync(join(dir, "ready")); i++)
+      await sleep(20);
+    assert.ok(existsSync(join(dir, "ready")));
+    controller.abort();
+    await cancelled;
+    assert.ok(existsSync(join(dir, "stopped")));
+  } finally {
+    controller.abort();
+    await task.catch(() => {});
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

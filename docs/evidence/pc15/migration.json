@@ -142,7 +142,7 @@
     {
       "path": "examples/travel/runtime.mjs",
       "prior": "2a81a8bf461630c90248a9efe883992a1dd13624851c392928fb1936c0e41ef4",
-      "hash": "46c141384ab5c79178bfcdc76fb0b85dc400787e5380928252b3e3be1362ef8b",
+      "hash": "6e9c16e89b7bee8b7fff4e4fdc4a33ced559f529578f3ed77f9de65e3fed2667",
       "reason": "PC-16 retains the runtime pin checks and shares one case-bound signed itinerary read across the historical console, centre and reconciliation clients."
     },
     {

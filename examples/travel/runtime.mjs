@@ -82,7 +82,7 @@ const run = promisify(execFile);
 let ownedNativeSignal;
 export function setNativeCancellation(signal) { ownedNativeSignal = signal; }
 export async function native(program, args, options = {}) {
-  const { stdout } = await run(program, args, {
+  const result = run(program, args, {
     timeout: 220000,
     maxBuffer: 4 << 20,
     env: {
@@ -92,7 +92,23 @@ export async function native(program, args, options = {}) {
     ...options,
     signal: options.signal && ownedNativeSignal ? AbortSignal.any([options.signal, ownedNativeSignal]) : options.signal ?? ownedNativeSignal,
   });
-  return stdout.trim() ? JSON.parse(stdout) : null;
+  // execFile rejects on abort before the child has released its listener.
+  const child = result.child;
+  const closed = new Promise((resolve) => child.once("close", resolve));
+  try {
+    const { stdout } = await result;
+    return stdout.trim() ? JSON.parse(stdout) : null;
+  } finally {
+    const force = setTimeout(() => {
+      if (child.exitCode === null && child.signalCode === null)
+        child.kill("SIGKILL");
+    }, 4000);
+    try {
+      await closed;
+    } finally {
+      clearTimeout(force);
+    }
+  }
 }
 const secret = () => randomBytes(32).toString("hex");
 function createSession(work, variant) {
