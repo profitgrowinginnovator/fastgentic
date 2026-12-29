@@ -1,4 +1,4 @@
-import { mkdtempSync, existsSync, rmSync } from "node:fs";
+import { mkdtempSync, existsSync, readFileSync, rmSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
@@ -47,6 +47,18 @@ async function journey(dir, answers) {
       const observed = await site.a2a("GetTask", { id: task.id });
       if (state.status === "completed") {
         const output = JSON.parse(observed.artifacts[0].parts[0].text);
+        if (answers) {
+          const record = await site.itinerary("DEMO1");
+          assert.equal(record.choice, output.choice);
+          assert.equal(
+            record.status,
+            output.booking_status === "booked" ? "booked" : "rejected",
+          );
+          assert.equal(
+            record.reference,
+            record.status === "booked" ? "DEMO-DEMO1" : "",
+          );
+        }
         if (answers?.length) {
           assert.equal(output.choice, answers[0]);
           if (answers.length === 2) assert.equal(output.decision, answers[1]);
@@ -57,16 +69,8 @@ async function journey(dir, answers) {
       }
       if (observed.status.state !== "TASK_STATE_INPUT_REQUIRED")
         throw new Error("Unexpected execution state " + state.status);
-      const r = await site.call(
-        "run",
-        "execute",
-        "api",
-        "view_itinerary",
-        "travel.view_itinerary@1",
-        { case_id: "DEMO1" },
-      );
-      const record = JSON.parse(r.output_json);
-      console.log(JSON.parse(record.policy).text, record.explanation);
+      const record = await site.itinerary("DEMO1");
+      console.log(record.policy.text, record.explanation);
       const actor = {
         traveller_decision: "traveller",
         manager_decision: "manager",
@@ -74,7 +78,7 @@ async function journey(dir, answers) {
       if (!actor) throw new Error("Unknown task");
       const choices =
         actor === "traveller"
-          ? JSON.parse(record.offers).map((o) => o.option)
+          ? record.offers.map((o) => o.option)
           : ["approve", "reject"];
       let value;
       if (answers) {
@@ -169,18 +173,20 @@ if (test) {
       } finally {
         db.close();
       }
-      const record = new DatabaseSync(join(dir, "sql/business.sqlite"), {
+      // Keep an independent read-only oracle for the historical case.
+      const business = new DatabaseSync(join(dir, "sql/business.sqlite"), {
         readOnly: true,
       });
       try {
-        assert.equal(
-          record
-            .prepare("SELECT choice FROM disruption WHERE case_id=?")
-            .get("DEMO1").choice,
-          option,
+        const statement = readFileSync(
+          new URL("../statements/read_case.sql", import.meta.url),
+          "utf8",
         );
+        const saved = business.prepare(statement).get("DEMO1");
+        assert.equal(saved.choice, option);
+        assert.equal(saved.status, n === "reject" ? "rejected" : "booked");
       } finally {
-        record.close();
+        business.close();
       }
     }
   } finally {

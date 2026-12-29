@@ -142,8 +142,8 @@
     {
       "path": "examples/travel/runtime.mjs",
       "prior": "2a81a8bf461630c90248a9efe883992a1dd13624851c392928fb1936c0e41ef4",
-      "hash": "1350cefd3bdf6f968c22d70b8e0bca8b0729ab29a0c0d26b33c2fb7ccb6f1f91",
-      "reason": "PC-15.5 adds explicit Linux x86-64 and macOS ARM64 qualification manifest checks. No SQL or application logic changed."
+      "hash": "d3c123ccaaa067a63597d92bb5d3bf85d1c9d74057f0c1962371caa40c11c86d",
+      "reason": "PC-16 retains the runtime pin checks and shares one case-bound signed itinerary read across the historical console, centre and reconciliation clients."
     },
     {
       "path": "examples/network/incident.mjs",
@@ -174,6 +174,12 @@
       "prior": "13b3e33a00d88030e6c780cb72d91c008f3e7ecf5f69396962a366dc1ff94e33",
       "hash": "5d68d5fa3ae3170b2e7c891bf8416e31fca9b5b99fbb35f7805bbc15326b0564",
       "reason": "PC-16 removes inline schema, seed and query copies. The historical signed Network inspector uses the SDK JSON seed and pinned reader. Invoice validation has no device mount or SQL grants."
+    },
+    {
+      "path": "examples/travel/approval/console.mjs",
+      "prior": "3c386d2368a248ba8b3f13325f6a260d48ec82c7699577c8f759bb9d9d42de32",
+      "hash": "9ca9d7180c9ae48beac2b18e33087a53bf0983380e512bab96a33c614d01fcbe",
+      "reason": "PC-16 reads the signed itinerary through the session. Test-only independent verification reuses the original read_case statement and checks supplier bookings."
     }
   ],
   "compatibilityFixtures": [

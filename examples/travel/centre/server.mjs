@@ -182,17 +182,7 @@ async function operate(definition, path, body) {
   const external = await site.a2a("GetTask", { id: task });
   const events = await pageHistory(task, snapshot, false),
     effects = await pageHistory(task, snapshot, true);
-  const receipt = await site.call(
-    "run",
-    "execute",
-    "api",
-    "view_itinerary",
-    "travel.view_itinerary@1",
-    { case_id: saved.case },
-  );
-  const record = JSON.parse(receipt.output_json);
-  for (const key of ["offers", "policy", "history"])
-    record[key] = JSON.parse(record[key]);
+  const record = await site.itinerary(saved.case);
   for (const effect of effects) verifiedInput(effect, record);
   return {
     case: record,

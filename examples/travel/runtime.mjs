@@ -406,6 +406,19 @@ export async function openSession(work, variant) {
       a2a,
       services,
       history,
+      async itinerary(case_id) {
+        if (typeof case_id !== "string" || !case_id.trim())
+          throw new Error("Missing itinerary case");
+        const receipt = await call(
+          "run",
+          "execute",
+          "api",
+          "view_itinerary",
+          "travel.view_itinerary@1",
+          { case_id },
+        );
+        return itineraryRecord(receipt, case_id);
+      },
       async snapshot(execution) {
         return (await history({ op: "observe", execution })).snapshot;
       },
@@ -421,5 +434,37 @@ export async function openSession(work, variant) {
     await children.close();
     owner.close();
     throw e;
+  }
+}
+
+// Decode the signed legacy projection once for all retained clients.
+// Never use a mismatched case as supplier reconciliation evidence.
+export function itineraryRecord(receipt, expected) {
+  if (receipt?.status !== "completed" || typeof receipt.output_json !== "string")
+    throw new Error("Incomplete itinerary read");
+  try {
+    const row = JSON.parse(receipt.output_json);
+    if (
+      typeof expected !== "string" ||
+      !expected.trim() ||
+      row?.case_id !== expected
+    )
+      throw new Error();
+    const offers = JSON.parse(row.offers);
+    const policy = JSON.parse(row.policy);
+    const history = JSON.parse(row.history);
+    if (
+      !Array.isArray(offers) ||
+      !Array.isArray(history) ||
+      !history.every((event) => typeof event === "string") ||
+      !policy ||
+      typeof policy !== "object" ||
+      Array.isArray(policy)
+    )
+      throw new Error();
+    return { ...row, offers, policy, history };
+  } catch {
+    // JSON syntax errors may contain excerpts of the private itinerary.
+    throw new Error("Invalid itinerary projection");
   }
 }

@@ -129,22 +129,13 @@ try {
   assert.equal((await drive(null)).status, "completed");
   assert.deepEqual(bookings(), ["flight-1930"]);
   const itinerary = async () => {
-    const receipt = await site.call(
-      "run",
-      "execute",
-      "api",
-      "view_itinerary",
-      "travel.view_itinerary@1",
-      { case_id },
-    );
-    assert.equal(receipt.status, "completed");
-    const record = JSON.parse(receipt.output_json);
+    const record = await site.itinerary(case_id);
     assert.equal(record.case_id, case_id);
     assert.equal(record.original_flight, "FG216");
     assert.equal(record.choice, "flight-1930");
     assert.equal(record.status, "booked");
     assert.equal(record.reference, "DEMO-" + case_id);
-    assert.deepEqual(JSON.parse(record.history), [
+    assert.deepEqual(record.history, [
       "case_opened",
       "research_completed",
       "awaiting_manager:flight-1930",
