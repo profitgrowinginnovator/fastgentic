@@ -25,6 +25,7 @@ const allowed = [
   "webchat-providers",
   "demo-runtime",
   "explorer",
+  "embedded",
   "advisory",
   "federation",
   "parallel",
@@ -231,6 +232,64 @@ if (variant === "webchat-providers") {
     parts[name] = sha(readFileSync(output));
   }
   write(join(dir, "parts.json"), parts);
+} else if (variant === "embedded") {
+  const { provisionRecordFixture } = await import("./record-fixture.mjs");
+  const dir = join(assets, "embedded-records");
+  // A previous build may contain state. Never merge it into a new SDK seed.
+  mkdirSync(dir, { mode: 0o700 });
+  const reg = registry(join(dir, "registry"));
+  const inventory = read(example("embedded-react/device.json")).capabilities
+    .lookup;
+  const topology = read(example("network/topology.json"));
+  const dispatch = example("embedded-react/release/dispatch.json");
+  const lookup = read(dispatch).capabilities.lookup;
+  const reader = recordReader(reg);
+  for (const [kind, grants] of [
+    ["sor", inventory.permissions],
+    ["flow", lookup.permissions],
+  ]) {
+    const file = join(reg, kind + ".extension.json");
+    const manifest = read(file);
+    manifest.permissions = grants;
+    if (kind === "sor") manifest.runtime.sha256 = reader;
+    write(file, manifest);
+  }
+  const source = join(dir, "network.json");
+  write(source, {
+    application_id: "network",
+    schema_version: "1.0",
+    version: "1.1.0",
+    capabilities: { topology, inventory },
+    exports: { topology: { protocols: ["ag-ui"] } },
+  });
+  product(source, reg, join(dir, "application"));
+  product(dispatch, reg, join(dir, "dispatch"));
+  buildInfra(
+    ["invoice-ai", "protocol-adapters", "workforce"],
+    ["audited-workforce", "execution-history"],
+  );
+  const profile = read(example("network/profile.json"));
+  profile.bindings.a2a.task_grants = topology.permissions;
+  const infra = join(dir, "infrastructure.wasm");
+  write(join(dir, "profile.json"), profile);
+  compose(join(dir, "profile.json"), infra);
+  const project = join(dir, "provision");
+  try {
+    run("fastgentic", "init", project);
+    const { identities } = read(example("embedded-react/release/profile.json"))
+      .profiles.workspace;
+    await provisionRecordFixture({
+      project,
+      data: join(dir, "sql"),
+      infrastructure: infra,
+      owner: identities.noc,
+      additionalOwners: [identities.api],
+      capability: inventory,
+      plan: read(example("record-templates.json")).devices.example.local_plan,
+    });
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
 } else if (variant === "explorer") {
   const dir = join(assets, "pr-20/observer");
   mkdirSync(dir, { recursive: true });

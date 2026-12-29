@@ -48,10 +48,12 @@ export async function provisionRecordFixture({
   data,
   infrastructure,
   owner,
+  additionalOwners = [],
   capability,
   plan,
 }) {
-  const { tenant, actor } = owner;
+  const { tenant } = owner;
+  const owners = [owner, ...additionalOwners];
   const get = "sql:plan:" + plan.digest;
   assert.equal(capability.config.operation.op, "get");
   assert.deepEqual([...capability.permissions].sort(), [
@@ -64,7 +66,8 @@ export async function provisionRecordFixture({
   );
   assert.ok(
     setupGrants.every(
-      (grant) => grant !== get && !owner.scopes.includes(grant),
+      (grant) =>
+        grant !== get && owners.every((o) => !o.scopes.includes(grant)),
     ),
   );
   mkdirSync(data, { mode: 0o700 });
@@ -83,22 +86,32 @@ export async function provisionRecordFixture({
       project,
       name: "setup",
       component: infrastructure,
-      identities: {
-        seed: {
-          tenant,
-          actor,
-          scopes: ["invoke:sql", "fs:sql", ...setupGrants],
-        },
-      },
+      identities: Object.fromEntries(
+        owners.map((o, i) => {
+          assert.equal(o.tenant, tenant);
+          return [
+            "seed" + i,
+            {
+              tenant,
+              actor: o.actor,
+              scopes: ["invoke:sql", "fs:sql", ...setupGrants],
+            },
+          ];
+        }),
+      ),
       routes: { sql: provider(setupGrants) },
       tenant,
       keyId: "setup",
     });
     const deployment = join(setup, "setup/deployment.json");
     const input = join(setup, "input.json");
-    for (const [operation, args] of [
-      [{ op: "migrate", dry_run: false }, {}],
-      [{ op: "transaction", changes: plan.changes }, plan.arguments],
+    for (const [identity, operation, args] of [
+      ["seed0", { op: "migrate", dry_run: false }, {}],
+      ...owners.map((_, i) => [
+        "seed" + i,
+        { op: "transaction", changes: plan.changes },
+        plan.arguments,
+      ]),
     ]) {
       write(input, {
         records: { ...capability.config, operation },
@@ -107,7 +120,7 @@ export async function provisionRecordFixture({
       const result = await native(join(release(), "fastgentic-host"), [
         "run",
         deployment,
-        "seed",
+        identity,
         "sql",
         "local.sql@1",
         input,

@@ -1,15 +1,13 @@
 {
-  "databases": {
-    "seed/sql/business.sqlite": "examples/embedded-react/release/seed.json"
-  },
+  "databases": {},
   "files": {
     "LICENSE": "LICENSE",
     "README.md": "docs/sdk/release-quickstart.md",
     "app.js": "target/pr-14/app.js",
-    "components/1ba1dd76c8ba85c3fc7fe90e2abea485183a2209f6ed9ca46d0fc35dd1d0ebd3.wasm": "target/pr-12/dispatch/application.wasm",
-    "components/21cbd992e186e07303c87c8d7b42144d4c2561cd13df9f3dcacb9638ca7808b8.wasm": "target/pr-12/application/application.wasm",
-    "components/92aa8b737b577bee6658e96c412bee6fd4e7f3a59e7e658b07c199a2476646cd.wasm": "target/pr-14/onboarding/application.wasm",
-    "components/a85aae4392327f06a0960c8939876ee83f9c0fb47fd87aa99750fbc4b5156af2.wasm": "target/pr-14/embedded-infrastructure.wasm",
+    "components/e22aa7169d4d92a512151438ddde0e79385471e7368f91bab324db3357e808d1.wasm": "target/embedded-records/dispatch/application.wasm",
+    "components/8c445094abb74d9923cafeafa5c68fc6647ede76e344381962e2e1cd7705b9c2.wasm": "target/embedded-records/application/application.wasm",
+    "components/50ecf2a4a6c6723bed9ac30feba0b7d72ef16264b3715fe7a3490cca50a6621c.wasm": "target/pr-14/onboarding/application.wasm",
+    "components/68806b12a111c28b88efd81b0a7b4c8dbeebfbed1b045aab2102b75c9938dd2b.wasm": "target/embedded-records/infrastructure.wasm",
     "headless.mjs": "target/pr-14/headless.mjs",
     "index.html": "examples/embedded-react/index.html",
     "packages/fastgentic-client-0.1.0.tgz": "target/pr-14/packages/fastgentic-client-0.1.0.tgz",
@@ -17,6 +15,6 @@
     "packages/fastgentic-react-native-0.1.0.tgz": "target/pr-14/packages/fastgentic-react-native-0.1.0.tgz",
     "packages/react-native-community-template-0.88.2.tgz": "target/pr-14/packages/react-native-community-template-0.88.2.tgz",
     "profile.json": "examples/embedded-react/release/profile.json",
-    "seed/statements/read_node.sql": "examples/network/read_node.sql"
+    "seed/sql/business.sqlite": "target/embedded-records/sql/business.sqlite"
   }
 }

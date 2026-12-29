@@ -1,7 +1,7 @@
 path	sha256	owner	kind	evidence
 crates/distribution/src/installation_check.rs	3327891368448cf7a133abcc92e7d5f97ae65f53038d161f22258a4f702e9979	PC-15	probe	Inspect installed execution status in the shared state store
 crates/distribution/tests/review_deadline.rs	7bbd65cc176429cb28974ea7ce8f58550fe0b9e672da297f52e3a497d5b058a7	PC-15	probe	Compare execution effects and workforce offer deadlines
-examples/embedded-react/release/bundle.json	9d3561b4d1bcdc6826a772e734a1f3b0f0e08d6542afd7469e1fcbd5dd051792	PC-15	packaging	Typed JSON seed builds business.sqlite. PC-16 owns the retained network read_node binding.
+examples/embedded-react/release/bundle.json	f3186defbdae5e5a2298fb826e7c6c8fe7577b3f6c938c8d702e45d6092d69ea	PC-16	packaging	Scoped SDK seed from temporary signed setup. Only the device get grant and data mount remain at runtime.
 examples/explorer/check.mjs	7449988cce8b026af282d065fd7c5e173ddee4e510978119feeb26663ca94cf1	PC-19	probe	Explorer inspects execution records
 examples/explorer/metadata-check.mjs	713e622261f158b1cef55afdc18dc9fa2403b399a49d0db96d9440413fc3c43b	PC-19	probe	Explorer validates effect metadata
 examples/explorer/restore-check.mjs	441d386a4fbc84096e4a32bf8aeba1e90f71d3e086b7bbcd9e879d8a88b246ee	PC-19	probe	Explorer restores a backup and compares executions
