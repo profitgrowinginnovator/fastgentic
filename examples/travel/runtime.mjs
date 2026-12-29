@@ -109,7 +109,7 @@ function createSession(work, variant) {
   // All paths in the runtime configuration point into a private, durable session directory.
   try {
     execFileSync("fastgentic", ["init", join(dir, "project")], {
-      timeout: 30000,
+      timeout: 220000,
     });
     for (const name of ["sql", "state", "index", "research", "booking"])
       mkdirSync(join(dir, name), { mode: 0o700 });
@@ -185,7 +185,7 @@ function createSession(work, variant) {
           "--output",
           out,
         ],
-        { timeout: 30000 },
+        { timeout: 220000 },
       );
       const cfg = read(join(out, "deployment.json"));
       trust_roots = cfg.trust_roots;
