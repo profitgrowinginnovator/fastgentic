@@ -128,8 +128,41 @@ try {
   assert.equal((await reconcile(site)).reference, "DEMO-" + case_id);
   assert.equal((await drive(null)).status, "completed");
   assert.deepEqual(bookings(), ["flight-1930"]);
+  const itinerary = async () => {
+    const receipt = await site.call(
+      "run",
+      "execute",
+      "api",
+      "view_itinerary",
+      "travel.view_itinerary@1",
+      { case_id },
+    );
+    assert.equal(receipt.status, "completed");
+    const record = JSON.parse(receipt.output_json);
+    assert.equal(record.case_id, case_id);
+    assert.equal(record.original_flight, "FG216");
+    assert.equal(record.choice, "flight-1930");
+    assert.equal(record.status, "booked");
+    assert.equal(record.reference, "DEMO-" + case_id);
+    assert.deepEqual(JSON.parse(record.history), [
+      "case_opened",
+      "research_completed",
+      "awaiting_manager:flight-1930",
+      "approved:flight-1930",
+      "booked:flight-1930",
+    ]);
+    return record;
+  };
+  const recovered = await itinerary();
+  await site.close();
+  site = null;
+  site = await openSession(work, "centre");
+  await site.services();
+  assert.equal((await site.snapshot(task)).status, "completed");
+  assert.deepEqual(await itinerary(), recovered);
+  assert.deepEqual(bookings(), ["flight-1930"]);
   console.log(
-    "Restarted at manager approval, recovered a committed booking and confirmed one supplier reservation",
+    "Recovered one supplier reservation and verified the signed itinerary and ordered history after restart",
   );
 } finally {
   if (site) await site.close();

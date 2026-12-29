@@ -1,5 +1,12 @@
 # PC-16 and PC-17 remaining acceptance work
 
+## Current priority · 29 December 2026
+
+The owner parked benchmarking. P1–P7 and the benchmark environment work in
+X3 are on hold. No performance gate has been passed or waived by that
+decision. Continue the functional, migration, security and recovery work
+independently. See the [current qualification log](qualification.md).
+
 ## Two-hour acceptance review · 29 December 2026
 
 Use one evidence pass for both briefs. This is a time budget for a decision

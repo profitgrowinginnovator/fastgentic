@@ -1192,3 +1192,10 @@ The original MCP call totals were three and four respectively. Travel also
 rejected a stale manager decision. Migration inventory and both retirement
 tests passed. This covers completed assignments. Concurrent initial delivery,
 external notification recovery and historical caller migration remain open.
+
+### Device import and Travel recovery · 29 December 2026
+
+[Signed device readback and historical fixture changes](../cleanup/qualification.md#n2-and-n7--device-inventory-recovery--29-december)
+and [reconciled itinerary](../cleanup/qualification.md#n6--reconciled-itinerary-across-a-second-restart)
+extend the parity evidence. Retain the old readers until callers and recovery
+have been verified on the replacement path.

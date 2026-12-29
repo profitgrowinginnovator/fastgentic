@@ -1091,3 +1091,10 @@ retain assisted 0.5.8 for rollback and compare 0.5.9 separately. Use the
 recorded application hashes and authenticated installation metadata to
 distinguish releases. Current installed control pins are in
 [installed.jsonl](../cleanup/installed.jsonl). No real client data was used.
+
+### Unattended document intake · 29 December 2026
+
+[Installed service intake](../cleanup/qualification.md#h4--service-pickup-without-participant-tabs--29-december)
+ran without browser participants. [Independent worker revocation](../cleanup/qualification.md#h4-and-s4--worker-revocation-after-restart)
+ran at the provider boundary. Human review records stayed unchanged during
+the installed run. The full synthetic workflow still coordinates browser tabs.

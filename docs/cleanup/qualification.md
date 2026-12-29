@@ -278,3 +278,80 @@ The locked offline fastgentic binary suite passed 91 tests with five ignored.
 Strict CLI Clippy with tests, Cargo formatting, Prettier for the new probe,
 migration inventory and native boundary checks passed. Gitleaks 8.30.1
 scanned 4,262 files with zero findings.
+
+## N2 and N7 · Device inventory recovery · 29 December
+
+Independent review approved `6737ec65` for these changes and the H4 test below.
+The historical Network and Explorer controls now use the SDK JSON seed.
+Explorer copies the pinned query for the delegated Network route. Invoice
+validation no longer mounts the device store or receives its read grant.
+
+`cargo test --locked --offline -j3 -p fastgentic-compiler --test records_catalog device_cutover_reopens_and_replays_scoped_records -- --ignored --nocapture`
+passed in 132.57 s using the fixture-signed SQLite component
+`7864bd61dffbaeab209e9b91b869c5b63ef45f35375df66573ced895e9649cdf`.
+After 11 imports the test discarded the kernel, reopened the target and
+replayed 33 synthetic devices in reverse order. Every projection matched
+the old read. Duplicate imports, changed content, a missing key, a different
+tenant and a different principal left the logical target dump unchanged.
+The read-only original remained byte-identical. The historical delegated
+reader still needs caller cutover.
+
+Using the signed 0.5.5 source-control environment, Node 24.18.0 and WASI
+SDK 34, `node examples/network/incident.mjs NEW_PROJECT` returned edge-a,
+link_down, optical-link and field-tech. Model
+`a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a`
+used 125 input and 14 output tokens. The first attempt lacked the MCP SDK.
+`npm --prefix examples/travel/mcp ci --offline --no-audit --no-fund` restored
+the locked dependencies. After removing a local Rust toolchain override
+that lacked the P3 target, `node examples/build.mjs explorer` completed with
+vendored SQLite C warnings. Calling prepareInspectionFixture for invoice
+and network with execution enabled produced both execution IDs. Only the
+network deployment contained the SQL route and directory.
+
+## H4 · Service pickup without participant tabs · 29 December
+
+Run the installed assisted package from H2 with the same settings, model,
+retained runtime and object cache. Use the separate ignored test
+`installed_service_pickup_without_browser` in the fastgentic binary suite.
+The initial probe read the execution store before creation. It now opens
+an authenticated buyer entry before inspecting it. The test passed in
+137.52 s including the local, loopback and offline installation comparisons.
+
+No browser was started. The SDK used the controller and two submitters.
+Four original findings survived a pause and gateway restart. A buyer
+submission made while paused produced its finding on resume. A live seller
+submission produced the sixth. Each completed service execution matched a
+finding receipt for its own actor. Human review rows remained unchanged.
+The signed package enrolls specific source digests. This proof does not
+extend to arbitrary incoming documents or an unattended end-to-end sale.
+
+The locked CLI, record recovery, Travel policy and scoped flow suites
+passed 105 active tests with seven ignored by default. The two opt-in
+checks above ran separately. Strict Clippy on the CLI and records catalogue,
+formatting, migration inventory and native boundary passed. Gitleaks 8.30.1
+found zero issues in 4,264 files. Performance remains parked.
+
+## H4 and S4 · Worker revocation after restart
+
+`cargo test --locked --offline -j3 -p fastgentic-sqlite-provider --features audited-workforce work::tests:: -- --skip browser`
+passed 28 tests, with 14 filtered out. Strict Clippy on the provider tests
+passed. The added regression exercises both sale and discount policies.
+Two enrolled workers observed the same active generation. After a directory
+revocation and database reopen the revoked worker could neither observe
+nor reserve. The eligible peer reserved once. Its retry returned pending.
+This is provider-level revocation evidence. The separate installed service
+test above used pause and resume. Neither test proves that the entire
+interactive simulation continues after closing the tabs.
+
+## N6 · Reconciled itinerary across a second restart
+
+With the signed 0.5.5 source controls, `node examples/travel/centre/recovery-check.mjs`
+passed. The probe restarted at the manager wait, interrupted the synthetic
+supplier after commit and waited for the original lease to expire. The
+reconciler resolved the unknown effect. The signed itinerary read returned
+the original flight FG216, flight-1930, booked and DEMO-CRASHNATIVE.
+The ordered history contained exactly case opening, research completion,
+manager wait, approval and booking. Reopening the session returned the
+same itinerary and completed task with one supplier reservation. This is
+the historical centre control. A separate notification receipt and equivalent
+recovery on the replacement path remain unproven.
