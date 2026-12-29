@@ -694,3 +694,40 @@ and receipt. An unavailable option, stale approval, mismatched supplier
 reference or pre-approval booking could not commit.
 `node --test examples/travel/approval/itinerary.test.mjs` passed six tests,
 including setup separation, route grants and the data-only mount.
+
+### N4–N7 · Signed recovery and approval results at 730307a2
+
+Independent review of 040792f4 and 730307a2 by /root/review reported
+no blockers. On 29 December the local signed source checks completed
+with the application and infrastructure hashes above. The fixture used
+Ollama for policy embeddings and a synthetic loopback MCP supplier.
+
+- `node examples/travel/centre/recovery-check.mjs` restored the manager
+  wait, interrupted the host after the supplier commit, waited out the
+  execution lease and reconciled the uncertain effect. Exactly one
+  flight-1930 booking survived. The signed itinerary after a second
+  restart matched the recovered row, reference and five events.
+- `cargo test --offline --locked -j2 -p fastgentic-compiler --test records_catalog -- --ignored --exact travel_centre_archive_cutover --nocapture`
+  passed in 211.64 seconds. The two independent synthetic exports were
+  the previous pending snapshot and a read-only backup of this recovered
+  store. Both matched the original pins. The archive provider digest
+  remained 7864bd61dffbaeab209e9b91b869c5b63ef45f35375df66573ced895e9649cdf.
+  This exercise did not transfer execution authority between stores.
+- `bash examples/travel/approval/demo.sh test --resume "$SESSION"`
+  passed for three fresh source sessions. Train and approved flight each
+  produced five events, five receipts and one booking. Rejection produced
+  four events, four receipts, an empty reference and zero bookings.
+  All three signed itineraries were checked after reopening. Independent
+  read-only exports matched the original train, approve and reject SHA-256
+  values in records_catalog.rs. SQLite integrity checks returned ok.
+  The unchanged three-case archive write rehearsal was not repeated.
+- Formatting, strict targeted Clippy, the migration inventory, native
+  dependency checks and source audit passed. Gitleaks reported zero
+  findings. No production data, release or hosted service changed.
+
+The 21 retained SQL paths support the PR-12, PR-13 and PR-15 fixtures,
+differential testing, historical exports and pinned rollback. New Rust
+distribution and source journeys do not load these statements. Retain
+real historical sessions in place until reviewed ownership and rollback
+evidence exists. These runs do not prove integrated connector operation,
+private directory discovery or notification parity in the installed demos.
