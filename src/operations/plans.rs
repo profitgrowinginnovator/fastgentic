@@ -15,6 +15,33 @@ fn grant(plan: &Value, field: &str) -> Result<String> {
     Ok(format!("sql:plan:{hash}"))
 }
 
+fn runtime_plans(plan: &Value, app: &Value) -> Result<Vec<(String, String)>> {
+    let name = id(string(plan, "capability")?)?;
+    let mut result = vec![(name.to_owned(), grant(plan, "digest")?)];
+    let schema = &app["capabilities"][name]["config"];
+    if let Some(extra) = plan.get("additional") {
+        for (key, hash) in extra.as_object().ok_or("invalid additional plans")? {
+            let cfg = &app["capabilities"][id(key)?]["config"];
+            if key == name
+                || cfg["history"] != schema["history"]
+                || cfg["namespace"] != schema["namespace"]
+            {
+                return Err("incompatible additional plan".into());
+            }
+            result.push((key.clone(), grant(&json!({"digest":hash}), "digest")?));
+        }
+    }
+    Ok(result)
+}
+
+fn contracts(plan: &Value, app: &Value) -> Result<Value> {
+    let mut expected = seed::contract(app, string(plan, "capability")?)?;
+    for (name, _) in runtime_plans(plan, app)?.into_iter().skip(1) {
+        expected["additional"][&name] = seed::contract(app, &name)?;
+    }
+    Ok(expected)
+}
+
 pub(super) fn configure(
     lib: &Path,
     root: &Path,
@@ -24,33 +51,38 @@ pub(super) fn configure(
     config: &mut Value,
     scopes: &mut Vec<String>,
 ) -> Result<()> {
-    let name = id(string(plan, "capability")?)?;
-    let record = &app["capabilities"][name];
-    let runtime = grant(plan, "digest")?;
-    let grants = json!(["invoke:sql", "fs:sql", runtime]);
-    let invoke = format!("invoke:{name}");
-    if record["kind"] != "fastgentic.sor@1"
-        || record["permissions"] != grants
-        || !matches!(
-            record["config"]["operation"]["op"].as_str(),
-            Some("transaction" | "get" | "list")
-        )
-        || grant(plan, "migration")? == runtime
-        || grant(plan, "seed")? == runtime
-        || !config["public"]
-            .as_object()
-            .ok_or("missing routes")?
-            .values()
-            .any(|route| {
-                route == name
-                    || route.as_str().is_some_and(|r| {
-                        app["capabilities"][r]["permissions"]
-                            .as_array()
-                            .is_some_and(|p| p.contains(&json!(invoke)))
-                    })
-            })
-    {
-        return Err("invalid template record dependency".into());
+    let mut grants = vec!["invoke:sql".to_owned(), "fs:sql".to_owned()];
+    let mut invokes = Vec::new();
+    for (name, runtime) in runtime_plans(plan, app)? {
+        let name = name.as_str();
+        let record = &app["capabilities"][name];
+
+        let invoke = format!("invoke:{name}");
+        if record["kind"] != "fastgentic.sor@1"
+            || record["permissions"] != json!(["invoke:sql", "fs:sql", runtime])
+            || !matches!(
+                record["config"]["operation"]["op"].as_str(),
+                Some("transition" | "transaction" | "get" | "list")
+            )
+            || grant(plan, "migration")? == runtime
+            || (plan.get("seed").is_some() && grant(plan, "seed")? == runtime)
+            || !config["public"]
+                .as_object()
+                .ok_or("missing routes")?
+                .values()
+                .any(|route| {
+                    route == name
+                        || route.as_str().is_some_and(|r| {
+                            app["capabilities"][r]["permissions"]
+                                .as_array()
+                                .is_some_and(|p| p.contains(&json!(invoke)))
+                        })
+                })
+        {
+            return Err("invalid template record dependency".into());
+        }
+        grants.push(runtime);
+        invokes.push(invoke);
     }
     let registry = root.join(".fastgentic/registry");
     if registry.exists() {
@@ -63,22 +95,24 @@ pub(super) fn configure(
         if ext["id"] != format!("fastgentic.{kind}@1") {
             return Err("invalid installed extension".into());
         }
-        ext["permissions"] = grants.clone();
+        ext["permissions"] = json!(grants);
         if kind == "flow" {
             ext["permissions"]
                 .as_array_mut()
                 .unwrap()
-                .push(json!(invoke));
+                .extend(invokes.iter().map(|v| json!(v)));
         }
         write(file, &ext)?;
     }
-    if !scopes.contains(&invoke) {
-        scopes.push(invoke)
+    for invoke in invokes {
+        if !scopes.contains(&invoke) {
+            scopes.push(invoke)
+        }
     }
-    scopes.extend(serde_json::from_value::<Vec<String>>(grants)?);
+    scopes.extend(grants);
     config["registry"] = json!(".fastgentic/registry");
     config["record_template"] = json!(template);
-    config["local_record_contract"] = seed::contract(app, name)?;
+    config["local_record_contract"] = contracts(plan, app)?;
     Ok(())
 }
 
@@ -95,7 +129,7 @@ pub(super) async fn mount(
     let plan = &desc["local_plan"];
     let app = read(template.join("application.json"))?;
     let cap = id(string(plan, "capability")?)?;
-    let expected = seed::contract(&app, cap)?;
+    let expected = contracts(plan, &app)?;
     if cfg["local_record_contract"] != expected
         || cfg.get("local_sql_statements").is_some()
         || cfg.get("signing").is_some()
@@ -124,11 +158,17 @@ pub(super) async fn mount(
         }
         let staging = tempfile::tempdir_in(state)?;
         let dir = staging.path().canonicalize()?;
-        let setup = vec![
-            "fs:sql".to_owned(),
-            grant(plan, "migration")?,
-            grant(plan, "seed")?,
-        ];
+        let mut setup = vec!["fs:sql".to_owned(), grant(plan, "migration")?];
+        let mut steps = vec![(json!({"op":"migrate","dry_run":false}), json!({}))];
+        if plan.get("seed").is_some() {
+            setup.push(grant(plan, "seed")?);
+            steps.push((
+                json!({"op":"transaction","changes":plan["changes"]}),
+                plan["arguments"].clone(),
+            ));
+        } else if plan.get("changes").is_some() || plan.get("arguments").is_some() {
+            return Err("incomplete record seed".into());
+        }
         let scratch = tempfile::tempdir()?;
         let release = scratch.path().join("setup.release.json");
         write(
@@ -144,13 +184,7 @@ pub(super) async fn mount(
         )?;
         let host = ResidentHost::load(&deployment).await?;
         let mut records = app["capabilities"][cap]["config"].clone();
-        for (operation, arguments) in [
-            (json!({"op":"migrate","dry_run":false}), json!({})),
-            (
-                json!({"op":"transaction","changes":plan["changes"]}),
-                plan["arguments"].clone(),
-            ),
-        ] {
+        for (operation, arguments) in steps {
             records["operation"] = operation;
             let input = json_file_bytes(&json!({"records":records,"arguments":arguments}))?;
             let response = host
@@ -191,7 +225,13 @@ pub(super) async fn mount(
             infra,
             "sql",
             "local.sql@1",
-            vec!["fs:sql".into(), grant(plan, "digest")?],
+            std::iter::once("fs:sql".to_owned())
+                .chain(
+                    runtime_plans(plan, &app)?
+                        .into_iter()
+                        .map(|(_, scope)| scope),
+                )
+                .collect(),
             cfg,
         )?,
     )?;
@@ -243,7 +283,9 @@ mod tests {
                     assert!(values.contains(&json!(runtime)));
                     assert!(!values.contains(&json!("sql:legacy")));
                     for key in ["migration", "seed"] {
-                        assert!(!values.contains(&json!(grant(plan, key)?)));
+                        if plan.get(key).is_some() {
+                            assert!(!values.contains(&json!(grant(plan, key)?)));
+                        }
                     }
                 }
             }

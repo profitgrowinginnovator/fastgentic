@@ -1077,3 +1077,89 @@ fn only_authorized_empty_get_can_acknowledge_a_missing_row() {
         );
     }
 }
+
+#[test]
+fn standalone_transitions_preserve_owner_history_and_replay_after_restart() {
+    let app: Value =
+        serde_json::from_str(include_str!("../../../../examples/travel/standalone.json")).unwrap();
+    let plans = &app["capabilities"];
+    let open = &plans["open_case"]["config"];
+    let choose = &plans["choose"]["config"];
+    let get = &plans["case_status"]["config"];
+    let dir = std::env::temp_dir().join(format!("fg-trip-{}", std::process::id()));
+    std::fs::create_dir(&dir).unwrap();
+    let file = dir.join("store.sqlite");
+    let original = json!({"case_id":"one","preference":"Evening","original_flight":"FG101"});
+    let selection = json!({"case_id":"one","choice":"flight-1930"});
+    let mut db = Connection::open(&file).unwrap();
+    migrate(&mut db, open);
+    let mut bad = original.clone();
+    bad["original_flight"] = json!("FG999");
+    assert_eq!(run(&mut db, open, bad), Ok(Value::Null));
+    assert_eq!(run(&mut db, choose, selection.clone()), Ok(Value::Null));
+    assert_eq!(events(&db, "trips"), 0);
+    let pending = run(&mut db, open, original.clone()).unwrap();
+    assert_eq!(pending["status"], "awaiting_choice");
+    drop(db);
+    let mut db = Connection::open(&file).unwrap();
+    assert_eq!(run(&mut db, open, original.clone()).unwrap(), pending);
+    for (tenant, actor) in [("elsewhere", "owner"), ("tenant", "someone")] {
+        assert_eq!(
+            apply(&mut db, choose, selection.clone(), tenant, actor, choose),
+            Ok(Value::Null)
+        );
+    }
+    assert_eq!(
+        apply(&mut db, choose, selection.clone(), "tenant", "owner", open),
+        Err(Error::Denied)
+    );
+    let selected = run(&mut db, choose, selection.clone()).unwrap();
+    assert_eq!(selected["status"], "awaiting_manager");
+    assert_eq!(run(&mut db, choose, selection).unwrap(), selected);
+    assert_eq!(run(&mut db, open, original.clone()).unwrap(), selected);
+    let mut other = original;
+    other["preference"] = json!("Morning");
+    assert_eq!(run(&mut db, open, other), Ok(Value::Null));
+    assert_eq!(
+        run(
+            &mut db,
+            choose,
+            json!({"case_id":"one","choice":"train-1840"})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        run(&mut db, get, json!({"case_id":"one"})).unwrap(),
+        selected
+    );
+    assert_eq!(events(&db, "trips"), 2);
+    let history: String = db
+        .query_row("SELECT c_history FROM fg5trips_e_disruption", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    assert_eq!(history, r#"["case_opened","choice:flight-1930"]"#);
+    drop(db);
+    std::fs::remove_file(file).unwrap();
+    std::fs::remove_dir(dir).unwrap();
+}
+
+#[test]
+fn unrelated_stock_intake_rejects_partial_creation_and_overlong_input() {
+    let mut db = Connection::open_in_memory().unwrap();
+    let mut plan = json!({"namespace":"stockroom","history":[{"version":1,"entities":{"item":{"fields":{"label":"text","events":"text"}}}}],
+        "operation":{"op":"transition","spec":{"entity":"item","key":"sku","inputs":{"sku":[1,6],"label":[1,10]},"journal":"events","projection":{"code":"id","name":"label"},"branches":[{"create":true,"when":"arg_label != \"\"","copy":{"label":"label"},"event":"stocked"}]}}});
+    migrate(&mut db, &plan);
+    let input = json!({"sku":"x42","label":"bolts"});
+    assert_eq!(
+        run(&mut db, &plan, input.clone()).unwrap(),
+        json!({"code":"x42","name":"bolts"})
+    );
+    assert_eq!(
+        run(&mut db, &plan, json!({"sku":"toolong","label":"nuts"})),
+        Err(Error::Invalid)
+    );
+    plan["operation"]["spec"]["branches"][0]["copy"] = json!({});
+    assert_eq!(run(&mut db, &plan, input), Err(Error::Invalid));
+    assert_eq!(events(&db, "stockroom"), 1);
+}

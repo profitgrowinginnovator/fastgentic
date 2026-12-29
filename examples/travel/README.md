@@ -65,7 +65,15 @@ fastgentic invoke travel.case_status --input lookup.json
 
 The £385 flight moves the case to `awaiting_manager`. To try the train on a new case, use `choose-train.json` and set the same new `case_id` in the open, choice and lookup inputs. The train moves to `choice_recorded`. Restart the service in the same project and repeat the lookup. Repeating an identical choice returns the stored decision. A conflicting choice is rejected. A local developer identity operates this single-user example.
 
-The signed system-of-record capability calls the SQLite provider through named statements. A transaction writes the case and its audit event together. The business database lives at `.fastgentic/state-sql/business.sqlite`, separate from execution checkpoints. The project’s declarative schema is in [schema.sql](schema.sql).
+New source builds package [standalone.json](standalone.json). The signed
+record plans store each case, its ordered history and its receipt together
+in `.fastgentic/state-records/business.sqlite`. Setup creates an empty
+store. The service has only the open, choose and read plan grants.
+
+Previously installed named-statement projects keep their original
+`.fastgentic/state-sql/business.sqlite` database and [schema](schema.sql).
+Keep their pinned application and provider together. Initializing a new
+project does not transfer an existing case.
 
 ## Test and round-trip the signed application
 

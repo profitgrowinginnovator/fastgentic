@@ -40,13 +40,12 @@ def check(cli, project):
         run(cli, "invoke", "travel.choose", "--input", "choose-train.json", cwd=project, fail=True)
         assert invoke("travel.case_status", "lookup.json") == selected
 
-    db = project / ".fastgentic/state-sql/business.sqlite"
+    db = project / ".fastgentic/state-records/business.sqlite"
     with sqlite3.connect(db.as_uri() + "?mode=ro", uri=True) as con:
-        assert con.execute("SELECT count(*) FROM disruption").fetchone() == (1,)
-        assert con.execute("SELECT case_id,event FROM case_history ORDER BY sequence").fetchall() == [
-            (original["case_id"], "case_opened"),
-            (original["case_id"], "choice:flight-1930")
+        assert con.execute("SELECT c_id,c_history,c_revision FROM fg5trips_e_disruption").fetchall() == [
+            (original["case_id"], '["case_opened","choice:flight-1930"]', 2)
         ]
+        assert con.execute("SELECT count(*) FROM fg5trips_outbox").fetchone() == (2,)
     with service(cli, project, "application.wasm", "--profile", "local"):
         second = {**original, "case_id": "TRIP2"}
         (project / "second-case.json").write_text(json.dumps(second))

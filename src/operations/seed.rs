@@ -153,9 +153,17 @@ pub(super) fn contract(app: &Value, capability: &str) -> Result<Value> {
 }
 
 pub(super) fn compatible(config: &Value, app: &Value) -> Result<()> {
-    if let Some(expected) = config.get("local_record_contract")
-        && contract(app, string(expected, "capability")?)? != *expected
-    {
+    if let Some(expected) = config.get("local_record_contract") {
+        let mut actual = contract(app, string(expected, "capability")?)?;
+        if let Some(extra) = expected.get("additional") {
+            for name in extra.as_object().ok_or("invalid additional plans")?.keys() {
+                actual["additional"][name] = contract(app, name)?;
+            }
+        }
+        if actual == *expected {
+            return Ok(());
+        }
+
         return Err("local record definition requires migration".into());
     }
     Ok(())

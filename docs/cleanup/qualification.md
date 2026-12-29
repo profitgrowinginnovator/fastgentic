@@ -643,3 +643,26 @@ The source Network incident repeated with application WASM
 It completed at revision 5 with seven receipts, the original two-store
 reservation, field-tech confirmation, denied visitor delivery and identical
 replay. The prior three-store workaround was removed.
+
+### N0 · Standalone Travel · 29 December
+
+Both Rust distribution builders select the standalone signed JSON record
+template for fresh projects. Legacy projects retain their original stores.
+The PR-13 historical packager still targets its original guests.
+
+On macOS arm64 with Cargo 1.97.0 and nightly-2026-12-05 WASI P3, the
+source CLI in a disposable 0.5.5 installation used rebuilt validator, flow,
+SOR and SQLite guests. The first signed run exposed an unmatched transition
+waiting on unknown-effect. After ADR 0081, running
+`python3 scripts/reference-examples/travel/check_case.py <local-cli>`
+passed across four service starts. The signed build took 5.823 s. Identical
+open and choice replayed, while changed preferences, unknown choices and
+replacement choices failed. The first case retained two events, revision 2
+and two receipts. A second case took the rail path. This is a local source
+qualification, not a newly published executable.
+
+The records library passed 15 tests and SQLite passed 44 with two ignored.
+Distribution template packaging, local grant isolation, Clippy with warnings
+denied and the migration inventory passed. The unrelated stock intake
+uses the same transition operation. The six standalone SQL files remain
+needed for historical imports and approval fixtures.

@@ -69,5 +69,35 @@
         }
       }
     }
+  },
+  "travel": {
+    "application": "travel/standalone.json",
+    "input": {
+      "option": "train-1840"
+    },
+    "fixtures": [
+      "flight.json",
+      "case.json",
+      "lookup.json",
+      "choose-flight.json",
+      "choose-train.json"
+    ],
+    "example": {
+      "public": [
+        "assess",
+        "open_case",
+        "case_status",
+        "choose"
+      ],
+      "local_plan": {
+        "capability": "open_case",
+        "digest": "22c414e0a1bed12334ad12fe9427f5b0abad960f7aa8b56e9d34a6d2f9fe8c5f",
+        "migration": "ea85aaa1f4e99153046b91210b7e254b6f78456a1518e63639b979ed1786c922",
+        "additional": {
+          "choose": "3a2f75047785bc59a54fa52f24279b565fdcafdde5596b8a84b1a5ca201e7cf6",
+          "case_status": "402a4e82fee536ff27c50da8c6aa738ba02b545ab796ae2f8d2b1b2e550ebade"
+        }
+      }
+    }
   }
 }

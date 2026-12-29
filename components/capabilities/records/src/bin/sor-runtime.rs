@@ -23,6 +23,7 @@ async fn run(ctx: Context, input: &[u8]) -> Result<StepResult, ErrorCode> {
             serde_json::from_value(config.clone()).map_err(|_| ErrorCode::Incompatible)?;
         let arguments: Vars = serde_json::from_slice(input).map_err(|_| ErrorCode::InvalidInput)?;
         let missing_as_null = cfg!(feature = "receipt-reads") && config["operation"]["op"] == "get";
+        let null_conflict = missing_as_null || config["operation"]["op"] == "transition";
         let request = catalog::Request {
             records,
             arguments,
@@ -44,9 +45,9 @@ async fn run(ctx: Context, input: &[u8]) -> Result<StepResult, ErrorCode> {
             "transaction".into(),
         )
         .await;
-        // Translate only an acknowledged empty read, after the durable
+        // Translate only an acknowledged empty read or unmatched transition, after the durable
         // effect receipt. Propagate every provider failure unchanged.
-        if missing_as_null && matches!(&result, StepResult::Completed(bytes) if bytes == b"null") {
+        if null_conflict && matches!(&result, StepResult::Completed(bytes) if bytes == b"null") {
             return Err(ErrorCode::Conflict);
         }
         return Ok(result);

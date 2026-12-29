@@ -1,0 +1,332 @@
+{
+  "schema_version": "1.0",
+  "application_id": "travel",
+  "version": "1.0.1",
+  "capabilities": {
+    "assess": {
+      "kind": "fastgentic.flow@1",
+      "config": {
+        "fields": {
+          "option": "text",
+          "arrival": "text",
+          "fare_gbp": "integer",
+          "requires_manager": "boolean",
+          "policy": "text"
+        },
+        "inputs": [
+          "option"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "option",
+            "equals": "train-1840",
+            "yes": [],
+            "no": [
+              {
+                "op": "branch",
+                "field": "option",
+                "equals": "flight-1930",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "op": "branch",
+            "field": "option",
+            "equals": "train-1840",
+            "yes": [
+              {
+                "op": "set",
+                "into": "arrival",
+                "value": "21:05"
+              },
+              {
+                "op": "set",
+                "into": "fare_gbp",
+                "value": 145
+              },
+              {
+                "op": "set",
+                "into": "requires_manager",
+                "value": false
+              },
+              {
+                "op": "set",
+                "into": "policy",
+                "value": "TRAVEL-4.2"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "arrival",
+                "value": "20:50"
+              },
+              {
+                "op": "set",
+                "into": "fare_gbp",
+                "value": 385
+              },
+              {
+                "op": "set",
+                "into": "requires_manager",
+                "value": true
+              },
+              {
+                "op": "set",
+                "into": "policy",
+                "value": "TRAVEL-4.2"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "option": "option",
+          "arrival": "arrival",
+          "fare_gbp": "fare_gbp",
+          "requires_manager": "requires_manager",
+          "policy": "policy"
+        }
+      },
+      "permissions": []
+    },
+    "open_case": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "choice": "text",
+                  "history": "text",
+                  "original_flight": "text",
+                  "preference": "text",
+                  "status": "text"
+                }
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "trips",
+        "operation": {
+          "op": "transition",
+          "spec": {
+            "branches": [
+              {
+                "constants": {
+                  "choice": "",
+                  "status": "awaiting_choice"
+                },
+                "copy": {
+                  "original_flight": "original_flight",
+                  "preference": "preference"
+                },
+                "create": true,
+                "event": "case_opened",
+                "when": "arg_original_flight == \"FG101\""
+              },
+              {
+                "create": false,
+                "when": "arg_original_flight == old_original_flight && arg_preference == old_preference"
+              }
+            ],
+            "entity": "disruption",
+            "inputs": {
+              "case_id": [
+                1,
+                80
+              ],
+              "original_flight": [
+                5,
+                5
+              ],
+              "preference": [
+                1,
+                500
+              ]
+            },
+            "journal": "history",
+            "key": "case_id",
+            "projection": {
+              "case_id": "id",
+              "choice": "choice",
+              "original_flight": "original_flight",
+              "preference": "preference",
+              "status": "status"
+            }
+          }
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "invoke:sql",
+        "fs:sql",
+        "sql:plan:22c414e0a1bed12334ad12fe9427f5b0abad960f7aa8b56e9d34a6d2f9fe8c5f"
+      ]
+    },
+    "case_status": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "choice": "text",
+                  "history": "text",
+                  "original_flight": "text",
+                  "preference": "text",
+                  "status": "text"
+                }
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "trips",
+        "operation": {
+          "entity": "disruption",
+          "key_input": "case_id",
+          "op": "get",
+          "projection": {
+            "case_id": "id",
+            "choice": "choice",
+            "original_flight": "original_flight",
+            "preference": "preference",
+            "status": "status"
+          }
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "invoke:sql",
+        "fs:sql",
+        "sql:plan:402a4e82fee536ff27c50da8c6aa738ba02b545ab796ae2f8d2b1b2e550ebade"
+      ]
+    },
+    "choose": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "choice": "text",
+                  "history": "text",
+                  "original_flight": "text",
+                  "preference": "text",
+                  "status": "text"
+                }
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "trips",
+        "operation": {
+          "op": "transition",
+          "spec": {
+            "branches": [
+              {
+                "create": false,
+                "when": "arg_choice == old_choice"
+              },
+              {
+                "constants": {
+                  "choice": "train-1840",
+                  "status": "choice_recorded"
+                },
+                "create": false,
+                "event": "choice:train-1840",
+                "when": "old_choice == \"\" && arg_choice == \"train-1840\""
+              },
+              {
+                "constants": {
+                  "choice": "flight-1930",
+                  "status": "awaiting_manager"
+                },
+                "create": false,
+                "event": "choice:flight-1930",
+                "when": "old_choice == \"\" && arg_choice == \"flight-1930\""
+              }
+            ],
+            "entity": "disruption",
+            "inputs": {
+              "case_id": [
+                1,
+                80
+              ],
+              "choice": [
+                1,
+                20
+              ]
+            },
+            "journal": "history",
+            "key": "case_id",
+            "projection": {
+              "case_id": "id",
+              "choice": "choice",
+              "original_flight": "original_flight",
+              "preference": "preference",
+              "status": "status"
+            }
+          }
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "invoke:sql",
+        "fs:sql",
+        "sql:plan:3a2f75047785bc59a54fa52f24279b565fdcafdde5596b8a84b1a5ca201e7cf6"
+      ]
+    }
+  },
+  "exports": {
+    "assess": {
+      "protocols": []
+    },
+    "open_case": {
+      "protocols": []
+    },
+    "case_status": {
+      "protocols": []
+    },
+    "choose": {
+      "protocols": []
+    }
+  },
+  "tests": {
+    "train-1840": {
+      "capability": "assess",
+      "input": {
+        "option": "train-1840"
+      },
+      "expected": {
+        "option": "train-1840",
+        "arrival": "21:05",
+        "fare_gbp": 145,
+        "requires_manager": false,
+        "policy": "TRAVEL-4.2"
+      }
+    },
+    "flight-1930": {
+      "capability": "assess",
+      "input": {
+        "option": "flight-1930"
+      },
+      "expected": {
+        "option": "flight-1930",
+        "arrival": "20:50",
+        "fare_gbp": 385,
+        "requires_manager": true,
+        "policy": "TRAVEL-4.2"
+      }
+    }
+  }
+}

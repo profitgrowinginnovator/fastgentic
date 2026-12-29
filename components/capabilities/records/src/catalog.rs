@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
+mod transition;
 type Mapping = BTreeMap<String, String>;
 pub type Rows = Vec<Vec<Value>>;
 /// One lookahead row must fit within both providers' query budgets.
@@ -68,6 +69,9 @@ pub struct Plan {
 #[derive(Deserialize, Serialize, Debug)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Operation {
+    Transition {
+        spec: Box<transition::Transition>,
+    },
     Migrate {
         dry_run: bool,
     },
@@ -365,6 +369,7 @@ impl Plan {
                 outputs.insert("version".into(), Ty::Integer);
                 outputs.insert("pending".into(), Ty::Integer);
             }
+            Operation::Transition { spec } => spec.contract(entities, &mut inputs, &mut outputs)?,
             Operation::Transaction { changes } => {
                 if changes.is_empty() || changes.len() > 16 {
                     return Err(Invalid);
@@ -813,11 +818,26 @@ impl Request {
         let mut args = vec![json!(tenant), json!(owner)];
         let mut condition = "tenant=$1 AND principal=$2".to_string();
         let a = &self.arguments;
-        if let Operation::Transaction { changes } = &p.operation {
+        let mutation = if let Operation::Transition { spec } = &p.operation {
+            match spec.prepare(self, db, &args)? {
+                transition::Prepared::Write(m) => Some(m),
+                transition::Prepared::Complete(result) => return Ok(result),
+            }
+        } else {
+            None
+        };
+        let writes = match (&p.operation, &mutation) {
+            (Operation::Transaction { changes }, _) => Some((changes.as_slice(), a)),
+            (_, Some(m)) => Some((std::slice::from_ref(&m.change), &m.arguments)),
+            _ => None,
+        };
+        if let Some((changes, a)) = writes {
             if a["request_id"].as_str().is_none_or(|s| s.trim().is_empty()) {
                 return Err(Invalid);
             }
-            let pin = if schema.shared_cases {
+            let pin = if mutation.is_some() {
+                hash(&(actor, self, a))?
+            } else if schema.shared_cases {
                 hash(&(actor, self))?
             } else {
                 hash(self)?
@@ -951,7 +971,7 @@ impl Request {
                     }
                 }
             }
-            return Ok(json!({"committed":true}));
+            return Ok(mutation.map_or_else(|| json!({"committed":true}), |m| m.result));
         }
         if let Operation::List { filters, .. } | Operation::Report { filters, .. } = &p.operation {
             for (col, arg) in filters {
