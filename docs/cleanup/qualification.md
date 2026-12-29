@@ -449,3 +449,56 @@ These are local qualification stores. The Travel archive is immutable.
 The portfolio upgrade uses the existing portfolio schema. Neither switches
 running applications to replacement records, migrates customer identities
 or retires pinned SQL readers. Keep those paths available for rollback.
+
+## N2 · Explorer switched to scoped Network records · 29 December
+
+Independently reviewed local commit `8b4d7193`. The signed Explorer
+fixture no longer copies or grants read_node.sql. It uses a JSON flow
+and the devices record plan. Setup has a separate signing profile and
+the worker can read only the scoped projection. No UI or gateway changes.
+
+The direct comparison with the historical durable route found a mismatch.
+A missing device used to end in conflict. The first port waited for
+reconciliation because the provider failed inside a journalled dispatch.
+[Empty read receipts](../adr/0079-empty-record-reads.md) restored the
+terminal conflict. A probe without an execution store denied both lookups,
+including the known device, so it was excluded from the parity comparison.
+The durable positive control returned edge-a, down and field-tech on both
+versions. The worker could read its device directly through the signed
+provider. A write attempt was denied and the store stayed byte-identical.
+
+On Apple Silicon with Node 24.18, WASI SDK 34 and Fastgentic 0.5.5, run
+these commands in the qualified source environment with fresh output paths.
+
+```sh
+node examples/build.mjs explorer
+node examples/build.mjs demo-runtime
+node examples/explorer/records-check.mjs target/explorer-checked
+node examples/explorer/check.mjs target/explorer-final-ui
+```
+
+The signed checks passed. The first browser attempt lacked Chromium 1228.
+After installing the matching Playwright headless shell in the local
+cache, a fresh browser run passed owner, tenant, denial, graph, effect
+redaction, download, origin, source switch, search, sign-out and mobile
+and desktop checks. The source-built observer component SHA-256 was
+`2441b3c0321a20fbb181f5e255ac2c40af1ac25cf8372adb67c155198c2ea610`
+and the paired record runtime was
+`e4fa39a6d853e38c62b40ae9b787d847618b0821037d6f52524786539b584500`.
+The factory export produced 54 templates and 10 signatures. The CLI
+materialized a new private workspace and the signed delegated lookup
+completed there. No public package was published or tested.
+
+The records library passed 15 tests. SQLite with audited-workforce and
+execution-history passed 41 tests, with two unrelated workforce browser
+tests ignored. Formatting, strict focused Clippy, inventory, native boundary
+and source audit passed. All 166 guest pins matched, including the earlier
+worker revocation test. The full distribution check-sources gate still
+requires fresh native engine qualification for the Cargo, compiler test,
+host and kernel changes predating this migration. Preserve the existing
+pins until that qualification runs.
+
+The embedded SDK release still binds the historical topology component
+and named query. The incident CLI and historical Python fixture still
+install it. Retain the SQL and its parity tests until those callers migrate
+and old signed sessions can be restored.
