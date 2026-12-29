@@ -1,7 +1,7 @@
 // Real signed invoice and network executions for generic inspector qualification.
-import { mkdirSync, copyFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, copyFileSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { fileURLToPath } from "node:url";
 import {
   native,
   read,
@@ -10,21 +10,31 @@ import {
   assets,
   sha,
 } from "../travel/runtime.mjs";
-import { readFileSync } from "node:fs";
-export async function prepareInspectionFixture(directory, kind, { execute = true } = {}) {
+export async function prepareInspectionFixture(
+  directory,
+  kind,
+  { execute = true } = {},
+) {
   const work = resolve(directory);
   await native("fastgentic", ["init", work]);
   const tenant = "synthetic-" + kind;
-  for (const dir of ["state", "sql", "statements"]) mkdirSync(join(work, dir));
-  const db = new DatabaseSync(join(work, "sql/business.sqlite"));
-  db.exec(
-    "PRAGMA user_version=1;CREATE TABLE device(node TEXT PRIMARY KEY,link TEXT NOT NULL,engineer TEXT NOT NULL);INSERT INTO device VALUES('edge-a','down','field-tech');",
-  );
-  db.close();
-  writeFileSync(
-    join(work, "statements/read_node.sql"),
-    "SELECT node,link,engineer FROM device WHERE node=?",
-  );
+  mkdirSync(join(work, "state"));
+  if (kind === "network") {
+    for (const dir of ["sql", "statements"]) mkdirSync(join(work, dir));
+    await native("fastgentic", [
+      "--json",
+      "sdk",
+      "seed",
+      fileURLToPath(
+        new URL("../embedded-react/release/seed.json", import.meta.url),
+      ),
+      join(work, "sql/business.sqlite"),
+    ]);
+    copyFileSync(
+      new URL("../network/read_node.sql", import.meta.url),
+      join(work, "statements/read_node.sql"),
+    );
+  }
   const max =
     kind === "network"
       ? read(join(assets, "pr-12/dispatch/definition.json")).capabilities.lookup
@@ -131,15 +141,19 @@ export async function prepareInspectionFixture(directory, kind, { execute = true
         ["execution-store.manage", "fs:state"],
         [mount("fs:state", "state", "/data", false)],
       ),
-      sql: bind(
-        "sql",
-        "local.sql@1",
-        ["fs:sql", "sql:read_node"],
-        [
-          mount("fs:sql", "sql", "/data", false),
-          mount("fs:sql", "statements", "/statements", true),
-        ],
-      ),
+      ...(kind === "network"
+        ? {
+            sql: bind(
+              "sql",
+              "local.sql@1",
+              ["fs:sql", "sql:read_node"],
+              [
+                mount("fs:sql", "sql", "/data", false),
+                mount("fs:sql", "statements", "/statements", true),
+              ],
+            ),
+          }
+        : {}),
     },
   );
   const config = {

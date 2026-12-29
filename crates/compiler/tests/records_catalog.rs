@@ -1307,3 +1307,104 @@ async fn reservation_and_history(pg: bool) {
         "finalization replay changed the store"
     );
 }
+
+#[tokio::test]
+#[ignore = "requires the signed P3 SQLite fixture and sqlite3"]
+async fn device_cutover_reopens_and_replays_scoped_records() {
+    let base = root().join(format!("target/device-cutover-{}", std::process::id()));
+    fs::create_dir(&base).unwrap();
+    let source = base.join("legacy.sqlite");
+    let dest = base.join("records");
+    let seed = include_str!("../../../examples/embedded-react/release/seed.sql");
+    let lookup = include_str!("../../../examples/network/read_node.sql");
+    let created = std::process::Command::new("sqlite3").arg(&source).arg(seed)
+        .arg("WITH RECURSIVE n(x) AS (VALUES(0) UNION ALL SELECT x+1 FROM n WHERE x<31)
+              INSERT INTO device SELECT 'node-'||x, CASE x%2 WHEN 0 THEN 'up' ELSE 'down' END, 'field-'||(x%4) FROM n;")
+        .status().unwrap();
+    assert!(created.success());
+    let original = fs::read(&source).unwrap();
+    let read = |key: &str| {
+        let output = std::process::Command::new("sqlite3")
+            .args(["-readonly", "-json"])
+            .arg(&source)
+            .arg(".parameter init")
+            .arg(format!(".parameter set ?1 {key}"))
+            .arg(lookup)
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        if output.stdout.is_empty() {
+            return None;
+        }
+        let mut rows: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(rows.len(), 1);
+        rows.pop()
+    };
+    let rows: Vec<_> = std::iter::once("edge-a".to_owned())
+        .chain((0..32).map(|n| format!("node-{n}")))
+        .map(|id| read(&id).unwrap())
+        .collect();
+    assert!(read("absent").is_none());
+    let get: Value =
+        serde_json::from_str(include_str!("../../../examples/network/records.json")).unwrap();
+    let migrate = op(&get, json!({"op":"migrate","dry_run":false}));
+    let import = op(
+        &get,
+        json!({"op":"transaction","changes":[{"entity":"device","id":"node","values":{"link":"link","engineer":"engineer"}}]}),
+    );
+    let open = async || {
+        let k = kernel7();
+        let scopes = register_provider(
+            &k,
+            false,
+            dest.clone(),
+            &[&migrate, &import, &get],
+            fs::read(root().join("target/webchat-providers/sqlite.wasm")).unwrap(),
+        )
+        .await;
+        Db { k, scopes }
+    };
+    let input = |row: &Value| {
+        let mut data = row.clone();
+        data["request_id"] = json!(format!("import-{}", row["node"].as_str().unwrap()));
+        data
+    };
+    let db = open().await;
+    db.ok(&migrate, json!({})).await;
+    for row in &rows[..11] {
+        db.ok(&import, input(row)).await;
+    }
+    drop(db);
+    let db = open().await;
+    for row in rows.iter().rev() {
+        db.ok(&import, input(row)).await;
+    }
+    let before = sqlite_snapshot(&dest);
+    for row in &rows {
+        assert_eq!(db.ok(&get, json!({"id":row["node"]})).await, *row);
+        assert_eq!(read(row["node"].as_str().unwrap()).as_ref(), Some(row));
+        db.ok(&import, input(row)).await;
+    }
+    db.fails(&get, json!({"id":"absent"})).await;
+    let mut changed = input(&rows[0]);
+    changed["engineer"] = json!("replacement");
+    db.fails(&import, changed).await;
+    for (tenant, user) in [("acme", "bob"), ("other", "alice")] {
+        let mut principal = actor("sql", &db.scopes);
+        principal.tenant = tenant.into();
+        principal.actor = user.into();
+        let result =
+            db.k.invoke(
+                principal,
+                "sql".into(),
+                contract("sql"),
+                "scope".into(),
+                serde_json::to_vec(&json!({"records":get,"arguments":{"id":"edge-a"}})).unwrap(),
+                Default::default(),
+            )
+            .await;
+        assert!(matches!(result, StepResult::Failed(_)), "{result:?}");
+    }
+    assert_eq!(sqlite_snapshot(&dest), before);
+    assert_eq!(fs::read(&source).unwrap(), original);
+}

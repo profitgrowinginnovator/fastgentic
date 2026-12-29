@@ -148,8 +148,8 @@
     {
       "path": "examples/network/incident.mjs",
       "prior": "96d5e26fa1699bfee8205c85e7392e0c0b188845ede03a96011f1896754477e6",
-      "hash": "8fd5090f4621073d1d30015d4513f81c7110934f6c4325ab771b06e70a8193d7",
-      "reason": "PC-16 verifies the redacted host delivery denial and authorized replay at the original revision. No SQL or workflow behavior changed."
+      "hash": "ebb36290a1c67dfb196c8d610d270ad746c3b1cc929aaa9eebf5a949e7e9b6c9",
+      "reason": "PC-16 keeps the redacted denial and authorized replay. The historical topology reader now uses the SDK JSON device seed instead of inline SQL."
     },
     {
       "path": "examples/house-buying/portfolio/workspace-entry-check.mjs",
@@ -168,6 +168,12 @@
       "prior": "bce47a0453443ab133b96c294e804d5af3b71c4850e3ec9344f534920a632a0d",
       "hash": "5ec7924cd2a242fc48b3a7da197af46b1d3274650974d7c00c3ab50815cef142",
       "reason": "PC-17 repeats the retained detail assertions against the current signed portfolio read after applying the matching migrations."
+    },
+    {
+      "path": "examples/explorer/fixture.mjs",
+      "prior": "13b3e33a00d88030e6c780cb72d91c008f3e7ecf5f69396962a366dc1ff94e33",
+      "hash": "5d68d5fa3ae3170b2e7c891bf8416e31fca9b5b99fbb35f7805bbc15326b0564",
+      "reason": "PC-16 removes inline schema, seed and query copies. The historical signed Network inspector uses the SDK JSON seed and pinned reader. Invoice validation has no device mount or SQL grants."
     }
   ],
   "compatibilityFixtures": [

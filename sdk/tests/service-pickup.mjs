@@ -1,0 +1,164 @@
+import { checkEntry } from "./house-warmup.mjs";
+// Installed synthetic fixture. Only the controller and two submitters log in.
+// No browser, conveyancer session or worker credential is used by this client.
+import { FastgenticClient } from "../packages/client/dist/index.js";
+import { join } from "node:path";
+import { readFileSync, writeFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { setTimeout as delay } from "node:timers/promises";
+import assert from "node:assert/strict";
+
+const root = process.argv[2];
+const { ports, assets } = JSON.parse(
+  readFileSync(join(root, "website-launch.json"), "utf8"),
+);
+assert.ok(Number.isInteger(ports.website));
+const endpoint = "http://127.0.0.1:" + ports.website;
+const signal = AbortSignal.timeout(480000);
+const phase = process.env.FASTGENTIC_ACTIVATION_STAGE;
+assert.ok(["pause", "resume"].includes(phase));
+const checkpoint = join(root, "pickup.json");
+async function connect(actor) {
+  const invite = readFileSync(
+    join(root, "credentials/website", actor),
+    "utf8",
+  ).trim();
+  const res = await fetch(endpoint + "/local-access-token", {
+    method: "POST",
+    signal,
+    redirect: "error",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + invite,
+    },
+    body: "{}",
+  });
+  assert.equal(res.status, 200);
+  const { access_token } = await res.json();
+  return new FastgenticClient({
+    endpoint,
+    allowLocalHttp: true,
+    getAccessToken: async () => access_token,
+  });
+}
+async function control(label) {
+  const client = await connect("estate_agent");
+  try {
+    const page = await client.workScreen(
+      ["@authorized"],
+      { history: false, task: null, page: 0 },
+      undefined,
+      signal,
+    );
+    assert.equal(page.spec.elements.card.props.title, "18 Willow Avenue");
+    assert.deepEqual(
+      page.actions.map((a) => a.label),
+      [label],
+    );
+    await client.workScreen(
+      ["@authorized"],
+      page.page,
+      { reference: page.actions[0].reference },
+      signal,
+    );
+  } finally {
+    await client.logout(signal);
+  }
+}
+async function submit(actor, requestId, file) {
+  const client = await connect(actor);
+  try {
+    await client.submitArtifact(
+      { caseId: "CASE-01", requestId },
+      new Blob([readFileSync(join(assets, "samples", file))]),
+      signal,
+    );
+  } finally {
+    await client.logout(signal);
+  }
+}
+const query = (file, sql) => {
+  const db = new DatabaseSync(join(root, "workspace/project", file), {
+    readOnly: true,
+  });
+  try {
+    return db.prepare(sql).all();
+  } finally {
+    db.close();
+  }
+};
+const decisions = () =>
+  JSON.stringify(
+    query(
+      "sql/business.sqlite",
+      "SELECT * FROM matter_document_review_current ORDER BY case_id,actor,document_id,revision",
+    ),
+  );
+async function check(buyer, seller, prior = []) {
+  for (;;) {
+    signal.throwIfAborted();
+    try {
+      const jobs = query(
+        "state/executions.sqlite",
+        `SELECT id,status,json_extract(record,'$.actor') actor,json_extract(record,'$.route') route FROM executions WHERE json_extract(record,'$.route') IN ('buyer_intake','seller_intake') ORDER BY actor,id`,
+      );
+      const findings = query(
+        "workforce/workforce.db",
+        "SELECT actor,json_extract(reply,'$.execution') id FROM review_receipt WHERE request_id LIKE 'finding:%' ORDER BY actor,id",
+      );
+      assert.ok(
+        jobs.length <= buyer + seller && findings.length <= buyer + seller,
+      );
+      assert.ok(!jobs.some((j) => /failed|cancelled/i.test(j.status)));
+      if (jobs.length === buyer + seller && findings.length === jobs.length) {
+        assert.deepEqual(
+          jobs.map((j) => [j.actor, j.route, j.status]),
+          [...Array(buyer).fill("buyer"), ...Array(seller).fill("seller")].map(
+            (s) => [s + "_service", s + "_intake", "Completed"],
+          ),
+        );
+        assert.deepEqual(
+          jobs.map((j) => [j.actor, j.id]),
+          findings.map((j) => [j.actor, j.id]),
+        );
+        const ids = jobs.map((j) => j.id);
+        assert.ok(prior.every((id) => ids.includes(id)));
+        console.log("Verified service findings", buyer, seller);
+        return ids;
+      }
+    } catch (error) {
+      if (![5, 776].includes(error.errcode)) throw error;
+    }
+    await delay(400, undefined, { signal });
+  }
+}
+await checkEntry(
+  endpoint,
+  readFileSync(join(root, "credentials/website/buyer"), "utf8").trim(),
+);
+const before = decisions();
+if (phase === "pause") {
+  await check(0, 0);
+  await control("Start automation");
+  const prior = await check(2, 2);
+  await control("Pause automation");
+  await submit("buyer", "Contribution-statement", "Buyer-contribution.pmd");
+  await delay(1200);
+  await check(2, 2, prior);
+  writeFileSync(checkpoint, JSON.stringify({ prior, before }), {
+    flag: "wx",
+    mode: 0o600,
+  });
+} else {
+  const saved = JSON.parse(readFileSync(checkpoint, "utf8"));
+  assert.ok(saved.before === before);
+  await check(2, 2, saved.prior);
+  await control("Resume automation");
+  const queued = await check(3, 2, saved.prior);
+  await submit("seller", "Fixtures-confirmation", "Seller-fixtures.pmd");
+  await check(3, 3, queued);
+  await control("Pause automation");
+  await check(3, 3, queued);
+}
+assert.ok(decisions() === before);
+console.log("No human decision made by services", phase);

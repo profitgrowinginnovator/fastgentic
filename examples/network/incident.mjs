@@ -3,7 +3,6 @@ import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
@@ -37,14 +36,11 @@ copyFileSync(
   join(root, "examples/network/read_node.sql"),
   join(work, "statements/read_node.sql"),
 );
-const db = new DatabaseSync(join(work, "sql/business.sqlite"));
-try {
-  db.exec(
-    "CREATE TABLE device(node TEXT PRIMARY KEY,link TEXT NOT NULL,engineer TEXT NOT NULL); INSERT INTO device VALUES('edge-a','down','field-tech'); PRAGMA user_version=1",
-  );
-} finally {
-  db.close();
-}
+await native("fastgentic", [
+  "--json", "sdk", "seed",
+  join(root, "examples/embedded-react/release/seed.json"),
+  join(work, "sql/business.sqlite"),
+]);
 const bearer = randomBytes(32).toString("hex");
 write(join(work, "peer/connection.json"), {
   address: "127.0.0.1:49313",

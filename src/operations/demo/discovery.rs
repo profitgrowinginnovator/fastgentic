@@ -774,13 +774,19 @@ mod tests {
     #[tokio::test]
     #[ignore = "requires FASTGENTIC_PACKAGE pointing to a fresh local webchat package and FASTGENTIC_DESCRIPTOR"]
     async fn prepare_built_portable_package() {
-        exercise_package(false).await
+        exercise_package(false, "fresh").await
     }
 
     #[tokio::test]
     #[ignore = "requires FASTGENTIC_PACKAGE, FASTGENTIC_NEXT_PACKAGE and FASTGENTIC_DESCRIPTOR for a signed upgrade race"]
     async fn concurrent_portable_upgrade_and_pinned_rollback() {
-        exercise_package(true).await
+        exercise_package(true, "fresh").await
+    }
+
+    #[tokio::test]
+    #[ignore = "requires installed assisted sale package, runtime and local model"]
+    async fn installed_service_pickup_without_browser() {
+        exercise_package(false, "pickup").await;
     }
 
     // Optional installed-runtime browser proof. The test publisher key
@@ -824,7 +830,8 @@ mod tests {
         let scenarios: Value =
             serde_json::from_str(include_str!("../../../scripts/demos/webchat-browser.json"))
                 .unwrap();
-        let workspace = stage == "fresh" || scenarios.get(&install.manifest.id).is_some();
+        let pickup = stage == "pickup";
+        let workspace = pickup || stage == "fresh" || scenarios.get(&install.manifest.id).is_some();
         let models = &install.manifest.models;
         let model_cache = model_collection(demo.parent().unwrap(), models).unwrap();
         let ollama = (!models.is_empty()).then(|| external_ollama().unwrap());
@@ -886,7 +893,14 @@ mod tests {
             drop(listener);
             start_retained_service(&runtime, &dir, &launch, &ready, &mut owned).await;
         }
-        let restart = stage == "fresh" && profile.pointer("/continuations/activated").is_some();
+        let restart =
+            (pickup || stage == "fresh") && profile.pointer("/continuations/activated").is_some();
+        assert!(!pickup || restart);
+        let client = if pickup {
+            "sdk/tests/service-pickup.mjs"
+        } else {
+            "scripts/demos/webchat-browser.mjs"
+        };
         let check_handoff = stage == "fresh"
             && ports.contains_key("receiver")
             && std::env::var("FASTGENTIC_TEST_HANDOFF").as_deref() == Ok("1");
@@ -912,7 +926,7 @@ mod tests {
             let status = tokio::time::timeout(
                 Duration::from_secs(600),
                 tokio::process::Command::new("node")
-                    .arg("scripts/demos/webchat-browser.mjs")
+                    .arg(client)
                     .arg(&dir)
                     .env("FASTGENTIC_BROWSER_DEMO", &install.manifest.id)
                     .env("FASTGENTIC_ACTIVATION_STAGE", "pause")
@@ -954,7 +968,7 @@ mod tests {
         }
         if workspace {
             browser
-                .arg("scripts/demos/webchat-browser.mjs")
+                .arg(client)
                 .arg(&dir)
                 .env("FASTGENTIC_BROWSER_DEMO", &install.manifest.id)
                 .env(
@@ -1054,7 +1068,7 @@ mod tests {
         description
     }
 
-    async fn exercise_package(upgrade: bool) {
+    async fn exercise_package(upgrade: bool, journey: &str) {
         fn collect(root: &Path, dir: &Path, out: &mut Vec<Artifact>) {
             for item in fs::read_dir(dir).unwrap() {
                 let file = item.unwrap().path();
@@ -1207,7 +1221,7 @@ mod tests {
             publication.artifacts.len()
         );
         if !upgrade {
-            if std::env::var_os("FASTGENTIC_LOCAL_BROWSER").is_some() {
+            if journey == "pickup" || std::env::var_os("FASTGENTIC_LOCAL_BROWSER").is_some() {
                 assert!(std::env::var_os("FASTGENTIC_RETAINED_RUNTIME").is_some());
                 assert!(inputs.route.is_none());
                 let (mut session, dir, _, _) = select_session(&demo, None, None, &key).unwrap();
@@ -1217,7 +1231,7 @@ mod tests {
                     &serde_json::to_vec(&session).unwrap(),
                 )
                 .unwrap();
-                retained_case(&demo, &session.id, &key, "fresh").await;
+                retained_case(&demo, &session.id, &key, journey).await;
             }
             // Exercise the actual portable package with an independent test publisher.
             // A loopback GitHub protocol fixture cannot attest to hosted publication.
