@@ -225,3 +225,30 @@ packages above. The rebuilt browser client used the shared SDK.
 S4 and N3 remain open. The synthetic directory still supplies candidate IDs.
 Private discovery, concurrent claims and changing eligibility require
 separate verification. This run did not qualify the PC-17 sale workflows.
+
+## H2 · Installed sale tab isolation · 29 December 2026
+
+Independent review approved `e32905c0`, including the updated shared browser
+test pin for the retired Travel server. No product or UI changes. Used the
+private runtime above and these signed application SHA-256 values.
+
+| Mode | Application | Elapsed | Five-tab checks |
+| --- | --- | ---: | ---: |
+| Manual | `614924615dfda05130bc1dcf44105cc802dcee4c95673f7e327711463f008b8d` | 109.09 s | 1 |
+| Assisted | `e38db4e92bb36b84813c5d0a66316da012a25f42abf82c4ed3d3dd8ab1fd82eb` | 133.66 s | 2 |
+
+Run prepare_built_portable_package with --ignored --nocapture,
+FASTGENTIC_LOCAL_BROWSER=1, FASTGENTIC_TEST_HANDOFF=1 and
+FASTGENTIC_COMPLETE_SALE=0. Assisted preparation initially refused missing
+config.inference. Supplying FASTGENTIC_TEST_SETTINGS and FASTGENTIC_TEST_OBJECTS
+from the paired local installation resolved it. The migration inventory and
+both retirement tests passed.
+
+Each check loaded the five participant pages in one Chromium context.
+All 15 spent tickets returned 401 on reuse. After a simulated network outage,
+one tab signed out and its old token returned 401. Another tab reloaded to
+the invite form without a fragment. A third still signed out successfully.
+This tests connectivity recovery and isolation, not offline work submission.
+The extended registration journey and performance benchmarks were excluded.
+H2 still needs terminal and blocked-opener coverage, redirect refusal and
+explicit property identity comparison across restart.
