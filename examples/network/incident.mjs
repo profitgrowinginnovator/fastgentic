@@ -233,6 +233,22 @@ try {
     1,
   );
   write(join(project, "input.json"), { node: "edge-a" });
+  // Keep the record owner and signed routes fixed. Remove exactly one grant.
+  for (const denied of ["invoke:playbooks", "invoke:mcp-client", "invoke:model"]) {
+    assert.ok(identities.noc.scopes.includes(denied));
+    const restricted = read(dep);
+    restricted.identities.noc.scopes = identities.noc.scopes.filter(s => s !== denied);
+    const probe = join(work, "restricted.json");
+    write(probe, restricted);
+    const rejected = await native(host, [
+      "run", probe, "noc", "incident", "network.incident@1", join(project, "input.json"),
+    ]);
+    assert.equal(rejected.status, "failed");
+    assert.equal(rejected.failure, "denied");
+    assert.equal(rejected.subscription, null);
+    assert.equal(rejected.output_json, null);
+    console.log("Denied without", denied);
+  }
   const cli = await children.launch(
     "fastgentic",
     [

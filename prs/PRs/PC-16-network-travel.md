@@ -7,8 +7,10 @@ The [local evidence](../../docs/evidence/PR-PC-16.md) and
 [21-file ledger](../../docs/evidence/pc16/legacy.tsv) track remaining gates.
 The owner accepted the Network and Travel gallery. The 33-device replay passed with explicit test ownership. The owner selected synthetic assignments for local qualification and
 retained historical paths for real data. The synthetic supplier recovery
-test verifies a lost response after commit. Live connector and model
-parity, historical ownership and caller migration remain separate gates.
+test verifies a lost response after commit. The [local acceptance record](../../docs/evidence/PR-PC-16.md#local-authorization-and-recovery-qualification--29-december-2026)
+covers signed ingress, actual local inference, protected synthetic adapters
+and caller disposition. X1 and X2 cover real data and operator environments.
+Performance remains deferred.
 
 The independent manager handoff is qualified for the local synthetic
 [Travel preview](../../docs/demos/network-travel.md#travel-approvals).
@@ -27,7 +29,7 @@ from PC-15 with their embedded, dynamic, installer, federation and
 packaging callers, wherever located. Use the [baseline ledger](../../docs/evidence/pc07/legacy.tsv)
 and [migration matrix](../MIGRATION-MATRIX.md). These checks block acceptance.
 
-- [ ] Trace every caller and newly discovered path. Replace bespoke queries
+- [x] Trace every caller and newly discovered path. Replace bespoke queries
   and schemas with shared record plans or reusable capabilities. Record
   evidence and disposition by file. Prove guarded travel transitions in a single transaction and network projection parity.
 - [ ] Verify tenant isolation, explicit historical ownership and grants.
@@ -43,8 +45,8 @@ Recheck [shared capability tests](../PC-15.5-CAPABILITIES.md) A, B, C, E, F, G, 
 
 Apply [PC-15.5](../done/PC-15.5-self-describing-applications.md) to every supported variant. Test local and GitHub sources, generated templates, interactive and unattended settings, validation without mutation and recovery from invalid upgrades. Record exact digests and results in this milestone’s evidence.
 
-- [ ] Network declares the alert source, inventory and playbook references, scoped connector, diagnostic limits, Rig route and three operator sessions through its signed components. Verify a simulated alert needs no device key. A protected connector must declare its own credential and fail closed without a grant. Test missing knowledge, duplicate alerts and restart without modifying devices.
-- [ ] Travel declares the itinerary seed, policy, supplier adapter, optional inference and passenger and manager workspaces. Prepare four isolated passenger sessions and a manager queue. Verify simulation needs no supplier credential, protected adapters require scoped references and a missing or invalid credential cannot trigger a booking. Preserve pending approvals and idempotency through migration and rollback.
+- [x] Network declares the alert source, inventory and playbook references, scoped connector, diagnostic limits, Rig route and three operator sessions through its signed components. Verify a simulated alert needs no device key. A protected connector must declare its own credential and fail closed without a grant. Test missing knowledge, duplicate alerts and restart without modifying devices.
+- [x] Travel declares the itinerary seed, policy, supplier adapter, optional inference and passenger and manager workspaces. Prepare four isolated passenger sessions and a manager queue. Verify simulation needs no supplier credential, protected adapters require scoped references and a missing or invalid credential cannot trigger a booking. Preserve pending approvals and idempotency through migration and rollback.
 - [x] Publish Network and Travel independently. Verify signed startup migrations on the installed CLI, unchanged renderer and separate delivery selection. Keep the SQL and domain parity checks below.
 
 ## Objective
@@ -63,12 +65,12 @@ examples/network and examples/travel, all subprofiles, real/simulated adapters, 
 
 ## Acceptance criteria (all applicable mandatory)
 
-- [ ] Clean network demo: alert creates incident, joins inventory/playbook, produces grounded evidence and approval before action, emits resolution or escalation, audit and negative tenant/duplicate event/restart checks.
-- [ ] Clean travel demo: disruption creates case, retrieves alternatives, explains grounded constraints, waits for decision, executes simulated idempotent change, displays new itinerary; deny invalid/stale approval and isolate concurrent passengers.
+- [x] Clean network demo: alert creates incident, joins inventory/playbook, produces grounded evidence and approval before action, emits resolution or escalation, audit and negative tenant/duplicate event/restart checks.
+- [x] Clean travel demo: disruption creates case, retrieves alternatives, explains grounded constraints, waits for decision, executes simulated idempotent change, displays new itinerary; deny invalid/stale approval and isolate concurrent passengers.
 - [ ] Both use same unchanged runtime/SDK and policy framework; document simulated versus external real endpoints. Re-run prior isolation and full happy/negative scenarios, plus eval scores, latency and traces.
 - [ ] Each inventoried profile/variant has explicit equivalence or agreed bounded retirement, no hidden prepared worker path.
 
-- [ ] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
+- [x] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
 - [ ] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
 
 ## Migration and retirement

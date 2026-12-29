@@ -1,6 +1,8 @@
 # PC-16 qualification of network operations and travel
 
-**Partial · 23 December 2026.** The owner approved the
+**Local qualification · 29 December 2026.** See [signed packages](#scoped-discovery-and-simultaneous-delivery--29-december-2026), [authorization](#local-authorization-and-recovery-qualification--29-december-2026) and [retained callers](#pc-16-caller-disposition).
+
+**Original scope · 23 December 2026.** The owner approved the
 [desktop and mobile designs](../prototypes/pc16/README.md), implementation,
 and an independent read-only review. The scope includes the 21 SQL files
 and their callers transferred on 22 December. Acceptance still depends on
@@ -1291,3 +1293,91 @@ Rig and protected supplier controls separate until an installed run
 exercises those adapters and their grant failures. Preserve historical
 fixtures and pinned sessions under the owner's synthetic-only decision.
 This evidence grants no release or historical data cutover authority.
+
+### Local authorization and recovery qualification · 29 December 2026
+
+Base `1a5e8ca0`, macOS arm64, Node 24.18.0, Cargo 1.97 and the
+pinned 0.5.5 source control runtime. The local source Network workload
+used application `69d805b8d4a044335a6215da1c303047a2a740c3a992deb862af5b610c701ffe`
+and infrastructure `3b8ffa520016645a2faed688aadb69abf0ef92e1edc3ba26d1dcaa6e10ca0466`.
+Use the [scoped build](../cleanup/qualification.md#n2--signed-network-incident--29-december)
+and an unused disposable project path.
+
+```sh
+node examples/network/incident.mjs "$project"
+node examples/travel/mcp/check.mjs
+cargo test --locked --offline -j2 -p fastgentic-events --test scoped_flows
+node --test scripts/orchestration/retirements.test.mjs
+node scripts/check-migration-inventory.mjs --statement-callers
+```
+
+With identical signed releases, inventory and owner, the host refused each
+of three independent deployments missing the playbook, MCP client or
+model invocation grant. All returned denied with no output and no wait.
+Restoring the grants yielded link_down on edge-a, optical-link v1 and
+field-tech confirmation. The visitor could not decide. Repeating the same
+authorized event returned the same receipt. The local Gemma model
+`a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a`
+used 125 input and 14 output tokens. The installed webchat separately uses
+deterministic diagnostics and a supervised synthetic peer. No real device
+or cloud service took part.
+
+The supplier received four booking POSTs with missing or invalid
+authorization. Each returned 403. Independent SQLite snapshots of both
+reservations and quoted terms matched with zero bookings and again
+with two. The authenticated path passed case and role restrictions,
+restart, response loss, reconciliation and duplicate/conflict checks.
+The scoped flow suite passed all 11 tests and both retirement tests
+passed. The first inventory run rejected the changed supplier probe.
+The updated caller digest preserves its prior assertions and adds the
+credential checks.
+
+### PC-16 caller disposition
+
+The catalogue selects one JSON workspace for each domain. The existing
+renderer and factory consume both definitions. Neither references a
+prepared worker, custom frontend or historical SQL. The [21-file ledger](pc16/legacy.tsv)
+and [distribution pins](pc16/packaging.json) identify the inputs. PC-16
+owns the following retention decisions under N8.
+
+| Caller | Use and removal condition |
+|---|---|
+| PR-12 device fixture | Preserve its original query and database until the pinned protocol tests no longer need their original format. Explorer, the embedded SDK and incident source use scoped records. |
+| PR-13 reference packaging, PR-15 probes and historical SQL | Preserve import comparison, original signatures and rollback. Remove only after historical ownership, grant and recovery parity are independently reviewed under X1. |
+| Travel Centre website, approval and A2A source clients | Preserve the original case recovery, policy and supplier interruption checks. Remove the source clients once those retained sessions can be recovered through the shared surface with identical receipts. The native Travel server was [retired](../cleanup/travel-server.md). |
+| Native browser and reference preparation probes | Keep as test clients for independent pinned installs, inspection and restart. Retire when their last cross-package checks run in distribution qualification. |
+| Network incident guest and local model harness | Keep for signed inventory, playbook, connector and actual inference qualification. Retire when the declarative replacement passes the same grant-removal and field-confirmation cases. |
+
+Restore the original signed components, operator bindings and store as a
+unit for rollback. Never run an uncertain supplier effect again on the basis
+of a missing response. Preserve the original store and reconcile by case.
+Synthetic ownership is valid only in the disposable qualification copies.
+No historical data, endpoint registration or performance result is implied.
+
+### Signed ingress on the current installed packages
+
+With the private CLI and both package directories listed in the scoped
+discovery section, place the package roots under network and travel
+inside a fresh directory. Use the absolute paths below.
+
+```sh
+FASTGENTIC_TEST_CLI="$cli" FASTGENTIC_WORKSPACE_PACKAGES="$packages" \
+  cargo test --offline --locked -j2 -p fastgentic-events --test workspace_events -- --ignored --nocapture
+cargo clippy --offline --locked -j2 -p fastgentic-events --test workspace_events -- -D warnings
+```
+
+One test passed in 529.35 s including factory setup and host load.
+Both application digests matched the signed browser runs. The fixture
+now starts each actual supervised MCP receiver on an allocated loopback
+port. The separate case_ingress identity receives only the route grants,
+the corresponding endpoint, route invocation and one subscription.
+Foreign, forged, filtered, conflicting and duplicate events were exercised.
+Reopening the journal before transfer and after reaching the wait left
+exactly one decision per case under the original actor. No user approval
+was simulated by this test. Browser evidence separately covers the
+individual participants and final outcomes.
+
+Formatting, strict targeted Clippy, caller and migration checks passed.
+Gitleaks 8.30.1 reported zero findings in 4,281 files. No public releases
+were modified. The hosted evidence remains tied to the previously
+published digests. The owner has deferred performance.

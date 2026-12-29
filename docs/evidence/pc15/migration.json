@@ -148,7 +148,7 @@
     {
       "path": "examples/network/incident.mjs",
       "prior": "96d5e26fa1699bfee8205c85e7392e0c0b188845ede03a96011f1896754477e6",
-      "hash": "fd5fe8ef91d32565128ed65555f13e600e87c45abcb6257282a74d89b8e9a2ed",
+      "hash": "a5dd7ab0b59a672d233ed1043f2e918f35db321ddbd3d0b304c35307b31dca05",
       "reason": "PC-16 signed topology reads scoped device records by node. Disposable grants provision the fixture. Field confirmation denial and authorized replay remain covered."
     },
     {

@@ -149,6 +149,31 @@ async function exercise(role, restart = false, scoped = false, crash = false) {
           ...(scoped ? (option === "train-1840" ? rail : air) : {}),
           ...changes,
         });
+      if (scoped && !restart && !crash) {
+        // Submit an otherwise valid booking before and after an authorized reservation.
+        const db = new DatabaseSync(join(work, "bookings.sqlite"), { readOnly: true });
+        try {
+          const snapshot = () => ["bookings", "booking_terms"].map(table =>
+            db.prepare("SELECT * FROM " + table + " ORDER BY case_id").all());
+          const before = snapshot();
+          for (const auth of [{}, { Authorization: "Bearer wrong" }]) {
+            const response = await fetch(url, {
+              method: "POST",
+              headers: { ...auth, "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+              body: JSON.stringify({
+                jsonrpc: "2.0", id: 1, method: "tools/call",
+                params: { name: "book_option", arguments: { case_id: subject, option: "train-1840", ...rail } },
+              }),
+              signal: AbortSignal.timeout(5000),
+            });
+            assert.equal(response.status, 403);
+            assert.deepEqual(snapshot(), before);
+          }
+          console.log("Missing and invalid credentials denied, reservations unchanged", before[0].length);
+        } finally {
+          db.close();
+        }
+      }
       if (crash) {
         // Observe the commit independently, then stop only this disposable
         // supplier while its response is delayed. Never repeat the mutation.

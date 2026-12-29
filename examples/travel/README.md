@@ -7,7 +7,8 @@ The [signed flow](decisions.json) controls who can decide and what happens
 next. All bookings are simulated. Use Fastgentic 0.5.5 with the
 [signed Travel package](../../README.md#network-operations-and-travel-preview).
 
-The current source requires Fastgentic 0.5.5 with supervised MCP support.
+Build the current source with the matching host and execution store for
+[scoped wait discovery](../../docs/adr/0082-scoped-wait-discovery.md).
 A separate [synthetic flight service](disruption.json) confirms the
 cancellation through a [read-only tool](disruption-mcp.json) before the
 passenger can open a journey. A different case, flight or status stops the
