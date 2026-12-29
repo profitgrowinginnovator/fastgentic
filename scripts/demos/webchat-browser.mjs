@@ -149,10 +149,12 @@ if (existsSync(handoff)) {
   });
   try {
     const context = await browser.newContext();
+    const tabs = new Map();
     context.setDefaultTimeout(180000);
     await Promise.all(
       participants.map(async (person) => {
         const page = await context.newPage();
+        tabs.set(person, page);
         // Report only route classes, never launch URLs, bodies or credentials.
         page.on("requestfailed", (request) => {
           const route = routeClass(request.url());
@@ -193,6 +195,10 @@ if (existsSync(handoff)) {
       }),
     );
     console.log("Automatic participant tabs verified", participants.length);
+    if (ports.receiver && process.env.FASTGENTIC_TEST_HANDOFF === "1") {
+      const { verifyTabs } = await import("../../sdk/tests/tab-handoff.mjs");
+      await verifyTabs(context, tabs, tickets, url);
+    }
     await context.close();
     if (scenario && !beforeRestart && !ports.receiver) handoffBrowser = browser;
   } finally {
