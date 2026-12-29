@@ -502,3 +502,31 @@ The embedded SDK release still binds the historical topology component
 and named query. The incident CLI and historical Python fixture still
 install it. Retain the SQL and its parity tests until those callers migrate
 and old signed sessions can be restored.
+
+## N2 · Signed Network incident · 29 December
+
+The source incident now shares Explorer's disposable setup profile and
+reads the devices projection through a signed topology flow. It no longer
+installs the named query. The PR-12 fixture and embedded release remain
+pinned to the original interface and database. Keep their restore path.
+
+With CLI 0.5.5 and Node 24.18.0, ran `node examples/build.mjs network`
+and `node examples/network/incident.mjs target/scoped-incident-3`.
+The application WASM SHA-256 was
+`3874b6938f7f0116c881729733943ed58a60af832a9820a5cb05ff38ef96dbdc`.
+The first setup assertion assumed ordered scopes. Compare the complete
+sorted grant list. In the second project both direct reads worked but
+the nested incident stopped with an unknown effect. The two-store
+reservation could not admit the third application call. The third
+project reserved three stores within the same host budget. Never replay
+the uncertain execution as a new incident against live data.
+
+The synthetic edge-a incident completed at revision 5 with eight effect
+receipts. The signed SQL provider exposed only the data mount and get
+grant. Local inference consumed 125 input and 14 output tokens. The
+simulated calendar reported no window. Visitor delivery was denied,
+field-tech delivery succeeded and duplicate delivery returned the same
+receipt. The shared setup also passed
+`node examples/explorer/records-check.mjs target/explorer-shared`,
+including delegated lookup and missing-device conflict. Native boundary,
+WIT and source audit passed with zero Gitleaks findings.

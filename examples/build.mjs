@@ -161,6 +161,13 @@ const buildInfra = (local, sqlite) =>
         ]
       : []),
   );
+function recordReader(dir) {
+  cargo("--release", "-p", "fastgentic-records", "--bin", "sor-runtime", "--features", "receipt-reads");
+  const sor = join(dir, "sor-runtime.wasm");
+  run(tool, "strip", join(cargoDir, "wasm32-wasip3/release/sor-runtime.wasm"), "-o", sor);
+  run(tool, "validate", "--features", "all", sor);
+  return sha(readFileSync(sor));
+}
 function invoiceRegistry() {
   registry(reg7);
   cargo(
@@ -228,10 +235,7 @@ if (variant === "webchat-providers") {
   const dir = join(assets, "pr-20/observer");
   mkdirSync(dir, { recursive: true });
   buildInfra([], ["execution-history"]);
-  cargo("--release", "-p", "fastgentic-records", "--bin", "sor-runtime", "--features", "receipt-reads");
-  const sor = join(dir, "sor-runtime.wasm");
-  run(tool, "strip", join(cargoDir, "wasm32-wasip3/release/sor-runtime.wasm"), "-o", sor);
-  run(tool, "validate", "--features", "all", sor);
+  recordReader(dir);
   write(
     join(dir, "lock.json"),
     compose(join(infraDir, "local.json"), join(dir, "infrastructure.wasm")),
@@ -531,17 +535,28 @@ if (variant === "webchat-providers") {
       }),
     );
   } else {
-    const out = join(assets, "pr-12"),
+    const out = join(assets, "network-records"),
       reg = registry(join(out, "registry"), reg7);
-    const caps = read(example("network/application.json")).capabilities,
-      lookup = read(example("network/dispatch.json")).capabilities.lookup;
+    // Preserve the original PR-12 inputs used by pinned protocol fixtures.
+    const app = read(example("network/application.json"));
+    const caps = app.capabilities;
+    app.version = "1.1.0";
+    caps.inventory = read(example("embedded-react/device.json")).capabilities.lookup;
+    caps.topology = read(example("network/topology.json"));
+    caps.incident.permissions = [...new Set([
+      ...caps.incident.permissions.filter(scope => !scope.startsWith("sql:")),
+      ...caps.topology.permissions,
+    ])].sort();
+    const reader = recordReader(reg);
     for (const [name, cap] of [
-      ["sor", "topology"],
+      ["sor", "inventory"],
+      ["flow", "topology"],
       ["knowledge", "playbooks"],
     ]) {
       const f = join(reg, name + ".extension.json"),
         s = read(f);
       s.permissions = caps[cap].permissions;
+      if (name === "sor") s.runtime.sha256 = reader;
       write(f, s);
     }
     cargo("-p", "fastgentic-ai-capabilities", "--bin", "network-incident");
@@ -555,7 +570,7 @@ if (variant === "webchat-providers") {
           properties: {
             kind: { const: id },
             config: {
-              oneOf: [caps.incident, lookup].map((c) => ({ const: c.config })),
+              const: caps.incident.config,
             },
             permissions: { type: "array" },
           },
@@ -570,9 +585,7 @@ if (variant === "webchat-providers") {
         output_schema: { type: "object" },
         effects: "calls",
         execution: "checkpointed",
-        permissions: [
-          ...new Set([...caps.incident.permissions, ...lookup.permissions]),
-        ].sort(),
+        permissions: caps.incident.permissions,
         requires: [],
         bindings: {},
         lowering: null,
@@ -580,10 +593,14 @@ if (variant === "webchat-providers") {
       },
       "network-incident",
     );
-    for (const n of ["application", "dispatch"])
-      product(example("network/" + n + ".json"), reg, join(out, n));
+    const source = join(out, "application.json");
+    write(source, app);
+    product(source, reg, join(out, "application"));
     buildInfra(["invoice-ai", "protocol-adapters"], ["workforce", "execution-history"]);
-    compose(example("network/profile.json"), join(out, "infrastructure.wasm"));
+    const profile = read(example("network/profile.json"));
+    profile.bindings.a2a.task_grants = caps.topology.permissions;
+    write(join(out, "profile.json"), profile);
+    compose(join(out, "profile.json"), join(out, "infrastructure.wasm"));
   }
 } else {
   const out = join(assets, "pr-15"),

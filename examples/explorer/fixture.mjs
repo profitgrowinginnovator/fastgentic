@@ -1,13 +1,7 @@
 // Real signed invoice and network executions for generic inspector qualification.
-import {
-  copyFileSync,
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  readFileSync,
-} from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { tmpdir } from "node:os";
+import { packageFixture, provisionRecordFixture } from "../record-fixture.mjs";
 import assert from "node:assert/strict";
 import {
   native,
@@ -51,41 +45,17 @@ export async function prepareInspectionFixture(
   };
   const routes = {};
   let trust;
-  async function pack(
-    component,
-    name,
-    bindings,
-    directory = work,
-    principals = identities,
-  ) {
-    write(join(directory, "lock-" + name + ".json"), {
-      composed: sha(readFileSync(component)),
-    });
-    write(join(directory, "bindings-" + name + ".json"), {
-      identities: principals,
-      routes: bindings,
-    });
-    await native("fastgentic", [
-      "package-profile",
-      "--component",
+  async function pack(component, name, bindings) {
+    const config = await packageFixture({
+      directory: work,
+      project: work,
+      name,
       component,
-      "--lock",
-      join(directory, "lock-" + name + ".json"),
-      "--bindings",
-      join(directory, "bindings-" + name + ".json"),
-      "--signing-key",
-      join(work, ".fastgentic/development.pem"),
-      "--key-id",
-      "fixture",
-      "--tenant",
+      identities,
+      routes: bindings,
       tenant,
-      "--expiry-ms",
-      "4102444800000",
-      "--output",
-      join(directory, name),
-    ]);
-    const config = read(join(directory, name, "deployment.json"));
-    if (directory !== work) return;
+      keyId: "fixture",
+    });
     trust = config.trust_roots;
     for (const [id, r] of Object.entries(config.routes))
       routes[id] = {
@@ -164,53 +134,14 @@ export async function prepareInspectionFixture(
 
     const { node, link, engineer } = plan.arguments;
     expected = { node, link, engineer };
-    mkdirSync(join(work, "sql"));
-    const provider = (grants) =>
-      bind(
-        "sql",
-        "local.sql@1",
-        ["fs:sql", ...grants],
-        [mount("fs:sql", "sql", "/data", false)],
-      );
-    sql = provider(["sql:plan:" + plan.digest]);
-    // Only the disposable setup deployment can migrate or seed. Its actor
-    // owns the scoped fixture row and the worker receives only the get plan.
-    const setup = mkdtempSync(join(tmpdir(), "explorer-seed-"));
-    try {
-      const grants = [plan.migration, plan.seed].map(
-        (pin) => "sql:plan:" + pin,
-      );
-      await pack(infrastructure, "setup", { sql: provider(grants) }, setup, {
-        seed: {
-          tenant,
-          actor: identities.worker.actor,
-          scopes: ["invoke:sql", "fs:sql", ...grants],
-        },
-      });
-      const path = join(setup, "setup/deployment.json");
-      const input = join(setup, "input.json");
-      for (const [operation, args] of [
-        [{ op: "migrate", dry_run: false }, {}],
-        [{ op: "transaction", changes: plan.changes }, plan.arguments],
-      ]) {
-        write(input, {
-          records: { ...topology.config, operation },
-          arguments: args,
-        });
-        const receipt = await native(host, [
-          "run",
-          path,
-          "seed",
-          "sql",
-          "local.sql@1",
-          input,
-        ]);
-        if (operation.op === "transaction")
-          assert.equal(receipt.committed, true);
-      }
-    } finally {
-      rmSync(setup, { recursive: true, force: true });
-    }
+    sql = await provisionRecordFixture({
+      project: work,
+      data: join(work, "sql"),
+      infrastructure,
+      owner: identities.worker,
+      capability: topology,
+      plan,
+    });
   } else {
     const config = read(join(work, "fastgentic.json"));
     config.public = { "invoice.validate": "validate" };

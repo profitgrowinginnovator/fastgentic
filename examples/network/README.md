@@ -27,3 +27,20 @@ For signed local and GitHub preparation, see the [operator guide](../../docs/ope
 ## Historical coverage
 
 The original [embedded React desk](../embedded-react/) remains the source-development consumer. The broader CLI network incident/MCP workflow still needs model, policy-index and simulated calendar-service provisioning before it has its own complete prepared manifest.
+
+## Run the scoped incident from source
+
+With the 0.5.5 CLI, matching host, WASI P3 build tools and Ollama installed,
+use a fresh project path and leave loopback ports 49312 and 49313 available.
+
+```sh
+node examples/build.mjs network
+node examples/network/incident.mjs "$(mktemp -d)/incident"
+```
+
+The build writes to `network-records` under the example assets directory.
+The signed topology flow maps the public node name to a device ID. A
+temporary setup profile migrates and seeds the synthetic inventory before
+the incident runs. The running SQL provider permits only the projected
+device lookup. The PR-12 protocol fixtures use their original build and
+separate data. Do not point the setup profile at an existing database.

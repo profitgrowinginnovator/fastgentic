@@ -148,8 +148,8 @@
     {
       "path": "examples/network/incident.mjs",
       "prior": "96d5e26fa1699bfee8205c85e7392e0c0b188845ede03a96011f1896754477e6",
-      "hash": "ebb36290a1c67dfb196c8d610d270ad746c3b1cc929aaa9eebf5a949e7e9b6c9",
-      "reason": "PC-16 keeps the redacted denial and authorized replay. The historical topology reader now uses the SDK JSON device seed instead of inline SQL."
+      "hash": "7dc0e8c9f4785bd637b863bad93de7e41cf7f77e4bf20d8d2b64de577c7470be",
+      "reason": "PC-16 uses the scoped inventory get through the signed topology flow. The setup grants are disposable. Field confirmation denial and authorized replay remain covered."
     },
     {
       "path": "examples/house-buying/portfolio/workspace-entry-check.mjs",
@@ -172,7 +172,7 @@
     {
       "path": "examples/explorer/fixture.mjs",
       "prior": "13b3e33a00d88030e6c780cb72d91c008f3e7ecf5f69396962a366dc1ff94e33",
-      "hash": "8dd49fcc049514a4bfb9d82b4c9196905a058ceb120729cd60b97bf346fb6494",
+      "hash": "a74951bc43059471ba31fc41a81a8e1b4b98516d88b1ca20c259a4c31e20be42",
       "reason": "PC-16 uses a signed delegated flow and scoped device get. A disposable setup profile provisions the worker. Invoice validation has no device mount or SQL grants."
     },
     {

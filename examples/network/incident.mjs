@@ -1,7 +1,8 @@
 import { services } from "../services.mjs";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
+import { packageFixture, provisionRecordFixture } from "../record-fixture.mjs";
 import { join, resolve } from "node:path";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
@@ -13,14 +14,14 @@ import {
   root,
   assets,
   release,
-  sha,
+  supplierReady,
 } from "../travel/runtime.mjs";
 import { models } from "../models.mjs";
 if (process.argv.length !== 3)
   throw new Error("Usage: node examples/network/incident.mjs NEW_PROJECT");
 process.umask(0o077);
 const project = resolve(process.argv[2]),
-  out = join(assets, "pr-12"),
+  out = join(assets, "network-records"),
   app = join(out, "application/application.wasm"),
   infra = join(out, "infrastructure.wasm");
 const caps = read(join(out, "application/definition.json")).capabilities;
@@ -30,25 +31,20 @@ const host = join(release(), "fastgentic-host");
 execFileSync("fastgentic", ["init", project], { timeout: 30000 });
 const work = join(project, ".fastgentic/fixture");
 mkdirSync(work);
-for (const name of ["sql", "state", "statements", "index", "peer"])
-  mkdirSync(join(work, name));
-copyFileSync(
-  join(root, "examples/network/read_node.sql"),
-  join(work, "statements/read_node.sql"),
+for (const name of ["state", "index", "peer"]) mkdirSync(join(work, name));
+const plan = read(join(root, "examples/record-templates.json")).devices.example
+  .local_plan;
+assert.deepEqual(
+  caps.inventory.config,
+  read(join(root, "examples/network/records.json")),
 );
-await native("fastgentic", [
-  "--json", "sdk", "seed",
-  join(root, "examples/embedded-react/release/seed.json"),
-  join(work, "sql/business.sqlite"),
-]);
 const bearer = randomBytes(32).toString("hex");
 write(join(work, "peer/connection.json"), {
   address: "127.0.0.1:49313",
   bearer,
 });
 write(join(work, "calendar.json"), { role: "calendar", port: 49313, bearer });
-const sql = caps.topology.permissions,
-  rag = caps.playbooks.permissions,
+const rag = caps.playbooks.permissions,
   manage = ["fs:state", "execution-store.manage"];
 const scopes = {
   noc: ["invoke:incident", "cancel:incident", ...caps.incident.permissions],
@@ -79,10 +75,14 @@ const serviceBindings = {
   state: binding("execution-store", "local.execution-store@1", manage, [
     mount("fs:state", "state", "/data", false),
   ]),
-  sql: binding("sql", "local.sql@1", sql, [
-    mount("fs:sql", "sql", "/data", false),
-    mount("fs:sql", "statements", "/statements"),
-  ]),
+  sql: await provisionRecordFixture({
+    project,
+    data: join(work, "sql"),
+    infrastructure: infra,
+    owner: identities.noc,
+    capability: caps.inventory,
+    plan,
+  }),
   "policy-index": binding(
     "policy-index",
     "local.policy-index@1",
@@ -119,29 +119,17 @@ for (const [name, component, bindings] of [
     ),
   ],
 ]) {
-  write(join(work, "bindings.json"), { routes: bindings, identities });
-  write(join(work, "lock.json"), { composed: sha(readFileSync(component)) });
   const folder = join(work, name);
-  await native("fastgentic", [
-    "package-profile",
-    "--component",
+  const cfg = await packageFixture({
+    directory: work,
+    project,
+    name,
     component,
-    "--lock",
-    join(work, "lock.json"),
-    "--bindings",
-    join(work, "bindings.json"),
-    "--signing-key",
-    join(project, ".fastgentic/development.pem"),
-    "--key-id",
-    "development",
-    "--tenant",
-    "synthetic",
-    "--expiry-ms",
-    "4102444800000",
-    "--output",
-    folder,
-  ]);
-  const cfg = read(join(folder, "deployment.json"));
+    identities,
+    routes: bindings,
+    tenant: "synthetic",
+    keyId: "development",
+  });
   trust_roots = cfg.trust_roots;
   for (const [k, r] of Object.entries(cfg.routes))
     routes[k] = {
@@ -159,6 +147,19 @@ const base = {
     join(root, "examples/infrastructure/resource-policy.json"),
   ),
 };
+// Incident -> topology -> inventory holds three application stores at once.
+// Reserve these from the existing budget without increasing the host limits.
+const pool = base.resource_policy.application;
+pool.tenant_reservations.synthetic = {
+  stores: 3,
+  memory_bytes: 3 * pool.store.total_memory_bytes,
+  table_elements: 3 * pool.store.total_table_elements,
+};
+assert.deepEqual(routes.sql.files.map((file) => file.guest_path), ["/data"]);
+assert.deepEqual(JSON.parse(read(routes.sql.release).manifest).max_grants.sort(), [
+  "fs:sql",
+  "sql:plan:" + plan.digest,
+]);
 const dep = join(project, "deployment.json"),
   seed = join(work, "index.json"),
   payload = join(work, "payload.json");
@@ -193,12 +194,7 @@ try {
     [join(root, "examples/travel/mcp/peer.mjs"), join(work, "calendar.json")],
     { stdio: ["ignore", "pipe", "inherit"] },
   );
-  await Promise.race([
-    once(peer.stdout, "data", { signal: AbortSignal.timeout(10000) }),
-    once(peer, "exit").then(() => {
-      throw new Error("Calendar exited");
-    }),
-  ]);
+  await supplierReady(peer, 49313);
   let ready = false;
   for (let i = 0; i < 100; i++) {
     if (model.exitCode !== null)
@@ -281,7 +277,8 @@ try {
   // The authorized actor must still be able to use the exact same revision.
   await assert.rejects(
     native(host, ["deliver", dep, "visitor", ...event]),
-    (error) => error.code === 1 && error.stderr.trim() === "event delivery unavailable",
+    (error) =>
+      error.code === 1 && error.stderr.trim() === "event delivery unavailable",
   );
   const receipt = await native(host, ["deliver", dep, "field-tech", ...event]);
   assert.deepEqual(
