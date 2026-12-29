@@ -374,3 +374,32 @@ finalize both the hold and the booking in the same receipt. If expiry wins,
 only the hold changes. The assertions allow either winner and reject extra
 receipts. This run covers two synthetic records models. Installed sale roles
 and the sale-specific audit still require separate evidence.
+
+## PC-16 · Travel approval and interruption recovery · 29 December
+
+Local head `42113a68`, signed CLI 0.5.5, Apple Silicon, Node 24.18.
+Travel runtime SHA-256
+`6e9c16e89b7bee8b7fff4e4fdc4a33ced559f529578f3ed77f9de65e3fed2667`.
+With the prepared Travel assets and pinned embedding model, run
+`bash examples/travel/approval/demo.sh test --resume "$SESSION"` with a
+private synthetic session directory. Reuse that directory after interruption.
+
+| Case | Final revision | Read-only supplier count | Result |
+| --- | ---: | ---: | --- |
+| Train within policy | 23 | 1 | Booked |
+| Flight approved by manager | 26 | 1 | Booked |
+| Flight rejected by manager | 26 | 0 | No booking reference |
+
+The final invocation exited successfully. All five focused tests passed.
+The harness checked denied delivery without a change to the pending wait,
+duplicate delivery, signed A2A and itinerary results, historical SQL and
+the independent supplier database. Separate read-only counts confirmed the
+table. Earlier supplier and A2A startup timeouts led to readiness and child
+shutdown fixes, independently reviewed at `42113a68`.
+
+This was a recovery run. The train resumed from revision 21 after store
+activation failed with 123 MiB free and SQLite quick_check returned ok.
+The approval case resumed from revision 15 after a host timeout, before
+manager review. The rejection case ran straight through. These results
+cover the historical signed Travel workflow. They do not establish a
+replacement schema cutover or qualify performance.
