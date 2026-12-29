@@ -252,3 +252,29 @@ This tests connectivity recovery and isolation, not offline work submission.
 The extended registration journey and performance benchmarks were excluded.
 H2 still needs terminal and blocked-opener coverage, redirect refusal and
 explicit property identity comparison across restart.
+
+### H2 local proof complete · 29 December 2026
+
+Independent review approved the launcher changes at `9acf5103`. The CLI
+now checks the canonical loopback origin before preparing any redirect.
+The launcher regression exercises all 16 terminal/output combinations,
+no-open, rejected origins, private redirect permissions on Unix and cleanup
+after an injected blocked opener. This tests the terminal policy and a
+simulated OS refusal. No desktop applications were launched by that test.
+
+The first manual comparison detected a changed CLI digest when a concurrent
+Cargo build replaced the test executable. The rerun held the test executable
+at SHA-256 `3c18cda18795d18dd0cc4b625fbdd4a1abf52bc4b6e3c40c90754382b4f38568`.
+The retained runtime, signed apps and browser flags were as above. Manual
+passed in 202.15 s and assisted in 258.25 s. These concurrent runs measure
+functional test duration only. Each restarted the gateway, authenticated a
+buyer entry before and after restart and verified both buyer and seller
+assignments to CASE-01 at 18 Willow Avenue through read-only SQLite joins.
+The browser verified five tabs after both restarts and before the assisted
+restart. The assignment comparison does not compare screenshots. Assisted
+registration was simulated. Extended sale audit remains separate.
+
+The locked offline fastgentic binary suite passed 91 tests with five ignored.
+Strict CLI Clippy with tests, Cargo formatting, Prettier for the new probe,
+migration inventory and native boundary checks passed. Gitleaks 8.30.1
+scanned 4,262 files with zero findings.
