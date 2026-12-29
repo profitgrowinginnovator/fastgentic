@@ -887,6 +887,24 @@ mod tests {
             start_retained_service(&runtime, &dir, &launch, &ready, &mut owned).await;
         }
         let restart = stage == "fresh" && profile.pointer("/continuations/activated").is_some();
+        let check_handoff = stage == "fresh"
+            && ports.contains_key("receiver")
+            && std::env::var("FASTGENTIC_TEST_HANDOFF").as_deref() == Ok("1");
+        let check_identity = async |phase: &str| {
+            let status = tokio::time::timeout(
+                Duration::from_secs(320),
+                tokio::process::Command::new("node")
+                    .arg("sdk/tests/sale-restart.mjs")
+                    .arg(&dir)
+                    .arg(phase)
+                    .kill_on_drop(true)
+                    .status(),
+            )
+            .await
+            .unwrap()
+            .unwrap();
+            assert!(status.success());
+        };
         // Restart only the gateway. Keep model processes, ports, private
         // credentials and the signed factory workspace unchanged.
         if restart {
@@ -905,6 +923,12 @@ mod tests {
             .unwrap()
             .unwrap();
             assert!(status.success());
+        }
+        if restart || check_handoff {
+            assert!(install.manifest.services.last().unwrap().frontend);
+            if check_handoff {
+                check_identity("before").await;
+            }
             let mut gateway = Owned(vec![owned.0.pop().unwrap()]);
             gateway.stop().await;
             gateway.0.clear();
@@ -920,6 +944,9 @@ mod tests {
                 &mut owned,
             )
             .await;
+        }
+        if check_handoff {
+            check_identity("after").await;
         }
         let mut browser = tokio::process::Command::new("node");
         if restart {
