@@ -5,7 +5,7 @@ import { mkdtempSync, existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
-import { itineraryRecord, native, supplierReady } from "../runtime.mjs";
+import { itineraryRecord, native, read, supplierReady } from "../runtime.mjs";
 
 const row = {
   case_id: "A",
@@ -103,5 +103,35 @@ test("native cancellation waits for a delayed child shutdown", async () => {
     controller.abort();
     await task.catch(() => {});
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("fresh journeys expose only matching runtime plans and isolate setup", () => {
+  for (const [variant, source, profile] of [
+    ["approval", "journey", "journey-profile"],
+    ["centre", "application", "profile"],
+  ]) {
+    const load = (name) => read(new URL(`../${variant}/${name}.json`, import.meta.url));
+    const { capabilities } = load(source);
+    const { grants, groups, migration } = load("bindings");
+    const plans = new Set();
+    for (const [name, cap] of Object.entries(capabilities)) {
+      assert.deepEqual(grants[`travel.${name}@1`].toSorted(), cap.permissions.toSorted());
+      if (cap.kind !== "fastgentic.sor@1") continue;
+      assert.ok(["transition", "get"].includes(cap.config.operation.op));
+      const pins = cap.permissions.filter((s) => s.startsWith("sql:"));
+      assert.equal(pins.length, 1);
+      assert.match(pins[0], /^sql:plan:[a-f0-9]{64}$/);
+      plans.add(pins[0]);
+    }
+    assert.equal(plans.size, 7);
+    for (const name of ["api", "local.sql@1"]) {
+      assert.deepEqual(new Set(grants[name].filter((s) => s.startsWith("sql:"))), plans);
+    }
+    assert.match(migration, /^[a-f0-9]{64}$/);
+    assert.ok(!Object.values(grants).flat().includes("sql:plan:" + migration));
+    assert.deepEqual(load(profile).bindings.a2a.task_grants.toSorted(),
+      capabilities.itinerary.permissions.toSorted());
+    assert.deepEqual(groups.infrastructure.routes.sql.files.map((f) => f.guest_path), ["/data"]);
   }
 });

@@ -28,9 +28,10 @@ external inputs and two require owner decisions.
 ### Limits on acceptance
 
 - PC-16 still has 21 [retained SQL dispositions](../evidence/pc16/legacy.tsv).
-  The 33-device parity test and historical imports do not establish replacement
-  of active callers. Private assignment discovery, integrated diagnostics and
-  supplier recovery still need evidence on the shared installed path.
+  The scoped Network readers, standalone Travel, approval and Centre use
+  shared plans in fresh source builds. The compatibility fixtures remain
+  for historical data and rollback. Private assignment discovery, integrated
+  diagnostics and supplier recovery still need evidence on the installed path.
 - PC-17 has 137 historical SQL dispositions after three retirements. Compare
   callers before counting migrations. Unattended pickup with both firm tabs
   closed, original-document authority through rollback, JSON activation and
@@ -98,9 +99,9 @@ Use the [21-row ledger](../evidence/pc16/legacy.tsv) and [packaging changes](../
 | N1 proof 60 | N edge-a and installed Network are separate. Feed a duplicate synthetic alert through signed inventory, diagnostic limits, playbook and Rig routing. Remove knowledge and connector grants separately. | T(N1) + J(network). Three sessions, one incident, grounded severity, privileged action waits for authority, one resolution or escalation notification after restart, no device changes. | S5, S7 |
 | N2 locally verified | [Scoped reads](qualification.md#n2--embedded-sdk-and-direct-scoped-reads--29-december) cover Explorer, the incident and the extracted SDK. Keep read_node.sql for the frozen PR-12 protocol fixture under N8. | T(N2) + L. All 33 device projections and missing-device behavior match. No cross-tenant read. | S3, synthetic map |
 | N3 proof 60 | N research, optional inference, MCP and independent review are separately proven. Join four passengers and a live manager queue with preferences, policy, deadlines, disruption, alternatives and stale approval. | T(N3) + J(travel). Four isolated itineraries, one eligible manager queue, no supplier credential for simulation, missing protected grant makes zero bookings. | S4, S6, S7 |
-| N0 code 60 | Root Travel schema and five open, choice, confirmation and read statements. Redirect historical standalone callers to the shared case and choice operations. | T(N0) + L. Six mapped files, identical pending case and choice under restart, conflicting choices rejected. | N3, S2 |
-| N4 code 90 | Travel approval migration and seven statements. Replace remaining research, decision and booking callers with conditionally committed shared record operations. | T(N4) + R. One state, event and receipt under two racing decisions. Denial leaves all three unchanged. | N3, S2 |
-| N5 code 90 | Centre schema and statements, profile.json and runtime.mjs. Bind centre itinerary and history reads to the shared plan, preserve references. | T(N5) + L. Complete ordered readback, historical owners and pending approvals match before and after rollback. | N4, S8 |
+| N0 locally verified | Both Rust distributions package the signed standalone record plans. Four CLI starts passed at 040792f4. Preserve historical deployments. | T(N0) + L. Six mapped files, identical pending case and choice under restart, conflicting choices rejected. | N3, S2 |
+| N4 provider verified | Approval research, decisions and booking now use signed guarded records. Compare the signed supplier run with the historical projections. | T(N4) + R. One state, event and receipt under two racing decisions. Denial leaves all three unchanged. | N3, S2 |
+| N5 provider verified | The Centre profile and runtime use scoped signed operations. The 19-case comparison includes references, pending approvals and ordered events. Preserve operator-owned historical paths. | T(N5) + L. Complete ordered readback, historical owners and pending approvals match before and after rollback. | N4, S8 |
 | N6 code 75 | Centre recovery-check and reconciliation. Route remaining supplier writes through durable idempotent effects and explicit uncertainty recovery. | T(N6) + `node examples/travel/centre/recovery-check.mjs` before retirement. One flight-1930 reservation despite lost response, visible itinerary and one notification. | N5, S5, configured legacy fixture |
 | N7 proof 75 | N synthetic imports. Rehearse read-only backup, scoped restore, replay, interrupted cutover and rollback on both apps including pinned sessions and operator bindings. | T(N7). Zero row, reference, event, owner, grant or pin differences. Unknown assignments quarantined. | N0–N6 |
 | N8 code 60 | Native browser probes, reference scripts, embedded worker, packaging and old centre UI still need disposition. Port unique checks, then remove only cleared callers and record reviewed replacement pins. | L + Q + J(network) + J(travel). All 21 paths and RD-13 variants have parity or explicit bounded retention. No required prepared launch. | N7, independent review, X1 or approved retention |

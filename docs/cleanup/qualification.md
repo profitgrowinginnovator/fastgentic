@@ -666,3 +666,31 @@ Distribution template packaging, local grant isolation, Clippy with warnings
 denied and the migration inventory passed. The unrelated stock intake
 uses the same transition operation. The six standalone SQL files remain
 needed for historical imports and approval fixtures.
+
+### N4–N5 · Source approval and Centre migration · 29 December
+
+New sessions initialize through a temporary signed setup profile, then
+run with seven exact record plan grants. The service has no statement
+mount, schema script or migration permission. Existing sessions reopen
+their own releases. Historical SQL is still needed by the differential
+oracle, archived data readers and frozen compatibility probes.
+
+`node examples/build.mjs travel` used the qualified 0.5.5 compiler and
+host, WASI SDK 34 and nightly-2026-12-05 on Apple Silicon. The resulting
+SHA-256 values are below.
+
+| Source | Application | Infrastructure |
+| --- | --- | --- |
+| Approval | e053a4098385c9590fb85b1b99910c64131496224e82ff7252da939f55658783 | e301cd3c888e57a638e8a10042d0f6fa6234f7788f1dafbbc5f8af77da6e2b39 |
+| Centre | 1913007e44d46e6bf1fcb816cb7e67f88125749c4c688506f931f219a803e1a2 | 9f13d8281396347a7eb8f661114a6f78c495babe3d178878de4070ff2a6725d3 |
+
+`cargo test --locked --offline -p fastgentic-sqlite-provider --features audited-workforce,execution-history`
+passed 46 tests with two ignored. Nineteen historical journeys produced
+identical 11-field projections, including exact ordered history, pending
+approvals, closures, failed bookings and alternative rail travel. The six
+oversized-history variants remain archive and rollback tests. Two SQLite
+connections racing opposite decisions produced one changed state, event
+and receipt. An unavailable option, stale approval, mismatched supplier
+reference or pre-approval booking could not commit.
+`node --test examples/travel/approval/itinerary.test.mjs` passed six tests,
+including setup separation, route grants and the data-only mount.

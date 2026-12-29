@@ -658,8 +658,8 @@ if (variant === "webchat-providers") {
 } else {
   const out = join(assets, "pr-15"),
     reg = registry(join(out, "registry"));
-  const original = read(example("travel/approval/application.json")),
-    caps = Object.values(original.capabilities);
+  const caps = ["approval/journey.json", "centre/application.json"]
+    .flatMap((source) => Object.values(read(example("travel", source)).capabilities));
   cargo("-p", "fastgentic-records");
   cargo("--release", "-p", "fastgentic-records", "--bin", "validate-records");
   for (const name of ["flow", "sor"]) {
@@ -738,12 +738,12 @@ if (variant === "webchat-providers") {
     ["centre", join(assets, "pr-16")],
   ]) {
     product(
-      example("travel", variant, "application.json"),
+      example("travel", variant, variant === "approval" ? "journey.json" : "application.json"),
       reg,
       join(path, "travel"),
     );
     compose(
-      example("travel", variant, "profile.json"),
+      example("travel", variant, variant === "approval" ? "journey-profile.json" : "profile.json"),
       join(path, "travel-infrastructure.wasm"),
     );
   }

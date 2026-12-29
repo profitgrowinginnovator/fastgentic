@@ -1,4 +1,4 @@
-import { mkdtempSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, existsSync, rmSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
@@ -180,20 +180,14 @@ if (test) {
       } finally {
         db.close();
       }
-      // Keep an independent read-only oracle for the historical case.
-      const business = new DatabaseSync(join(dir, "sql/business.sqlite"), {
-        readOnly: true,
-      });
+      // Verify the persisted case through the signed read after a restart.
+      const reopened = await openSession(project, "approval");
       try {
-        const statement = readFileSync(
-          new URL("../statements/read_case.sql", import.meta.url),
-          "utf8",
-        );
-        const saved = business.prepare(statement).get("DEMO1");
+        const saved = await reopened.itinerary("DEMO1");
         assert.equal(saved.choice, option);
         assert.equal(saved.status, n === "reject" ? "rejected" : "booked");
       } finally {
-        business.close();
+        await reopened.close();
       }
     }
   } finally {

@@ -561,7 +561,7 @@ fn historical_passengers_export_replay_and_rollback() {
         )
     {
         let old = Connection::open_in_memory().unwrap();
-        // Reproduce the historical variant selected in examples/travel/runtime.mjs.
+        // The frozen PR-15 fixture applied the centre overrides after the base schema.
         let schema = fixture!("travel/schema.sql");
         old.execute_batch(&schema.replace("FG101", if centre { "FG216" } else { "FG101" }))
             .unwrap();
@@ -744,6 +744,66 @@ fn historical_passengers_export_replay_and_rollback() {
             .unwrap()
         };
         let snapshot = export(&frozen);
+        if size == 0 {
+            // Independently execute the same business inputs against the active
+            // plans. Compare all eleven projected fields including ordered history.
+            let app: Value = serde_json::from_str(if centre {
+                fixture!("travel/centre/application.json")
+            } else {
+                fixture!("travel/approval/journey.json")
+            })
+            .unwrap();
+            let plans = &app["capabilities"];
+            let mut live = Connection::open_in_memory().unwrap();
+            migrate(&mut live, &plans["open_case"]["config"]);
+            let mut invoke = |name: &str, mut args: Value| {
+                args["case_id"] = json!(id);
+                let result = run(&mut live, &plans[name]["config"], args).unwrap();
+                assert_eq!(result["case_id"], id, "{name} {status} {decision}");
+                result
+            };
+            invoke(
+                "open_case",
+                json!({"original_flight":flight,"preference":"rail"}),
+            );
+            invoke(
+                "save_research",
+                json!({"offers":research[1],"policy":research[2],"recommendation":research[3],"explanation":research[4]}),
+            );
+            if !choice.is_empty() {
+                invoke("choose", json!({"choice":choice}));
+            }
+            if !decision.is_empty() {
+                invoke(
+                    "record_decision",
+                    json!({"choice":choice,"decision":decision}),
+                );
+            }
+            if status == "booking_failed" || retry && decision == "approve" {
+                invoke(
+                    "save_booking",
+                    json!({"booking_status":"booking_failed","reference":""}),
+                );
+            }
+            if retry {
+                invoke("choose", json!({"choice":"train-1840"}));
+                invoke(
+                    "record_decision",
+                    json!({"choice":"train-1840","decision":"within_policy"}),
+                );
+            }
+            if status == "booked" {
+                invoke(
+                    "save_booking",
+                    json!({"booking_status":"booked","reference":"DEMO-case"}),
+                );
+            }
+            assert_eq!(
+                invoke("view_itinerary", json!({})),
+                snapshot,
+                "{centre} {choice} {decision} {status}"
+            );
+        }
         let log: Vec<String> = serde_json::from_str(snapshot["history"].as_str().unwrap()).unwrap();
         assert_eq!(
             log.len() - extra.len(),
@@ -1162,4 +1222,251 @@ fn unrelated_stock_intake_rejects_partial_creation_and_overlong_input() {
     plan["operation"]["spec"]["branches"][0]["copy"] = json!({});
     assert_eq!(run(&mut db, &plan, input), Err(Error::Invalid));
     assert_eq!(events(&db, "stockroom"), 1);
+}
+
+#[test]
+fn signed_journeys_bind_decisions_supplier_receipts_and_ordered_history() {
+    for (centre, source) in [
+        (
+            true,
+            include_str!("../../../../examples/travel/centre/application.json"),
+        ),
+        (
+            false,
+            include_str!("../../../../examples/travel/approval/journey.json"),
+        ),
+    ] {
+        let app: Value = serde_json::from_str(source).unwrap();
+        let caps = &app["capabilities"];
+        let plan = |name: &str| &caps[name]["config"];
+        let mut db = Connection::open_in_memory().unwrap();
+        let namespace = plan("open_case")["namespace"].as_str().unwrap();
+        migrate(&mut db, plan("open_case"));
+        let apply_plan = |db: &mut Connection, name: &str, mut args: Value| {
+            args["case_id"] = json!("B2");
+            let config = plan(name);
+            let approved: fastgentic_records::catalog::Plan =
+                serde_json::from_value(config.clone()).unwrap();
+            assert!(
+                caps[name]["permissions"]
+                    .as_array()
+                    .unwrap()
+                    .contains(&json!(approved.grant().unwrap()))
+            );
+            run(db, config, args).unwrap()
+        };
+        let original = if centre { "FG216" } else { "FG101" };
+        apply_plan(
+            &mut db,
+            "open_case",
+            json!({"original_flight":original,"preference":"cheap"}),
+        );
+        let flight = json!({"choice":"flight-1930"});
+        if centre {
+            assert_eq!(apply_plan(&mut db, "choose", flight.clone()), Value::Null);
+        }
+        let research = json!({"offers":r#"[{"option":"flight-1930"}]"#,"policy":"{}","recommendation":"flight-1930","explanation":"Available"});
+        for _ in 0..2 {
+            assert_eq!(
+                apply_plan(&mut db, "save_research", research.clone()),
+                json!({"case_id":"B2"})
+            );
+        }
+        let mut different = research;
+        different["policy"] = json!("other");
+        assert_eq!(apply_plan(&mut db, "save_research", different), Value::Null);
+        if centre {
+            assert_eq!(
+                apply_plan(&mut db, "choose", json!({"choice":"train-1840"})),
+                Value::Null
+            );
+        }
+        assert_eq!(
+            apply_plan(&mut db, "choose", flight)["status"],
+            "awaiting_manager"
+        );
+        let booking = json!({"booking_status":"booked","reference":"DEMO-B2"});
+        assert_eq!(
+            apply_plan(&mut db, "save_booking", booking.clone()),
+            Value::Null
+        );
+        let decision = |value: &str| json!({"choice":"flight-1930","decision":value});
+        assert_eq!(
+            apply_plan(&mut db, "record_decision", decision("within_policy")),
+            Value::Null
+        );
+        assert_eq!(events(&db, namespace), 3);
+        for _ in 0..2 {
+            assert_eq!(
+                apply_plan(&mut db, "record_decision", decision("approve"))["status"],
+                "approved"
+            );
+        }
+        assert_eq!(
+            apply_plan(&mut db, "record_decision", decision("reject")),
+            Value::Null
+        );
+        assert_eq!(
+            apply_plan(
+                &mut db,
+                "save_booking",
+                json!({"booking_status":"booked","reference":"DEMO-B3"})
+            ),
+            Value::Null
+        );
+        assert_eq!(events(&db, namespace), 4);
+        for _ in 0..2 {
+            assert_eq!(
+                apply_plan(&mut db, "save_booking", booking.clone()),
+                json!({"case_id":"B2"})
+            );
+        }
+        let result = apply_plan(&mut db, "view_itinerary", json!({}));
+        assert_eq!(result["reference"], "DEMO-B2");
+        assert_eq!(result["status"], "booked");
+        let expected = if centre {
+            json!([
+                "case_opened",
+                "research_completed",
+                "awaiting_manager:flight-1930",
+                "approved:flight-1930",
+                "booked:flight-1930"
+            ])
+        } else {
+            json!([
+                "case_opened",
+                "research_completed",
+                "choice:flight-1930",
+                "decision:approved",
+                "booked"
+            ])
+        };
+        assert_eq!(result["history"], expected.to_string());
+        assert_eq!(events(&db, namespace), 5);
+    }
+}
+
+#[test]
+fn racing_centre_decisions_commit_one_outcome_and_allow_only_offered_recovery() {
+    use std::sync::Barrier;
+    let app: Value = serde_json::from_str(include_str!(
+        "../../../../examples/travel/centre/application.json"
+    ))
+    .unwrap();
+    let plan = |name: &str| &app["capabilities"][name]["config"];
+    let dir = std::env::temp_dir().join(format!("fg-race-{}", std::process::id()));
+    std::fs::create_dir(&dir).unwrap();
+    let file = dir.join("centre.sqlite");
+    let mut db = Connection::open(&file).unwrap();
+    migrate(&mut db, plan("open_case"));
+    for (case, offers) in [
+        (
+            "race",
+            r#"[{"option":"flight-1930"},{"option":"train-1840"}]"#,
+        ),
+        ("empty", "[]"),
+    ] {
+        run(
+            &mut db,
+            plan("open_case"),
+            json!({"case_id":case,"original_flight":"FG216","preference":"late"}),
+        )
+        .unwrap();
+        run(&mut db,plan("save_research"),json!({"case_id":case,"offers":offers,"policy":"{}","recommendation":"","explanation":"Availability"})).unwrap();
+    }
+    let close = |case: &str| json!({"case_id":case,"choice":"","decision":"close"});
+    assert_eq!(
+        run(&mut db, plan("record_decision"), close("race")).unwrap(),
+        Value::Null
+    );
+    assert_eq!(
+        run(&mut db, plan("record_decision"), close("empty")).unwrap()["status"],
+        "closed"
+    );
+    run(
+        &mut db,
+        plan("choose"),
+        json!({"case_id":"race","choice":"flight-1930"}),
+    )
+    .unwrap();
+    let before = events(&db, "centre");
+    let barrier = Barrier::new(2);
+    let results = std::thread::scope(|scope| {
+        let handles = ["approve", "reject"].map(|decision| {
+            scope.spawn({
+                let file = &file;
+                let barrier = &barrier;
+                move || {
+                    let mut writer = Connection::open(file).unwrap();
+                    writer
+                        .busy_timeout(std::time::Duration::from_secs(5))
+                        .unwrap();
+                    barrier.wait();
+                    run(
+                        &mut writer,
+                        plan("record_decision"),
+                        json!({"case_id":"race","choice":"flight-1930","decision":decision}),
+                    )
+                    .unwrap()
+                }
+            })
+        });
+        handles.map(|h| h.join().unwrap())
+    });
+    assert_eq!(results.iter().filter(|v| v.is_null()).count(), 1);
+    assert_eq!(events(&db, "centre"), before + 1);
+    let current = run(&mut db, plan("view_itinerary"), json!({"case_id":"race"})).unwrap();
+    let status = if results[0].is_null() {
+        "rejected"
+    } else {
+        "approved"
+    };
+    assert_eq!(current["status"], status);
+    let log: Vec<String> = serde_json::from_str(current["history"].as_str().unwrap()).unwrap();
+    assert_eq!(log.len(), 4);
+    assert_eq!(log[3], format!("{status}:flight-1930"));
+    let failure = run(
+        &mut db,
+        plan("save_booking"),
+        json!({"case_id":"race","booking_status":"booking_failed","reference":""}),
+    )
+    .unwrap();
+    assert_eq!(failure.is_null(), status == "rejected");
+    let rail = run(
+        &mut db,
+        plan("choose"),
+        json!({"case_id":"race","choice":"train-1840"}),
+    )
+    .unwrap();
+    assert_eq!(rail["status"], "choice_recorded");
+    assert_eq!(
+        run(
+            &mut db,
+            plan("record_decision"),
+            json!({"case_id":"race","choice":"flight-1930","decision":"approve"})
+        )
+        .unwrap(),
+        Value::Null
+    );
+    assert_eq!(
+        run(
+            &mut db,
+            plan("record_decision"),
+            json!({"case_id":"race","choice":"train-1840","decision":"within_policy"})
+        )
+        .unwrap()["status"],
+        "approved"
+    );
+    assert_eq!(
+        run(
+            &mut db,
+            plan("save_booking"),
+            json!({"case_id":"race","booking_status":"booked","reference":"DEMO-race"})
+        )
+        .unwrap(),
+        json!({"case_id":"race"})
+    );
+    drop(db);
+    std::fs::remove_file(file).unwrap();
+    std::fs::remove_dir(dir).unwrap();
 }

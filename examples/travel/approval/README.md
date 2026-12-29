@@ -23,6 +23,15 @@ The mock suppliers listen on ports 49313 and 49314. The embedding model listens 
 examples/travel/approval/demo.sh test
 ```
 
-The test submits three cases, covers both manager decisions and checks the independent case and supplier databases. The scripts use the installed release host and compiler. Guest builds require the development toolchain during preparation. The [released fare assessment](../README.md) has a smaller offline quickstart.
+The test submits three cases, covers both manager decisions and checks the signed itinerary after reopening the session and independently verifies the supplier database. The scripts use the installed release host and compiler. Guest builds require the development toolchain during preparation. The [released fare assessment](../README.md) has a smaller offline quickstart.
 
 At a pending prompt, `cancel` invokes cancellation as the synthetic execution owner. The flow also records a one-hour deadline for each human decision. A response processed after expiry cannot authorize a booking. An indeterminate external effect enters the runtime’s reconciliation state.
+
+### Record compatibility
+
+Fresh source sessions build [journey.json](journey.json) with
+[journey-profile.json](journey-profile.json). They initialize the record
+store through a temporary setup identity. The seven runtime operations
+cannot migrate the store. The older application.json and profile.json
+remain inputs to the PR-15 compatibility probe. Existing session
+directories retain their signed components and original databases.

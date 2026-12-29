@@ -4,7 +4,6 @@ import { services as localServices } from "../services.mjs";
 import { execFile, execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import {
-  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -111,7 +110,7 @@ export async function native(program, args, options = {}) {
   }
 }
 const secret = () => randomBytes(32).toString("hex");
-function createSession(work, variant) {
+async function createSession(work, variant) {
   const layout = read(join(travel, variant, "bindings.json"));
   const isCentre = variant === "centre";
   const built = join(assets, isCentre ? "pr-16" : "pr-15");
@@ -126,24 +125,19 @@ function createSession(work, variant) {
     execFileSync("fastgentic", ["init", join(dir, "project")], {
       timeout: 220000,
     });
-    for (const name of ["sql", "state", "index", "research", "booking"])
+    for (const name of ["state", "index", "research", "booking"])
       mkdirSync(join(dir, name), { mode: 0o700 });
-    for (const name of [
-      "statements",
-      "approval/statements",
-      ...(isCentre ? ["centre/statements"] : []),
-    ])
-      cpSync(join(travel, name), join(dir, "statements"), { recursive: true });
-    const db = new DatabaseSync(join(dir, "sql/business.sqlite"));
-    try {
-      const schema = readFileSync(join(travel, "schema.sql"), "utf8");
-      db.exec(isCentre ? schema.replaceAll("FG101", "FG216") : schema);
-      db.exec(readFileSync(join(travel, "approval/migration.sql"), "utf8"));
-      if (isCentre)
-        db.exec(readFileSync(join(travel, "centre/schema.sql"), "utf8"));
-    } finally {
-      db.close();
-    }
+    const { provisionRecordFixture } = await import("../record-fixture.mjs");
+    const application = read(join(travel, variant, isCentre ? "application.json" : "journey.json"));
+    const api = layout.identities.api;
+    await provisionRecordFixture({
+      project: join(dir, "project"),
+      data: join(dir, "sql"),
+      infrastructure: join(built, "travel-infrastructure.wasm"),
+      owner: { ...api, scopes: grant(api.scopes) },
+      capability: application.capabilities.case_status,
+      plan: { migration: layout.migration },
+    });
     for (const [role, port] of [
       ["research", 49313],
       ["booking", 49314],
@@ -267,7 +261,7 @@ export async function openSession(work, variant) {
         "Choose a new directory for the native demo. Keep the previous qualification session for replay.",
       );
     const host = join(release(), "fastgentic-host");
-    if (!existsSync(join(work, "session.json"))) createSession(work, variant);
+    if (!existsSync(join(work, "session.json"))) await createSession(work, variant);
     const session = read(join(work, "session.json"));
     if (session.variant !== variant)
       throw new Error("Choose the directory for this demo variant");

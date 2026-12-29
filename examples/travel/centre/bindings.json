@@ -57,6 +57,7 @@
   },
   "grants": {
     "api": [
+      "$session-token",
       "cancel:itinerary",
       "delegate:itinerary",
       "document:travel",
@@ -65,7 +66,6 @@
       "fs:mcp-client",
       "fs:policy-index",
       "fs:sql",
-      "$session-token",
       "index:read",
       "invoke:a2a",
       "invoke:booking_supplier",
@@ -86,18 +86,13 @@
       "mcp:tool:book_option",
       "mcp:tool:flight_status",
       "mcp:tool:search_alternatives",
-      "sql:choose_option",
-      "sql:confirm_booking",
-      "sql:confirm_choice",
-      "sql:confirm_decision",
-      "sql:confirm_open",
-      "sql:confirm_research",
-      "sql:open_case",
-      "sql:read_case",
-      "sql:record_decision",
-      "sql:save_booking",
-      "sql:save_research",
-      "sql:view_itinerary",
+      "sql:plan:0608ea62ec94702d545342a8809c979716519fb224bb5d4be76b9d8fa855018f",
+      "sql:plan:4e18d60016484014b6bf613cbf8cc9d0b6d433bfb254c771d488a59ad54ce42d",
+      "sql:plan:8b7d48fa68af44dcc51d44b09b475fb61d6d8376bebb167de4fc7f1d44595e16",
+      "sql:plan:b55faf2403e6fcfa69eed2b77fe3c94a43db7e7ca835084df718b3428721fc55",
+      "sql:plan:d21097acce7cbf6652f665e1d1c1858d973d908e43db4cd0ed910d2615c54b55",
+      "sql:plan:d963131cb5de46d88bc3a81dc75766432c46bcae667a64c8e2de78d2b9b91e61",
+      "sql:plan:ecee9315f46ee0f47726e3a938dc45029a12e68808da1ab8ce15b206dc0dd970",
       "tcp:connect:127.0.0.1:49312",
       "tcp:connect:127.0.0.1:49313",
       "tcp:connect:127.0.0.1:49314",
@@ -133,29 +128,29 @@
       "deliver:specialist_decision"
     ],
     "api-restricted": [
-      "invoke:history",
-      "fs:history",
       "execution:observe-own",
-      "observe-input-digest:research_supplier",
+      "fs:history",
+      "invoke:history",
+      "observe-field:booking_supplier:/isError",
+      "observe-field:booking_supplier:/structuredContent/option",
+      "observe-field:booking_supplier:/structuredContent/reference",
+      "observe-field:policies:/citations/0/id",
+      "observe-field:policies:/citations/0/version",
+      "observe-field:research_supplier:/isError",
+      "observe-field:research_supplier:/structuredContent/destination",
+      "observe-field:research_supplier:/structuredContent/origin",
+      "observe-field:research_supplier:/structuredContent/status",
       "observe-input-digest:booking_supplier",
       "observe-input-digest:policies",
-      "observe-field:research_supplier:/isError",
-      "observe-field:research_supplier:/structuredContent/status",
-      "observe-field:research_supplier:/structuredContent/origin",
-      "observe-field:research_supplier:/structuredContent/destination",
-      "observe-field:booking_supplier:/isError",
-      "observe-field:booking_supplier:/structuredContent/reference",
-      "observe-field:booking_supplier:/structuredContent/option",
-      "observe-field:policies:/citations/0/id",
-      "observe-field:policies:/citations/0/version"
+      "observe-input-digest:research_supplier"
     ],
     "adapter.a2a@1": [
+      "$session-token",
       "delegate:itinerary",
       "document:travel",
       "fs:mcp-client",
       "fs:policy-index",
       "fs:sql",
-      "$session-token",
       "index:read",
       "invoke:booking_supplier",
       "invoke:case_status",
@@ -174,17 +169,12 @@
       "mcp:tool:book_option",
       "mcp:tool:flight_status",
       "mcp:tool:search_alternatives",
-      "sql:choose_option",
-      "sql:confirm_booking",
-      "sql:confirm_choice",
-      "sql:confirm_decision",
-      "sql:confirm_open",
-      "sql:confirm_research",
-      "sql:open_case",
-      "sql:read_case",
-      "sql:record_decision",
-      "sql:save_booking",
-      "sql:save_research",
+      "sql:plan:4e18d60016484014b6bf613cbf8cc9d0b6d433bfb254c771d488a59ad54ce42d",
+      "sql:plan:8b7d48fa68af44dcc51d44b09b475fb61d6d8376bebb167de4fc7f1d44595e16",
+      "sql:plan:b55faf2403e6fcfa69eed2b77fe3c94a43db7e7ca835084df718b3428721fc55",
+      "sql:plan:d21097acce7cbf6652f665e1d1c1858d973d908e43db4cd0ed910d2615c54b55",
+      "sql:plan:d963131cb5de46d88bc3a81dc75766432c46bcae667a64c8e2de78d2b9b91e61",
+      "sql:plan:ecee9315f46ee0f47726e3a938dc45029a12e68808da1ab8ce15b206dc0dd970",
       "tcp:connect:127.0.0.1:49312",
       "tcp:connect:127.0.0.1:49313",
       "tcp:connect:127.0.0.1:49314",
@@ -196,18 +186,13 @@
     ],
     "local.sql@1": [
       "fs:sql",
-      "sql:choose_option",
-      "sql:confirm_booking",
-      "sql:confirm_choice",
-      "sql:confirm_decision",
-      "sql:confirm_open",
-      "sql:confirm_research",
-      "sql:open_case",
-      "sql:read_case",
-      "sql:record_decision",
-      "sql:save_booking",
-      "sql:save_research",
-      "sql:view_itinerary"
+      "sql:plan:0608ea62ec94702d545342a8809c979716519fb224bb5d4be76b9d8fa855018f",
+      "sql:plan:4e18d60016484014b6bf613cbf8cc9d0b6d433bfb254c771d488a59ad54ce42d",
+      "sql:plan:8b7d48fa68af44dcc51d44b09b475fb61d6d8376bebb167de4fc7f1d44595e16",
+      "sql:plan:b55faf2403e6fcfa69eed2b77fe3c94a43db7e7ca835084df718b3428721fc55",
+      "sql:plan:d21097acce7cbf6652f665e1d1c1858d973d908e43db4cd0ed910d2615c54b55",
+      "sql:plan:d963131cb5de46d88bc3a81dc75766432c46bcae667a64c8e2de78d2b9b91e61",
+      "sql:plan:ecee9315f46ee0f47726e3a938dc45029a12e68808da1ab8ce15b206dc0dd970"
     ],
     "local.policy-index@1": [
       "document:travel",
@@ -230,13 +215,12 @@
     "travel.case_status@1": [
       "fs:sql",
       "invoke:sql",
-      "sql:read_case"
+      "sql:plan:b55faf2403e6fcfa69eed2b77fe3c94a43db7e7ca835084df718b3428721fc55"
     ],
     "travel.choose@1": [
       "fs:sql",
       "invoke:sql",
-      "sql:choose_option",
-      "sql:confirm_choice"
+      "sql:plan:ecee9315f46ee0f47726e3a938dc45029a12e68808da1ab8ce15b206dc0dd970"
     ],
     "travel.itinerary@1": [
       "document:travel",
@@ -260,17 +244,12 @@
       "mcp:tool:book_option",
       "mcp:tool:flight_status",
       "mcp:tool:search_alternatives",
-      "sql:choose_option",
-      "sql:confirm_booking",
-      "sql:confirm_choice",
-      "sql:confirm_decision",
-      "sql:confirm_open",
-      "sql:confirm_research",
-      "sql:open_case",
-      "sql:read_case",
-      "sql:record_decision",
-      "sql:save_booking",
-      "sql:save_research",
+      "sql:plan:4e18d60016484014b6bf613cbf8cc9d0b6d433bfb254c771d488a59ad54ce42d",
+      "sql:plan:8b7d48fa68af44dcc51d44b09b475fb61d6d8376bebb167de4fc7f1d44595e16",
+      "sql:plan:b55faf2403e6fcfa69eed2b77fe3c94a43db7e7ca835084df718b3428721fc55",
+      "sql:plan:d21097acce7cbf6652f665e1d1c1858d973d908e43db4cd0ed910d2615c54b55",
+      "sql:plan:d963131cb5de46d88bc3a81dc75766432c46bcae667a64c8e2de78d2b9b91e61",
+      "sql:plan:ecee9315f46ee0f47726e3a938dc45029a12e68808da1ab8ce15b206dc0dd970",
       "tcp:connect:127.0.0.1:49312",
       "tcp:connect:127.0.0.1:49313",
       "tcp:connect:127.0.0.1:49314"
@@ -278,8 +257,7 @@
     "travel.open_case@1": [
       "fs:sql",
       "invoke:sql",
-      "sql:confirm_open",
-      "sql:open_case"
+      "sql:plan:4e18d60016484014b6bf613cbf8cc9d0b6d433bfb254c771d488a59ad54ce42d"
     ],
     "travel.policies@1": [
       "document:travel",
@@ -291,8 +269,7 @@
     "travel.record_decision@1": [
       "fs:sql",
       "invoke:sql",
-      "sql:confirm_decision",
-      "sql:record_decision"
+      "sql:plan:d963131cb5de46d88bc3a81dc75766432c46bcae667a64c8e2de78d2b9b91e61"
     ],
     "travel.research@1": [
       "document:travel",
@@ -307,7 +284,7 @@
       "invoke:sql",
       "mcp:tool:flight_status",
       "mcp:tool:search_alternatives",
-      "sql:read_case",
+      "sql:plan:b55faf2403e6fcfa69eed2b77fe3c94a43db7e7ca835084df718b3428721fc55",
       "tcp:connect:127.0.0.1:49312",
       "tcp:connect:127.0.0.1:49313"
     ],
@@ -318,31 +295,29 @@
       "invoke:case_status",
       "invoke:sql",
       "mcp:tool:book_option",
-      "sql:read_case",
+      "sql:plan:b55faf2403e6fcfa69eed2b77fe3c94a43db7e7ca835084df718b3428721fc55",
       "tcp:connect:127.0.0.1:49314"
     ],
     "travel.save_booking@1": [
       "fs:sql",
       "invoke:sql",
-      "sql:confirm_booking",
-      "sql:save_booking"
+      "sql:plan:d21097acce7cbf6652f665e1d1c1858d973d908e43db4cd0ed910d2615c54b55"
     ],
     "travel.save_research@1": [
       "fs:sql",
       "invoke:sql",
-      "sql:confirm_research",
-      "sql:save_research"
+      "sql:plan:8b7d48fa68af44dcc51d44b09b475fb61d6d8376bebb167de4fc7f1d44595e16"
     ],
     "travel.view_itinerary@1": [
       "fs:sql",
       "invoke:sql",
-      "sql:view_itinerary"
+      "sql:plan:0608ea62ec94702d545342a8809c979716519fb224bb5d4be76b9d8fa855018f"
     ],
     "adapter.a2a@1-restricted": [
+      "$session-token",
       "delegate:itinerary",
       "execution:observe-own",
       "fs:history",
-      "$session-token",
       "tcp:listen:127.0.0.1:49315"
     ],
     "local.execution-history@1": [
@@ -464,12 +439,6 @@
               "path": "sql",
               "guest_path": "/data",
               "read_only": false
-            },
-            {
-              "scope": "fs:sql",
-              "path": "statements",
-              "guest_path": "/statements",
-              "read_only": true
             }
           ]
         },
@@ -783,5 +752,6 @@
         "dispatch_depth": 8
       }
     }
-  }
+  },
+  "migration": "376b2436c288a3ef5b8a72644bd319cdd71ca368f20a341d9366a8dbbe26e065"
 }

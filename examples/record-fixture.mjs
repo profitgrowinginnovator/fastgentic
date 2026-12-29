@@ -65,7 +65,12 @@ export async function provisionRecordFixture({
     "invoke:sql",
     get,
   ]);
-  const setupGrants = [plan.migration, plan.seed].map(
+  const seeded = Object.hasOwn(plan, "seed");
+  if (!seeded) {
+    assert.equal(plan.changes, undefined);
+    assert.equal(plan.arguments, undefined);
+  }
+  const setupGrants = (seeded ? [plan.migration, plan.seed] : [plan.migration]).map(
     (pin) => "sql:plan:" + pin,
   );
   assert.ok(
@@ -111,7 +116,7 @@ export async function provisionRecordFixture({
     const input = join(setup, "input.json");
     for (const [identity, operation, args] of [
       ["seed0", { op: "migrate", dry_run: false }, {}],
-      ...owners.map((_, i) => [
+      ...(seeded ? owners : []).map((_, i) => [
         "seed" + i,
         { op: "transaction", changes: plan.changes },
         plan.arguments,

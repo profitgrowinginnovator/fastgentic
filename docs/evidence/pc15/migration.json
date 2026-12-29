@@ -142,8 +142,8 @@
     {
       "path": "examples/travel/runtime.mjs",
       "prior": "2a81a8bf461630c90248a9efe883992a1dd13624851c392928fb1936c0e41ef4",
-      "hash": "6e9c16e89b7bee8b7fff4e4fdc4a33ced559f529578f3ed77f9de65e3fed2667",
-      "reason": "PC-16 retains the runtime pin checks and shares one case-bound signed itinerary read across the historical console, centre and reconciliation clients."
+      "hash": "8a573412aaeb90954884f5447a4a7da939d8ce77f8f1ca1db5e62abc01a076ce",
+      "reason": "Fresh source sessions provision scoped plans through the signed provider. Existing session directories reopen their pinned deployments without initialization."
     },
     {
       "path": "examples/network/incident.mjs",
@@ -178,8 +178,8 @@
     {
       "path": "examples/travel/approval/console.mjs",
       "prior": "3c386d2368a248ba8b3f13325f6a260d48ec82c7699577c8f759bb9d9d42de32",
-      "hash": "ff16491021539144c600c98c6a3d39ede5b159f13605719a90e8f5d50db38b7c",
-      "reason": "PC-16 reads the signed itinerary through the session. Test-only independent verification reuses the original read_case statement and checks supplier bookings. Verify the redacted delivery error and unchanged wait before the correct role responds."
+      "hash": "1ff290f6f19ba2d9c253f3ff7401ac5dd05a5103beb96ee3f0d91266d5d2c53d",
+      "reason": "Reopen the signed session to read back the itinerary after completion. The independent booking database remains a supplier-only oracle. Differential SQLite tests check the full historical projection."
     },
     {
       "path": "scripts/reference-examples/travel/check_case.py",

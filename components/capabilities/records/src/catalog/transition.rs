@@ -18,12 +18,51 @@ pub struct Transition {
 struct Branch {
     create: bool,
     when: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    check: Option<Check>,
     // An absent event denotes a read-only replay with no assignments.
     event: Option<String>,
     #[serde(default)]
     constants: Mapping,
     #[serde(default)]
     copy: Mapping,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+enum Check {
+    Member {
+        field: String,
+        property: String,
+        input: String,
+    },
+    PrefixedKey {
+        input: String,
+        prefix: String,
+    },
+}
+
+impl Check {
+    fn matches(&self, row: &Vars, args: &Vars, key: &Value) -> Result<bool> {
+        match self {
+            Self::Member {
+                field,
+                property,
+                input,
+            } => {
+                let values: Vec<Value> =
+                    serde_json::from_str(row[field].as_str().ok_or(Incompatible)?)
+                        .map_err(|_| Incompatible)?;
+                if values.len() > 100 {
+                    return Err(Limit);
+                }
+                Ok(values.iter().any(|v| v.get(property) == Some(&args[input])))
+            }
+            Self::PrefixedKey { input, prefix } => {
+                Ok(args[input].as_str().ok_or(Invalid)?.strip_prefix(prefix) == key.as_str())
+            }
+        }
+    }
 }
 
 pub(super) enum Prepared {
@@ -89,6 +128,27 @@ impl Transition {
         }
         for b in &self.branches {
             b.guard(self, e, &rule(&b.when))?;
+            match &b.check {
+                Some(Check::Member {
+                    field,
+                    property,
+                    input,
+                }) if b.create
+                    || !e.fields.contains_key(field)
+                    || !name(property)
+                    || !self.inputs.contains_key(input) =>
+                {
+                    return Err(Invalid);
+                }
+                Some(Check::PrefixedKey { input, prefix })
+                    if !self.inputs.contains_key(input)
+                        || prefix.len() > 128
+                        || prefix.contains('\0') =>
+                {
+                    return Err(Invalid);
+                }
+                _ => {}
+            }
             let mut assigned = BTreeSet::from([&self.journal]);
             for col in b.constants.keys().chain(b.copy.keys()) {
                 if !e.fields.contains_key(col) || !assigned.insert(col) {
@@ -166,6 +226,11 @@ impl Transition {
                 .map_err(|_| Invalid)?
                 .get("valid")
                 != Some(&json!(true))
+            {
+                continue;
+            }
+            if let Some(check) = &b.check
+                && !check.matches(&row, a, id)?
             {
                 continue;
             }

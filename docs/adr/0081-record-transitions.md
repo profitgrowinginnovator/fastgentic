@@ -28,3 +28,11 @@ schema history. Only the disposable setup identity receives migration
 or seed grants. Existing single-plan markers retain their original shape.
 Rollback restores the previous deployment and its matching store. Never
 mount a legacy database as a new empty project or infer historical owners.
+
+Two optional guard checks bind decisions to evidence. A membership check
+compares a text argument with a named property in a bounded stored JSON
+array. A prefixed-key check compares a text argument with a signed literal
+prefix followed by the authenticated record lookup key. Neither check
+accepts a path, query or expression from the caller. An absent match
+skips the branch. Malformed stored data fails closed. Both checks are
+part of the plan digest and omitted for existing plans.

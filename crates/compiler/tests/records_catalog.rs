@@ -1522,7 +1522,7 @@ async fn travel_approval_archive_cutover() {
         );
         let source = folder.join(dir).join("sql/business.sqlite");
         let before = digest(&fs::read(&source).unwrap());
-        let row = itinerary_export(&source, "DEMO1", export_pin);
+        let row = itinerary_export(&source, "DEMO1", "fg11itineraries_e_disruption", export_pin);
         assert_eq!(row["status"], status);
         assert_eq!(row["choice"], choice);
         assert_eq!(
@@ -1555,7 +1555,7 @@ async fn travel_centre_archive_cutover() {
     ] {
         let source = sessions.join(format!("{name}.sqlite"));
         let before = digest(&fs::read(&source).unwrap());
-        let row = itinerary_export(&source, "CRASHNATIVE", pin);
+        let row = itinerary_export(&source, "CRASHNATIVE", "fg6centre_e_disruption", pin);
         assert_eq!(row["original_flight"], "FG216");
         assert_eq!(row["choice"], "flight-1930");
         let mut events = vec![
@@ -1580,13 +1580,40 @@ async fn travel_centre_archive_cutover() {
     verify_archive("centre", "CRASHNATIVE", exports).await;
 }
 
-fn itinerary_export(source: &std::path::Path, key: &str, export_pin: &str) -> Value {
+fn itinerary_export(source: &std::path::Path, key: &str, table: &str, export_pin: &str) -> Value {
+    assert!(matches!(
+        table,
+        "fg11itineraries_e_disruption" | "fg6centre_e_disruption"
+    ));
+    assert!(matches!(key, "DEMO1" | "CRASHNATIVE"));
     // Reject an incomplete single-case export before opening the target.
     assert!(fs::metadata(source).unwrap().len() <= 1 << 20);
+    // The compatibility oracle reads only reviewed, single-case fixture stores.
+    // Refuse mixed stores. Both shapes must reproduce the original byte pin.
+    let tables=std::process::Command::new("sqlite3").arg("-readonly").arg(source)
+        .arg("SELECT name FROM sqlite_schema WHERE type='table' AND (name='disruption' OR name GLOB 'fg*_e_disruption')").output().unwrap();
+    assert!(tables.status.success());
+    let (source_table, statement) = if tables.stdout == b"disruption\n" {
+        (
+            "disruption",
+            include_str!("../../../examples/travel/approval/statements/view_itinerary.sql")
+                .to_owned(),
+        )
+    } else {
+        assert_eq!(tables.stdout, format!("{table}\n").as_bytes());
+        (
+            table,
+            format!(
+                "SELECT c_id AS case_id,c_original_flight AS original_flight,c_preference AS preference,c_choice AS choice,c_status AS status,c_offers AS offers,c_policy AS policy,c_recommendation AS recommendation,c_explanation AS explanation,c_reference AS reference,c_history AS history FROM {table} WHERE tenant='synthetic' AND principal='api' AND c_id=?1"
+            ),
+        )
+    };
     let check = std::process::Command::new("sqlite3")
         .arg("-readonly")
         .arg(source)
-        .arg("SELECT count(*) FROM disruption; PRAGMA foreign_key_check; PRAGMA integrity_check;")
+        .arg(format!(
+            "SELECT count(*) FROM {source_table}; PRAGMA foreign_key_check; PRAGMA integrity_check;"
+        ))
         .output()
         .unwrap();
     assert!(check.status.success() && check.stdout == b"1\nok\n");
@@ -1594,9 +1621,7 @@ fn itinerary_export(source: &std::path::Path, key: &str, export_pin: &str) -> Va
         .args(["-readonly", "-json"])
         .arg(source)
         .args([".parameter init", &format!(".parameter set ?1 {key}")])
-        .arg(include_str!(
-            "../../../examples/travel/approval/statements/view_itinerary.sql"
-        ))
+        .arg(statement)
         .output()
         .unwrap();
     assert!(output.status.success());
