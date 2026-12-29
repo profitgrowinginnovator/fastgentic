@@ -1481,3 +1481,161 @@ async fn device_cutover_reopens_and_replays_scoped_records() {
     assert_eq!(sqlite_snapshot(&dest), before);
     assert_eq!(fs::read(&source).unwrap(), original);
 }
+
+#[tokio::test]
+#[ignore = "requires retained synthetic Travel approval/demo.sh test --resume sessions and P3 SQLite"]
+async fn travel_approval_archive_cutover() {
+    // Explicit synthetic assignments only. The three independent sessions
+    // deliberately have the same DEMO1 identifier and different owners.
+    let sessions = PathBuf::from(env::var_os("TRAVEL_APPROVAL_FIXTURES").unwrap());
+    let base = root().join(format!("target/travel-cutover-{}", std::process::id()));
+    fs::create_dir(&base).unwrap();
+    let dest = base.join("records");
+    let mut exports = Vec::new();
+    for (scenario, owner, status, choice, export_pin) in [
+        (
+            "train",
+            "alice",
+            "booked",
+            "train-1840",
+            "c0828f4e0ff07516cf2ab35dd73c18580368c22b61dc405efcd6a7405f384cde",
+        ),
+        (
+            "approve",
+            "bob",
+            "booked",
+            "flight-1930",
+            "ae73759e13bb6669e79d95e9b0ce6cffb41b5c12a4d263c6e8001c5d9a0cd8c4",
+        ),
+        (
+            "reject",
+            "carol",
+            "rejected",
+            "flight-1930",
+            "29acc2dbe1160acba38d7c4fd49527d3ac4b8b925abf7759007792273a46523c",
+        ),
+    ] {
+        let folder = sessions.join(scenario);
+        let session: Value =
+            serde_json::from_slice(&fs::read(folder.join("session.json")).unwrap()).unwrap();
+        assert_eq!(session["variant"], "approval");
+        let dir = session["directory"].as_str().unwrap();
+        assert!(
+            dir.starts_with("init-") && dir.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        );
+        let source = folder.join(dir).join("sql/business.sqlite");
+        // Reject an incomplete single-case export before opening the target.
+        assert!(fs::metadata(&source).unwrap().len() <= 1 << 20);
+        let check = std::process::Command::new("sqlite3")
+            .arg("-readonly")
+            .arg(&source)
+            .arg("SELECT count(*) FROM disruption; PRAGMA foreign_key_check; PRAGMA integrity_check;")
+            .output()
+            .unwrap();
+        assert!(check.status.success() && check.stdout == b"1\nok\n");
+        let before = digest(&fs::read(&source).unwrap());
+        let output = std::process::Command::new("sqlite3")
+            .args(["-readonly", "-json"])
+            .arg(&source)
+            .args([".parameter init", ".parameter set ?1 DEMO1"])
+            .arg(include_str!(
+                "../../../examples/travel/approval/statements/view_itinerary.sql"
+            ))
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        // Only these reviewed fixture exports may receive synthetic owners.
+        assert_eq!(digest(&output.stdout), export_pin);
+        let [row]: [Value; 1] = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(row["case_id"], "DEMO1");
+        assert_eq!(row["status"], status);
+        assert_eq!(row["choice"], choice);
+        assert_eq!(
+            row["reference"],
+            if status == "booked" { "DEMO-DEMO1" } else { "" }
+        );
+        exports.push((owner, row, source, before));
+    }
+    let import: Value =
+        serde_json::from_str(include_str!("../../../examples/travel/history-import.json")).unwrap();
+    let migrate = op(&import, json!({"op":"migrate","dry_run":false}));
+    let mut projection = import["operation"]["changes"][0]["values"].clone();
+    projection["case_id"] = json!("id");
+    let read = op(
+        &import,
+        json!({"op":"get","entity":"itinerary","projection":projection}),
+    );
+    let open = async || {
+        let k = kernel7();
+        let scopes = register_provider(
+            &k,
+            false,
+            dest.clone(),
+            &[&migrate, &import, &read],
+            fs::read(root().join("target/webchat-providers/sqlite.wasm")).unwrap(),
+        )
+        .await;
+        Db { k, scopes }
+    };
+    async fn scoped(db: &Db, tenant: &str, owner: &str, plan: &Value, args: Value) -> StepResult {
+        let mut principal = actor("sql", &db.scopes);
+        principal.tenant = tenant.into();
+        principal.actor = owner.into();
+        db.k.invoke(
+            principal,
+            "sql".into(),
+            contract("sql"),
+            "archive".into(),
+            serde_json::to_vec(&json!({"records":plan,"arguments":args})).unwrap(),
+            Default::default(),
+        )
+        .await
+    }
+    let args = |row: &Value| {
+        let mut args = row.clone();
+        args["request_id"] = json!("import-DEMO1");
+        args
+    };
+    let db = open().await;
+    db.ok(&migrate, json!({})).await;
+    value(scoped(&db, "acme", exports[0].0, &import, args(&exports[0].1)).await);
+    drop(db);
+    let db = open().await;
+    for (owner, row, _, _) in exports.iter().rev() {
+        value(scoped(&db, "acme", owner, &import, args(row)).await);
+    }
+    drop(db);
+    let db = open().await;
+    let before = sqlite_snapshot(&dest);
+    let id = json!({"id":"DEMO1"});
+    for (owner, row, source, pin) in exports {
+        let restored = value(scoped(&db, "acme", owner, &read, id.clone()).await);
+        assert_eq!(restored, row);
+        value(scoped(&db, "acme", owner, &import, args(&row)).await);
+        let mut conflict = args(&row);
+        conflict["reference"] = json!("changed");
+        assert!(matches!(
+            scoped(&db, "acme", owner, &import, conflict).await,
+            StepResult::Failed(_)
+        ));
+        assert_eq!(digest(&fs::read(source).unwrap()), pin);
+    }
+    for (tenant, owner) in [("other", "alice"), ("acme", "unassigned")] {
+        assert!(matches!(
+            scoped(&db, tenant, owner, &read, id.clone()).await,
+            StepResult::Failed(_)
+        ));
+    }
+    assert!(
+        sqlite_snapshot(&dest) == before,
+        "archive replay changed committed state"
+    );
+    let count = std::process::Command::new("sqlite3")
+        .arg("-readonly")
+        .arg(dest.join("business.sqlite"))
+        .arg("SELECT count(*) FROM fg7archive_outbox")
+        .output()
+        .unwrap();
+    assert!(count.status.success());
+    assert_eq!(count.stdout, b"3\n");
+}

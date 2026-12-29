@@ -403,3 +403,49 @@ The approval case resumed from revision 15 after a host timeout, before
 manager review. The rejection case ran straight through. These results
 cover the historical signed Travel workflow. They do not establish a
 replacement schema cutover or qualify performance.
+
+## N7 and H9 · Synthetic legacy migration · 29 December
+
+Use only the three synthetic sessions from the signed approval recovery
+above. The Rust test pins each SQLite JSON export and maps it to a different
+fixture principal before creating the destination. This mapping never
+authorizes a customer import. From the repository root with the P3 webchat
+SQLite guest available, set `TRAVEL_APPROVAL_FIXTURES` to the absolute
+directory containing train, approve and reject.
+
+```sh
+cargo test --locked --offline -j3 -p fastgentic-compiler --test records_catalog -- --ignored --exact travel_approval_archive_cutover --nocapture
+node scripts/check-portfolio-upgrade.mjs --retain-synthetic
+node scripts/check-migration-inventory.mjs
+```
+
+The signed provider test passed in 402.74 seconds with guest
+`7864bd61dffbaeab209e9b91b869c5b63ef45f35375df66573ced895e9649cdf`.
+The provider reopened after one import and again after reverse replay.
+Each owner read back the original fields including ordered history.
+Changed replays, an unassigned actor and another tenant were rejected.
+The three source file hashes stayed unchanged. A separate negative run
+changed the research explanation on a scratch copy. The train export pin
+rejected it before provider registration.
+
+Read-only SQLite inspection found three finalized records at revision one
+with the same DEMO1 key, three receipts and five, five and four history
+events for train, approval and rejection respectively. The destination
+passed integrity_check. The earlier Network destination still had 33
+devices and passed integrity_check.
+
+At `977c16ed` the portfolio check upgraded copies from each of the
+three historical detail schemas using the existing SQL migrations.
+Every copy started with the same 28 synthetic matters and an outstanding
+offer. The new reader preserves the previous detail fields except that
+the next step explicitly pauses exchange on the pending revision.
+The test checks pagination and role boundaries, revocation, stale decisions,
+dual consent and rollback. Voting happens on a disposable branch of the
+data. All three retained copies had zero new votes and the same SHA-256
+`0fb605e85fbcf232cdd73ac564d8223521034a3d73195ddc7157ade3ec7730ba`.
+The regular inventory check runs this exercise without retaining databases.
+
+These are local qualification stores. The Travel archive is immutable.
+The portfolio upgrade uses the existing portfolio schema. Neither switches
+running applications to replacement records, migrates customer identities
+or retires pinned SQL readers. Keep those paths available for rollback.
