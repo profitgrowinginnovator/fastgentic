@@ -96,6 +96,21 @@ export function checkWorkspace(id, read = readJSON) {
       assert.deepEqual(peer.capabilities[tool.name].permissions, []);
       assert(!Object.hasOwn(deployment.routes, tool.name));
     }
+    // A signed helper still needs an installed route when another capability invokes it.
+    for (const [id, app] of apps) {
+      if (id === application) continue;
+      for (const capability of Object.values(app.capabilities)) {
+        for (const grant of capability.permissions) {
+          if (!grant.startsWith("invoke:")) continue;
+          const target = grant.slice(7);
+          if (!Object.hasOwn(app.capabilities, target)) continue;
+          const binding = deployment.routes[target];
+          assert.ok(binding, "Missing internal route " + target);
+          assert.equal(binding.component, "{{session}}/project/" + id + ".wasm");
+          assert.equal(binding.release, "{{session}}/project/" + target + ".signed.json");
+        }
+      }
+    }
     const consumers = [...apps.values()].flatMap(app =>
       Object.values(app.capabilities).filter(cap => cap.permissions.includes("invoke:" + route)));
     assert(consumers.length);

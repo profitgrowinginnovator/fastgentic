@@ -13,9 +13,10 @@ parity, historical ownership and caller migration remain separate gates.
 The independent manager handoff is qualified for the local synthetic
 [Travel preview](../../docs/demos/network-travel.md#travel-approvals).
 The [review and test results](../../docs/evidence/PR-PC-16.md#independent-local-fare-review)
-cover both outcomes and a rejected stale decision. A fixed set of public
-test assignments does not establish private queue discovery, a supplier
-integration or historical cutover.
+cover both outcomes and a rejected stale decision. The [source package](../../docs/evidence/PR-PC-16.md#scoped-discovery-and-simultaneous-delivery--29-december-2026)
+now discovers live waits under the manager grant. Only the fictional
+labels and fares remain public. Supplier integration and historical
+cutover are separate.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 

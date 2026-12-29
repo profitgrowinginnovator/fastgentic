@@ -1215,3 +1215,79 @@ passed all nine selected tests in 0.55 seconds. The two itinerary decoder
 tests passed under Node 24.18. The signed approval harness now checks the
 host's redacted delivery error and verifies the pending revision, subscription
 and status before submitting the authorised response.
+
+### Scoped discovery and simultaneous delivery · 29 December 2026
+
+Independent review by /root/review found no blockers at
+`99c5e618175deb0f38bf22ef1e9b255007718be904332f1af4a0abbed58f4b1c`.
+See [ADR 82](../adr/0082-scoped-wait-discovery.md) for deployment order,
+queue size, disclosure and rollback. The source CLI and execution store
+must be paired. These are private macOS arm64 builds using the 0.5.5
+library, Node 24.18.0 and the P3 toolchain in the previous qualification.
+The published CLI predates discovery. There was no deployment.
+
+| Local input | SHA-256 |
+|---|---|
+| CLI | 106936d0ca6b9c046d073dfae945ac942875417f961d19cf6b7cea8701d5e176 |
+| SQLite | cec456455924b006a9b055799f29c38ee0ad797af3b367428ecbec3c93727ec7 |
+| Travel application.wasm | 586560ca1c58d23f6f5043b818abb3cb602921ee1442babe2337d9a034fab696 |
+| Network application.wasm | d4b23466c7225d8488e48b56d40ae11718e75782ebb47fbfaa59900cbc46d1b6 |
+
+With the qualified provider directory, release library and local Chromium
+configured as in the preceding installed test, run per app in a fresh path.
+
+```sh
+export FASTGENTIC_LOCAL_BROWSER=1 FASTGENTIC_TEST_OFFERS=1
+export FASTGENTIC_TEST_REPLAY=1 FASTGENTIC_TEST_RACE=1
+export FASTGENTIC_DESCRIPTOR="$PWD/examples/$app/demo.json"
+export FASTGENTIC_PACKAGE="$dest/app"
+node scripts/demos/webchat.mjs "$dest/build" "$dest/app" "$FASTGENTIC_RETAINED_RUNTIME" "$FASTGENTIC_DESCRIPTOR"
+cargo test --locked --offline -p fastgentic --bin fastgentic prepare_built_portable_package -- --ignored --nocapture
+```
+
+Travel passed in 183.21 s including install and offline comparison.
+The five participant tabs used the existing workspace. Four pairs of
+simultaneous submissions yielded four executions and four MCP calls.
+Each passenger received one final transition on each read of the previous
+cursor and zero after advancing. Cross-participant reads failed. The
+manager retrieved actionable waits without embedded execution IDs.
+The passenger and wrong-route probes failed closed. Both approval
+outcomes passed and all twelve browser paths restored. The advertised
+quotes are fixed. An unavailable or changed quote stops before a write.
+
+An earlier Travel replay snapshot differed once. Per-table digests now
+identify the affected table on failure. Both the diagnostic rerun and
+the final signed package passed without relaxing equality. The initial
+difference remains unexplained. Early enlarged flows failed sandbox
+lowering. The final packages use separate signed observation and disruption
+checks. Returning the synthetic MCP result over multiple steps also timed
+out in Travel. Both peers now return all fields in one step.
+
+The native flow-runtime test uses the actual output binder and guards to
+reject each missing and individually changed field before effects. It
+does not simulate network failure. Cargo tests passed for host (12),
+contracts (6), CLI (92, six ignored), SQLite with audited-workforce and
+execution-history (46, two ignored), plus the two connector tests.
+SDK passed 94 tests and demo input checks passed 13. Formatting, targeted
+strict Clippy, the native boundary, both workspace checks and migration
+inventory passed. PostgreSQL was linted without a running database.
+
+The initial Network browser run on the reviewed code timed out at the
+reroute button. Diagnostics showed a failed execution at revision 2
+with unavailable. The signed helper existed but lacked a deployment route.
+The corrected binding selects the network component and the helper's
+own signed release. Preflight now rejects absent and misdirected internal
+routes. The corrected package passed in 179.48 s including matching local, loopback
+and offline installs. The browser exercised three operators and twelve
+paths. Each racing pair returned one execution, with three aggregate MCP
+calls. Receipt revisions, access denial, completion replay and logical
+ledger equality passed. The separate Travel policy tests passed (2).
+Gitleaks 8.30.1 scanned 4,281 files with zero findings.
+
+These are local signed simulations with authenticated in-app delivery.
+The cursor test reads an earlier cursor after completion. It does not
+establish external notification or live device delivery. Keep the real
+Rig and protected supplier controls separate until an installed run
+exercises those adapters and their grant failures. Preserve historical
+fixtures and pinned sessions under the owner's synthetic-only decision.
+This evidence grants no release or historical data cutover authority.

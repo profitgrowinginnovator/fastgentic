@@ -231,6 +231,8 @@ test("Network peer requires a separate unprivileged tool and a scoped client", (
   });
   assert.equal(check({}).actors, 3);
   for (const mutation of [
+    { "examples/network/bindings.json": b => delete b.deployment.routes.confirm_observation },
+    { "examples/network/bindings.json": b => b.deployment.routes.confirm_observation = b.deployment.routes.open_record },
     { "examples/network/calendar.json": app => app.capabilities.maintenance_window.permissions.push("fs:sql") },
     { "examples/network/calendar-mcp.json": peer => peer.bindings.mcp.tools[0].contract = "other.lookup@1" },
     { "examples/network/decisions.json": app => app.capabilities.optical.permissions.push("mcp:tool:other") },
