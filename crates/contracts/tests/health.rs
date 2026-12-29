@@ -65,3 +65,19 @@ fn versioned_health_readiness_and_strict_shape() {
         assert!(decode(partial).is_err());
     }
 }
+
+#[test]
+fn waiting_candidates_must_be_distinct_bounded_ids() {
+    let request = Request::Waiting {
+        route: "review".into(),
+        subscription: "decision".into(),
+    };
+    let accepts = |ids| Response::Ids(ids).answers(&request, "tenant");
+    assert!(accepts(vec![]));
+    assert!(accepts((0..24).map(|i| format!("case-{i}")).collect()));
+    assert!(!accepts((0..25).map(|i| format!("case-{i}")).collect()));
+    assert!(!accepts(vec!["a".into(), "a".into()]));
+    for bad in ["", "../a", "a b", &"x".repeat(161)] {
+        assert!(!accepts(vec![bad.into()]));
+    }
+}

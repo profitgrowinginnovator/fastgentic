@@ -88,7 +88,10 @@ async function executionPins(expectedStatus, participant) {
           ),
         ),
       );
-      assert.deepEqual(
+      if (workspace.assignedInbox.discovery) {
+        assert.ok(workspace.assignedInbox.items.every(item => !Object.hasOwn(item, "execution")));
+        assert.deepEqual(workspace.assignedInbox.items.map(item => item.id), rows.map(row => row.actor));
+      } else assert.deepEqual(
         workspace.assignedInbox.items.map((item) => [item.id, item.execution]),
         rows.map((row) => [row.actor, row.id]),
       );
@@ -311,6 +314,26 @@ if (beforeRestart) {
     await context.addInitScript({ content: axe.source });
     for (const [path, person] of people.entries()) {
       const page = await context.newPage();
+      let concurrentExecution;
+      const race = process.env.FASTGENTIC_TEST_RACE === "1" && scenario.records && !existsSync(checkpoint);
+      if (race) {
+        const alias = process.env.FASTGENTIC_BROWSER_DEMO + "." + scenario.records.route;
+        await page.route(new URL("/invoke/" + alias, url).href, async route => {
+          try {
+            // Exercise concurrent first delivery, never repeat an approval.
+            const replies = await Promise.all([route.fetch({maxRedirects: 0}), route.fetch({maxRedirects: 0})]);
+            const [first, duplicate] = await Promise.all(replies.map(async response => {
+              assert.equal(response.status(), 200);
+              return (await response.json()).execution;
+            }));
+            assert.ok(first && first === duplicate);
+            concurrentExecution = first;
+            await route.fulfill({response: replies[0]});
+          } catch {
+            await route.abort();
+          }
+        }, { times: 1 });
+      }
       page.on("response", (response) => {
         if (!response.ok())
           console.log(
@@ -408,6 +431,10 @@ if (beforeRestart) {
         await revealActions(page, task);
         if (index === 0 && scenario.records) {
           const [[owner, execution]] = await executionPins("Waiting", person);
+          if (race) {
+            assert.equal(concurrentExecution, execution);
+            console.log("Concurrent initial submissions returned one execution", path + 1);
+          }
           const peer = people[(path + 1) % people.length];
           await verifyPrivateOffer(url, code(owner), code(peer), execution);
           console.log(
@@ -424,6 +451,14 @@ if (beforeRestart) {
             .first()
             .waitFor();
           assert.equal(await button(action).count(), 0);
+          const inbox = JSON.parse(readFileSync(new URL(
+            "../../examples/" + process.env.FASTGENTIC_BROWSER_DEMO + "/workspace.json", import.meta.url
+          ))).assignedInbox;
+          if (inbox.discovery) {
+            const [[, execution]] = await executionPins("Waiting", person);
+            await verifyPrivateOffer(url, code(reviewer.actor), code(person), execution,
+              { filter: inbox.discovery, submitter: person });
+          }
           const independent = await browser.newContext();
           try {
             await independent.addInitScript({ content: axe.source });

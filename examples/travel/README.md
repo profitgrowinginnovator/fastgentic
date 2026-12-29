@@ -101,3 +101,11 @@ The [approval journey](approval/README.md) exercises the signed outbound WASI cl
 ## Qualification status
 
 The release commands above exercise the fare and case capabilities. The source checkout has a separate application definition for the approval journey. Its signed research and booking routes use distinct credentials. See the [current milestone evidence](../../docs/evidence/PR-15.md) for the checks that have passed.
+
+The installed workspace requires the source host and execution store with
+[assigned offer discovery](../../docs/adr/0082-scoped-wait-discovery.md).
+The released 0.5.5 CLI predates that read. The synthetic disruption peer
+must confirm both advertised service IDs, fares and availability before
+the choice opens. Changed quotes stop the exercise. Passenger names and
+amounts are public fixture data. The manager retrieves current execution
+IDs after authentication. Keep this directory to one case per passenger.

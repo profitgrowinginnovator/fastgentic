@@ -9,6 +9,7 @@ mod lifecycle;
 impl lifecycle::Transaction for Client {
     const CONVERSATION: &'static str = "(record::jsonb ->> 'conversation')";
     const OUTBOX_EXECUTION: &'static str = "(payload::jsonb ->> 'execution')";
+    const WAITING_SQL: &'static str = "SELECT id FROM executions WHERE tenant=$1 AND status='Waiting' AND (record::jsonb ->> 'route')=$2 AND (record::jsonb ->> 'subscription')=$3 ORDER BY rowid LIMIT 25";
     const READY_SQL: &'static str = "SELECT id FROM executions WHERE tenant=$1 AND (status='Runnable' OR (status='Running' AND CAST(record::jsonb ->> 'lease_until' AS BIGINT)<=$2)) ORDER BY rowid LIMIT $3";
     fn run(&mut self, sql: &str, params: &[Value]) -> Result<Vec<Vec<Value>>, ErrorCode> {
         self.state_query(sql, params)

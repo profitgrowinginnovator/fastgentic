@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "application_id": "network",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "exports": {
     "optical": {},
     "latency": {},
@@ -16,6 +16,7 @@
         "fs:sql",
         "invoke:apply_route",
         "invoke:approve_route",
+        "invoke:confirm_observation",
         "invoke:current_record",
         "invoke:maintenance",
         "invoke:open_record",
@@ -70,10 +71,7 @@
           "current_link": "text",
           "current_node": "text",
           "current_status": "text",
-          "current_utilisation": "integer",
-          "calendar_node": "text",
-          "calendar_failed": "boolean",
-          "scheduled": "boolean"
+          "current_utilisation": "integer"
         },
         "inputs": [
           "case_id",
@@ -81,109 +79,22 @@
         ],
         "steps": [
           {
-            "op": "branch",
-            "field": "case_id",
-            "equals": "NOC42",
-            "yes": [
-              {
-                "op": "branch",
-                "field": "event_id",
-                "equals": "INC-1042",
-                "yes": [],
-                "no": [
-                  {
-                    "op": "reject"
-                  }
-                ]
-              },
-              {
-                "op": "call",
-                "target": "maintenance",
-                "contract": "local.mcp-client@1",
-                "input": {},
-                "request": {
-                  "method": "tools/call",
-                  "params": {
-                    "name": "maintenance_window",
-                    "arguments": {
-                      "node": "edge-a"
-                    }
-                  }
-                },
-                "output": {
-                  "isError": "calendar_failed",
-                  "/structuredContent/node": "calendar_node",
-                  "/structuredContent/scheduled": "scheduled"
-                }
-              },
-              {
-                "op": "branch",
-                "field": "calendar_failed",
-                "equals": false,
-                "yes": [],
-                "no": [
-                  {
-                    "op": "reject"
-                  }
-                ]
-              },
-              {
-                "op": "branch",
-                "field": "calendar_node",
-                "equals": "edge-a",
-                "yes": [],
-                "no": [
-                  {
-                    "op": "reject"
-                  }
-                ]
-              },
-              {
-                "op": "branch",
-                "field": "scheduled",
-                "equals": false,
-                "yes": [],
-                "no": [
-                  {
-                    "op": "reject"
-                  }
-                ]
-              }
-            ],
-            "no": [
-              {
-                "op": "reject"
-              }
-            ]
-          },
-          {
-            "op": "rules",
-            "version": 1,
-            "bindings": {
-              "impact": {
-                "kind": "cel",
-                "source": "184"
-              },
-              "signal": {
-                "kind": "cel",
-                "source": "\"Optical link down\""
-              },
-              "utilisation": {
-                "kind": "cel",
-                "source": "28"
-              },
-              "demand": {
-                "kind": "cel",
-                "source": "34"
-              },
-              "safe_limit": {
-                "kind": "cel",
-                "source": "80"
-              },
-              "backup_loss": {
-                "kind": "cel",
-                "source": "0"
-              }
+            "op": "call",
+            "target": "confirm_observation",
+            "contract": "network.confirm_observation@1",
+            "input": {
+              "case_id": "case_id",
+              "event_id": "event_id"
+            },
+            "output": {
+              "node": "node",
+              "engineer": "engineer",
+              "impact": "impact",
+              "signal": "signal",
+              "utilisation": "utilisation",
+              "backup_loss": "backup_loss",
+              "demand": "demand",
+              "safe_limit": "safe_limit"
             }
           },
           {
@@ -210,17 +121,9 @@
             "op": "rules",
             "version": 1,
             "bindings": {
-              "node": {
-                "kind": "cel",
-                "source": "\"leeds\""
-              },
               "link": {
                 "kind": "cel",
                 "source": "\"edge-a\""
-              },
-              "engineer": {
-                "kind": "cel",
-                "source": "\"alex\""
               },
               "capacity": {
                 "kind": "cel",
@@ -1945,6 +1848,285 @@
             "status": "status",
             "utilisation": "utilisation"
           }
+        }
+      }
+    },
+    "confirm_observation": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:maintenance",
+        "mcp:tool:maintenance_window"
+      ],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "event_id": "text",
+          "calendar_failed": "boolean",
+          "calendar_node": "text",
+          "scheduled": "boolean",
+          "observed_event": "text",
+          "node": "text",
+          "engineer": "text",
+          "impact": "integer",
+          "signal": "text",
+          "utilisation": "integer",
+          "demand": "integer",
+          "backup_loss": "integer",
+          "playbook": "text",
+          "safe_limit": "integer"
+        },
+        "inputs": [
+          "case_id",
+          "event_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "NOC42",
+            "yes": [
+              {
+                "op": "branch",
+                "field": "event_id",
+                "equals": "INC-1042",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "call",
+                "target": "maintenance",
+                "contract": "local.mcp-client@1",
+                "input": {},
+                "request": {
+                  "method": "tools/call",
+                  "params": {
+                    "name": "maintenance_window",
+                    "arguments": {
+                      "node": "edge-a"
+                    }
+                  }
+                },
+                "output": {
+                  "isError": "calendar_failed",
+                  "/structuredContent/node": "calendar_node",
+                  "/structuredContent/scheduled": "scheduled",
+                  "/structuredContent/event_id": "observed_event",
+                  "/structuredContent/site": "node",
+                  "/structuredContent/engineer": "engineer",
+                  "/structuredContent/impact": "impact",
+                  "/structuredContent/signal": "signal",
+                  "/structuredContent/utilisation": "utilisation",
+                  "/structuredContent/demand": "demand",
+                  "/structuredContent/backup_loss": "backup_loss",
+                  "/structuredContent/playbook": "playbook",
+                  "/structuredContent/limit": "safe_limit"
+                }
+              },
+              {
+                "op": "branch",
+                "field": "calendar_failed",
+                "equals": false,
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "calendar_node",
+                "equals": "edge-a",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "scheduled",
+                "equals": false,
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "observed_event",
+                "equals": "INC-1042",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "node",
+                "equals": "leeds",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "engineer",
+                "equals": "alex",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "signal",
+                "equals": "Optical link down",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "impact",
+                "equals": 184,
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "utilisation",
+                "equals": 28,
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "demand",
+                "equals": 34,
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "backup_loss",
+                "equals": 0,
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "playbook",
+                "equals": "optical-failover-v1",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "safe_limit",
+                "equals": 80,
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "safe_limit",
+                "value": 0
+              },
+              {
+                "op": "set",
+                "into": "demand",
+                "value": 0
+              },
+              {
+                "op": "set",
+                "into": "backup_loss",
+                "value": 0
+              },
+              {
+                "op": "set",
+                "into": "utilisation",
+                "value": 0
+              },
+              {
+                "op": "set",
+                "into": "signal",
+                "value": "unknown"
+              },
+              {
+                "op": "set",
+                "into": "impact",
+                "value": 0
+              },
+              {
+                "op": "set",
+                "into": "engineer",
+                "value": "unknown"
+              },
+              {
+                "op": "set",
+                "into": "node",
+                "value": "unknown"
+              },
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "node": "node",
+          "engineer": "engineer",
+          "impact": "impact",
+          "signal": "signal",
+          "utilisation": "utilisation",
+          "backup_loss": "backup_loss",
+          "demand": "demand",
+          "safe_limit": "safe_limit"
         }
       }
     }

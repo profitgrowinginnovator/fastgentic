@@ -289,3 +289,15 @@ The shared SDK accepts authenticated list and control requests at `POST /schedul
 ## Application deployment discovery
 
 A signed version 2 descriptor binds an installed-runtime launch plan and the exact root component through its authenticated publication. Discovery reads only bounded WASI P3 exports. If both exports declare deployment metadata they must agree. Scoped input requirements cannot grant access. See [ADR 0070](docs/adr/0070-application-discovery.md).
+
+### Discovering assigned presentation actions
+
+POST to the existing presentation-actions endpoint with
+`{"executions":{"route":"orders","subscription":"review"}}`.
+Each name uses 1–64 ASCII letters, digits, underscores or hyphens.
+The current tenant and principal come from authentication. Require
+`discover:orders:review` and `deliver:review` plus authorization for each
+returned action. The response contains an offers array with execution,
+revision, actions and submitter. More than 24 waiting candidates fails
+the query. An error never means an empty queue. Explicit ID requests
+retain their prior response shape. See [ADR 82](docs/adr/0082-scoped-wait-discovery.md).

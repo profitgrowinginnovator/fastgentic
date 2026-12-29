@@ -198,6 +198,11 @@ pub enum Request {
     Ack {
         event_id: String,
     },
+    /// Internal candidates only. The host must reauthorize each offer.
+    Waiting {
+        route: String,
+        subscription: String,
+    },
     Ready {
         now: u64,
         limit: u32,
@@ -286,6 +291,17 @@ impl Response {
                     tenant: scope,
                 },
             ) => id == absent && tenant == scope,
+            (Request::Waiting { .. }, Self::Ids(ids)) => {
+                let mut seen = std::collections::BTreeSet::new();
+                ids.len() <= 24
+                    && ids.iter().all(|id| {
+                        (1..=160).contains(&id.len())
+                            && id
+                                .bytes()
+                                .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
+                            && seen.insert(id)
+                    })
+            }
             (Request::Health, Self::Health(_))
             | (Request::WakeTimers { .. } | Request::Ready { .. }, Self::Ids(_))
             | (Request::EffectIntent { .. }, Self::Effect(_))

@@ -4,7 +4,7 @@
       "tools": [
         {
           "name": "maintenance_window",
-          "description": "Check the scheduled maintenance status for a managed node.",
+          "description": "Read the maintenance window, inventory, optical diagnostics and applicable playbook for a managed node.",
           "contract": "calendar.maintenance_window@1",
           "bound_input": {},
           "schema": {

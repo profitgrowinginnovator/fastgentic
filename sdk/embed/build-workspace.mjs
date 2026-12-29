@@ -50,10 +50,13 @@ if (config.assignedInbox !== undefined) {
       elements?.[inbox.sum]?.type !== "KPI" || inbox.sum === inbox.count ||
       !Array.isArray(inbox.items) || !inbox.items.length || inbox.items.length > 24 ||
       inbox.items.length !== rows.length ||
+      (inbox.discovery !== undefined && (!inbox.discovery ||
+        !key.test(inbox.discovery.route ?? "") || !key.test(inbox.discovery.subscription ?? "") ||
+        Object.keys(inbox.discovery).length !== 2)) ||
       inbox.items.some((item, index) => !item || item.id !== rows[index].id ||
-        !/^gateway-[a-f0-9]{64}$/.test(item.execution) ||
+        (inbox.discovery ? Object.hasOwn(item,"execution") : !/^gateway-[a-f0-9]{64}$/.test(item.execution)) ||
         !Number.isSafeInteger(item.amount) || item.amount < 0 || item.amount > 1000000000) ||
-      new Set(inbox.items.map(i => i.execution)).size !== inbox.items.length ||
+      (!inbox.discovery && new Set(inbox.items.map(i => i.execution)).size !== inbox.items.length) ||
       new Set(inbox.items.map(i => i.id)).size !== inbox.items.length)
     throw Error("Invalid assignment directory");
 }

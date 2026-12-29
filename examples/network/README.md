@@ -44,3 +44,9 @@ temporary setup profile migrates and seeds the synthetic inventory before
 the incident runs. The running SQL provider permits only the projected
 device lookup. The PR-12 protocol fixtures use their original build and
 separate data. Do not point the setup profile at an existing database.
+
+The installed optical exercise uses a signed synthetic MCP peer. The
+observation must match the reviewed incident, node, engineer, diagnostic
+readings and playbook before the first record write. Signed rules compute
+priority and capacity from those readings. A person still authorizes the
+route change. This exercise makes no live device changes or model calls.

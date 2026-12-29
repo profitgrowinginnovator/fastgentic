@@ -531,3 +531,99 @@ impl exports::fastgentic::runtime::application::Guest for Steps {
 }
 export!(Steps);
 fn main() {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::task::{Context as TaskContext, Poll, Waker};
+
+    // Drive only the synchronous signed fixture and its guards, without a host.
+    fn apply(flow: &Flow, steps: &[Action], vars: &mut Vars) -> bool {
+        let mut budget = 256;
+        let mut task = block(flow, steps, vars, String::new(), &mut budget);
+        match task
+            .as_mut()
+            .poll(&mut TaskContext::from_waker(Waker::noop()))
+        {
+            Poll::Ready(result) => result.is_ok(),
+            Poll::Pending => panic!("expected local checks before any further effect"),
+        }
+    }
+
+    fn load(source: &str, name: &str) -> Flow {
+        let app: Value = serde_json::from_str(source).unwrap();
+        let flow: Flow =
+            serde_json::from_value(app["capabilities"][name]["config"].clone()).unwrap();
+        assert!(flow.validate());
+        flow
+    }
+
+    #[test]
+    fn missing_or_changed_connector_evidence_stops_before_write() {
+        for (peer, flow, input) in [
+            (
+                load(
+                    include_str!("../../../../../examples/network/calendar.json"),
+                    "maintenance_window",
+                ),
+                load(
+                    include_str!("../../../../../examples/network/decisions.json"),
+                    "confirm_observation",
+                ),
+                json!({"node":"edge-a"}),
+            ),
+            (
+                load(
+                    include_str!("../../../../../examples/travel/disruption.json"),
+                    "flight_status",
+                ),
+                load(
+                    include_str!("../../../../../examples/travel/decisions.json"),
+                    "confirm_disruption",
+                ),
+                json!({"flight":"FG101","case_id":"FG101"}),
+            ),
+        ] {
+            assert_eq!(peer.steps.len(), 1);
+            let mut values = serde_json::from_value(input).unwrap();
+            assert!(apply(&peer, &peer.steps, &mut values));
+            let data = project(&peer.outputs, &values).unwrap();
+            let Action::Branch { yes, .. } = &flow.steps[0] else {
+                panic!()
+            };
+            let steps = if yes.is_empty() { &flow.steps } else { yes };
+            let index = steps
+                .iter()
+                .position(|a| matches!(a, Action::Call { .. }))
+                .unwrap();
+            let Action::Call { output, .. } = &steps[index] else {
+                panic!()
+            };
+            let remaining = &steps[index + 1..];
+            let count = remaining
+                .iter()
+                .take_while(|a| matches!(a, Action::Branch { .. }))
+                .count();
+            let accepts = |content: Value| {
+                let mut vars = Vars::new();
+                let bytes =
+                    serde_json::to_vec(&json!({"isError":false,"structuredContent":content}))
+                        .unwrap();
+                bind_output(&flow, output, &mut vars, &bytes).is_ok()
+                    && apply(&flow, &remaining[..count], &mut vars)
+            };
+            assert!(accepts(json!(data)));
+            for (key, value) in &data {
+                let mut altered = json!(data);
+                altered.as_object_mut().unwrap().remove(key);
+                assert!(!accepts(altered.clone()), "missing {key}");
+                altered[key] = match value {
+                    Value::Bool(b) => json!(!b),
+                    Value::Number(_) => json!(999),
+                    _ => json!("untrusted"),
+                };
+                assert!(!accepts(altered), "changed {key}");
+            }
+        }
+    }
+}

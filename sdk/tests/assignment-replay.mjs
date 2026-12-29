@@ -15,7 +15,7 @@ function read(path, inspect) {
 
 // Include the complete record, event, receipt and peer ledgers without logging rows.
 function snapshot(root) {
-  const hash = createHash("sha256");
+  const tablesByPath = {};
   for (const path of [
     "project/records/business.sqlite",
     "peer/state/executions.sqlite",
@@ -32,17 +32,17 @@ function snapshot(root) {
       for (const { name } of tables) {
         assert.match(name, /^[a-zA-Z0-9_]+$/);
         const rows = db.prepare('SELECT * FROM "' + name + '"').all();
-        hash.update(
+        tablesByPath[path + "/" + name] = createHash("sha256").update(
           JSON.stringify([
             path,
             name,
             rows.map((r) => JSON.stringify(r)).sort(),
           ]),
-        );
+        ).digest("hex");
       }
     });
   }
-  return hash.digest("hex");
+  return tablesByPath;
 }
 
 export async function verifyAssignmentReplay(
@@ -79,12 +79,40 @@ export async function verifyAssignmentReplay(
       },
       body: JSON.stringify(body),
     });
+  // Independent cursor oracle for a client disconnected just before completion.
+  const cursors = read(join(root, "project/historystate/executions.sqlite"), db =>
+    inputs.map(({id}) => {
+      const rows = db.prepare(
+        "SELECT event_id FROM outbox WHERE tenant=? AND json_extract(payload,'$.execution')=? ORDER BY rowid DESC LIMIT 2",
+      ).all("local", id);
+      assert.equal(rows.length, 2);
+      return { last: rows[0].event_id, after: rows[1].event_id };
+    }));
   const before = snapshot(root);
   for (const { id, actor, input } of inputs) {
     const auth = await post("/local-access-token", code(actor));
     assert.equal(auth.status, 200);
     const { access_token: token } = await auth.json();
     try {
+      const index = actors.indexOf(actor);
+      const {last, after} = cursors[index];
+      const journal = (execution, cursor) => post("/execution-transitions", token,
+        { execution, after: cursor, include_presentation: false });
+      const denied = await journal(inputs[(index + 1) % inputs.length].id, null);
+      assert.equal(denied.status, 422);
+      assert.deepEqual(await denied.json(), { error: "request rejected" });
+      for (const cursor of [after, after, last]) {
+        const response = await journal(id, cursor);
+        assert.equal(response.status, 200);
+        const frame = await response.json();
+        assert.equal(frame.snapshot.execution, id);
+        assert.equal(frame.snapshot.status, "completed");
+        assert.equal(frame.more, false);
+        assert.equal(frame.reset, false);
+        assert.equal(frame.cursor, last);
+        assert.equal(last, id + ":" + frame.snapshot.revision + ":transition");
+        assert.deepEqual(frame.events.map(event => event.id), cursor === last ? [] : [last]);
+      }
       const path =
         "/invoke/" + process.env.FASTGENTIC_BROWSER_DEMO + "." + route;
       const original = JSON.parse(input);
@@ -102,10 +130,10 @@ export async function verifyAssignmentReplay(
     } finally {
       assert.equal((await post("/logout", token)).status, 200);
     }
-    assert.equal(snapshot(root), before);
+    assert.deepEqual(snapshot(root), before);
   }
   console.log(
-    "Verified duplicate assignment receipts and unchanged ledgers",
+    "Verified private completion replay, duplicate assignment receipts and unchanged ledgers",
     inputs.length,
   );
 }

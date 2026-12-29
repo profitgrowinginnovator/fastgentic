@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "application_id": "travel",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "exports": {
     "journey": {},
     "updates": {},
@@ -1852,7 +1852,13 @@
           "failed": "boolean",
           "reported_case": "text",
           "reported_flight": "text",
-          "disruption": "text"
+          "disruption": "text",
+          "rail_service": "text",
+          "air_service": "text",
+          "rail_fare": "integer",
+          "air_fare": "integer",
+          "train": "boolean",
+          "flight_available": "boolean"
         },
         "inputs": [
           "case_id",
@@ -1898,7 +1904,13 @@
                   "isError": "failed",
                   "/structuredContent/flight": "reported_flight",
                   "/structuredContent/case_id": "reported_case",
-                  "/structuredContent/status": "disruption"
+                  "/structuredContent/status": "disruption",
+                  "/structuredContent/rail_service": "rail_service",
+                  "/structuredContent/air_service": "air_service",
+                  "/structuredContent/rail_fare": "rail_fare",
+                  "/structuredContent/air_fare": "air_fare",
+                  "/structuredContent/train": "train",
+                  "/structuredContent/flight_available": "flight_available"
                 }
               },
               {
@@ -1938,6 +1950,72 @@
                 "op": "branch",
                 "field": "disruption",
                 "equals": "cancelled",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "rail_service",
+                "equals": "train-1840",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "air_service",
+                "equals": "flight-1930",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "rail_fare",
+                "equals": 145,
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "air_fare",
+                "equals": 385,
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "train",
+                "equals": true,
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "branch",
+                "field": "flight_available",
+                "equals": true,
                 "yes": [],
                 "no": [
                   {

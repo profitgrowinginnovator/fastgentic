@@ -183,6 +183,10 @@ export function checkWorkspace(id, read = readJSON) {
       if (delegated) {
         delegatedLabels.push(event.label);
         delegatedScopes.add("deliver:" + event.subscription);
+        if (workspace.assignedInbox.discovery) {
+          assert.deepEqual(workspace.assignedInbox.discovery, { route, subscription: event.subscription });
+          delegatedScopes.add("discover:" + route + ":" + event.subscription);
+        }
         assert.equal(step.independent, true);
         assert.equal(event.actor, reviewer);
         assert.equal(workspace.assignedInbox.actor, reviewer);

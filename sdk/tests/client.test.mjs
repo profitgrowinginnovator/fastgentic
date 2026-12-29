@@ -704,3 +704,25 @@ test("review offers use one bounded read and reject substituted or duplicate exe
     [{...offer, actions:[]}], [{...offer, actions:[{...offer.actions[0], reference:"forged"}]}]])
     await assert.rejects(read(), /offer|action/);
 });
+
+test("assignment discovery sends no identity or execution IDs and rejects ambiguous replies", async () => {
+  const offer = { execution: "fresh", submitter: "sender", revision: 3,
+    actions: [{id: "accept", label: "Accept", reference: "c".repeat(64)}] };
+  let offers = [offer], calls = 0;
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "test-token",
+    fetch: async (url, init) => {
+      calls++;
+      assert.equal(url.pathname, "/presentation-actions");
+      assert.deepEqual(JSON.parse(init.body), { executions: { route: "order", subscription: "review" } });
+      return Response.json({offers});
+    },
+  });
+  await assert.rejects(client.assignedOffers("order", "invalid:scope"), /filter/);
+  assert.equal(calls, 0);
+  const read = () => client.assignedOffers("order", "review");
+  assert.deepEqual(await read(), [offer]);
+  for (offers of [[offer, offer], [{...offer, submitter: ""}], [{...offer, execution: null}],
+    [{...offer, actions: []}], Array(25).fill(offer)]) await assert.rejects(read(), /assigned|assignment/);
+});

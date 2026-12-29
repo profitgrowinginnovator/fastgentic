@@ -9,7 +9,7 @@
         "tests/travel_policy.rs": "599f697a4abc5d23944a82e37d885ecfb35715438fdc2c83cb8df31a897feb54",
         "scripts/demos/webchat.mjs": "54e96c130a27e2c6b3deb7d68bcbb03a82f2b3f29ee496f0694fc93c28156d6d",
         "examples/travel/webchat.json": "7e1a8f54090a1cede43db78cac44fc79a77938161eff47d0d264306ab8eef74e",
-        "scripts/demos/webchat-browser.mjs": "afc4de8eeb00ac954b49e6a5455d61d4e35500a4787becb4756c4842b21bdb94",
+        "scripts/demos/webchat-browser.mjs": "3d0f9c33c35d3dd91e677ec2c5867e92a8b5614b384dfd34c006756c13920f6d",
         "docs/cleanup/travel-server.md": "7e351d705f2dd55642a1f67a05ed8e34b1fe87fea23d315335776a57a9fc1122"
       }
     }

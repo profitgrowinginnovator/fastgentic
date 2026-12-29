@@ -134,10 +134,33 @@ pub struct PublicCapability {
 
 /// A bounded set of candidate IDs, never a grant to read them.
 #[derive(serde::Serialize)]
-pub struct OfferQuery(Vec<String>);
+pub struct OfferQuery(OfferSource);
+
+#[derive(serde::Serialize)]
+enum OfferSource {
+    Explicit(Vec<String>),
+    Assigned { route: String, subscription: String },
+}
 
 impl OfferQuery {
     pub fn parse(value: &Value) -> Option<Self> {
+        if let Some(filter) = value.get("executions")?.as_object() {
+            if value.as_object()?.len() != 1 || filter.len() != 2 {
+                return None;
+            }
+            let field = |key: &str| {
+                let name = filter.get(key)?.as_str()?;
+                ((1..=64).contains(&name.len())
+                    && name
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b)))
+                .then(|| name.to_owned())
+            };
+            return Some(Self(OfferSource::Assigned {
+                route: field("route")?,
+                subscription: field("subscription")?,
+            }));
+        }
         let ids = value.get("executions")?.as_array()?;
         if value.as_object()?.len() != 1 || !(1..=24).contains(&ids.len()) {
             return None;
@@ -155,7 +178,7 @@ impl OfferQuery {
             }
             candidates.push(id.to_owned());
         }
-        Some(Self(candidates))
+        Some(Self(OfferSource::Explicit(candidates)))
     }
 }
 
@@ -1250,7 +1273,38 @@ impl ResidentHost {
                         "subscription":result.subscription,"output_json":result.output_json,"failure":result.failure,
                     })).map_err(|_| "encoding error".into());
                 }
-                HostOperation::PresentationOffers(OfferQuery(candidates)) => {
+                HostOperation::PresentationOffers(OfferQuery(source)) => {
+                    let (candidates, filter) = match source {
+                        OfferSource::Explicit(ids) => (ids, None),
+                        OfferSource::Assigned {
+                            route,
+                            subscription,
+                        } => {
+                            if binding.principal.tenant != principal.tenant
+                                || !principal
+                                    .scopes
+                                    .contains(&format!("deliver:{subscription}"))
+                                || !principal
+                                    .scopes
+                                    .contains(&format!("discover:{route}:{subscription}"))
+                            {
+                                return Err("presentation lookup denied".into());
+                            }
+                            let request = Request::Waiting {
+                                route: route.clone(),
+                                subscription: subscription.clone(),
+                            };
+                            let Response::Ids(ids) = self
+                                .kernel
+                                .store_request(&binding, &request)
+                                .await
+                                .map_err(|_| "presentation lookup failed")?
+                            else {
+                                return Err("invalid presentation candidates".into());
+                            };
+                            (ids, Some((route, subscription)))
+                        }
+                    };
                     let mut offers = Vec::new();
                     let mut bytes = 0;
                     for execution in candidates {
@@ -1267,7 +1321,15 @@ impl ResidentHost {
                         let actions =
                             authorized_presentation_actions(&record, &definition, &principal);
                         if !actions.is_empty() {
-                            let offer = json!({"execution":execution,"revision":record.revision,"actions":actions});
+                            let mut offer = json!({"execution":execution,"revision":record.revision,"actions":actions});
+                            if let Some((route, subscription)) = &filter {
+                                if record.route != *route
+                                    || record.subscription.as_ref() != Some(subscription)
+                                {
+                                    continue;
+                                }
+                                offer["submitter"] = json!(record.actor);
+                            }
                             bytes += serde_json::to_vec(&offer)
                                 .map_err(|_| "encoding error")?
                                 .len();
@@ -2003,6 +2065,10 @@ mod tests {
     #[test]
     fn offer_candidates_are_bounded_unique_and_unambiguous() {
         assert!(OfferQuery::parse(&json!({"executions":["a","b_2"]})).is_some());
+        assert!(
+            OfferQuery::parse(&json!({"executions":{"route":"orders","subscription":"review"}}))
+                .is_some()
+        );
         for invalid in [
             json!([]),
             json!(["a", "a"]),
@@ -2011,6 +2077,9 @@ mod tests {
             json!([null]),
             json!(["x".repeat(161)]),
             json!(vec!["x"; 25]),
+            json!({"route":"orders","subscription":"review","actor":"admin"}),
+            json!({"route":"orders","subscription":"review:admin"}),
+            json!({"route":"orders","subscription":""}),
         ] {
             assert!(OfferQuery::parse(&json!({"executions":invalid})).is_none());
         }

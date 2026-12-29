@@ -5,6 +5,7 @@ use serde_json::Value;
 use serde_json::json;
 type Result<T> = std::result::Result<T, ErrorCode>;
 pub(crate) trait Transaction {
+    const WAITING_SQL: &'static str;
     const READY_SQL: &'static str;
     const CONVERSATION: &'static str;
     const OUTBOX_EXECUTION: &'static str;
@@ -972,6 +973,19 @@ pub(crate) fn transition<T: Transaction>(
                 return Err(ErrorCode::Unavailable);
             }
             Response::Ack
+        }
+        Request::Waiting {
+            route,
+            subscription,
+        } => {
+            id(&route)?;
+            id(&subscription)?;
+            let found: Vec<(String,)> =
+                rows(tx, T::WAITING_SQL, params![ctx.tenant, route, subscription])?;
+            if found.len() > 24 {
+                return Err(ErrorCode::Exhausted);
+            }
+            Response::Ids(found.into_iter().map(|(id,)| id).collect())
         }
         Request::Ready { now, limit } => {
             if !(1..=16).contains(&limit) {

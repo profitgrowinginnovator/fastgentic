@@ -575,6 +575,26 @@ export class FastgenticClient {
     });
   }
 
+  /** Discover current offers without sending execution IDs or a principal. */
+  async assignedOffers(route: string, subscription: string, signal?: AbortSignal) {
+    if (![route, subscription].every(key => typeof key === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(key)))
+      throw new FastgenticError("Invalid assignment filter");
+    const value = await this.postJson("presentation-actions", { executions: { route, subscription } }, signal);
+    if (!record(value) || !Array.isArray(value.offers) || value.offers.length > 24)
+      throw new FastgenticError("Invalid assignment list");
+    const seen = new Set<string>();
+    return value.offers.map((offer: unknown) => {
+      if (!record(offer) || typeof offer.execution !== "string" || !executionId.test(offer.execution) ||
+          seen.has(offer.execution) || typeof offer.submitter !== "string" || !executionId.test(offer.submitter) ||
+          typeof offer.revision !== "number" || !Number.isSafeInteger(offer.revision) || offer.revision < 0)
+        throw new FastgenticError("Invalid assigned offer");
+      seen.add(offer.execution);
+      const actions = presentationActions(offer.actions);
+      if (!actions.length) throw new FastgenticError("Empty assigned offer");
+      return { execution: offer.execution, submitter: offer.submitter, revision: offer.revision, actions };
+    });
+  }
+
   async performPresentationAction(
     execution: string,
     reference: string,
