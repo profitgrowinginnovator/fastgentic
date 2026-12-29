@@ -452,6 +452,15 @@ fn historical_passengers_export_replay_and_rollback() {
         (true, "flight-1930", "reject", "booked", true),
         (true, "flight-1930", "approve", "booked", true),
         (true, "", "close", "closed", false),
+        // Freeze at each open wait as well as after the terminal decisions.
+        (false, "", "", "awaiting_choice", false),
+        (true, "", "", "awaiting_choice", false),
+        (false, "train-1840", "", "choice_recorded", false),
+        (true, "train-1840", "", "choice_recorded", false),
+        (false, "flight-1930", "", "awaiting_manager", false),
+        (true, "flight-1930", "", "awaiting_manager", false),
+        (false, "flight-1930", "approve", "approved", false),
+        (true, "flight-1930", "approve", "approved", false),
     ];
     // Repeat the two rail scenarios with a full archive argument.
     for (size, (centre, choice, decision, status, retry)) in
@@ -508,7 +517,7 @@ fn historical_passengers_export_replay_and_rollback() {
         );
         let research = [
             id,
-            if choice.is_empty() {
+            if decision == "close" {
                 "[]"
             } else {
                 r#"[{"option":"train-1840"},{"option":"flight-1930"}]"#
@@ -546,9 +555,11 @@ fn historical_passengers_export_replay_and_rollback() {
                 0
             );
         }
-        assert_eq!(old.execute(decide, [decision, id, choice]).unwrap(), 1);
-        assert_eq!(found(confirm, &[id, choice, decision]), id);
-        assert_eq!(old.execute(decide, [decision, id, choice]).unwrap(), 0);
+        if !decision.is_empty() {
+            assert_eq!(old.execute(decide, [decision, id, choice]).unwrap(), 1);
+            assert_eq!(found(confirm, &[id, choice, decision]), id);
+            assert_eq!(old.execute(decide, [decision, id, choice]).unwrap(), 0);
+        }
         let booking = |outcome, reference| {
             let args = [id, outcome, reference];
             assert_eq!(old.execute(book, args).unwrap(), 1);
@@ -574,7 +585,7 @@ fn historical_passengers_export_replay_and_rollback() {
         }
         if status == "booked" {
             booking("booked", "DEMO-case");
-        } else {
+        } else if status != "approved" {
             assert_eq!(old.execute(book, [id, "booked", "DEMO-case"]).unwrap(), 0);
         }
         assert_eq!(
@@ -647,7 +658,9 @@ fn historical_passengers_export_replay_and_rollback() {
         assert_eq!(
             log.len() - extra.len(),
             match (status, retry, decision) {
-                ("closed", _, _) => 3,
+                ("awaiting_choice", _, _) => 2,
+                ("choice_recorded" | "awaiting_manager" | "closed", _, _) => 3,
+                ("approved", _, _) => 4,
                 ("rejected", _, _) => 4,
                 (_, true, "reject") => 7,
                 (_, true, _) => 8,
@@ -779,6 +792,57 @@ fn historical_passengers_export_replay_and_rollback() {
         drop(target);
         assert_eq!(export(&old), snapshot);
         assert_eq!(export(&frozen), snapshot);
+        // Rehearse rollback on a separate copy. The immutable archive is
+        // evidence only and cannot be used to make a pending decision.
+        if matches!(
+            status,
+            "awaiting_choice" | "choice_recorded" | "awaiting_manager" | "approved"
+        ) {
+            let copy = backup.join("rollback.sqlite");
+            std::fs::copy(&file, &copy).unwrap();
+            let resumed = Connection::open(&copy).unwrap();
+            assert_eq!(export(&resumed), snapshot);
+            if status == "awaiting_choice" {
+                assert_eq!(resumed.execute(choose, ["flight-1930", id]).unwrap(), 1);
+            }
+            let selected = if choice.is_empty() {
+                "flight-1930"
+            } else {
+                choice
+            };
+            let alternative = if selected == "flight-1930" {
+                "train-1840"
+            } else {
+                "flight-1930"
+            };
+            let waiting = export(&resumed);
+            assert_eq!(resumed.execute(choose, [alternative, id]).unwrap(), 0);
+            assert_eq!(export(&resumed), waiting);
+            if status != "approved" {
+                let permit = if selected == "flight-1930" {
+                    "approve"
+                } else {
+                    "within_policy"
+                };
+                assert_eq!(resumed.execute(decide, [permit, id, selected]).unwrap(), 1);
+            }
+            assert_eq!(
+                resumed.execute(book, [id, "booked", "DEMO-case"]).unwrap(),
+                1
+            );
+            let final_row = export(&resumed);
+            assert_eq!(final_row["status"], "booked");
+            assert_eq!(final_row["choice"], selected);
+            assert_eq!(final_row["reference"], "DEMO-case");
+            assert_eq!(
+                resumed.execute(book, [id, "booked", "DEMO-case"]).unwrap(),
+                0
+            );
+            assert_eq!(export(&resumed), final_row);
+            assert_eq!(export(&frozen), snapshot);
+            drop(resumed);
+            std::fs::remove_file(copy).unwrap();
+        }
         drop(frozen);
         std::fs::remove_file(archive).unwrap();
         std::fs::remove_file(file).unwrap();

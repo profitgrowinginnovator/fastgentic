@@ -1199,3 +1199,19 @@ external notification recovery and historical caller migration remain open.
 and [reconciled itinerary](../cleanup/qualification.md#n6--reconciled-itinerary-across-a-second-restart)
 extend the parity evidence. Retain the old readers until callers and recovery
 have been verified on the replacement path.
+
+### Pending Travel cases · 29 December 2026
+
+On top of `9508db68`, the SQLite provider's
+`historical_passengers_export_replay_and_rollback` covers 25 synthetic exports.
+For both approval and centre, the test resumes a separate writable copy at
+each of four stages (awaiting choice, choice recorded, awaiting manager and
+approved). It checks that booking succeeds once and the frozen source stays
+unchanged. These are historical SQL recovery checks. Signed continuation on
+the replacement schema and real ownership assignments remain open.
+
+`cargo test --locked --offline -j3 -p fastgentic-sqlite-provider --features audited-workforce record_transitions`
+passed all nine selected tests in 0.55 seconds. The two itinerary decoder
+tests passed under Node 24.18. The signed approval harness now checks the
+host's redacted delivery error and verifies the pending revision, subscription
+and status before submitting the authorised response.

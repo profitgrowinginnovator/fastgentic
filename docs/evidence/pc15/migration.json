@@ -178,8 +178,8 @@
     {
       "path": "examples/travel/approval/console.mjs",
       "prior": "3c386d2368a248ba8b3f13325f6a260d48ec82c7699577c8f759bb9d9d42de32",
-      "hash": "9ca9d7180c9ae48beac2b18e33087a53bf0983380e512bab96a33c614d01fcbe",
-      "reason": "PC-16 reads the signed itinerary through the session. Test-only independent verification reuses the original read_case statement and checks supplier bookings."
+      "hash": "ff16491021539144c600c98c6a3d39ede5b159f13605719a90e8f5d50db38b7c",
+      "reason": "PC-16 reads the signed itinerary through the session. Test-only independent verification reuses the original read_case statement and checks supplier bookings. Verify the redacted delivery error and unchanged wait before the correct role responds."
     }
   ],
   "compatibilityFixtures": [

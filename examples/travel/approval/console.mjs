@@ -118,7 +118,7 @@ async function journey(dir, answers) {
         task.id + "-" + actor,
         { choice: value },
       ];
-      if (answers)
+      if (answers) {
         await assert.rejects(
           site.call(
             "deliver",
@@ -126,8 +126,15 @@ async function journey(dir, answers) {
             actor === "manager" ? "traveller" : "manager",
             ...event,
           ),
-          /Denied/i,
+          (error) =>
+            error.code === 1 &&
+            error.stderr.trim() === "event delivery unavailable",
         );
+        const unchanged = await site.snapshot(task.id);
+        assert.equal(unchanged.revision, state.revision);
+        assert.equal(unchanged.subscription, state.subscription);
+        assert.equal(unchanged.status, state.status);
+      }
       const delivered = await site.call("deliver", "execute", actor, ...event);
       if (answers)
         assert.deepEqual(
