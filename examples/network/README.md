@@ -39,7 +39,7 @@ node examples/network/incident.mjs "$(mktemp -d)/incident"
 ```
 
 The build writes to `network-records` under the example assets directory.
-The signed topology flow maps the public node name to a device ID. A
+The signed topology lookup uses the public node name as its device key. A
 temporary setup profile migrates and seeds the synthetic inventory before
 the incident runs. The running SQL provider permits only the projected
 device lookup. The PR-12 protocol fixtures use their original build and

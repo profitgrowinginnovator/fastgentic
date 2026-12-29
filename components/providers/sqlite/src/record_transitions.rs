@@ -184,6 +184,29 @@ fn over_limit_fare_requires_one_current_decision_before_booking() {
             "flight":true, "train":true
         });
         run(&mut db, plan("open_record"), args.clone()).unwrap();
+        // The same record projection can retain a caller's historical key name.
+        let mut status = plan("current_record").clone();
+        status["operation"]["key_input"] = json!("case_id");
+        let input = json!({"case_id":"FG101"});
+        assert_eq!(
+            run(&mut db, &status, input.clone()).unwrap(),
+            run(&mut db, plan("current_record"), json!({"id":"FG101"})).unwrap()
+        );
+        assert_eq!(
+            apply(
+                &mut db,
+                &status,
+                input,
+                "tenant",
+                "owner",
+                plan("current_record")
+            ),
+            Err(Error::Denied)
+        );
+        assert_eq!(
+            run(&mut db, &status, json!({"case_id":"FG101","id":"other"})),
+            Err(Error::Invalid)
+        );
         args["choice"] = json!("flight-1930");
         args["revision"] = json!(1);
         args["request_id"] = json!("request");
@@ -432,6 +455,8 @@ fn device_projection_matches_the_existing_lookup() {
     assert_eq!(previous.len(), 33);
     let backup = std::fs::read(&source).unwrap();
     let get: Value = serde_json::from_str(fixture!("network/records.json")).unwrap();
+    let topology: Value = serde_json::from_str(fixture!("network/topology.json")).unwrap();
+    let public_get = &topology["config"];
     let mut create = get.clone();
     create["operation"] = json!({"op":"transaction","changes":[{
        "entity":"device","id":"node","values":{"link":"link","engineer":"engineer"}
@@ -459,8 +484,21 @@ fn device_projection_matches_the_existing_lookup() {
         let mut changed = import(row);
         changed["engineer"] = json!("other");
         assert_eq!(run(&mut target, &create, changed), Err(Error::Conflict));
+        let node = json!({"node":row["node"]});
+        assert_eq!(&run(&mut target, public_get, node.clone()).unwrap(), row);
         let key = json!({"id":row["node"]});
         for (tenant, actor) in [("other", "owner"), ("tenant", "other")] {
+            assert_eq!(
+                apply(
+                    &mut target,
+                    public_get,
+                    node.clone(),
+                    tenant,
+                    actor,
+                    public_get
+                ),
+                Err(Error::Conflict)
+            );
             assert_eq!(
                 apply(&mut target, &get, key.clone(), tenant, actor, &get),
                 Err(Error::Conflict)

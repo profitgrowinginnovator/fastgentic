@@ -169,6 +169,20 @@ function recordReader(dir) {
   run(tool, "validate", "--features", "all", sor);
   return sha(readFileSync(sor));
 }
+function registerRecordReader(reg, capability) {
+  const runtime = recordReader(reg);
+  cargo("--release", "-p", "fastgentic-records", "--bin", "validate-records");
+  const validator = join(reg, "validate-keyed-records.wasm");
+  run(tool, "strip", join(cargoDir, "wasm32-wasip3/release/validate-records.wasm"), "-o", validator);
+  run(tool, "validate", "--features", "all", validator);
+  const file = join(reg, "sor.extension.json");
+  const manifest = read(file);
+  manifest.permissions = capability.permissions;
+  manifest.runtime.sha256 = runtime;
+  manifest.lowering.path = "validate-keyed-records.wasm";
+  manifest.lowering.sha256 = sha(readFileSync(validator));
+  write(file, manifest);
+}
 function invoiceRegistry() {
   registry(reg7);
   cargo(
@@ -238,28 +252,18 @@ if (variant === "webchat-providers") {
   // A previous build may contain state. Never merge it into a new SDK seed.
   mkdirSync(dir, { mode: 0o700 });
   const reg = registry(join(dir, "registry"));
-  const inventory = read(example("embedded-react/device.json")).capabilities
-    .lookup;
   const topology = read(example("network/topology.json"));
   const dispatch = example("embedded-react/release/dispatch.json");
   const lookup = read(dispatch).capabilities.lookup;
-  const reader = recordReader(reg);
-  for (const [kind, grants] of [
-    ["sor", inventory.permissions],
-    ["flow", lookup.permissions],
-  ]) {
-    const file = join(reg, kind + ".extension.json");
-    const manifest = read(file);
-    manifest.permissions = grants;
-    if (kind === "sor") manifest.runtime.sha256 = reader;
-    write(file, manifest);
-  }
+  registerRecordReader(reg, topology);
+  const flowFile = join(reg, "flow.extension.json");
+  write(flowFile, { ...read(flowFile), permissions: lookup.permissions });
   const source = join(dir, "network.json");
   write(source, {
     application_id: "network",
     schema_version: "1.0",
-    version: "1.1.0",
-    capabilities: { topology, inventory },
+    version: "1.2.0",
+    capabilities: { topology },
     exports: { topology: { protocols: ["ag-ui"] } },
   });
   product(source, reg, join(dir, "application"));
@@ -284,7 +288,7 @@ if (variant === "webchat-providers") {
       infrastructure: infra,
       owner: identities.noc,
       additionalOwners: [identities.api],
-      capability: inventory,
+      capability: topology,
       plan: read(example("record-templates.json")).devices.example.local_plan,
     });
   } finally {
@@ -599,25 +603,15 @@ if (variant === "webchat-providers") {
     // Preserve the original PR-12 inputs used by pinned protocol fixtures.
     const app = read(example("network/application.json"));
     const caps = app.capabilities;
-    app.version = "1.1.0";
-    caps.inventory = read(example("embedded-react/device.json")).capabilities.lookup;
+    app.version = "1.2.0";
     caps.topology = read(example("network/topology.json"));
     caps.incident.permissions = [...new Set([
       ...caps.incident.permissions.filter(scope => !scope.startsWith("sql:")),
       ...caps.topology.permissions,
     ])].sort();
-    const reader = recordReader(reg);
-    for (const [name, cap] of [
-      ["sor", "inventory"],
-      ["flow", "topology"],
-      ["knowledge", "playbooks"],
-    ]) {
-      const f = join(reg, name + ".extension.json"),
-        s = read(f);
-      s.permissions = caps[cap].permissions;
-      if (name === "sor") s.runtime.sha256 = reader;
-      write(f, s);
-    }
+    registerRecordReader(reg, caps.topology);
+    const knowledgeFile = join(reg, "knowledge.extension.json");
+    write(knowledgeFile, { ...read(knowledgeFile), permissions: caps.playbooks.permissions });
     cargo("-p", "fastgentic-ai-capabilities", "--bin", "network-incident");
     const id = "network.incident@1";
     extension(

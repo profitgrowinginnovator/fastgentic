@@ -96,7 +96,18 @@ try {
           link: "down",
           engineer: "field-tech",
         });
-        console.log("Direct signed topology lookup passed");
+        const missing = await client.invoke({
+          application: "network",
+          capability: "topology",
+          input: { node: "absent" },
+        });
+        assert.equal(missing.status, "failed");
+        assert.equal(missing.failure, "conflict");
+        assert.equal(missing.output_json, null);
+        assert.equal(missing.subscription, null);
+        console.log(
+          "Direct signed topology lookup and terminal missing-key conflict passed",
+        );
         console.log(
           run("delegation.mjs", [], {
             FASTGENTIC_ENDPOINT: url,

@@ -148,8 +148,8 @@
     {
       "path": "examples/network/incident.mjs",
       "prior": "96d5e26fa1699bfee8205c85e7392e0c0b188845ede03a96011f1896754477e6",
-      "hash": "7dc0e8c9f4785bd637b863bad93de7e41cf7f77e4bf20d8d2b64de577c7470be",
-      "reason": "PC-16 uses the scoped inventory get through the signed topology flow. The setup grants are disposable. Field confirmation denial and authorized replay remain covered."
+      "hash": "fd5fe8ef91d32565128ed65555f13e600e87c45abcb6257282a74d89b8e9a2ed",
+      "reason": "PC-16 signed topology reads scoped device records by node. Disposable grants provision the fixture. Field confirmation denial and authorized replay remain covered."
     },
     {
       "path": "examples/house-buying/portfolio/workspace-entry-check.mjs",

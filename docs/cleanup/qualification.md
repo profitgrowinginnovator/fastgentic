@@ -595,3 +595,51 @@ Four waiting executions per version preserved their original application
 digest on resume. This covers the installed shared record application.
 Historical FG216 sessions and named statement stores still need their
 original release and bindings.
+
+## N2 · Embedded SDK and direct scoped reads · 29 December
+
+From the repository root with the pinned source controls, Node 24.18.0,
+WASI SDK 34 and 0.5.5 library, use a fresh example asset directory
+(`target` for the release recipe). Build the SDK packages and onboarding
+assets per the public CLI workflow. Run
+
+```sh
+node examples/build.mjs embedded
+cargo run --locked -p fastgentic-distribution -- sdk-candidate examples/embedded-react/release/bundle.json
+cargo run --locked -p fastgentic-distribution -- sdk target/sdk-candidate/bundle.json target/sdk.tar.gz
+tar -xzf target/sdk.tar.gz -C target
+node sdk/tests/embedded-records.mjs "$CLI" target/fastgentic-sdk
+```
+
+Use a CLI built from the current checkout. The original 0.5.5 server
+returned HTTP 503 when a separate observer tried to acquire the same
+execution directory. The direct host read succeeded after shutdown.
+[ADR 0080](../adr/0080-resident-sdk-history.md) records the opt-in
+resident read path. Independent review of 9d057e50 identified missing CI
+trigger paths. The workflow now covers the builder and SDK server too.
+
+The initial nested flow returned a wait for an absent key. Network and
+SDK application 1.2.0 instead use the same get bound to node. The extracted
+kit passed direct lookup, terminal absent-key conflict, signed delegation,
+replay, stale cancellation denial, streaming through the packed headless
+client, restart with pending parent and child, old token denial and cursor
+recovery. Its seed contains synthetic scoped records for api and noc.
+The setup grants and named statement mount are absent. Archive inspection
+passed for SHA-256
+`1eb25b44e7cdcf58b7374d509ddf5d1db8a4c3c7c6df32c35f893374b2c90641`.
+This local archive was not published. Hosted CI and the frozen mobile
+fixtures were not run here.
+
+The 33-device test checked both input names and cross-owner and cross-tenant
+denials. Travel's case_id probe returned the same private projection and
+rejected both a substituted grant and ambiguous inputs. SQLite passed 42
+tests with two ignored. The record library passed 15 tests, SDK server 22
+with one ignored, and npm test 93. Formatting, targeted strict Clippy,
+archive inspection, 166 guest source pins, inventory, native boundary and
+Gitleaks passed. The historical PR-12 consumer still requires read_node.sql.
+
+The source Network incident repeated with application WASM
+`69d805b8d4a044335a6215da1c303047a2a740c3a992deb862af5b610c701ffe`.
+It completed at revision 5 with seven receipts, the original two-store
+reservation, field-tech confirmation, denied visitor delivery and identical
+replay. The prior three-store workaround was removed.

@@ -7,6 +7,12 @@ on:
       - Cargo.toml
       - scripts/binstall/**
       - examples/embedded-react/release/**
+      - examples/build.mjs
+      - examples/embedded-react/device.json
+      - examples/record-templates.json
+      - src/operations/sdk_server.rs
+      - sdk/tests/delegation.mjs
+      - sdk/tests/restart.mjs
       - examples/record-fixture.mjs
       - examples/network/topology.json
       - sdk/tests/embedded-records.mjs

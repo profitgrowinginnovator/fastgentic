@@ -33,8 +33,7 @@
             "invoke:ag-ui",
             "invoke:sql",
             "invoke:topology",
-            "invoke:inventory",
-            "sql:plan:4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596",
+            "sql:plan:39077add094a3246c5c7ffc19b427fadcd728f64fd9de6373d6a4cdb02f07138",
             "$guest-listener"
           ],
           "tenant": "synthetic"
@@ -59,12 +58,11 @@
             "fs:history",
             "fs:sql",
             "invoke:history",
-            "invoke:inventory",
             "invoke:lookup",
             "invoke:sql",
             "invoke:start",
             "invoke:topology",
-            "sql:plan:4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596"
+            "sql:plan:39077add094a3246c5c7ffc19b427fadcd728f64fd9de6373d6a4cdb02f07138"
           ]
         }
       },
@@ -126,7 +124,7 @@
       },
       "routes": {
         "ag-ui": {
-          "component": "components/68806b12a111c28b88efd81b0a7b4c8dbeebfbed1b045aab2102b75c9938dd2b.wasm",
+          "component": "components/13dc51e9f8e0e37af067c37d71b118575a3732f2dec963bffe3ad3d15371cc95.wasm",
           "files": [],
           "infrastructure": true,
           "manifest": {
@@ -139,18 +137,17 @@
               "$session-token",
               "invoke:sql",
               "invoke:topology",
-              "invoke:inventory",
-              "sql:plan:4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596",
+              "sql:plan:39077add094a3246c5c7ffc19b427fadcd728f64fd9de6373d6a4cdb02f07138",
               "$guest-listener"
             ],
             "schema": 1,
-            "sha256": "68806b12a111c28b88efd81b0a7b4c8dbeebfbed1b045aab2102b75c9938dd2b",
+            "sha256": "13dc51e9f8e0e37af067c37d71b118575a3732f2dec963bffe3ad3d15371cc95",
             "tenant": "synthetic",
             "valid_until_unix_ms": 4102444800000
           }
         },
         "sql": {
-          "component": "components/68806b12a111c28b88efd81b0a7b4c8dbeebfbed1b045aab2102b75c9938dd2b.wasm",
+          "component": "components/13dc51e9f8e0e37af067c37d71b118575a3732f2dec963bffe3ad3d15371cc95.wasm",
           "files": [
             {
               "guest_path": "/data",
@@ -166,16 +163,16 @@
             "contract": "local.sql@1",
             "max_grants": [
               "fs:sql",
-              "sql:plan:4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596"
+              "sql:plan:39077add094a3246c5c7ffc19b427fadcd728f64fd9de6373d6a4cdb02f07138"
             ],
             "schema": 1,
-            "sha256": "68806b12a111c28b88efd81b0a7b4c8dbeebfbed1b045aab2102b75c9938dd2b",
+            "sha256": "13dc51e9f8e0e37af067c37d71b118575a3732f2dec963bffe3ad3d15371cc95",
             "tenant": "synthetic",
             "valid_until_unix_ms": 4102444800000
           }
         },
         "state": {
-          "component": "components/68806b12a111c28b88efd81b0a7b4c8dbeebfbed1b045aab2102b75c9938dd2b.wasm",
+          "component": "components/13dc51e9f8e0e37af067c37d71b118575a3732f2dec963bffe3ad3d15371cc95.wasm",
           "files": [
             {
               "guest_path": "/data",
@@ -194,13 +191,13 @@
               "fs:state"
             ],
             "schema": 1,
-            "sha256": "68806b12a111c28b88efd81b0a7b4c8dbeebfbed1b045aab2102b75c9938dd2b",
+            "sha256": "13dc51e9f8e0e37af067c37d71b118575a3732f2dec963bffe3ad3d15371cc95",
             "tenant": "synthetic",
             "valid_until_unix_ms": 4102444800000
           }
         },
         "topology": {
-          "component": "components/8c445094abb74d9923cafeafa5c68fc6647ede76e344381962e2e1cd7705b9c2.wasm",
+          "component": "components/127c8315bacebf8a9d3eade2617c03a52af693fc84393adf1647b3610f701f77.wasm",
           "files": [],
           "infrastructure": false,
           "manifest": {
@@ -209,31 +206,11 @@
             "contract": "network.topology@1",
             "max_grants": [
               "fs:sql",
-              "invoke:inventory",
               "invoke:sql",
-              "sql:plan:4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596"
+              "sql:plan:39077add094a3246c5c7ffc19b427fadcd728f64fd9de6373d6a4cdb02f07138"
             ],
             "schema": 1,
-            "sha256": "8c445094abb74d9923cafeafa5c68fc6647ede76e344381962e2e1cd7705b9c2",
-            "tenant": "synthetic",
-            "valid_until_unix_ms": 4102444800000
-          }
-        },
-        "inventory": {
-          "component": "components/8c445094abb74d9923cafeafa5c68fc6647ede76e344381962e2e1cd7705b9c2.wasm",
-          "files": [],
-          "infrastructure": false,
-          "manifest": {
-            "abi": "fastgentic:runtime/application@0.1.0",
-            "capability": "inventory",
-            "contract": "network.inventory@1",
-            "max_grants": [
-              "invoke:sql",
-              "fs:sql",
-              "sql:plan:4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596"
-            ],
-            "schema": 1,
-            "sha256": "8c445094abb74d9923cafeafa5c68fc6647ede76e344381962e2e1cd7705b9c2",
+            "sha256": "127c8315bacebf8a9d3eade2617c03a52af693fc84393adf1647b3610f701f77",
             "tenant": "synthetic",
             "valid_until_unix_ms": 4102444800000
           }
@@ -316,7 +293,7 @@
       },
       "routes": {
         "history": {
-          "component": "components/68806b12a111c28b88efd81b0a7b4c8dbeebfbed1b045aab2102b75c9938dd2b.wasm",
+          "component": "components/13dc51e9f8e0e37af067c37d71b118575a3732f2dec963bffe3ad3d15371cc95.wasm",
           "files": [
             {
               "guest_path": "/data",
@@ -336,7 +313,7 @@
               "fs:history"
             ],
             "schema": 1,
-            "sha256": "68806b12a111c28b88efd81b0a7b4c8dbeebfbed1b045aab2102b75c9938dd2b",
+            "sha256": "13dc51e9f8e0e37af067c37d71b118575a3732f2dec963bffe3ad3d15371cc95",
             "tenant": "synthetic",
             "valid_until_unix_ms": 4102444800000
           }
@@ -365,8 +342,7 @@
             "invoke:ag-ui",
             "invoke:sql",
             "invoke:topology",
-            "invoke:inventory",
-            "sql:plan:4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596",
+            "sql:plan:39077add094a3246c5c7ffc19b427fadcd728f64fd9de6373d6a4cdb02f07138",
             "$guest-listener"
           ],
           "tenant": "synthetic"
@@ -391,12 +367,11 @@
             "fs:history",
             "fs:sql",
             "invoke:history",
-            "invoke:inventory",
             "invoke:lookup",
             "invoke:sql",
             "invoke:start",
             "invoke:topology",
-            "sql:plan:4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596"
+            "sql:plan:39077add094a3246c5c7ffc19b427fadcd728f64fd9de6373d6a4cdb02f07138"
           ]
         }
       },
@@ -458,7 +433,7 @@
       },
       "routes": {
         "lookup": {
-          "component": "components/e22aa7169d4d92a512151438ddde0e79385471e7368f91bab324db3357e808d1.wasm",
+          "component": "components/4e3627f0ad3778fd325bbccec5924df291003848f12d7e851f23302dc6597ca5.wasm",
           "files": [],
           "infrastructure": false,
           "manifest": {
@@ -468,19 +443,18 @@
             "max_grants": [
               "delegate:topology",
               "fs:sql",
-              "invoke:inventory",
               "invoke:sql",
               "invoke:topology",
-              "sql:plan:4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596"
+              "sql:plan:39077add094a3246c5c7ffc19b427fadcd728f64fd9de6373d6a4cdb02f07138"
             ],
             "schema": 1,
-            "sha256": "e22aa7169d4d92a512151438ddde0e79385471e7368f91bab324db3357e808d1",
+            "sha256": "4e3627f0ad3778fd325bbccec5924df291003848f12d7e851f23302dc6597ca5",
             "tenant": "synthetic",
             "valid_until_unix_ms": 4102444800000
           }
         },
         "sql": {
-          "component": "components/68806b12a111c28b88efd81b0a7b4c8dbeebfbed1b045aab2102b75c9938dd2b.wasm",
+          "component": "components/13dc51e9f8e0e37af067c37d71b118575a3732f2dec963bffe3ad3d15371cc95.wasm",
           "files": [
             {
               "guest_path": "/data",
@@ -496,10 +470,10 @@
             "contract": "local.sql@1",
             "max_grants": [
               "fs:sql",
-              "sql:plan:4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596"
+              "sql:plan:39077add094a3246c5c7ffc19b427fadcd728f64fd9de6373d6a4cdb02f07138"
             ],
             "schema": 1,
-            "sha256": "68806b12a111c28b88efd81b0a7b4c8dbeebfbed1b045aab2102b75c9938dd2b",
+            "sha256": "13dc51e9f8e0e37af067c37d71b118575a3732f2dec963bffe3ad3d15371cc95",
             "tenant": "synthetic",
             "valid_until_unix_ms": 4102444800000
           }
@@ -520,7 +494,7 @@
           }
         },
         "state": {
-          "component": "components/68806b12a111c28b88efd81b0a7b4c8dbeebfbed1b045aab2102b75c9938dd2b.wasm",
+          "component": "components/13dc51e9f8e0e37af067c37d71b118575a3732f2dec963bffe3ad3d15371cc95.wasm",
           "files": [
             {
               "guest_path": "/data",
@@ -539,13 +513,13 @@
               "fs:state"
             ],
             "schema": 1,
-            "sha256": "68806b12a111c28b88efd81b0a7b4c8dbeebfbed1b045aab2102b75c9938dd2b",
+            "sha256": "13dc51e9f8e0e37af067c37d71b118575a3732f2dec963bffe3ad3d15371cc95",
             "tenant": "synthetic",
             "valid_until_unix_ms": 4102444800000
           }
         },
         "topology": {
-          "component": "components/8c445094abb74d9923cafeafa5c68fc6647ede76e344381962e2e1cd7705b9c2.wasm",
+          "component": "components/127c8315bacebf8a9d3eade2617c03a52af693fc84393adf1647b3610f701f77.wasm",
           "files": [],
           "infrastructure": false,
           "manifest": {
@@ -554,31 +528,11 @@
             "contract": "network.topology@1",
             "max_grants": [
               "fs:sql",
-              "invoke:inventory",
               "invoke:sql",
-              "sql:plan:4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596"
+              "sql:plan:39077add094a3246c5c7ffc19b427fadcd728f64fd9de6373d6a4cdb02f07138"
             ],
             "schema": 1,
-            "sha256": "8c445094abb74d9923cafeafa5c68fc6647ede76e344381962e2e1cd7705b9c2",
-            "tenant": "synthetic",
-            "valid_until_unix_ms": 4102444800000
-          }
-        },
-        "inventory": {
-          "component": "components/8c445094abb74d9923cafeafa5c68fc6647ede76e344381962e2e1cd7705b9c2.wasm",
-          "files": [],
-          "infrastructure": false,
-          "manifest": {
-            "abi": "fastgentic:runtime/application@0.1.0",
-            "capability": "inventory",
-            "contract": "network.inventory@1",
-            "max_grants": [
-              "invoke:sql",
-              "fs:sql",
-              "sql:plan:4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596"
-            ],
-            "schema": 1,
-            "sha256": "8c445094abb74d9923cafeafa5c68fc6647ede76e344381962e2e1cd7705b9c2",
+            "sha256": "127c8315bacebf8a9d3eade2617c03a52af693fc84393adf1647b3610f701f77",
             "tenant": "synthetic",
             "valid_until_unix_ms": 4102444800000
           }

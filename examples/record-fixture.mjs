@@ -54,7 +54,11 @@ export async function provisionRecordFixture({
 }) {
   const { tenant } = owner;
   const owners = [owner, ...additionalOwners];
-  const get = "sql:plan:" + plan.digest;
+  const get = capability.permissions.find((scope) =>
+    scope.startsWith("sql:plan:"),
+  );
+  assert.match(get, /^sql:plan:[0-9a-f]{64}$/);
+  for (const principal of owners) assert.ok(principal.scopes.includes(get));
   assert.equal(capability.config.operation.op, "get");
   assert.deepEqual([...capability.permissions].sort(), [
     "fs:sql",

@@ -35,8 +35,8 @@ for (const name of ["state", "index", "peer"]) mkdirSync(join(work, name));
 const plan = read(join(root, "examples/record-templates.json")).devices.example
   .local_plan;
 assert.deepEqual(
-  caps.inventory.config,
-  read(join(root, "examples/network/records.json")),
+  caps.topology.config,
+  read(join(root, "examples/network/topology.json")).config,
 );
 const bearer = randomBytes(32).toString("hex");
 write(join(work, "peer/connection.json"), {
@@ -80,7 +80,7 @@ const serviceBindings = {
     data: join(work, "sql"),
     infrastructure: infra,
     owner: identities.noc,
-    capability: caps.inventory,
+    capability: caps.topology,
     plan,
   }),
   "policy-index": binding(
@@ -147,18 +147,10 @@ const base = {
     join(root, "examples/infrastructure/resource-policy.json"),
   ),
 };
-// Incident -> topology -> inventory holds three application stores at once.
-// Reserve these from the existing budget without increasing the host limits.
-const pool = base.resource_policy.application;
-pool.tenant_reservations.synthetic = {
-  stores: 3,
-  memory_bytes: 3 * pool.store.total_memory_bytes,
-  table_elements: 3 * pool.store.total_table_elements,
-};
 assert.deepEqual(routes.sql.files.map((file) => file.guest_path), ["/data"]);
 assert.deepEqual(JSON.parse(read(routes.sql.release).manifest).max_grants.sort(), [
   "fs:sql",
-  "sql:plan:" + plan.digest,
+  caps.topology.permissions.find((scope) => scope.startsWith("sql:plan:")),
 ]);
 const dep = join(project, "deployment.json"),
   seed = join(work, "index.json"),

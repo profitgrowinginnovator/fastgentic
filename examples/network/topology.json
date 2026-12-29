@@ -1,43 +1,37 @@
 {
-  "kind": "fastgentic.flow@1",
-  "permissions": [
-    "fs:sql",
-    "invoke:inventory",
-    "invoke:sql",
-    "sql:plan:4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596"
-  ],
   "config": {
-    "fields": {
-      "node": "text",
-      "observed": "text",
-      "link": "text",
-      "engineer": "text"
-    },
-    "inputs": [
-      "node"
-    ],
-    "steps": [
+    "history": [
       {
-        "op": "call",
-        "target": "inventory",
-        "contract": "network.inventory@1",
-        "input": {},
-        "request": {
-          "id": {
-            "$field": "node"
+        "entities": {
+          "device": {
+            "fields": {
+              "engineer": "text",
+              "link": "text"
+            },
+            "indexes": [
+              "engineer"
+            ]
           }
         },
-        "output": {
-          "node": "observed",
-          "link": "link",
-          "engineer": "engineer"
-        }
+        "version": 1
       }
     ],
-    "outputs": {
-      "node": "observed",
-      "link": "link",
-      "engineer": "engineer"
+    "namespace": "devices",
+    "operation": {
+      "entity": "device",
+      "key_input": "node",
+      "op": "get",
+      "projection": {
+        "engineer": "engineer",
+        "link": "link",
+        "node": "id"
+      }
     }
-  }
+  },
+  "kind": "fastgentic.sor@1",
+  "permissions": [
+    "fs:sql",
+    "invoke:sql",
+    "sql:plan:39077add094a3246c5c7ffc19b427fadcd728f64fd9de6373d6a4cdb02f07138"
+  ]
 }

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "application_id": "dispatch",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "exports": {
     "lookup": {
       "protocols": []
@@ -13,10 +13,9 @@
       "permissions": [
         "delegate:topology",
         "fs:sql",
-        "invoke:inventory",
         "invoke:sql",
         "invoke:topology",
-        "sql:plan:4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596"
+        "sql:plan:39077add094a3246c5c7ffc19b427fadcd728f64fd9de6373d6a4cdb02f07138"
       ],
       "config": {
         "fields": {
@@ -47,9 +46,8 @@
             "child": {
               "scopes": [
                 "fs:sql",
-                "invoke:inventory",
                 "invoke:sql",
-                "sql:plan:4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596"
+                "sql:plan:39077add094a3246c5c7ffc19b427fadcd728f64fd9de6373d6a4cdb02f07138"
               ],
               "timeout_ms": 600000
             }

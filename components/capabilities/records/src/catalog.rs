@@ -76,6 +76,8 @@ pub enum Operation {
     },
     Get {
         entity: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        key_input: Option<String>,
         projection: Mapping,
     },
     List {
@@ -392,7 +394,9 @@ impl Plan {
                 }
                 outputs.insert("committed".into(), Ty::Boolean);
             }
-            Operation::Get { entity, projection }
+            Operation::Get {
+                entity, projection, ..
+            }
             | Operation::List {
                 entity, projection, ..
             } => {
@@ -419,8 +423,8 @@ impl Plan {
                     }
                     field(&mut inputs, "offset", Ty::Integer)?;
                     page = Some(*size);
-                } else {
-                    field(&mut inputs, "id", Ty::Text)?
+                } else if let Operation::Get { key_input, .. } = &self.operation {
+                    field(&mut inputs, key_input.as_deref().unwrap_or("id"), Ty::Text)?
                 }
             }
             Operation::Report {
@@ -1006,8 +1010,12 @@ impl Request {
             };
         }
         let (entity, projection, suffix, window) = match &p.operation {
-            Operation::Get { entity, projection } => {
-                args.push(a["id"].clone());
+            Operation::Get {
+                entity,
+                projection,
+                key_input,
+            } => {
+                args.push(a[key_input.as_deref().unwrap_or("id")].clone());
                 (entity, projection, " AND c_id=$3".into(), None)
             }
             Operation::List {

@@ -30,3 +30,21 @@ and the authenticated streaming adapter in separate owner scopes. The
 disposable profile has migration and seed grants. Neither grant is
 distributed in the kit. Test the extracted package with
 `sdk/tests/embedded-records.mjs` and retain the frozen protocol controls.
+
+## Preserve a caller's key on scoped reads
+
+A nested flow that translates a key adds an effect boundary. The SDK
+observed a wait on a missing device because the successful empty SQL
+receipt was translated into a conflict inside that boundary. Bind the
+existing public key to a single signed get instead. The optional
+`key_input` field selects the required text argument for the provider's
+existing parameterized ID predicate. It cannot change the column, tenant,
+owner or projection. The name passes the usual field checks and cannot
+collide with the automatic shared case argument. The exact plan grant
+includes the binding. Older plans omit it from serialization and retain
+their grants and the default `id` input.
+
+Use a matching validator, reader and provider. The source SDK and incident
+builds use the new binding. Explorer retains the original input. Travel's
+provider regression exercises a second key named `case_id` in a private
+namespace. Existing deployed applications keep their original plan pins.
