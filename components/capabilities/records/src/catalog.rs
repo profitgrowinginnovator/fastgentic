@@ -129,6 +129,10 @@ pub struct Change {
 pub struct Request {
     pub records: Plan,
     pub arguments: Vars,
+    // A completed empty read can be journalled without treating the
+    // provider call as an uncertain effect. Existing callers retain Conflict.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub missing_as_null: bool,
 }
 #[derive(Debug)]
 pub struct Contract {
@@ -739,6 +743,9 @@ impl Page {
 }
 impl Request {
     pub fn authorize(&self, scopes: &[String]) -> Result<bool> {
+        if self.missing_as_null && !matches!(self.records.operation, Operation::Get { .. }) {
+            return Err(Invalid);
+        }
         let contract = self.records.contract()?;
         if !check(&contract.inputs, &self.arguments)
             || self.arguments.values().any(|v| {
@@ -1057,7 +1064,11 @@ impl Request {
         if let Some(window) = window {
             window.response(self, tenant, actor, output)
         } else {
-            output.pop().map(|v| json!(v)).ok_or(Conflict)
+            match output.pop() {
+                Some(row) => Ok(json!(row)),
+                None if self.missing_as_null => Ok(Value::Null),
+                None => Err(Conflict),
+            }
         }
     }
 }
@@ -1256,6 +1267,7 @@ mod tests {
             .unwrap();
         let req = Request {
             records: compatible,
+            missing_as_null: false,
             arguments: Vars::new(),
         };
         assert_eq!(req.authorize(&["fs:sql".to_owned(), grant]), Err(Denied));

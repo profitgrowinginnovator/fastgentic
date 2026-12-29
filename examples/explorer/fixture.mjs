@@ -1,7 +1,14 @@
 // Real signed invoice and network executions for generic inspector qualification.
-import { mkdirSync, copyFileSync, readFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  readFileSync,
+} from "node:fs";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { tmpdir } from "node:os";
+import assert from "node:assert/strict";
 import {
   native,
   read,
@@ -16,36 +23,25 @@ export async function prepareInspectionFixture(
   { execute = true } = {},
 ) {
   const work = resolve(directory);
-  await native("fastgentic", ["init", work]);
+  const network = kind === "network";
+  await native("fastgentic", [
+    "init",
+    work,
+    ...(network ? ["--example", "devices"] : []),
+  ]);
   const tenant = "synthetic-" + kind;
   mkdirSync(join(work, "state"));
-  if (kind === "network") {
-    for (const dir of ["sql", "statements"]) mkdirSync(join(work, dir));
-    await native("fastgentic", [
-      "--json",
-      "sdk",
-      "seed",
-      fileURLToPath(
-        new URL("../embedded-react/release/seed.json", import.meta.url),
-      ),
-      join(work, "sql/business.sqlite"),
-    ]);
-    copyFileSync(
-      new URL("../network/read_node.sql", import.meta.url),
-      join(work, "statements/read_node.sql"),
-    );
-  }
-  const max =
-    kind === "network"
-      ? read(join(assets, "pr-12/dispatch/definition.json")).capabilities.lookup
-          .permissions
-      : [];
+  const dispatch = network
+    ? read(new URL("./dispatch.template.json", import.meta.url))
+    : null;
+  const max = dispatch?.capabilities.lookup.permissions ?? [];
+  const infrastructure = join(assets, "pr-20/observer/infrastructure.wasm");
+  const host = join(release(), "fastgentic-host");
   const identities = {
     worker: {
       tenant,
       actor: "synthetic-" + kind + "-worker",
-      scopes:
-        kind === "network" ? ["invoke:lookup", ...max] : ["invoke:validate"],
+      scopes: network ? ["invoke:lookup", ...max] : ["invoke:validate"],
     },
     store: {
       tenant,
@@ -55,12 +51,18 @@ export async function prepareInspectionFixture(
   };
   const routes = {};
   let trust;
-  async function pack(component, name, bindings) {
-    write(join(work, "lock-" + name + ".json"), {
+  async function pack(
+    component,
+    name,
+    bindings,
+    directory = work,
+    principals = identities,
+  ) {
+    write(join(directory, "lock-" + name + ".json"), {
       composed: sha(readFileSync(component)),
     });
-    write(join(work, "bindings-" + name + ".json"), {
-      identities,
+    write(join(directory, "bindings-" + name + ".json"), {
+      identities: principals,
       routes: bindings,
     });
     await native("fastgentic", [
@@ -68,9 +70,9 @@ export async function prepareInspectionFixture(
       "--component",
       component,
       "--lock",
-      join(work, "lock-" + name + ".json"),
+      join(directory, "lock-" + name + ".json"),
       "--bindings",
-      join(work, "bindings-" + name + ".json"),
+      join(directory, "bindings-" + name + ".json"),
       "--signing-key",
       join(work, ".fastgentic/development.pem"),
       "--key-id",
@@ -80,9 +82,10 @@ export async function prepareInspectionFixture(
       "--expiry-ms",
       "4102444800000",
       "--output",
-      join(work, name),
+      join(directory, name),
     ]);
-    const config = read(join(work, name, "deployment.json"));
+    const config = read(join(directory, name, "deployment.json"));
+    if (directory !== work) return;
     trust = config.trust_roots;
     for (const [id, r] of Object.entries(config.routes))
       routes[id] = {
@@ -103,15 +106,111 @@ export async function prepareInspectionFixture(
     guest_path,
     read_only,
   });
-  if (kind === "network") {
-    await pack(join(assets, "pr-12/dispatch/application.wasm"), "dispatch", {
+  let sql, expected;
+  if (network) {
+    const app = join(work, "application.json");
+    const { local_plan: plan } = read(join(work, "example.json"));
+    const topology = read(app).capabilities[plan.capability];
+    assert.deepEqual(
+      topology.config,
+      read(new URL("../network/records.json", import.meta.url)),
+    );
+    assert.deepEqual(
+      dispatch.capabilities.lookup.config.steps[0].child.scopes,
+      topology.permissions,
+    );
+    assert.deepEqual(topology.permissions, [
+      "invoke:sql",
+      "fs:sql",
+      "sql:plan:" + plan.digest,
+    ]);
+    assert.deepEqual(
+      max,
+      ["delegate:topology", "invoke:topology", ...topology.permissions].sort(),
+    );
+    dispatch.capabilities.topology = topology;
+    write(app, dispatch);
+    const registry = join(work, ".fastgentic/registry");
+    const flow = join(registry, "flow.extension.json");
+    write(flow, { ...read(flow), permissions: max });
+    // Use the paired source-built reader and provider for new workspaces.
+    const sor = join(registry, "sor.extension.json");
+    const extension = read(sor);
+    const reader = join(registry, "sor-runtime.wasm");
+    copyFileSync(join(assets, "pr-20/observer/sor-runtime.wasm"), reader);
+    extension.runtime = {
+      ...extension.runtime,
+      path: "sor-runtime.wasm",
+      sha256: sha(readFileSync(reader)),
+    };
+    write(sor, extension);
+    // A new synthetic dispatch application uses its own signed profile.
+    // The local devices launcher contract only describes the original app.
+    const config = read(join(work, "fastgentic.json"));
+    delete config.record_template;
+    delete config.local_record_contract;
+    config.public = { "dispatch.lookup": "lookup" };
+    config.scopes = identities.worker.scopes;
+    write(join(work, "fastgentic.json"), config);
+    await native(
+      "fastgentic",
+      ["build", "application.json", "-o", "application.wasm"],
+      { cwd: work },
+    );
+    await pack(join(work, "application.wasm"), "dispatch", {
       lookup: bind("lookup", "dispatch.lookup@1", max),
+      topology: bind("topology", "dispatch.topology@1", topology.permissions),
     });
-    const topology = read(join(assets, "pr-12/application/definition.json"))
-      .capabilities.topology;
-    await pack(join(assets, "pr-12/application/application.wasm"), "network", {
-      topology: bind("topology", "network.topology@1", topology.permissions),
-    });
+
+    const { node, link, engineer } = plan.arguments;
+    expected = { node, link, engineer };
+    mkdirSync(join(work, "sql"));
+    const provider = (grants) =>
+      bind(
+        "sql",
+        "local.sql@1",
+        ["fs:sql", ...grants],
+        [mount("fs:sql", "sql", "/data", false)],
+      );
+    sql = provider(["sql:plan:" + plan.digest]);
+    // Only the disposable setup deployment can migrate or seed. Its actor
+    // owns the scoped fixture row and the worker receives only the get plan.
+    const setup = mkdtempSync(join(tmpdir(), "explorer-seed-"));
+    try {
+      const grants = [plan.migration, plan.seed].map(
+        (pin) => "sql:plan:" + pin,
+      );
+      await pack(infrastructure, "setup", { sql: provider(grants) }, setup, {
+        seed: {
+          tenant,
+          actor: identities.worker.actor,
+          scopes: ["invoke:sql", "fs:sql", ...grants],
+        },
+      });
+      const path = join(setup, "setup/deployment.json");
+      const input = join(setup, "input.json");
+      for (const [operation, args] of [
+        [{ op: "migrate", dry_run: false }, {}],
+        [{ op: "transaction", changes: plan.changes }, plan.arguments],
+      ]) {
+        write(input, {
+          records: { ...topology.config, operation },
+          arguments: args,
+        });
+        const receipt = await native(host, [
+          "run",
+          path,
+          "seed",
+          "sql",
+          "local.sql@1",
+          input,
+        ]);
+        if (operation.op === "transaction")
+          assert.equal(receipt.committed, true);
+      }
+    } finally {
+      rmSync(setup, { recursive: true, force: true });
+    }
   } else {
     const config = read(join(work, "fastgentic.json"));
     config.public = { "invoice.validate": "validate" };
@@ -131,31 +230,15 @@ export async function prepareInspectionFixture(
       validate: bind("validate", "invoice.validate@1", []),
     });
   }
-  await pack(
-    join(assets, "pr-20/observer/infrastructure.wasm"),
-    "infrastructure",
-    {
-      state: bind(
-        "execution-store",
-        "local.execution-store@1",
-        ["execution-store.manage", "fs:state"],
-        [mount("fs:state", "state", "/data", false)],
-      ),
-      ...(kind === "network"
-        ? {
-            sql: bind(
-              "sql",
-              "local.sql@1",
-              ["fs:sql", "sql:read_node"],
-              [
-                mount("fs:sql", "sql", "/data", false),
-                mount("fs:sql", "statements", "/statements", true),
-              ],
-            ),
-          }
-        : {}),
-    },
-  );
+  await pack(infrastructure, "infrastructure", {
+    state: bind(
+      "execution-store",
+      "local.execution-store@1",
+      ["execution-store.manage", "fs:state"],
+      [mount("fs:state", "state", "/data", false)],
+    ),
+    ...(network ? { sql } : {}),
+  });
   const config = {
     identities,
     routes,
@@ -175,26 +258,32 @@ export async function prepareInspectionFixture(
   };
   write(join(work, "deployment.json"), config);
   const input = join(work, "input.json");
-  write(input, kind === "network" ? { node: "edge-a" } : { approved: true });
-  const host = join(release(), "fastgentic-host"),
-    configFile = join(work, "deployment.json");
+  write(input, network ? { node: expected.node } : { approved: true });
+  const configFile = join(work, "deployment.json");
   if (!execute) return { work, execution: null };
   const result = await native(host, [
     "run",
     configFile,
     "worker",
-    kind === "network" ? "lookup" : "validate",
-    kind === "network" ? "dispatch.lookup@1" : "invoice.validate@1",
+    network ? "lookup" : "validate",
+    network ? "dispatch.lookup@1" : "invoice.validate@1",
     input,
   ]);
-  if (kind === "network") {
+  if (network) {
     if (
       result.status !== "waiting" ||
       !result.subscription.startsWith("child:")
     )
       throw Error("Network did not delegate");
     const child = result.subscription.slice(6);
-    await native(host, ["resume", configFile, "worker", child]);
+    const childResult = await native(host, [
+      "resume",
+      configFile,
+      "worker",
+      child,
+    ]);
+    assert.equal(childResult.status, "completed");
+    assert.deepEqual(JSON.parse(childResult.output_json), expected);
     const completed = await native(host, [
       "resume",
       configFile,
@@ -203,6 +292,7 @@ export async function prepareInspectionFixture(
     ]);
     if (completed.status !== "completed")
       throw Error("Network fixture did not complete");
+    assert.deepEqual(JSON.parse(completed.output_json), expected);
   }
   return { work, execution: result.execution };
 }

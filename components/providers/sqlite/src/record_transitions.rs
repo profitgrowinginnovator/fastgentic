@@ -916,3 +916,74 @@ fn duplicate_open_after_restart_preserves_one_record_and_one_receipt() {
         std::fs::remove_dir(dir).unwrap();
     }
 }
+
+#[test]
+fn only_authorized_empty_get_can_acknowledge_a_missing_row() {
+    for (namespace, entity) in [("inventory", "device"), ("journeys", "passenger")] {
+        let mut db = Connection::open_in_memory().unwrap();
+        let plan = json!({"namespace":namespace,"history":[{"version":1,"entities":{(entity):{"fields":{"label":"text"}}}}],
+            "operation":{"op":"get","entity":entity,"projection":{"label":"label"}}});
+        migrate(&mut db, &plan);
+        let id = json!({"id":"sample"});
+        assert_eq!(run(&mut db, &plan, id.clone()), Err(Error::Conflict));
+        let mut request: Request =
+            serde_json::from_value(json!({"records":plan,"arguments":id,"missing_as_null":true}))
+                .unwrap();
+        let scopes = ["fs:sql".to_owned(), request.records.grant().unwrap()];
+        let mut tx = db.transaction().unwrap();
+        assert_eq!(
+            request.execute(&mut Local(&mut tx), "tenant", "owner", &scopes[..1]),
+            Err(Error::Denied)
+        );
+        assert_eq!(
+            request.execute(&mut Local(&mut tx), "tenant", "owner", &scopes),
+            Ok(Value::Null)
+        );
+        tx.commit().unwrap();
+        assert_eq!(events(&db, namespace), 0);
+        let mut insert = plan.clone();
+        insert["operation"] = json!({"op":"transaction","changes":[{"entity":entity,"id":"id","values":{"label":"label"}}]});
+        let input = json!({"id":"sample","label":"available","request_id":"new"});
+        let denied: Request = serde_json::from_value(
+            json!({"records":insert,"arguments":input,"missing_as_null":true}),
+        )
+        .unwrap();
+        assert_eq!(
+            denied.authorize(&["fs:sql".into(), denied.records.grant().unwrap()]),
+            Err(Error::Invalid)
+        );
+        run(&mut db, &insert, input).unwrap();
+        let mut tx = db.transaction().unwrap();
+        assert_eq!(
+            request.execute(&mut Local(&mut tx), "tenant", "owner", &scopes),
+            Ok(json!({"label":"available"}))
+        );
+        assert_eq!(
+            request.execute(&mut Local(&mut tx), "tenant", "foreign", &scopes),
+            Ok(Value::Null)
+        );
+        request.missing_as_null = false;
+        assert!(
+            serde_json::to_value(&request)
+                .unwrap()
+                .get("missing_as_null")
+                .is_none()
+        );
+        tx.commit().unwrap();
+        assert_eq!(events(&db, namespace), 1);
+        db.execute_batch(&format!(
+            "DROP TABLE fg{}{}_e_{}",
+            namespace.len(),
+            namespace,
+            entity
+        ))
+        .unwrap();
+        request.missing_as_null = true;
+        let mut tx = db.transaction().unwrap();
+        assert!(
+            request
+                .execute(&mut Local(&mut tx), "tenant", "owner", &scopes)
+                .is_err()
+        );
+    }
+}

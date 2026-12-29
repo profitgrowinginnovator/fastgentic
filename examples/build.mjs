@@ -228,6 +228,10 @@ if (variant === "webchat-providers") {
   const dir = join(assets, "pr-20/observer");
   mkdirSync(dir, { recursive: true });
   buildInfra([], ["execution-history"]);
+  cargo("--release", "-p", "fastgentic-records", "--bin", "sor-runtime", "--features", "receipt-reads");
+  const sor = join(dir, "sor-runtime.wasm");
+  run(tool, "strip", join(cargoDir, "wasm32-wasip3/release/sor-runtime.wasm"), "-o", sor);
+  run(tool, "validate", "--features", "all", sor);
   write(
     join(dir, "lock.json"),
     compose(join(infraDir, "local.json"), join(dir, "infrastructure.wasm")),

@@ -4,6 +4,10 @@ name = "fastgentic-records"
 version = "0.1.0"
 edition = "2024"
 publish = false
+[features]
+# Enable only when packaging with a provider supporting explicit read misses.
+receipt-reads = []
+
 [dependencies]
 wit-bindgen.workspace = true
 serde.workspace = true

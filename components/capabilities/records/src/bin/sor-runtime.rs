@@ -22,7 +22,12 @@ async fn run(ctx: Context, input: &[u8]) -> Result<StepResult, ErrorCode> {
         let records: catalog::Plan =
             serde_json::from_value(config.clone()).map_err(|_| ErrorCode::Incompatible)?;
         let arguments: Vars = serde_json::from_slice(input).map_err(|_| ErrorCode::InvalidInput)?;
-        let request = catalog::Request { records, arguments };
+        let missing_as_null = cfg!(feature = "receipt-reads") && config["operation"]["op"] == "get";
+        let request = catalog::Request {
+            records,
+            arguments,
+            missing_as_null,
+        };
         request.authorize(&ctx.scopes).map_err(|e| match e {
             catalog::Error::Denied => ErrorCode::Denied,
             _ => ErrorCode::InvalidInput,
@@ -31,14 +36,20 @@ async fn run(ctx: Context, input: &[u8]) -> Result<StepResult, ErrorCode> {
         if query.len() > 12000 {
             return Err(ErrorCode::Exhausted);
         }
-        return Ok(host::dispatch(
+        let result = host::dispatch(
             "invoke:sql".into(),
             "sql".into(),
             "local.sql@1".into(),
             query,
             "transaction".into(),
         )
-        .await);
+        .await;
+        // Translate only an acknowledged empty read, after the durable
+        // effect receipt. Propagate every provider failure unchanged.
+        if missing_as_null && matches!(&result, StepResult::Completed(bytes) if bytes == b"null") {
+            return Err(ErrorCode::Conflict);
+        }
+        return Ok(result);
     }
     let sor: Sor = serde_json::from_value(def["capabilities"][ctx.capability]["config"].clone())
         .map_err(|_| ErrorCode::Incompatible)?;

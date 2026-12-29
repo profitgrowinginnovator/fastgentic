@@ -207,6 +207,10 @@ entity names to new-field → prior-field mappings of the same type.
 | list | Supply offset (0–1000000), equality filter arguments and optional literal search text. Sort by a declared field and break ties by ID. Return up to 25 projected rows and a more flag. Freeze writes during export or opt into stable pages. |
 | report | Filter as for list and select one integer amount field. Return count and total with checked database range. |
 
+A missing scoped get can return a completed null receipt internally when
+the paired runtime and provider opt in to [empty read receipts](docs/adr/0079-empty-record-reads.md).
+The application reports a conflict. Legacy provider requests omit the flag.
+
 For mixed denominations use a grouped report. For example,
 `"group":{"unit":"currency","by":"category","size":8}` selects two distinct
 text fields and a page size of 1–8. Supply an offset as for list. Each row

@@ -172,8 +172,8 @@
     {
       "path": "examples/explorer/fixture.mjs",
       "prior": "13b3e33a00d88030e6c780cb72d91c008f3e7ecf5f69396962a366dc1ff94e33",
-      "hash": "5d68d5fa3ae3170b2e7c891bf8416e31fca9b5b99fbb35f7805bbc15326b0564",
-      "reason": "PC-16 removes inline schema, seed and query copies. The historical signed Network inspector uses the SDK JSON seed and pinned reader. Invoice validation has no device mount or SQL grants."
+      "hash": "8dd49fcc049514a4bfb9d82b4c9196905a058ceb120729cd60b97bf346fb6494",
+      "reason": "PC-16 uses a signed delegated flow and scoped device get. A disposable setup profile provisions the worker. Invoice validation has no device mount or SQL grants."
     },
     {
       "path": "examples/travel/approval/console.mjs",
