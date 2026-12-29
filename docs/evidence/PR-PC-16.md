@@ -1172,3 +1172,23 @@ The [installed Travel run](https://github.com/profitgrowinginnovator/fastgentic/
 and [Network run](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/52241005789)
 also passed on 4d4532a4. The standalone connectors and installed browser
 simulations are distinct. Retain historical paths pending integrated parity.
+
+### Installed assignment replay · 29 December 2026
+
+Independent review approved the probe and Travel retirement pin at
+`e4d15f95`. With the [private runtime and signed packages](../cleanup/qualification.md#travel-and-network-inbox-reads--28-december-2026),
+run the locked offline fastgentic binary test
+`prepare_built_portable_package --ignored --nocapture` per descriptor with
+FASTGENTIC_LOCAL_BROWSER=1, FASTGENTIC_TEST_OFFERS=1 and FASTGENTIC_TEST_REPLAY=1.
+Network passed in 137.28 s and Travel in 124.78 s. Both exercised twelve
+browser paths and compared local, loopback publication and offline installs.
+
+The independent client resubmitted the original input under each of three
+Network and four Travel identities. Every replay returned the original
+completed execution ID. Changing the input under the same case returned a
+redacted 422. Logical snapshots of all tables in records, execution history
+and the supervised MCP peer database matched before and after each pair.
+The original MCP call totals were three and four respectively. Travel also
+rejected a stale manager decision. Migration inventory and both retirement
+tests passed. This covers completed assignments. Concurrent initial delivery,
+external notification recovery and historical caller migration remain open.
