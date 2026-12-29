@@ -565,3 +565,33 @@ outbox entries passed. Both source file hashes stayed unchanged. The
 archive does not take over active supplier writes or notifications.
 Formatting, focused strict Clippy, migration inventory, native boundary
 and source audit passed with zero Gitleaks findings.
+
+## PC-16 · Passenger request preservation across upgrade
+
+Travel application 1.0.5 preserves the original flight, preference and
+available options on rail hold, flight request and seat release. Release
+also preserves the selected option. The record-plan authoring tool rejected
+a predicate over 256 bytes. The three final expressions use the existing
+bounded grammar. The manager operations retain their existing grants.
+The provider test submits five altered payloads per changed operation,
+then uses the same request ID and revision for a valid action and replay.
+The event count remains unchanged on every denial and replay.
+
+On 29 December, the locked offline SQLite test suite with audited-workforce
+and execution-history passed 42 tests with two unrelated tests ignored.
+Formatting, strict provider test Clippy, native boundary, inventory, 166
+guest source pins and Gitleaks passed. The guest pin change covers a test
+file only.
+
+Using the retained local test runtime and browser procedure above,
+`prepare_built_portable_package` passed in 186.55 s with the offer checks.
+Four passengers, the manager, stale decisions, four tool calls, transaction
+receipts, two final bookings and twelve restored paths passed. Local,
+loopback and cached installs matched. The earlier fixture application
+`607bd5ca259d84f952f02b5681e11e11d63cef8e9ff7558c8eccbb818b7546c6`
+and new `e93bc0a44a8895c13a0e9f75f6d72048492eb5978a18fdd9f021e19edcb6210f`
+passed `concurrent_portable_upgrade_and_pinned_rollback` in 232.10 s.
+Four waiting executions per version preserved their original application
+digest on resume. This covers the installed shared record application.
+Historical FG216 sessions and named statement stores still need their
+original release and bindings.

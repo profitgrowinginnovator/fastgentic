@@ -119,6 +119,58 @@ fn guarded_transitions_bind_grants_owner_revision_and_receipt() {
 }
 
 #[test]
+fn travel_choices_and_release_preserve_the_open_request() {
+    let app: Value =
+        serde_json::from_str(include_str!("../../../../examples/travel/decisions.json")).unwrap();
+    let plan = |id: &str| &app["capabilities"][id]["config"];
+    for rail in [true, false] {
+        let mut db = Connection::open_in_memory().unwrap();
+        migrate(&mut db, plan("open_record"));
+        let mut args = json!({
+            "case_id":"FG101", "request_id":"open", "original_flight":"FG101",
+            "preference":"rail", "choice":"", "status":"awaiting_choice", "reference":"",
+            "flight":true, "train":true
+        });
+        run(&mut db, plan("open_record"), args.clone()).unwrap();
+        let steps = if rail {
+            vec![("hold_rail", "approved"), ("release_seat", "released")]
+        } else {
+            vec![("request_air", "awaiting_manager")]
+        };
+        args["choice"] = json!(if rail { "train-1840" } else { "flight-1930" });
+        for (index, (route, status)) in steps.into_iter().enumerate() {
+            let revision = i64::try_from(index).unwrap() + 1;
+            args["revision"] = json!(revision);
+            args["request_id"] = json!(route);
+            args["status"] = json!(status);
+            for (key, change) in [
+                ("original_flight", json!("FG216")),
+                ("preference", json!("other")),
+                ("flight", json!(false)),
+                ("train", json!(false)),
+                (
+                    "choice",
+                    json!(if rail { "flight-1930" } else { "train-1840" }),
+                ),
+            ] {
+                let mut forged = args.clone();
+                forged[key] = change;
+                assert_eq!(
+                    run(&mut db, plan(route), forged),
+                    Err(Error::Conflict),
+                    "{route} {key}"
+                );
+                assert_eq!(events(&db, "journeys"), revision);
+            }
+            // Reuse the same request and revision after all five denials.
+            run(&mut db, plan(route), args.clone()).unwrap();
+            run(&mut db, plan(route), args.clone()).unwrap();
+            assert_eq!(events(&db, "journeys"), revision + 1);
+        }
+    }
+}
+
+#[test]
 fn over_limit_fare_requires_one_current_decision_before_booking() {
     let app: Value =
         serde_json::from_str(include_str!("../../../../examples/travel/decisions.json")).unwrap();
