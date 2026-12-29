@@ -20,7 +20,6 @@ import { DatabaseSync } from "node:sqlite";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
-import { once } from "node:events";
 
 export const root = fileURLToPath(new URL("../../", import.meta.url));
 export const travel = join(root, "examples/travel");
@@ -257,7 +256,10 @@ export async function openSession(work, variant) {
     if (session.variant !== variant)
       throw new Error("Choose the directory for this demo variant");
     const dir = join(work, session.directory);
-    async function call(op, profile, actor, ...args) {
+    function call(...args) {
+      return invoke(undefined, ...args);
+    }
+    async function invoke(signal, op, profile, actor, ...args) {
       const payload =
         typeof args.at(-1) === "object" ? join(dir, secret() + ".json") : null;
       if (payload) {
@@ -270,13 +272,16 @@ export async function openSession(work, variant) {
           join(dir, profile + ".json"),
           actor,
           ...args,
-        ]);
+        ], { signal });
       } finally {
         if (payload) rmSync(payload, { force: true });
       }
     }
     async function a2a(method, params) {
-      const proc = call(
+      const controller = new AbortController();
+      const { signal } = controller;
+      const proc = invoke(
+        signal,
         "run",
         method === "SendMessage" ? "execute" : "read",
         "api",
@@ -285,7 +290,9 @@ export async function openSession(work, variant) {
         { listen: "127.0.0.1:49315" },
       );
       const exchange = async () => {
-        for (let i = 0; i < 250; i++) {
+        const deadline = performance.now() + 90000;
+        while (performance.now() < deadline) {
+          signal.throwIfAborted();
           let response;
           try {
             response = await fetch("http://127.0.0.1:49315/rpc", {
@@ -297,11 +304,11 @@ export async function openSession(work, variant) {
                 authorization: "Bearer " + session.token,
               },
               body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-              signal: AbortSignal.timeout(120000),
+              signal: AbortSignal.any([signal, AbortSignal.timeout(120000)]),
             });
           } catch (e) {
             if (e.cause?.code !== "ECONNREFUSED") throw e;
-            await sleep(100);
+            await sleep(100, undefined, { signal });
             continue;
           }
           if (!response.ok) throw new Error("A2A HTTP " + response.status);
@@ -313,9 +320,15 @@ export async function openSession(work, variant) {
       };
       // A successful host can exit immediately after writing its response.
       const failed = new Promise((_, reject) => proc.catch(reject));
-      const result = await Promise.race([exchange(), failed]);
-      await proc;
-      return result;
+      try {
+        const result = await Promise.race([exchange(), failed]);
+        await proc;
+        return result;
+      } finally {
+        // Stop retries before another session can bind the same port.
+        controller.abort();
+        await proc.catch(() => {});
+      }
     }
     async function services() {
       const model = await children.launch("ollama", ["serve"], {
@@ -327,24 +340,16 @@ export async function openSession(work, variant) {
           OLLAMA_NO_CLOUD: "1",
         },
       });
-      const suppliers = [];
-      for (const role of ["research", "booking"])
-        suppliers.push(
-          await children.launch(
-            process.execPath,
-            [join(travel, "mcp/peer.mjs"), join(dir, role + ".json")],
-            { stdio: ["ignore", "pipe", "inherit"] },
-          ),
-        );
       await Promise.all(
-        suppliers.map((p) =>
-          Promise.race([
-            once(p.stdout, "data", { signal: AbortSignal.timeout(10000) }),
-            once(p, "exit").then(() => {
-              throw new Error("Supplier failed to start");
-            }),
-          ]),
-        ),
+        ["research", "booking"].map(async (role) => {
+          const config = join(dir, role + ".json");
+          const peer = await children.launch(
+            process.execPath,
+            [join(travel, "mcp/peer.mjs"), config],
+            { stdio: ["ignore", "pipe", "inherit"] },
+          );
+          await supplierReady(peer, read(config).port);
+        }),
       );
       let ok = false;
       for (let i = 0; i < 100; i++) {
@@ -467,4 +472,34 @@ export function itineraryRecord(receipt, expected) {
     // JSON syntax errors may contain excerpts of the private itinerary.
     throw new Error("Invalid itinerary projection");
   }
+}
+
+// The peer prints its loopback URL only after listen succeeds.
+export function supplierReady(peer, port, timeout = 60000) {
+  const expected = Buffer.from("http://127.0.0.1:" + port + "/mcp\n");
+  return new Promise((resolve, reject) => {
+    let offset = 0;
+    const timer = setTimeout(() => finish("Supplier startup timed out"), timeout);
+    function finish(message) {
+      clearTimeout(timer);
+      peer.off("exit", failed);
+      peer.stdout.off("data", receive);
+      peer.stdout.off("error", failed);
+      if (message) reject(new Error(message));
+      else resolve();
+    }
+    function failed() {
+      finish("Supplier failed to start");
+    }
+    function receive(bytes) {
+      if (!expected.subarray(offset, offset + bytes.length).equals(bytes))
+        return finish("Unexpected supplier address");
+      offset += bytes.length;
+      if (offset === expected.length) finish();
+    }
+    peer.once("exit", failed);
+    peer.stdout.once("error", failed);
+    peer.stdout.on("data", receive);
+    if (peer.exitCode !== null || peer.signalCode !== null) failed();
+  });
 }

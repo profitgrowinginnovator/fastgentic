@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { itineraryRecord } from "../runtime.mjs";
+import { EventEmitter } from "node:events";
+import { itineraryRecord, supplierReady } from "../runtime.mjs";
 
 const row = {
   case_id: "A",
@@ -37,4 +38,35 @@ test("reject incomplete, mismatched and malformed itinerary responses without di
     assert.throws(() => itineraryRecord(invalid, "A"), {
       message: /^(Incomplete itinerary read|Invalid itinerary projection)$/,
     });
+});
+
+function supplier() {
+  return Object.assign(new EventEmitter(), {
+    stdout: new EventEmitter(),
+    exitCode: null,
+    signalCode: null,
+  });
+}
+
+test("supplier readiness requires the complete configured endpoint", async () => {
+  const peer = supplier();
+  const ready = supplierReady(peer, 1234);
+  peer.stdout.emit("data", Buffer.from("http://127."));
+  peer.stdout.emit("data", Buffer.from("0.0.1:1234/mcp\n"));
+  await ready;
+  assert.equal(peer.listenerCount("exit"), 0);
+  assert.equal(peer.stdout.listenerCount("data"), 0);
+});
+
+test("unexpected output, early exit and silence fail closed", async () => {
+  const peer = supplier();
+  const wrong = supplierReady(peer, 1234);
+  peer.stdout.emit("data", Buffer.from("http://127.0.0.1:1235/mcp\n"));
+  await assert.rejects(wrong, /Unexpected supplier address/);
+  const exited = supplierReady(peer, 1234);
+  peer.emit("exit", 1);
+  await assert.rejects(exited, /failed to start/);
+  await assert.rejects(supplierReady(peer, 1234, 5), /timed out/);
+  assert.equal(peer.listenerCount("exit"), 0);
+  assert.equal(peer.stdout.listenerCount("data"), 0);
 });
