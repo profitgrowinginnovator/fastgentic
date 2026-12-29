@@ -573,6 +573,10 @@ if (beforeRestart) {
           "Verified retained execution IDs and signed application digests after restart",
         );
       }
+      if (process.env.FASTGENTIC_TEST_REPLAY === "1") {
+        const { verifyAssignmentReplay } = await import("../../sdk/tests/assignment-replay.mjs");
+        await verifyAssignmentReplay(session, url, scenario.records.route, people, code);
+      }
       const { namespace, entity, rows, fields, expected } = scenario.records;
       for (const name of [namespace, entity, ...fields])
         assert.match(name, /^[a-z][a-z0-9_]{0,19}$/);

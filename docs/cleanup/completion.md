@@ -1,5 +1,44 @@
 # PC-16 and PC-17 remaining acceptance work
 
+## Two-hour acceptance review · 29 December 2026
+
+Use one evidence pass for both briefs. This is a time budget for a decision
+on each gate. The original estimates below overlap and do not predict elapsed
+time. Keep the row IDs as an index. Only S1, H1 and H2 have complete local
+evidence in the [qualification log](qualification.md) at 430427bd.
+Of the other 51 rows, 17 describe code changes, 23 describe proofs, six
+cover performance work (including one conditional repair), three depend on
+external inputs and two require owner decisions.
+
+| Budget | Work and stopping rule |
+| --- | --- |
+| 15 min | Compare existing package, CLI, provider and browser digests against the claim being tested. Reuse matching signed installation, rollback, decision, layout and sale evidence. Never rerun a whole journey to recheck documentation. |
+| 35 min | PC-16 first. Combine duplicate requests, conflicts, peer call counts, final records and participant isolation in the two installed browser runs. Check the 21 legacy dispositions against actual callers. Preserve the distinction between the installed simulation and standalone connector evidence. |
+| 35 min | PC-17. Reuse both five-tab runs and the full sale receipts. Inspect the worker pickup boundary, signing authority and historical callers. Run a targeted test only where the deployed route already exists. A browser-driven simulation cannot prove unattended pickup. |
+| 20 min | Cross-check migration and performance evidence once. Compare test scope before calculating a speedup. Skip incompatible benchmark runs and record the exact missing inputs. |
+| 15 min | Record pass, failure or missing evidence for each mandatory criterion. Review changes at the exact head. Carry forward only uncovered work, with its existing row ID. |
+
+### Limits on acceptance
+
+- PC-16 still has 21 [retained SQL dispositions](../evidence/pc16/legacy.tsv).
+  The 33-device parity test and historical imports do not establish replacement
+  of active callers. Private assignment discovery, integrated diagnostics and
+  supplier recovery still need evidence on the shared installed path.
+- PC-17 has 137 historical SQL dispositions after three retirements. Compare
+  callers before counting migrations. Unattended pickup with both firm tabs
+  closed, original-document authority through rollback, JSON activation and
+  final visual acceptance remain separate from simulation.
+- [Mac startup results](../evidence/pc16-17-performance/parallel/README.md)
+  cover 20 successful starts. The matched full-workflow baseline, container,
+  internal phase timings and independent reproduction are still required.
+  Docker reported ARM64, eight CPUs and 12,792,967,168 bytes on 29 December.
+  The local benchmark directory lacked native Linux PMD. The available
+  webchat PMD is a macOS executable.
+- Real data and endpoint exercises remain subject to the separate PC-20
+  decision below. No scope transfer, gate waiver or publication is implied.
+
+## Original estimates
+
 Both milestones are open. Assessment follows [cleanup and controls](README.md)
 at 00d54236. This is the original plan. See [qualification progress](qualification.md) for subsequent results.
 The estimates are focused engineering time for one bounded change and its
