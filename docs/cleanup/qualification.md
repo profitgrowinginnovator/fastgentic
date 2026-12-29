@@ -355,3 +355,22 @@ manager wait, approval and booking. Reopening the session returned the
 same itinerary and completed task with one supplier reservation. This is
 the historical centre control. A separate notification receipt and equivalent
 recovery on the replacement path remain unproven.
+
+## H8 and S3 · Automated outbox verification · 29 December
+
+On the local branch based on `597013dd`, both signed SQLite tests passed
+in 306.92 seconds with guest
+`7864bd61dffbaeab209e9b91b869c5b63ef45f35375df66573ced895e9649cdf`.
+
+```sh
+cargo test --offline --locked -j2 -p fastgentic-compiler --test records_catalog -- --ignored --exact case_membership_and_active_uniqueness sqlite_reservation_and_history --nocapture --test-threads=1
+```
+
+The independent read-only checks now compare every outbox payload after
+the races and replays. Each request must have one receipt with the expected
+actor, case, schema and ordered changes. The winning assignment closes at
+revision one before the successor enters. A successful confirmation must
+finalize both the hold and the booking in the same receipt. If expiry wins,
+only the hold changes. The assertions allow either winner and reject extra
+receipts. This run covers two synthetic records models. Installed sale roles
+and the sale-specific audit still require separate evidence.

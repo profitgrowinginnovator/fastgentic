@@ -657,6 +657,34 @@ async fn invoice_upgrade(installed: bool) {
     );
 }
 
+// Check each durable receipt against the winning operation, including the
+// paired hold and booking changes. Replays must not create extra receipts.
+fn assert_receipts(path: &std::path::Path, query: &str, expected: &[(&str, Value)]) {
+    let result = std::process::Command::new("sqlite3")
+        .args(["-readonly", "-json"])
+        .arg(path.join("business.sqlite"))
+        .arg(query)
+        .output()
+        .unwrap();
+    assert!(result.status.success());
+    let rows: Vec<Value> = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(rows.len(), expected.len());
+    for (request, changes) in expected {
+        let mut matching = rows.iter().filter(|row| row["request_id"] == *request);
+        let row = matching.next().expect("missing receipt");
+        assert!(matching.next().is_none(), "duplicate receipt");
+        let payload: Value = serde_json::from_str(row["payload"].as_str().unwrap()).unwrap();
+        assert_eq!(
+            payload,
+            json!({"actor":"alice","case_id":"shared","schema":1,"changes":changes})
+        );
+    }
+}
+
+fn change_receipt(entity: &str, id: &str, previous: Option<u64>, finalize: bool) -> Value {
+    json!({"entity":entity,"id":id,"previous":previous,"finalize":finalize,"delete":false})
+}
+
 // An independent reader checks persisted rows, indexes and outbox entries.
 // Compare logical contents rather than database pages or lock metadata.
 fn sqlite_snapshot(path: &std::path::Path) -> String {
@@ -925,6 +953,19 @@ async fn exercise_cases(pg: bool) {
             .await,
         ErrorCode::Denied,
     );
+    if !pg {
+        let item = |id, rev| json!([change_receipt("item", id, rev, false)]);
+        assert_receipts(
+            &path,
+            "SELECT request_id,payload FROM fg8evidence_outbox",
+            &[
+                ("a", item("first", None)),
+                ("b", item("second", None)),
+                ("close", item(winner["item"].as_str().unwrap(), Some(1))),
+                ("other", item("another", None)),
+            ],
+        );
+    }
     for (item, revision) in [(winner, 2), (waiting, 1)] {
         assert_eq!(
             db.ok(&read, json!({"case_id":"shared","id":item["item"]}))
@@ -1306,6 +1347,38 @@ async fn reservation_and_history(pg: bool) {
         snapshot() == final_state,
         "finalization replay changed the store"
     );
+    if !pg {
+        let part = |id| json!([change_receipt("part", id, None, true)]);
+        let hold = |id| json!([change_receipt("hold", id, None, false)]);
+        let confirm = |id, order| {
+            json!([
+                change_receipt("hold", id, Some(1), true),
+                change_receipt("booking", order, None, true)
+            ])
+        };
+        let outcome = if booked {
+            ("confirmed2", confirm("second", "secondorder"))
+        } else {
+            (
+                "expires",
+                json!([change_receipt("hold", "second", Some(1), true)]),
+            )
+        };
+        assert_receipts(
+            &path,
+            "SELECT request_id,payload FROM fg5holds_outbox",
+            &[
+                ("part0", part("part0")),
+                ("part1", part("part1")),
+                ("part2", part("part2")),
+                ("part3", part("part3")),
+                (id, hold(id)),
+                ("confirmed", confirm(id, "first")),
+                ("second", hold("second")),
+                outcome,
+            ],
+        );
+    }
 }
 
 #[tokio::test]
