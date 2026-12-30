@@ -2,7 +2,7 @@
 
 **Depends on:** PC-11, PC-12, PC-13, PC-14, PC-15, PC-15.5
 
-**Local non-performance acceptance passed** — The owner approved both prototypes and implementation.
+**Closed for the approved local scope · 30 December 2026.** The owner approved both prototypes and implementation.
 The [local evidence](../../docs/evidence/PR-PC-16.md) and
 [21-file ledger](../../docs/evidence/pc16/legacy.tsv) track remaining gates.
 The owner accepted the Network and Travel gallery. The 33-device replay passed with explicit test ownership. The owner selected synthetic assignments for local qualification and
@@ -10,7 +10,7 @@ retained historical paths for real data. The synthetic supplier recovery
 test verifies a lost response after commit. The [local acceptance record](../../docs/evidence/PR-PC-16.md#local-authorization-and-recovery-qualification--29-december-2026)
 covers signed ingress, actual local inference, protected synthetic adapters
 and caller disposition. X1 and X2 cover real data and operator environments.
-Performance remains deferred.
+The owner accepted current Network and Travel performance on 30 December 2026.
 
 The independent manager handoff is qualified for the local synthetic
 [Travel preview](../../docs/demos/network-travel.md#travel-approvals).
@@ -77,7 +77,7 @@ examples/network and examples/travel, all subprofiles, real/simulated adapters, 
 - [x] Both installed apps use the same runtime, SDK and policy framework.
   Document synthetic and external endpoints and verify isolation, successful
   and denied decisions, replay, model output and event traces.
-- [ ] Deferred performance qualification includes matched scores, latency and traces.
+- [x] Owner accepted current performance without requiring another benchmark. This decision applies only to PC-16.
 - [x] Document profile equivalence and bounded compatibility for historical paths.
   Neither installed journey requires a prepared worker.
 

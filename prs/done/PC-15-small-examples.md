@@ -31,7 +31,7 @@ On 20 December 2026 the owner assigned all legacy SQL conversion and retirement 
 
 On 22 December 2026 the owner reassigned the domain conversions with
 their callers and all parity, migration, recovery and retirement checks.
-[PC-16](../PRs/PC-16-network-travel.md#mandatory-legacy-conversion) owns the 20
+[PC-16](../done/PC-16-network-travel.md#mandatory-legacy-conversion) owns the 20
 travel and one network SQL files. [PC-17](../PRs/PC-17-house-buying.md#mandatory-legacy-conversion)
 owns 140 home-buying SQL files. PC-15 retains the five invoice files,
 the embedded React seed and shared caller discovery. The conversion of
