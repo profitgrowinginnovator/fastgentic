@@ -1,12 +1,27 @@
 # PC-16 qualification of network operations and travel
 
+## Local acceptance
+
+**Closed · 30 December 2026.** The owner accepted current Network and Travel
+performance following [v0.5.6 promotion](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/52753580235).
+This completes the reviewed local synthetic scope. The decision adds no new
+measurements and leaves PC-17 performance unchanged.
+
+[Travel public verification](https://github.com/profitgrowinginnovator/fastgentic/pull/131)
+still needs a successful hosted rerun. The isolated browser verifier lacked
+the workspace file. Local acceptance does not certify this delivery or
+authorize real customer migration or supplier access. X1 and X2 remain
+open before production use. Retain the recovery paths in the caller ledger.
+
+## Qualification history
+
 **Local qualification · 29 December 2026.** See [signed packages](#scoped-discovery-and-simultaneous-delivery--29-december-2026), [authorization](#local-authorization-and-recovery-qualification--29-december-2026) and [retained callers](#pc-16-caller-disposition).
 
 **Original scope · 23 December 2026.** The owner approved the
 [desktop and mobile designs](../prototypes/pc16/README.md), implementation,
 and an independent read-only review. The scope includes the 21 SQL files
 and their callers transferred on 22 December. Acceptance still depends on
-the [brief](../../prs/PRs/PC-16-network-travel.md) and its prerequisites.
+the [brief](../../prs/done/PC-16-network-travel.md) and its prerequisites.
 
 ## What works locally
 
