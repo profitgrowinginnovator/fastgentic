@@ -1572,3 +1572,26 @@ A fresh request at revision two failed. Formatting and targeted Clippy passed.
 The synthetic issuer supplies both digests. This checks atomic consumption
 of pre-authorized inputs for one exchange. It does not authenticate real
 signatures, execute a payment or replace live settlement readiness checks.
+
+### H12 pending proposal recovery · 30 December 2026
+
+```sh
+cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog portfolio::proposal -- --ignored --nocapture
+```
+
+Passed in 146.18 s with the same signed SQLite guest as H11. Formatting
+and targeted Clippy passed. The historical coordinator created a synthetic
+sale, two instructions and a £615,000 proposal against £625,000. Executing
+supersession and acceptance inside a rolled-back transaction produced the
+reference projection. The importer read the pending state read-only.
+
+After reopening, import replay succeeded. Substitution of either instruction,
+a different case, a skipped edition, the previous price and a stale write
+precondition each failed without a logical database change. On acceptance
+and a second restart, replay left one current projection matching the legacy
+result including both instruction digests. Another actor could not read it.
+The original synthetic file remained byte-identical.
+
+This verifies the current deal projection only. The test supplies a scoped
+synthetic owner. Live coordinator routing, independent consent validation
+and migration of the complete historical event stream remain separate.

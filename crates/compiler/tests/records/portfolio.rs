@@ -729,3 +729,6 @@ async fn revoke_review() {
 
 #[path = "settlement.rs"]
 mod settlement;
+
+#[path = "proposal.rs"]
+mod proposal;
