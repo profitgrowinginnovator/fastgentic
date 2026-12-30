@@ -1820,3 +1820,26 @@ snapshots, receiver restart and offline cache matched. Route totals differed
 from the earlier 520/593 run only in document_asset, with two reads instead
 of one. The new totals were 521 completed executions and 594 effects.
 The earlier timeout did not recur. Its original cause remains unknown.
+
+### H22–H23 · Owner review of working screens · 30 December 2026
+
+The owner accepted the displayed 40 home pages and 61 sale captures.
+The [manual homes](pc17/homes/manual.json), [assisted homes](pc17/homes/assisted.json)
+and [sale steps](pc17/homes/sale-steps.json) record exact image hashes.
+Acceptance covers only those images. It does not cover other visual
+states or the operational reliability of the underlying delivery.
+
+Run each installed rehearsal with FASTGENTIC_TEST_HOME_GALLERY pointing
+to the same empty private directory. The opt-in Playwright observer visits
+the authenticated case overview of each of five participants before
+their first action. It captures 1440 × 990 and 390 × 844 viewports in both
+themes. All 40 full pages reported zero horizontal overflow and zero
+axe-core 4.10.3 violations under the WCAG 2.0 and 2.1 A and AA checks.
+Automated checks do not prove full accessibility.
+
+The manual capture run reached registration and passed in 260.16 seconds.
+The assisted capture run stopped after step 16 of 25 before authorising
+exchange. Its 20 home pages were captured before that failure. The 18
+assisted sale images in the separate sale gallery came from the earlier
+successful sale. The other 43 sale images came from the 235.88-second
+manual rehearsal.

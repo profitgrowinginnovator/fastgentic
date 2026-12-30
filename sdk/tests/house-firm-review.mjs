@@ -157,6 +157,15 @@ try {
     assert.equal(reviews.length, 0);
     console.log(name, "ready");
   }
+  const gallery = process.env.FASTGENTIC_TEST_HOME_GALLERY;
+  if (
+    gallery &&
+    prepared &&
+    process.env.FASTGENTIC_ACTIVATION_STAGE !== "resume"
+  ) {
+    const { captureHomes } = await import("./house-gallery.mjs");
+    await captureHomes(tabs, gallery, manual ? "manual" : "assisted");
+  }
   if (simulated) {
     const page = tabs.estate_agent;
     await page.bringToFront();
