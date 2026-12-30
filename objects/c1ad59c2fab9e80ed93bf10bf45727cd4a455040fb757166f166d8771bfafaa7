@@ -1,0 +1,1 @@
+{"key_id":"development","manifest":{"abi":"fastgentic:runtime/application@0.1.0","capability":"fixture_reply","contract":"matter_portfolio.fixture_reply@1","max_grants":[],"schema":1,"tenant":"local","sha256":"{{component:10b574b47c69e1af0ec37cbf83ab1a9dc0d0c62b990e1e6c81217881ba5f839e}}","valid_until_unix_ms":"{{expires_unix_ms}}"}}

@@ -1,0 +1,21 @@
+{
+  "key_id": "development",
+  "manifest": {
+    "abi": "fastgentic:runtime/application@0.1.0",
+    "capability": "clear",
+    "contract": "sale_clearance.clear@1",
+    "max_grants": [
+      "fs:sql",
+      "invoke:clearance_open",
+      "invoke:clearance_record",
+      "invoke:sql",
+      "sql:clearance_apply",
+      "sql:clearance_check",
+      "sql:clearance_result"
+    ],
+    "schema": 1,
+    "tenant": "local",
+    "sha256": "9493ff82f6cace1c4075a659ad9b43c6529cd6761c0a6aa256e5b91f0b16c262",
+    "valid_until_unix_ms": "{{expires_unix_ms}}"
+  }
+}

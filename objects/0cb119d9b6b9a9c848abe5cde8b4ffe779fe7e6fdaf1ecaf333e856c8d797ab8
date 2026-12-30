@@ -1,0 +1,17 @@
+{
+  "key_id": "development",
+  "manifest": {
+    "abi": "fastgentic:runtime/application@0.1.0",
+    "capability": "revision_open",
+    "contract": "document_signing.revision_open@1",
+    "max_grants": [
+      "fs:sql",
+      "invoke:sql",
+      "sql:revision_open"
+    ],
+    "schema": 1,
+    "tenant": "local",
+    "sha256": "6cda48b23f92ac38822760768276d8c728277eefd7edc6743e619dfe57257bf2",
+    "valid_until_unix_ms": "{{expires_unix_ms}}"
+  }
+}

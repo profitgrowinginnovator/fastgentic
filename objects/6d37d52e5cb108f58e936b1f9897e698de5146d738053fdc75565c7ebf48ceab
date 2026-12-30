@@ -1,0 +1,25 @@
+{
+  "key_id": "development",
+  "manifest": {
+    "abi": "fastgentic:runtime/application@0.1.0",
+    "capability": "sign_revision",
+    "contract": "document_signing.sign_revision@1",
+    "max_grants": [
+      "attest:revision",
+      "fs:identity",
+      "fs:sql",
+      "fs:subjects",
+      "invoke:author_attest",
+      "invoke:signature_check",
+      "invoke:signature_record",
+      "invoke:sql",
+      "sql:signature_check",
+      "sql:signature_record",
+      "sql:signature_result"
+    ],
+    "schema": 1,
+    "tenant": "local",
+    "sha256": "6cda48b23f92ac38822760768276d8c728277eefd7edc6743e619dfe57257bf2",
+    "valid_until_unix_ms": "{{expires_unix_ms}}"
+  }
+}
