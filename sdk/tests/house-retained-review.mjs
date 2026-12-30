@@ -21,6 +21,8 @@ const start = process.env.FASTGENTIC_BEFORE_RESTART === "1";
 const checkpoint = "browser-checkpoint.json";
 const prior = start ? [] : JSON.parse(read(checkpoint));
 const decline = process.env.FASTGENTIC_TEST_DECLINE === "1";
+if (process.env.FASTGENTIC_TEST_PRICE_CHECK === "1")
+  await import("./house-upgrade-assets.mjs");
 const revisedDigest =
   process.env.FASTGENTIC_TEST_PRICE_CHECK === "1"
     ? createHash("sha256")

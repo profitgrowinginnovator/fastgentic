@@ -1328,4 +1328,12 @@ Each sale recorded one accepted outcome despite competing submissions.
 
 This tests signed manual installations through the SDK. It does not prove
 visual acceptance, a persisted business schema change, simultaneous
-assisted operation or identical frontend bytes. No shipped demo changed.
+assisted operation or an independent organisation. No shipped demo changed.
+
+The follow-up check `node sdk/tests/house-upgrade-assets.mjs` with the
+same package variables verified all three service definitions, app.js
+(`bc4580585c632012571a395b354bc1c77a4dd081d7ab0273464416f74a193056`)
+and index.html
+(`4106ed095c4b597c31c3deb16d3d66986415ede6fe527956d3e7bcd4095ad307`).
+A modified scratch copy of app.js failed comparison. The retained SDK
+client now runs this check automatically for the price confirmation test.
