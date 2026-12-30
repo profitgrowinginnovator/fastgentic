@@ -1,3 +1,4 @@
+mod accept_window;
 mod arguments;
 pub mod client;
 #[cfg(feature = "protocol-adapters")]

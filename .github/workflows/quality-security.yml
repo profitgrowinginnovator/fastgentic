@@ -164,7 +164,8 @@ jobs:
           cargo test --locked -p fastgentic-policy
       - name: Check records, provider isolation and migration recovery
         run: cargo test --locked -p fastgentic-records -p fastgentic-sqlite-provider
-      - run: cargo test --locked -p fastgentic-local-infrastructure --test peer_proof --test mcp_arguments
+      - run: cargo test --locked -p fastgentic-local-infrastructure --test peer_proof --test mcp_arguments --test accept_window
+      - run: cargo test --locked --manifest-path components/providers/attestation/Cargo.toml
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
@@ -175,7 +176,7 @@ jobs:
         run: cargo test --locked --manifest-path scripts/inventory/Cargo.toml --test isolated
       - name: Check example inputs, documentation routing and local links
         run: |
-          node --test scripts/orchestration/retirements.test.mjs scripts/orchestration/documentation.test.mjs scripts/orchestration/demo-inputs.test.mjs
+          node --test sdk/tests/house-auto-delivery.test.mjs scripts/orchestration/retirements.test.mjs scripts/orchestration/documentation.test.mjs scripts/orchestration/demo-inputs.test.mjs
           node scripts/orchestration/check-constitution.mjs --documentation
           node scripts/orchestration/readme.mjs
       - name: Check recorded worker constraints and browser syntax

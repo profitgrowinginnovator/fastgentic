@@ -152,7 +152,7 @@ mod guest {
             .ok()?;
         (data.len() as u64 <= max).then_some(data)
     }
-    fn run(ctx: &Context, input: &[u8]) -> Option<Value> {
+    async fn run(ctx: &Context, input: &[u8]) -> Option<Value> {
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .ok()?
@@ -188,7 +188,7 @@ mod guest {
                 .ok()?;
             let token =
                 zeroize::Zeroizing::new(String::from_utf8(bounded("/dispatch/token", 64)?).ok()?);
-            let ack = outbound::send(addr, &token, &body);
+            let ack = outbound::send(addr, &token, &body).await;
             if let Some(raw) = ack
                 && let Some(verified) = inbox::verify_acknowledgment(
                     a,
@@ -348,7 +348,7 @@ mod guest {
         }
         async fn step(ctx: Context, input: Vec<u8>, checkpoint: Option<Vec<u8>>) -> StepResult {
             if checkpoint.is_none()
-                && let Some(out) = run(&ctx, &input)
+                && let Some(out) = run(&ctx, &input).await
             {
                 return StepResult::Completed(out.to_string().into_bytes());
             }
