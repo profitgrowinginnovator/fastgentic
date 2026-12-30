@@ -72,7 +72,7 @@ Apply [PC-15.5](../done/PC-15.5-self-describing-applications.md) to every suppor
 
 - [ ] Supply compatible descriptors for the conventional and digitally assisted purchase. Both discover signed property records, evidence storage, document review, signature, notification, workforce and migration requirements. Prepare one sale and five private invitations per mode through the same gateway. Never store invitations in templates.
 - [ ] Discover Rig, retrieval and delegated worker requirements only for selected capabilities. Test both modes with their minimum settings. Deny unauthorized firm credentials, missing required provider grants and cross-party access. Keep oversight and independent signatures in digital mode.
-- [ ] Rehearse the upgrade from each pinned published walkthrough. Preserve document hashes, pending approvals and seller and buyer histories. Show that a mode-specific compatible update ships without a host or webchat rebuild.
+- [x] Rehearse the upgrade from each pinned published walkthrough. See the [four historical installations](../../docs/evidence/PR-PC-17.md#h18--historical-package-inputs) and [compatible JSON change](../../docs/evidence/PR-PC-17.md#h19--additional-price-confirmation-across-rollback--30-december-2026). Preserve document hashes, pending approvals and seller and buyer histories. Show that a mode-specific compatible update ships without a host or webchat rebuild.
 
 ## Objective
 

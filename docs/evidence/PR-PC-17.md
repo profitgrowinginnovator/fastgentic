@@ -2034,3 +2034,36 @@ pending decisions through stopped database reimport. The original
 session resumed after upgrade and the new session after rollback.
 Both preserved their execution pins. Unassigned, concurrent losing and
 stale approvals were rejected.
+
+With the versioned descriptor harness at ec040162, all three assisted
+rehearsals passed on macOS arm64 with local Gemma 3.
+
+| Publisher version | Seconds | Prior worker executions | Replacement worker executions |
+| --- | ---: | ---: | ---: |
+| 0.5.6 | 157.13 | 4 → 6 | 4 → 6 |
+| 0.5.8 | 162.77 | 4 → 6 | 4 → 6 |
+| 0.5.9 | 147.30 | 4 → 6 | 4 → 6 |
+
+Each pair preserved four original execution IDs and pinned digests
+through database reimport, with two findings per firm. The old session
+resumed after concurrent preparation and the new one after explicit
+rollback. Each handled one additional submission per firm. No service
+made a human decision. The test checked the signed worker source against
+the session composition, rejected a stale publication and preserved the
+sequence high-water mark.
+
+These are the signed snapshots identified by installation digest in the
+inventory. The assisted 0.5.6 snapshot differs from the 27 December
+development rehearsal. The historical webchat hashes also differ. The
+separate H19 price confirmation exercise proves a compatible JSON change
+with the same host and webchat. The current manual and assisted webchat
+hash is bc4580585c632012571a395b354bc1c77a4dd081d7ab0273464416f74a193056.
+
+The CLI suite passed 92 tests with six ignored by default. The
+`fastgentic-events` scoped_flows suite passed 11 including altered gift
+amounts. Targeted CLI Clippy with warnings denied, Rust formatting,
+the house migration checks, both inventory checks and distribution
+check-sources passed. The inventory still contains 112 granted SQL
+statements and 21 other retained SQL files. These tests cover recovery
+of the existing installations. They do not establish parity for replacing
+those paths with shared record plans.
