@@ -5,7 +5,6 @@ import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const current = process.argv.includes("--current-detail");
 const db = new DatabaseSync(":memory:");
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 try {
@@ -21,12 +20,12 @@ try {
     "document-publications",
     "document-approvals",
     "settlement-tasks",
-    ...(current ? ["offer-decisions"] : []),
+    "offer-decisions",
   ])
     db.exec(read(name + ".sql"));
   const query = (name) => db.prepare(read("statements/" + name + ".sql"));
   const issue = db.prepare("INSERT INTO matter_mandate VALUES (?,?,?,?,?,?)");
-  const detail = current ? query("matter_detail_price") : query("matter_detail_sale");
+  const detail = query("matter_detail_price");
   const open = query("settlement_check");
   const commit = query("settlement_apply");
   const receipt = query("settlement_result");

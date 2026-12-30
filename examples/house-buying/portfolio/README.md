@@ -185,8 +185,7 @@ stay out of the public alias map. The workspace reads pending publication jobs f
 Provision a job for an authorised publisher and an existing submission.
 The publisher opens the task, then confirms publication through the signed
 action. Grant `deliver:confirm_publication` to the publisher. Use the
-versioned `matter_detail_tasks` named statement and scope for the new
-release, keeping the original `matter_detail` statement for older releases.
+`matter_detail_price` read grant after applying all portfolio migrations.
 The output disappears after the revision records successfully.
 
 ## Independent document approval
@@ -221,9 +220,8 @@ independent-firm and settlement workflows.
 ## Settlement decisions in 0.8.0
 
 Install `settlement-tasks.sql` after membership and the coordinator schema.
-Keep both prior detail statements for retained applications. The new
-definition uses `matter_detail_sale`. It needs the matching named read
-grant for authorised participants. Only the four flows are public
+Grant authorised participants the current `matter_detail_price` read
+after the revised offer migration. Only the four flows are public
 settlement operations. Never expose the nested record routes or SQL
 provider as SDK aliases.
 
@@ -259,8 +257,8 @@ Never run this test against live or retained customer data.
 ## Revised offers in 0.9.0
 
 Apply `offer-decisions.sql` in addition to the preceding migrations.
-The new detail query is `matter_detail_price`. Keep the older statements
-for pinned releases. Register the three price statements and
+The new detail query is `matter_detail_price`. Keep the original signed packages and databases
+for pinned releases. Upgrade a private copy before enabling the current reader. Register the three price statements and
 `settlement_check`, `settlement_apply`, `settlement_result` with the
 appropriate provider and application permissions. The internal settlement
 routes keep their names. A compatible environment needs the new grants

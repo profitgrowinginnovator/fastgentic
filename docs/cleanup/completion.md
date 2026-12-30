@@ -34,7 +34,7 @@ external inputs and two require owner decisions.
   assignment discovery, signed diagnostics and in-app recovery. The signed
   Network inference and Travel supplier crash checks use separate source
   fixtures. See the [local controls](../evidence/PR-PC-16.md#local-authorization-and-recovery-qualification--29-december-2026).
-- PC-17 has 137 historical SQL dispositions after three retirements. Compare
+- PC-17 has 134 active SQL files after six retirements. Compare
   callers before counting migrations. Unattended pickup with both firm tabs
   closed, original-document authority through rollback, JSON activation and
   final visual acceptance remain separate from simulation.
@@ -110,8 +110,8 @@ Use the [21-row ledger](../evidence/pc16/legacy.tsv) and [packaging changes](../
 
 ## PC-17 domain work
 
-The original 140 SQL files include three reviewed retirements. The remaining
-137 are divided below. These are historical obligations even where the current
+The original 140 SQL files include six reviewed retirements. The remaining
+134 are divided below. These are historical obligations even where the current
 signed workflow already works. For H8–H17 compare each old statement with its
 current JSON operation first. Where already equivalent, change only tests,
 caller references and the ledger. Apply the same scenarios to manual and
@@ -127,9 +127,9 @@ digital policies with equivalent starting facts and one unchanged SDK digest.
 | H6 proof 75 | H house-auto-delivery.mjs, house-supervised-receiver.mjs and journal-revocation.mjs. Crash either side of receipt journalling. Compare independent receiver and original artifacts. | T(H6). Exactly one acknowledged original per version. Unknown outcomes reconcile before retry, revoked credentials fail. | H5 |
 | H7 proof 75 | H local findings and gift handoff. Exercise live scoped retrieval, private declaration and changed evidence under each firm's own identity. | T(H7). Exact version and passage cited, superseded findings invalid, uncertain evidence escalates, zero model signatures, exchange authorisations or money movements. | H4, S7 |
 | H8 proof 60 | S D and compiler records. Exercise partial uniqueness and atomic status audit with competing assignment and reservation keys. | T(H8) + R. One winner per scope, successor after closure, old rows retained, failed transition changes neither state nor audit. | S2, two unrelated signed consumers |
-| H9 code 75 | Portfolio 37, first slice. Redirect membership, workspace, matter detail, pagination and price callers, including the three grantless detail probes. | T(H9) + L. Equal role views, pagination, prices and denials at each revision. | H1, S3, S6 |
+| H9 code 75 | Portfolio 34, first slice. Redirect membership, workspace, matter detail, pagination and price callers. [Three ungranted readers retired](portfolio-retirement.md). | T(H9) + L. Equal role views, pagination, prices and denials at each revision. | H1, S3, S6 |
 | H10 code 75 | Portfolio second slice. Replace document assets, submissions, publication, review and approval paths with reviewed records and artifact references. | T(H10) + L. Each operation and receipt matches the historical projection and H5 hashes. | H5, H9 |
-| H11 code 60 | Portfolio last slice. Bind settlement tasks and check, apply and result to current approvals and input digests. | T(H11) + L. One simulated settlement on replay and restart. Changed inputs stop before effects. All 37 accounted for. | H8–H10 |
+| H11 code 60 | Portfolio last slice. Bind settlement tasks and check, apply and result to current approvals and input digests. | T(H11) + L. One simulated settlement on replay and restart. Changed inputs stop before effects. All 34 remaining paths accounted for. | H8–H10 |
 | H12 code 75 | Coordinator 42, first slice. Replace schema, case opening, instruction, proposal, acceptance and supersession callers. | T(H12) + F. One correlated sale, current proposal only, both firm instructions retained. | H3, H8 |
 | H13 code 75 | Coordinator second slice. Migrate legal checks, blockers, case status, fraud, escalation, payee, date and withdrawal transitions. | T(H13). No advance through disputed dates, failed checks, withdrawal or fraud hold. Replay preserves the latest valid owner. | H12 |
 | H14 code 75 | Coordinator last slice. Bind funds, reconciliation, exchange, completion, registration and keys to signed events. | T(H14) + L. Ordered receipt chain, no duplicate effect, all 42 paths mapped. | H11, H13, S5 |

@@ -204,33 +204,17 @@ for (const path of tracked) {
   }
 }
 const statements = buckets.get("PC-17").filter((p) => p.includes("/statements/"));
-const portfolio = "examples/house-buying/portfolio/";
-const probes = new Map([
-  ["matter_detail", "workspace-entry-check.mjs"],
-  ["matter_detail_sale", "settlement-check.mjs"],
-  ["matter_detail_tasks", "document-publication-check.mjs"],
-]);
-for (const [name, file] of probes) {
-  const source = read(portfolio + file);
-  assert.ok(
-    source.includes('source("./statements/' + name + '.sql")') ||
-      source.includes('query("' + name + '")'),
-    "Recheck portfolio probe " + file,
-  );
-}
 for (const path of retiredStatements) {
   assert(!bindings.has(path), "Retired statement has an active grant " + path);
 }
 assert.deepEqual(
   statements.filter((path) => !bindings.has(path)).sort(),
-  [...probes.keys()].map((name) => portfolio + "statements/" + name + ".sql").sort(),
+  [],
   "Reconcile house-buying SQL permissions and dynamic callers before retirement",
 );
 if (process.argv.includes("--statement-callers")) {
   for (const path of statements.slice().sort()) {
-    const id = path.split("/").at(-1).slice(0, -4);
-    const callers = bindings.get(path) ??
-      (probes.has(id) ? [portfolio + probes.get(id)] : ["dynamic discovery unresolved"]);
+    const callers = bindings.get(path);
     console.log(path, callers.join(","));
   }
 }
@@ -241,10 +225,6 @@ for (const runner of suites)
   execFileSync(process.execPath, [runner], { stdio: "inherit", timeout: 180000 });
 
 execFileSync(process.execPath, ["scripts/check-coordinator-recovery.mjs"], {
-  stdio: "inherit",
-  timeout: 30000,
-});
-execFileSync(process.execPath, ["scripts/check-portfolio-upgrade.mjs"], {
   stdio: "inherit",
   timeout: 30000,
 });
@@ -267,10 +247,9 @@ if (process.argv.includes("--house-dispositions")) {
     }
     assert(remaining.delete(path), path);
     const grant = bindings.get(path);
-    const probe = probes.get(path.split("/").pop().slice(0, -4));
-    const caller = grant?.join(",") ?? (probe ? portfolio + probe : discovery);
+    const caller = grant?.join(",") ?? discovery;
     assert(caller?.trim(), path);
-    rows.push([path, grant ? "grant" : probe ? "probe" : "historical-discovery", caller]);
+    rows.push([path, grant ? "grant" : "historical-discovery", caller]);
   }
   assert.equal(remaining.size, 0);
   assert.equal(rows.length, 140, "Reconcile original PC-17 transfer");

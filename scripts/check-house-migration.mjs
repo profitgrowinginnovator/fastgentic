@@ -62,13 +62,10 @@ try {
       timeout: 30000,
     });
 
-  for (const name of ["workspace-entry", "document-publication", "settlement"]) {
-    execFileSync(process.execPath, ["portfolio/" + name + "-check.mjs", "--current-detail"], {
-      cwd: stage,
-      stdio: "inherit",
-      timeout: 30000,
-    });
-  }
+  execFileSync(process.execPath, ["scripts/check-portfolio-upgrade.mjs"], {
+    stdio: "inherit",
+    timeout: 30000,
+  });
 
   const prepared = new Set();
   const seller = new DatabaseSync(":memory:");

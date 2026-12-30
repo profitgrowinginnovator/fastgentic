@@ -60,6 +60,39 @@
         "scripts/demos/webchat-browser.mjs"
       ],
       "reason": "PC-16 replaced the standalone Network Desk publisher with the signed webchat builder. Existing snapshots, source incident checks and projection readers remain available."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/matter_detail.sql",
+      "base": "64760769b22aca06283030346586f6bb24d9eff6a45f626608cf49eca93bde4b",
+      "replacement": [
+        "examples/house-buying/portfolio/statements/matter_detail_price.sql",
+        "examples/house-buying/portfolio/workspace-entry-check.mjs",
+        "scripts/check-portfolio-upgrade.mjs",
+        "docs/cleanup/portfolio-views.json"
+      ],
+      "reason": "No signed grant. The current detail reader covers the historical fields after upgrade. Preserve the original installed artifacts and databases for rollback."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/matter_detail_sale.sql",
+      "base": "091df23b6cffe4d803fef4b96d2db1e4a18c7f92c56362a422e11fd3a6c1f40d",
+      "replacement": [
+        "examples/house-buying/portfolio/statements/matter_detail_price.sql",
+        "examples/house-buying/portfolio/settlement-check.mjs",
+        "scripts/check-portfolio-upgrade.mjs",
+        "docs/cleanup/portfolio-views.json"
+      ],
+      "reason": "No signed grant. The current detail reader covers the historical fields after upgrade. Preserve the original installed artifacts and databases for rollback."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/matter_detail_tasks.sql",
+      "base": "bd42634c36eb667afc8ea0a91915f1fa516153a2fdbb06650df0dac5b1d56307",
+      "replacement": [
+        "examples/house-buying/portfolio/statements/matter_detail_price.sql",
+        "examples/house-buying/portfolio/document-publication-check.mjs",
+        "scripts/check-portfolio-upgrade.mjs",
+        "docs/cleanup/portfolio-views.json"
+      ],
+      "reason": "No signed grant. The current detail reader covers the historical fields after upgrade. Preserve the original installed artifacts and databases for rollback."
     }
   ],
   "extraSql": [
@@ -160,20 +193,20 @@
     {
       "path": "examples/house-buying/portfolio/workspace-entry-check.mjs",
       "prior": "c721f266f30e6916fa503dae4e031af607de166486600d41cbc444d09e704541",
-      "hash": "f611e209caabeefa9b48ff22757100ec972c83f4d9f42e7ba40a4cc1b3796ba7",
-      "reason": "PC-17 repeats the retained detail assertions against the current signed portfolio read after applying the matching migrations."
+      "hash": "810b158b506f7966d1fb74db8e4c72abadb0fd80b348a13d099a406bcdb5fa66",
+      "reason": "PC-17 uses the granted detail projection after upgrading historical copies. No retired statement is loaded."
     },
     {
       "path": "examples/house-buying/portfolio/document-publication-check.mjs",
       "prior": "7dd47753e92fdce7799aaeb37053f1bd6ad4be116ddd6aca5ea035113073b735",
-      "hash": "d48d43546a126fe726895e18e8495e245d2d7c83e8af589723ee672a4ac71bfb",
-      "reason": "PC-17 repeats the retained detail assertions against the current signed portfolio read after applying the matching migrations."
+      "hash": "1b42c9d8d825b1e12afd7d5d2d1d2bf8ba202152acd767102cf9197d623657ef",
+      "reason": "PC-17 uses the granted detail projection after upgrading historical copies. No retired statement is loaded."
     },
     {
       "path": "examples/house-buying/portfolio/settlement-check.mjs",
       "prior": "bce47a0453443ab133b96c294e804d5af3b71c4850e3ec9344f534920a632a0d",
-      "hash": "5ec7924cd2a242fc48b3a7da197af46b1d3274650974d7c00c3ab50815cef142",
-      "reason": "PC-17 repeats the retained detail assertions against the current signed portfolio read after applying the matching migrations."
+      "hash": "49050ca3f3529d9d737b7224d8b49244aa619ab2168b8461176af89459aa9e60",
+      "reason": "PC-17 uses the granted detail projection after upgrading historical copies. No retired statement is loaded."
     },
     {
       "path": "examples/explorer/fixture.mjs",

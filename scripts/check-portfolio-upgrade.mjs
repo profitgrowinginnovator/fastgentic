@@ -205,24 +205,40 @@ function views(db, reader) {
   });
 }
 
-function compare(previous, next) {
-  for (const [i, before] of previous.entries()) {
-    assert.deepEqual(next[i].rows, before.rows);
-    assert.deepEqual(next[i].entry, before.entry);
-    for (const [n, detail] of before.details.entries()) {
-      const after = next[i].details[n];
-      if (!detail) assert.equal(after, undefined);
-      else
-        for (const [key, value] of Object.entries(detail))
-          assert.equal(
-            after[key],
-            key === "next_step" && detail.case_id === "sale-0"
-              ? "A revised offer is awaiting a decision. Exchange is paused."
-              : value,
-            key,
-          );
+// Captured on a849c1ec before removing the three ungranted readers.
+// Compare all five identities, including denied rows. The new reader
+// explicitly pauses exchange on a pending offer (see the review record).
+const historical = JSON.parse(
+  readFileSync(
+    new URL("../docs/cleanup/portfolio-views.json", import.meta.url),
+  ),
+);
+function compare(reader, db) {
+  const { columns, upgraded_sha256 } = historical[reader];
+  const result = views(db, current);
+  for (const { details } of result) {
+    for (const [i, row] of details.entries()) {
+      if (!row) continue;
+      for (const name of columns) assert.ok(Object.hasOwn(row, name), name);
+      details[i] = Object.fromEntries(columns.map((name) => [name, row[name]]));
     }
   }
+  assert.equal(
+    createHash("sha256").update(JSON.stringify(result)).digest("hex"),
+    upgraded_sha256,
+    reader,
+  );
+}
+
+// Compare the actual tables, including row IDs and sequence counters,
+// across the interrupted migration and the read-only rollback.
+function contents(db, tables) {
+  return tables.map((name) => {
+    assert.match(name, /^[a-z][a-z0-9_]*$/);
+    return db
+      .prepare('SELECT rowid AS _rowid, * FROM "' + name + '" ORDER BY rowid')
+      .all();
+  });
 }
 
 function verifyDecision(db) {
@@ -297,7 +313,14 @@ async function upgrade(reader, offset) {
     const frozen = readFileSync(original);
     const pinned = open(original, true);
     try {
-      const before = views(pinned, reader);
+      const tables = pinned
+        .prepare(
+          "SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name",
+        )
+        .all()
+        .map((row) => row.name);
+      const before = contents(pinned, tables);
+      checkDocuments(pinned);
       await backup(pinned, copy);
       const pending = steps.slice(offset);
       // Stop between schema commits, then replay from the same version.
@@ -305,14 +328,16 @@ async function upgrade(reader, offset) {
       try {
         for (const name of pending.slice(0, -1)) partial.exec(sql(name));
         assert.throws(() => query(partial, current), /no such (table|view)/);
-        assert.deepEqual(views(partial, reader), before);
+        assert.deepEqual(contents(partial, tables), before);
+        checkDocuments(partial);
       } finally {
         partial.close();
       }
       const candidate = open(copy);
       try {
         for (const name of pending) candidate.exec(sql(name));
-        compare(before, views(candidate, current));
+        assert.deepEqual(contents(candidate, tables), before);
+        compare(reader, candidate);
         // Keep verification votes separate from the migrated pending offer.
         await backup(candidate, migrated);
         verifyDecision(candidate);
@@ -333,26 +358,26 @@ async function upgrade(reader, offset) {
       } finally {
         candidate.close();
       }
-      // Rolling the reader back on the expanded schema must retain new work.
-      const oldReader = open(copy, true);
+      // Reopening the upgraded database must retain committed decisions.
+      const reopened = open(copy, true);
       try {
-        checkDocuments(oldReader);
-        checkReviews(oldReader, offset);
+        checkDocuments(reopened);
+        checkReviews(reopened, offset);
         assert.equal(
-          query(oldReader, reader).get("local", "buyer", "sale-0")
+          query(reopened, current).get("local", "buyer", "sale-0")
             .accepted_price,
           "£620,000.00",
         );
         assert.equal(
-          query(oldReader, reader).get("other", "buyer", "sale-0"),
+          query(reopened, current).get("other", "buyer", "sale-0"),
           undefined,
         );
       } finally {
-        oldReader.close();
+        reopened.close();
       }
       const verified = open(migrated, true);
       try {
-        compare(before, views(verified, current));
+        compare(reader, verified);
         checkReviews(verified, offset);
         assert.equal(
           verified
@@ -378,10 +403,20 @@ async function upgrade(reader, offset) {
       await backup(pinned, restored);
       const rollback = open(restored, true);
       try {
-        assert.deepEqual(views(rollback, reader), before);
+        assert.deepEqual(contents(rollback, tables), before);
+        checkDocuments(rollback);
+        assert.throws(() => query(rollback, current), /no such (table|view)/);
         if (offset) checkReviews(rollback, offset);
+        await backup(rollback, join(dir, "retry.sqlite"));
       } finally {
         rollback.close();
+      }
+      const retry = open(join(dir, "retry.sqlite"));
+      try {
+        for (const name of pending) retry.exec(sql(name));
+        compare(reader, retry);
+      } finally {
+        retry.close();
       }
     } finally {
       pinned.close();
