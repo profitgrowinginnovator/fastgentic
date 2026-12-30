@@ -726,3 +726,6 @@ async fn revoke_review() {
         assert_eq!(fs::read(file).unwrap(), prior);
     }
 }
+
+#[path = "settlement.rs"]
+mod settlement;

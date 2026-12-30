@@ -1550,3 +1550,25 @@ Only the original authorized replay succeeded. The logical database and
 audit stayed unchanged across rejected operations and replay. Grants here
 are supplied at the kernel boundary, so this does not exercise changes
 to online gateway enrollment or refresh a live session.
+
+### H11 synthetic exchange with two guarded writes
+
+```sh
+node examples/house-buying/portfolio/settlement-check.mjs
+cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog portfolio::settlement -- --ignored --nocapture
+```
+
+The existing SQL control passed all four decisions. The records probe
+passed in 97.74 s with the signed SQLite guest
+`cec456455924b006a9b055799f29c38ee0ad797af3b367428ecbec3c93727ec7`.
+An initial audit query used the wrong namespace length. After correction
+the independent reader saw one ordered receipt finalizing the mandate
+and figures together. Changing the matter, edition, event, approval
+digest, price digest or expected revision left the full logical dump
+unchanged. The changed price exercises the second guard. Reopening the
+provider and replaying returned success without a second receipt.
+A fresh request at revision two failed. Formatting and targeted Clippy passed.
+
+The synthetic issuer supplies both digests. This checks atomic consumption
+of pre-authorized inputs for one exchange. It does not authenticate real
+signatures, execute a payment or replace live settlement readiness checks.
