@@ -1,0 +1,1 @@
+{"key_id":"peer","manifest":{"schema":1,"abi":"fastgentic:runtime/application@0.1.0","tenant":"local","capability":"maintenance_window","contract":"calendar.maintenance_window@1","max_grants":[],"valid_until_unix_ms":"{{expires_unix_ms}}","sha256":"2d66d9141a5863249f145bf3db8f69ab0b4bd142cf5b27d387a4e9468498e0bb"}}
