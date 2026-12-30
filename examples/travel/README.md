@@ -4,7 +4,7 @@ FG101 from Edinburgh to London is cancelled. In the
 [webchat preview](../../docs/demos/network-travel.md#my-journey), compare
 the two journeys, check the fare against company policy and choose a route.
 The [signed flow](decisions.json) controls who can decide and what happens
-next. All bookings are simulated. Use Fastgentic 0.5.5 with the
+next. All bookings are simulated. Use Fastgentic 0.5.6 or later with the
 [signed Travel package](../../README.md#network-operations-and-travel-preview).
 
 Build the current source with the matching host and execution store for
