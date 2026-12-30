@@ -272,24 +272,24 @@
     "items": [
       {
         "id": "alex_morgan",
+        "execution": "gateway-f77080ceb52ee35d198fddd40f853018f9ce6d1b58f9056ff098902dc59fce2f",
         "amount": 135
       },
       {
         "id": "mina_lee",
+        "execution": "gateway-0cce6d0625eca80cd4be2bbf187ee27a1843630e63ef68ae94a9419dd50f85e2",
         "amount": 135
       },
       {
         "id": "omar_diaz",
+        "execution": "gateway-8f77bcd5a3491fb701573fabf316b25cd99381f609406a95c4fe0592f2b27239",
         "amount": 135
       },
       {
         "id": "zoe_chen",
+        "execution": "gateway-e8d00b3f946c9f29e8c1e5139ef747f1646ad96c850d8017e50beae0eed99ae7",
         "amount": 135
       }
-    ],
-    "discovery": {
-      "route": "journey",
-      "subscription": "review_fare"
-    }
+    ]
   }
 }
