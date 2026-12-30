@@ -1337,3 +1337,30 @@ and index.html
 (`4106ed095c4b597c31c3deb16d3d66986415ede6fe527956d3e7bcd4095ad307`).
 A modified scratch copy of app.js failed comparison. The retained SDK
 client now runs this check automatically for the price confirmation test.
+
+### H19 · Simultaneous assisted and manual installations
+
+30 December 2026, macOS arm64, installed 0.5.6 candidate. Use the H18
+assisted and H19 manual environments in separate processes with separate
+package variables. Set FASTGENTIC_TEST_OVERLAP to the absolute path of
+one fresh private temporary directory in the assisted process. Start its
+concurrent_portable_upgrade_and_pinned_rollback test first. Wait for
+`ready` in that directory. Run the complete H19 manual test with
+FASTGENTIC_TEST_PRICE_CHECK=1. Only after successful exit create an
+empty `completed` file in that directory. Wait for assisted exit too.
+Discard the directory after each pair. The assisted client times out if
+manual never finishes. Neither marker carries session data.
+
+Manual passed in 128.58 s, with eight pinned executions, new confirmations,
+stale action denial, stale publication rejection and explicit rollback.
+The paused assisted gateway stayed live and answered authenticated entry
+before and after that interval. Four finding fingerprints and the human
+decision count remained unchanged. The queued contribution was handled
+on resume. Assisted passed in 337.28 s including the manual interval.
+Each installed worker version resumed four original executions and
+finished with six verified pins, including a new seller submission.
+The signed worker sources were
+`e38db4e92bb36b84813c5d0a66316da012a25f42abf82c4ed3d3dd8ab1fd82eb`
+and `5cfea817bef1d0bb5b602a71e9752186799e2c1b133d57ca5706501911f8bf97`.
+This covers overlapping independent installations with real local inference.
+It does not migrate business rows between the two sales.

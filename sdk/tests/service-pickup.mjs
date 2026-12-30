@@ -189,3 +189,41 @@ writeFileSync(pinFile, JSON.stringify(pins), {
   flag: phase === "pause" ? "wx" : "w",
   mode: 0o600,
 });
+
+// Hold one live, paused gateway across the other installation's entire
+// signed upgrade and rollback. The second assisted installation skips the
+// rendezvous. Use an empty, private directory per test.
+const overlap = process.env.FASTGENTIC_TEST_OVERLAP;
+if (overlap && phase === "pause") {
+  let first = false;
+  try {
+    writeFileSync(join(overlap, "ready"), "paused", {
+      flag: "wx",
+      mode: 0o600,
+    });
+    first = true;
+  } catch (error) {
+    if (error.code !== "EEXIST") throw error;
+    assert.equal(readFileSync(join(overlap, "completed"), "utf8"), "");
+  }
+  if (first) {
+    for (;;) {
+      try {
+        assert.equal(readFileSync(join(overlap, "completed"), "utf8"), "");
+        break;
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+      }
+      await delay(500, undefined, { signal });
+    }
+    await checkEntry(
+      endpoint,
+      readFileSync(join(root, "credentials/website/buyer"), "utf8").trim(),
+    );
+    await check(2, 2, JSON.parse(readFileSync(checkpoint, "utf8")).prior);
+    assert.equal(decisions(), before);
+    console.log(
+      "Live assisted gateway retained paused work across manual rollback",
+    );
+  }
+}
