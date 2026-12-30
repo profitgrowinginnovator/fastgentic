@@ -2,6 +2,7 @@
 import { createHash, createPublicKey, verify } from "node:crypto";
 import { join } from "node:path";
 import { readFileSync, existsSync } from "node:fs";
+import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
@@ -18,8 +19,23 @@ export async function observeDelivery(cwd, a, db, confirm) {
   assert.equal(stored.get(task), undefined);
   const ready = JSON.parse(readFileSync(join(cwd, "../../receiver.ready")));
   assert.deepEqual(ready, { ready: true, port: Number(listen.split(":")[1]) });
+  await confirmAndObserve(cwd, a, db, confirm);
+}
+
+// Signing and delivery commit independently. Poll only the local receipt.
+// A missing receipt never authorises sending the document a second time.
+export async function confirmAndObserve(cwd, a, db, confirm, publicKeyFile) {
+  const task = a.subject.task;
+  assert(
+    db.prepare("SELECT 1 FROM signature_dispatch WHERE task=?").get(task),
+    "Automatic dispatch was not enrolled",
+  );
+  const stored = db.prepare("SELECT 1 FROM delivery_receipt WHERE task=?");
+  assert.equal(stored.get(task), undefined);
   await confirm();
-  verifyDelivery(cwd, a, db);
+  const deadline = performance.now() + 45000;
+  while (!stored.get(task) && performance.now() < deadline) await delay(250);
+  verifyDelivery(cwd, a, db, publicKeyFile);
 }
 
 export function verifyDelivery(
@@ -35,7 +51,20 @@ export function verifyDelivery(
     "SELECT acknowledgment,digest FROM delivery_receipt WHERE task=?",
   );
   const row = stored.get(task);
-  assert(row, "No verified delivery was committed");
+  if (!row) {
+    const pending = db
+      .prepare("SELECT 1 FROM pending_delivery WHERE task=?")
+      .get(task);
+    const received = existsSync(join(cwd, inbox));
+    // Report only state. The inbox itself contains private document proofs.
+    assert.fail(
+      "Missing delivery receipt; eligible=" +
+        Boolean(pending) +
+        ", receiver entry=" +
+        received +
+        ". Reconcile before retry.",
+    );
+  }
   const { approval, countersignature, ack } = JSON.parse(read(inbox));
   assert.equal(row.acknowledgment, JSON.stringify(ack));
   assert.equal(row.digest, hash(row.acknowledgment));

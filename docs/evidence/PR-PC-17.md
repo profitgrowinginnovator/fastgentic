@@ -1795,3 +1795,28 @@ findings. Both cases preserved the human decision rows and matched local,
 loopback and offline packages. Neither used a conveyancer login or browser.
 This covers enrolled document intake within one synthetic installation.
 The five-party interactive journey still coordinates browser sessions.
+
+### H6 · Independent delivery observation
+
+The signing harness checks automatic dispatch enrolment and absence of
+an existing receipt before confirming once. It then observes the sender's
+database for at most 45 seconds without sending another request. A missing
+receipt reports whether the pair is still eligible and whether the independent
+receiver has an inbox entry. Presence alone does not establish authenticity.
+The observer still requires a verified signature, task, recipient, original
+proofs and matching receipt digest.
+
+On Node 24.18.0 both new tests in
+`node --test sdk/tests/house-auto-delivery.test.mjs` passed. The combined
+enrollment, launch, input, delivery and retirement suite passed 22 tests.
+The migration inventory still reports 133 active SQL files and 112 grants.
+
+An initial manual rehearsal incorrectly inherited assisted model settings
+and failed installation with an unknown deployment key. With those settings
+unset the installed manual 0.5.6 rehearsal passed in 235.88 seconds using
+`prepare_built_portable_package --ignored --nocapture` and
+`FASTGENTIC_COMPLETE_SALE=1`. DOCX and PMD receipts, registration, reopened
+snapshots, receiver restart and offline cache matched. Route totals differed
+from the earlier 520/593 run only in document_asset, with two reads instead
+of one. The new totals were 521 completed executions and 594 effects.
+The earlier timeout did not recur. Its original cause remains unknown.
