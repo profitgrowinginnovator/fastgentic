@@ -1,4 +1,5 @@
 // Independent SDK client for two concurrently installed synthetic sales.
+import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -20,6 +21,16 @@ const start = process.env.FASTGENTIC_BEFORE_RESTART === "1";
 const checkpoint = "browser-checkpoint.json";
 const prior = start ? [] : JSON.parse(read(checkpoint));
 const decline = process.env.FASTGENTIC_TEST_DECLINE === "1";
+const revisedDigest =
+  process.env.FASTGENTIC_TEST_PRICE_CHECK === "1"
+    ? createHash("sha256")
+        .update(
+          readFileSync(
+            join(process.env.FASTGENTIC_NEXT_PACKAGE, "application.wasm"),
+          ),
+        )
+        .digest("hex")
+    : undefined;
 const reviews = [
   ["buyer_conveyancer", "seller_conveyancer", "lender"],
   ["seller_conveyancer", "buyer_conveyancer", "fixtures"],
@@ -71,12 +82,15 @@ for (const [index, [actor, peer, document_id]] of reviews.entries()) {
     assert.equal(result.status, "waiting");
     id = result.execution;
   } else id = prior[index][1];
-  const view = await client.presentation(id);
+  let view = await client.presentation(id);
+  const check = !document_id && view.applicationDigest === revisedDigest;
   assert.deepEqual(
     view.actions.map((a) => a.label).sort(),
     document_id
       ? ["Record document review"]
-      : ["Accept revised offer", "Decline revised offer"],
+      : check
+        ? ["Confirm price details"]
+        : ["Accept revised offer", "Decline revised offer"],
   );
   assert.match(view.applicationDigest, /^[0-9a-f]{64}$/);
   const other = read("credentials/website/" + peer);
@@ -92,6 +106,26 @@ for (const [index, [actor, peer, document_id]] of reviews.entries()) {
         id,
         view.actions.find((entry) => entry.label === label).reference,
       );
+    if (check) {
+      const initial = view.actions[0].reference;
+      const decision = await advance(
+        client,
+        await action("Confirm price details"),
+      );
+      assert.equal(decision.status, "waiting");
+      assert.equal(decision.execution, id);
+      view = await client.presentation(id);
+      assert.equal(view.applicationDigest, revisedDigest);
+      assert.deepEqual(view.actions.map((a) => a.label).sort(), [
+        "Accept revised offer",
+        "Decline revised offer",
+      ]);
+      await assert.rejects(
+        () => client.performPresentationAction(id, initial),
+        (error) => error instanceof FastgenticError && error.status === 422,
+      );
+      console.log("Verified additional price check and rejected replay", actor);
+    }
     const rejecting = decline && actor === "seller";
     const claim = () =>
       action(

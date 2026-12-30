@@ -1301,3 +1301,31 @@ refused at interactive sign-in with HTTP 401. The earlier private fixture
 still tests the enrolled delegate separately. These checks do not simulate
 a receiver crash. Both installed runs verified registration, receipts and
 the offline cache.
+
+### H19 · Additional price confirmation across rollback · 30 December 2026
+
+Use the manual H18 environment above and a fresh scratch directory. With
+the installed 0.5.6 candidate and FASTGENTIC_RELEASE_LIB configured, run
+
+```sh
+node sdk/tests/house-upgrade-fixture.mjs target/h19a
+export FASTGENTIC_NEXT_PACKAGE="$PWD/target/h19a/app"
+export FASTGENTIC_TEST_PRICE_CHECK=1
+cargo test --locked -p fastgentic --bin fastgentic concurrent_portable_upgrade_and_pinned_rollback -- --ignored --nocapture
+```
+
+On macOS arm64 the existing H18 test executable passed in 112.18 seconds.
+The original 0.9.0 portfolio retained four waits at
+`614924615dfda05130bc1dcf44105cc802dcee4c95673f7e327711463f008b8d`.
+The test-only 0.10.0 portfolio retained four at
+`171e23edda3d1210bebbea9ecc0884842bf56eac4608c1a6be8cf0e18be1bec5`.
+The JSON fixture adds a checked field, subscription, price checklist row
+and confirmation action. Only the two clients gain the new delivery scope
+in the unsigned recipe before publication. Old clients decided directly
+after upgrade. After rollback each new client had to confirm details
+before the decision actions appeared. Replaying that confirmation failed.
+Each sale recorded one accepted outcome despite competing submissions.
+
+This tests signed manual installations through the SDK. It does not prove
+visual acceptance, a persisted business schema change, simultaneous
+assisted operation or identical frontend bytes. No shipped demo changed.
