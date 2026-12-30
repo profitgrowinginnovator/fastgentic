@@ -29,12 +29,15 @@ permissions:
   contents: read
 jobs:
   preflight:
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       matrix: ${{ steps.select.outputs.matrix }}
       fixture-key: ${{ steps.inputs.outputs.key }}
-      fixture-hit: ${{ steps.portable.outputs.cache-hit }}
+      fixture-hit: ${{ steps.portable.outputs.cache-hit == 'true' || steps.seed.outputs.ready == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -71,8 +74,28 @@ jobs:
           path: target/mobile-fixtures.tgz
           enableCrossOsArchive: true
           key: ${{ steps.inputs.outputs.key }}
+      # Migrate the last v3 archive from run 52704938196. Remove after
+      # artifact expiry. An unavailable artifact takes the normal cold path.
+      - name: Bootstrap portable guests from verified v3 inputs
+        id: seed
+        if: steps.portable.outputs.cache-hit != 'true' && steps.inputs.outputs.key == 'mobile-guests-v4-macos-arm64-be1464f941a1e0c1f8f45bca0556981c680b74346746db30cddccce86c98c378'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          archive="$RUNNER_TEMP/guests.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18221343663/zip" > "$archive" || exit 0
+          echo "c419d050f81b5149a5eaa87a7dac99c46b9e7aa51b5007b4ddb2faa08046c823  $archive" | sha256sum -c -
+          mkdir -p target
+          unzip -p "$archive" mobile-fixtures.tgz > target/mobile-fixtures.tgz
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - if: steps.seed.outputs.ready == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: target/mobile-fixtures.tgz
+          enableCrossOsArchive: true
+          key: ${{ steps.inputs.outputs.key }}
       - name: Share cached guests with native jobs
-        if: steps.portable.outputs.cache-hit == 'true'
+        if: steps.portable.outputs.cache-hit == 'true' || steps.seed.outputs.ready == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: mobile-components
