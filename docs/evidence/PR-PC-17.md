@@ -1364,3 +1364,58 @@ The signed worker sources were
 and `5cfea817bef1d0bb5b602a71e9752186799e2c1b133d57ca5706501911f8bf97`.
 This covers overlapping independent installations with real local inference.
 It does not migrate business rows between the two sales.
+
+### H20 · Historical launcher scope and receiver isolation · 30 December 2026
+
+At 2d9a68e6 removed the short tour, including its early exit before
+negotiation. The full compatibility run and owned-session recovery remain.
+The installed manual and assisted packages use neither launcher branch.
+The migration ledger records the changed historical reader. The original
+SQL reader and prior data are unmodified. Six tests passed with
+`node --test sdk/tests/house-legacy-launch.test.mjs scripts/orchestration/retirements.test.mjs`.
+Both `node scripts/check-house-migration.mjs` and
+`node scripts/check-migration-inventory.mjs` passed, including rollback
+of three historical projections with 28 synthetic matters each.
+
+PC-17 H9–H17 retains 137 SQL files, including 112 with live grants.
+PC-17 H20 owns the remaining portal, federation and worker callers until
+the flagship handoffs, original credentials, manual carrier and historical
+cursor recovery pass against their replacements. The protected legacy
+installation and operator data have not been removed.
+
+At 71bbc85b run the installed full sale with FASTGENTIC_COMPLETE_SALE=1,
+FASTGENTIC_TEST_PACKAGED_GUESTS=1, FASTGENTIC_RELEASE_LIB set to the
+qualified macOS arm64 library directory, FASTGENTIC_RETAINED_RUNTIME set
+to the installed CLI, and the H18 package and descriptor for each mode.
+Use the paired H4 model settings for assisted. Run
+
+```sh
+cargo test --locked -p fastgentic --bin fastgentic prepare_built_portable_package -- --ignored --nocapture
+FASTGENTIC_TEST_PACKAGED_GUESTS=1 node sdk/tests/receiver-recovery.mjs "$FASTGENTIC_RETAINED_RUNTIME" "$FASTGENTIC_RELEASE_LIB/fastgentic-compiler" target/webchat-providers
+```
+
+The second command uses synthetic invoice vectors. The first uses real
+signed approvals from the synthetic sale read-only. A fresh loopback
+receiver runs in its own process with a new key, release, deployment,
+inbox and state store. The sender holds its own secret. The receiver
+enrolment uses a public transport key and token hash. The test discards
+replies after durable delivery, stops the receiver normally, restarts
+and checks the identical persisted acknowledgements for DOCX and PMD.
+Invalid credentials must return 403 without writing an inbox entry.
+Changed message IDs must fail. This does not test a crash mid-write or
+independently operated external infrastructure.
+
+An incompatible local wasm-tools failed to parse the embedded component.
+The packaged test now selects the qualified compiler tools. The initial
+denial assertion expected 401. The actual A2A response was 403 in both
+the invoice and sale tests. The corrected invoice control and fresh
+manual run passed. Manual took 250.91 s with 521 completed executions
+and 594 receipts.
+
+Assisted passed in 274.55 s with 264 completed executions and 343 receipts.
+The buyer, estate agent and seller conveyancer initially logged 401
+on invoke. All reached their assigned sessions without intervention.
+The two-execution difference from the previous 266/343 observation is
+unexplained. Both modes passed registration, one decision per assignment,
+receiver reconciliation, local publication and offline cache comparisons.
+These are functional observations only.
