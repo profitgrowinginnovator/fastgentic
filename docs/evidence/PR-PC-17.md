@@ -1913,3 +1913,37 @@ matched after normalising the new session expiration. Both stores passed
 foreign key checks. The older basic fixture refused the available PMD
 validator digest and was not qualified. Its pin was preserved. Rebuilding
 both public packages gave byte-identical file trees to the rehearsals above.
+
+### H20–H21 · Protocol recovery and route comparison
+
+The [per-operation totals](pc17/operation-counts.tsv) reconcile the two
+installed runs with the updated transport. Each completed one exchange,
+one release of keys and one registration. Both recorded two client
+consents, two signatures, two countersignatures and two review decisions.
+These checks use synthetic funds and signing identities.
+
+Manual made 279 additional reads across clearance tasks, case details,
+individual and listed documents, assets, workspace entry, case listings,
+revision opens and signing tasks. Assisted added 24 executions for intake,
+findings, participant instructions and replies, publication and submission.
+Those routes produced 24 additional effects. The two assisted reviews
+produced four more effects combined. That accounts for the observed
+differences of 255 executions and 251 effects. The historical 208/275
+observation lacks equivalent trace detail for a route-level comparison.
+
+The separate local catalogue exercise used the 0.5.6 host, compiler,
+CLI and tools with the updated protocol adapter and history-enabled SQLite
+provider. The build required P3_DEV_ROOT pointing at the installed tools
+and the locked federation client dependencies. After resolving those
+inputs, independent A2A and MCP clients recovered a signed handoff,
+observed scoped cancellation and read a common completion after a signed
+SDK action.
+
+```sh
+node scripts/pr14/hosted/signed-catalogue.mjs --build "$WORK/app" "$FASTGENTIC_COMPILER" "$LIB/registry" "$GUESTS"
+node examples/federation/signed-handoff-task-check.mjs "$WORK/app/application.wasm" "$GUESTS/local.wasm" "$GUESTS/sqlite.wasm"
+```
+
+The second application was the service desk. This demonstrates transport
+reuse and durable task control. Independent firm operations remain subject
+to the [PC-20 exercise](../../prs/PRs/PC-20-cutover.md#house-buying-customer-and-operator-verification).

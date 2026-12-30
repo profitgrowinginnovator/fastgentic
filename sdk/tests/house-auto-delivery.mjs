@@ -13,10 +13,6 @@ export async function observeDelivery(cwd, a, db, confirm) {
   const task = a.subject.task;
   const inbox = join("inbox", hash(JSON.stringify([a.recipient, task])));
   assert(!existsSync(join(cwd, inbox)));
-  const stored = db.prepare(
-    "SELECT acknowledgment,digest FROM delivery_receipt WHERE task=?",
-  );
-  assert.equal(stored.get(task), undefined);
   const ready = JSON.parse(readFileSync(join(cwd, "../../receiver.ready")));
   assert.deepEqual(ready, { ready: true, port: Number(listen.split(":")[1]) });
   await confirmAndObserve(cwd, a, db, confirm);

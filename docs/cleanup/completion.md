@@ -35,21 +35,18 @@ external inputs and two require owner decisions.
   Network inference and Travel supplier crash checks use separate source
   fixtures. See the [local controls](../evidence/PR-PC-16.md#local-authorization-and-recovery-qualification--29-december-2026).
 - PC-17 has 133 active SQL files after seven retirements. Compare
-  callers before counting migrations. Unattended pickup with both firm tabs
-  closed, original-document authority through rollback, JSON activation and
-  final visual acceptance remain separate from simulation.
+  callers before counting migrations. [Browserless pickup and revocation](../evidence/PR-PC-17.md#h4--installed-worker-revocation-and-restart) passed for enrolled submissions. The owner accepted the 101 displayed screens. The [package inventory](../evidence/pc17/package-sql.tsv) identifies 47 retained SQL files used by the installed packages.
 - [Mac startup results](../evidence/pc16-17-performance/parallel/README.md)
   cover 20 successful starts. The matched full-workflow baseline, container,
   internal phase timings and independent reproduction are still required.
   Docker reported ARM64, eight CPUs and 12,792,967,168 bytes on 29 December.
   The local benchmark directory lacked native Linux PMD. The available
   webchat PMD is a macOS executable.
-- Real data and endpoint exercises remain subject to the separate PC-20
-  decision below. No scope transfer, gate waiver or publication is implied.
+- The approved PC-20 transfer below is limited to PC-17 real customer and operator verification.
 
 ## Original estimates
 
-Both milestones are open. Assessment follows [cleanup and controls](README.md)
+The original assessment covered two open milestones. It follows [cleanup and controls](README.md)
 at 00d54236. This is the original plan. See [qualification progress](qualification.md) for subsequent results.
 The estimates are focused engineering time for one bounded change and its
 targeted check. Waiting for hardware, review, external services or approvals
@@ -145,7 +142,7 @@ digital policies with equivalent starting facts and one unchanged SDK digest.
 | H20 code 75 | Federation, prepared worker and old task engine callers. Port unique authority, handoff, enquiry and parallel pin assertions. Remove cleared duplicate launchers, relays and screens only after reviewed recovery. | T(H20) + L + Q. No required manual bootstrap, dedicated runtime or parallel writable workforce. Every retained path has owner and exit. | H18, X1 or approved retention |
 | H21 proof 75 | H and current 520/593 and 266/343 execution/effect observations. Diff role-by-role outcomes, signed policy pins, blocked actions, grants, tool traces and audit against contextual 208/275. | J(house-buying) + J(house-buying-assisted) + T(H21). Same permitted outcome through registration, explain every count delta. Real model and independent signatures where required. Synthetic funds explicitly labelled. | H3–H7, H19–H20 |
 | H22 proof 60 | H activation captures and README. Fill missing real phone buyer/seller, professional, cross-party handoff, error, empty, loading and reconnect states in both themes. Verify docs and remove invite data. | T(H22) + `npm --prefix sdk test`. Both CLI walkthroughs reproducible, unchanged renderer, accessibility and visual budgets pass for both modes. | H21, approved design. Any new UI requires prototype approval first. |
-| H23 owner 30 | Existing prototype, control and layout approvals cover narrower scopes. Present final working gallery and compare both policies. | Review H22 captures and record decision against digests. Explicit acceptance required. | Owner |
+| H23 reviewed | [Owner acceptance](../evidence/PR-PC-17.md#h22h23--owner-review-of-working-screens--30-december-2026) covers 40 homes and 61 sale images. | Preserve exact hashes. Additional states or changed screens require their own review. | Owner |
 
 ## Performance and external gates
 
@@ -164,10 +161,10 @@ digital policies with equivalent starting facts and one unchanged SDK digest.
 | Z1 proof 45 | Dependency acceptance and governance. Reconcile PC-11 through PC-15.5, all S rows, ADRs, licences, WIT, security and current ledgers with exact input hashes per milestone. | L + `cargo fmt --all --check` + `python3 scripts/check-native-boundary.py` + `python3 scripts/audit-source.py` and applicable locked test and Clippy commands from .github/workflows/quality-security.yml. Zero unexplained failures or unowned retained paths. | Applicable domain, performance and external gates |
 | Z2 owner 30 | Independent acceptance for each final head remains open. Update both evidence reports and obtain review of all six constitution questions, rollback and remaining risks. | `git diff --check b83c57a2 HEAD` plus independent signed-off evidence review. Both local decisions recorded before any push. | Z1, H23, owner decisions and applicable protected delivery gates |
 
-**Proposed PC-20 transfer for owner decision only.** Move the real customer
-portion of X1 and production endpoint exercise of X2 to PC-20. Until approved
-they remain open here. Keep synthetic recovery, scoped protection, real local
-inference, approved test adapters, signed publication evidence and matched
-performance in these milestones. Never remove the last real-data recovery path
-on the strength of a synthetic import. PC-17 does not depend on PC-16.
-No new release, deployment, merge or GitHub push is part of this report.
+**PC-17 transfer approved on 30 December 2026.** The owner moved only
+the real customer portion of X1 and the real operator endpoint exercise
+of X2 for house buying to [PC-20](../../prs/PRs/PC-20-cutover.md).
+Keep the last real-data recovery path and original signed installations.
+Synthetic recovery, scoped protection, real local inference, test adapters
+and signed publication evidence remain in PC-17. Performance benchmarking
+remains deferred. PC-16's accepted scope is unchanged.

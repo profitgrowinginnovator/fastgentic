@@ -9,6 +9,12 @@ qualification does not authorise migrating live records.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
+The owner accepted [101 working screens](../../docs/evidence/PR-PC-17.md#h22h23--owner-review-of-working-screens--30-december-2026).
+The [external customer and operator checks](PC-20-cutover.md#house-buying-customer-and-operator-verification)
+moved to PC-20. Local acceptance remains open. The
+[package inventory](../../docs/evidence/pc17/package-sql.tsv) separates
+installed SQL from compatibility and historical callers.
+
 ## Mandatory integrated performance qualification
 
 On 22 December 2026 the owner transferred the integrated browser and
