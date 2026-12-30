@@ -831,7 +831,14 @@ mod tests {
             serde_json::from_str(include_str!("../../../scripts/demos/webchat-browser.json"))
                 .unwrap();
         let pickup = stage == "pickup";
-        let workspace = pickup || stage == "fresh" || scenarios.get(&install.manifest.id).is_some();
+        let upgrading = matches!(stage, "start" | "resume");
+        let sale_upgrade = upgrading && install.manifest.id == "house-buying";
+        let service_upgrade = upgrading && install.manifest.id == "house-buying-assisted";
+        let workspace = pickup
+            || stage == "fresh"
+            || sale_upgrade
+            || service_upgrade
+            || scenarios.get(&install.manifest.id).is_some();
         let models = &install.manifest.models;
         let model_cache = model_collection(demo.parent().unwrap(), models).unwrap();
         let ollama = (!models.is_empty()).then(|| external_ollama().unwrap());
@@ -896,7 +903,9 @@ mod tests {
         let restart =
             (pickup || stage == "fresh") && profile.pointer("/continuations/activated").is_some();
         assert!(!pickup || restart);
-        let client = if pickup {
+        let client = if sale_upgrade {
+            "sdk/tests/house-retained-review.mjs"
+        } else if pickup || service_upgrade {
             "sdk/tests/service-pickup.mjs"
         } else {
             "scripts/demos/webchat-browser.mjs"
@@ -963,7 +972,12 @@ mod tests {
             check_identity("after").await;
         }
         let mut browser = tokio::process::Command::new("node");
-        if restart {
+        if service_upgrade {
+            browser.env(
+                "FASTGENTIC_ACTIVATION_STAGE",
+                if stage == "start" { "pause" } else { "resume" },
+            );
+        } else if restart {
             browser.env("FASTGENTIC_ACTIVATION_STAGE", "resume");
         }
         if workspace {
@@ -995,7 +1009,33 @@ mod tests {
         if workspace && matches!(stage, "start" | "resume") {
             // The browser checks continuity against its checkpoint. Also
             // verify that those executions ran the selected signed root.
-            let expected = digest(tree.join("files/application.wasm")).unwrap();
+            let source = digest(tree.join("files/application.wasm")).unwrap();
+            let expected = if service_upgrade {
+                // Worker applications bind private endpoints during enrollment.
+                // Verify the recipe, source, composition and actual session bytes.
+                let work = dir.join("workspace");
+                let factory: Value =
+                    serde_json::from_slice(&fs::read(work.join("factory.json")).unwrap()).unwrap();
+                assert_eq!(
+                    factory["recipe_sha256"],
+                    digest(tree.join("files/factory.json")).unwrap()
+                );
+                let matches: Vec<_> = factory["compositions"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|entry| entry["source_component_sha256"] == source)
+                    .collect();
+                assert_eq!(matches.len(), 1);
+                let output = format!("project/wasm/{source}.wasm");
+                assert_eq!(matches[0]["outputs"], json!([output]));
+                let installed = digest(work.join(output)).unwrap();
+                assert_eq!(matches[0]["application_sha256"], installed);
+                eprintln!("Verified worker binding {source} -> {installed}");
+                installed
+            } else {
+                source
+            };
             let pins: Vec<(String, String, String)> =
                 serde_json::from_slice(&fs::read(dir.join("browser-checkpoint.json")).unwrap())
                     .unwrap();

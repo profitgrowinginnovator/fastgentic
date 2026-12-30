@@ -1195,3 +1195,48 @@ logged HTTP 401 on invoke. All five tabs reached the case overview without
 intervention. The cause was not established. These are separate completed
 store snapshots, not a coordinated restore of a live wait or an import
 of historical identities. The receiver remained on its original store.
+
+### H18 · Concurrent installed sales across rollback · 30 December 2026
+
+On macOS arm64 use the installed 0.5.6 candidate with the original
+house-buying and house-buying-assisted demo descriptors. Build a second
+package for each via scripts/demos/webchat.mjs in fresh directories.
+In a scratch webchat.json next to copies of demo.json and launch.json,
+point applications.portfolio (manual) or applications.workers (assisted)
+at a copy with only the version changed. Keep the original descriptor
+and the same SDK, CLI, registry and providers. Use the H4 model cache
+and interactive settings for assisted. Set FASTGENTIC_PACKAGE and
+FASTGENTIC_NEXT_PACKAGE to the original and revised package directories,
+FASTGENTIC_DESCRIPTOR to the original descriptor, and
+FASTGENTIC_RETAINED_RUNTIME to the installed CLI. Run each separately.
+
+```sh
+cargo test --locked -p fastgentic --bin fastgentic concurrent_portable_upgrade_and_pinned_rollback -- --ignored --nocapture
+```
+
+Manual portfolio 0.9.0 → 0.9.1 took 99.72 s. The independent SDK client
+opened one pending document review per firm on each installation. The
+older session resumed after the upgrade. A stale publication was rejected
+and explicit cache rollback restored the earlier default. The newer
+session then resumed. All four decisions completed on the original
+execution IDs and digests
+`614924615dfda05130bc1dcf44105cc802dcee4c95673f7e327711463f008b8d`
+and `2969a41b3d0f8effd631d88ae691159521893a2d759084bc10bb21485f4b0746`.
+
+Assisted worker 1.2.0 → 1.2.1 took 157.14 s. An initial assertion failed
+because private endpoint binding changes the worker component. The test
+now checks the installed recipe hash against the authenticated package,
+links its root to the composition and hashes the resulting session WASM.
+The source and session pairs in this run were
+
+| Source | Session |
+|---|---|
+| `e38db4e92bb36b84813c5d0a66316da012a25f42abf82c4ed3d3dd8ab1fd82eb` | `49008e879f3a86ab3f10ef4cab461e8a616d63a9140760d5783efa47f6598253` |
+| `5cfea817bef1d0bb5b602a71e9752186799e2c1b133d57ca5706501911f8bf97` | `9ea59a4a02d8577f99d4baa8e4a91e31cecf44d595ec09d581e21a2e604bb80a` |
+
+On each version four findings survived pause. A queued buyer document
+and a new seller document brought each to six under its own worker.
+Human decisions stayed unchanged. All four packages shared app.js SHA-256
+`bc4580585c632012571a395b354bc1c77a4dd081d7ab0273464416f74a193056`.
+These are synthetic publisher tests with version-only changes. They
+do not establish a live schema change or migration of customer data.

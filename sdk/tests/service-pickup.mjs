@@ -170,3 +170,22 @@ if (phase === "pause") {
 }
 assert.ok(decisions() === before);
 console.log("No human decision made by services", phase);
+
+// The native harness compares every intake to the selected signed worker.
+const pins = query(
+  "state/executions.sqlite",
+  "SELECT json_extract(record,'$.actor') actor, id, json_extract(record,'$.application_digest') digest FROM executions WHERE json_extract(record,'$.route') IN ('buyer_intake','seller_intake') ORDER BY actor,id",
+).map(({ actor, id, digest }) => [actor, id, digest]);
+assert.equal(pins.length, phase === "pause" ? 4 : 6);
+const pinFile = join(root, "browser-checkpoint.json");
+if (phase === "resume") {
+  const prior = JSON.parse(readFileSync(pinFile, "utf8"));
+  assert.deepEqual(
+    pins.filter(([, id]) => prior.some(([, old]) => old === id)),
+    prior,
+  );
+}
+writeFileSync(pinFile, JSON.stringify(pins), {
+  flag: phase === "pause" ? "wx" : "w",
+  mode: 0o600,
+});
