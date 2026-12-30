@@ -1527,3 +1527,26 @@ audit change. The buyer could not read it. The historical sources remained
 unchanged and the original review stayed pending. The test covers an
 isolated owner-scoped transition. It does not replace the live SQL
 assignment, grant revocation or newest-document check.
+
+### H10 · Shared assignment and supersession
+
+With the same signed SQLite guest, the following test passed in 104.91 s
+after correcting the expected error on cross-actor replay. Clippy and
+formatting passed.
+
+```sh
+cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog portfolio::revoke_review -- --ignored --nocapture
+```
+
+Two synthetic assignments use the original and revised PMD digests.
+Withdrawing case membership denied reading and acting. A read grant
+could not authorize a decision and a decision grant could not publish.
+The publisher advanced to edition two. After restart the old document
+failed even with the new row revision. The current assignee completed once.
+A revoked caller could not replay that result. A different caller with
+the exact grant received Conflict rather than the initially expected
+Denied because the request ID was already bound to the first actor.
+Only the original authorized replay succeeded. The logical database and
+audit stayed unchanged across rejected operations and replay. Grants here
+are supplied at the kernel boundary, so this does not exercise changes
+to online gateway enrollment or refresh a live session.

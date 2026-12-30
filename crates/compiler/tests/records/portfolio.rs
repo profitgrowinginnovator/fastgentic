@@ -600,3 +600,129 @@ async fn review_transfer() {
         assert_eq!(fs::read(file).unwrap(), prior);
     }
 }
+
+// The kernel principal supplies the effective grants for each call. Test
+// revocation at this boundary, independently of gateway session refresh.
+#[tokio::test]
+#[ignore = "requires Node 24, sqlite3 and the packaged P3 SQLite provider"]
+async fn revoke_review() {
+    let (dir, sources) = fixture();
+    let file = &sources[1].0;
+    let original = reference(file, "buyer", 1);
+    let current = reference(file, "seller", 2);
+    // Two synthetic assignments. Historical approvals are not imported.
+    let mut review: Value = serde_json::from_str(include_str!("review-guard.json")).unwrap();
+    review["history"][0]["shared_cases"] = json!(true);
+    let mut seed = review.clone();
+    let change = seed["operation"]["changes"][0].as_object_mut().unwrap();
+    for key in ["revision", "when", "finalize"] {
+        change.remove(key);
+    }
+    let mut replace = review.clone();
+    let change = &mut replace["operation"]["changes"][0];
+    change["finalize"] = json!(false);
+    change["when"] = json!(
+        "before_state == \"pending\" && after_state == \"pending\" && after_matter == before_matter && after_document == before_document && after_edition == before_edition + 1 && after_digest != before_digest"
+    );
+    let schema = op(&review, json!({"op":"migrate","dry_run":false}));
+    let read = op(
+        &review,
+        json!({"op":"get","entity":"review","projection":{"state":"state","digest":"digest","edition":"edition","locked":"finalized","version":"revision"}}),
+    );
+    let dest = dir.join("reassignment");
+    let open = async || {
+        let k = kernel7();
+        let scopes = register_provider(
+            &k,
+            false,
+            dest.clone(),
+            &[&schema, &seed, &replace, &read, &review],
+            fs::read(root().join("target/webchat-providers/sqlite.wasm")).unwrap(),
+        )
+        .await;
+        Db { k, scopes }
+    };
+    let call_as = async |db: &Db, user: &str, plan: &Value, access: Option<&Value>, args: Value| {
+        let mut principal = actor("sql", &db.scopes);
+        principal.actor = user.into();
+        let permission = grant(plan);
+        let membership = access.map(|v| {
+            serde_json::from_value::<Plan>(v.clone())
+                .unwrap()
+                .case_grant("shared")
+                .unwrap()
+        });
+        principal.scopes.retain(|s| {
+            !s.starts_with("sql:") || s == &permission || membership.as_ref() == Some(s)
+        });
+        db.k.invoke(
+            principal,
+            "sql".into(),
+            contract("sql"),
+            "probe".into(),
+            serde_json::to_vec(&json!({"records":plan,"arguments":args})).unwrap(),
+            Default::default(),
+        )
+        .await
+    };
+    let denied = |r: StepResult| {
+        assert!(
+            matches!(r,StepResult::Failed(ref f) if f.code==ErrorCode::Denied),
+            "{r:?}"
+        )
+    };
+    let db = open().await;
+    db.ok(&schema, json!({})).await;
+    let mut old = json!({"case_id":"shared","key":"task","request_id":"first","matter":original["case_id"],
+        "document":original["document"],"digest":original["digest"],"edition":original["edition"],"state":"pending"});
+    value(call_as(&db, "publisher", &seed, Some(&seed), old.clone()).await);
+    let get = json!({"case_id":"shared","id":"task"});
+    let first = value(call_as(&db, "buyer", &read, Some(&read), get.clone()).await);
+    assert_eq!(first["digest"], original["digest"]);
+    old["expected"] = json!(1);
+    old["request_id"] = json!("old");
+    old["state"] = json!("reviewed");
+    let before = sqlite_snapshot(&dest);
+    denied(call_as(&db, "buyer", &read, None, get.clone()).await);
+    denied(call_as(&db, "buyer", &review, None, old.clone()).await);
+    denied(call_as(&db, "buyer", &review, Some(&read), old.clone()).await);
+    let mut next = old.clone();
+    next["request_id"] = json!("publish");
+    next["state"] = json!("pending");
+    next["digest"] = current["digest"].clone();
+    next["edition"] = current["edition"].clone();
+    denied(call_as(&db, "seller", &replace, Some(&review), next.clone()).await);
+    assert_eq!(sqlite_snapshot(&dest), before);
+    value(call_as(&db, "publisher", &replace, Some(&replace), next.clone()).await);
+    drop(db);
+    let db = open().await;
+    let published = sqlite_snapshot(&dest);
+    for rev in [1, 2] {
+        old["expected"] = json!(rev);
+        let result = call_as(&db, "seller", &review, Some(&review), old.clone()).await;
+        assert!(matches!(result, StepResult::Failed(_)), "{result:?}");
+    }
+    assert_eq!(sqlite_snapshot(&dest), published);
+    next["expected"] = json!(2);
+    next["request_id"] = json!("approve");
+    next["state"] = json!("reviewed");
+    value(call_as(&db, "seller", &review, Some(&review), next.clone()).await);
+    let committed = sqlite_snapshot(&dest);
+    denied(call_as(&db, "seller", &review, None, next.clone()).await);
+    // Even a principal now granted this plan cannot replay another
+    // signer's request ID. Its actor-bound receipt digest conflicts.
+    let cross = call_as(&db, "buyer", &review, Some(&review), next.clone()).await;
+    assert!(
+        matches!(cross,StepResult::Failed(ref f) if f.code==ErrorCode::Conflict),
+        "{cross:?}"
+    );
+    value(call_as(&db, "seller", &review, Some(&review), next).await);
+    assert_eq!(
+        value(call_as(&db, "seller", &read, Some(&read), get).await),
+        json!({"version":3,"edition":2,"locked":true,"state":"reviewed","digest":current["digest"]})
+    );
+    assert_eq!(sqlite_snapshot(&dest), committed);
+    for (file, prior) in sources {
+        assert_eq!(fs::read(file).unwrap(), prior);
+    }
+}
