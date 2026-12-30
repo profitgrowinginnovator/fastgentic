@@ -1098,3 +1098,42 @@ distinguish releases. Current installed control pins are in
 ran without browser participants. [Independent worker revocation](../cleanup/qualification.md#h4-and-s4--worker-revocation-after-restart)
 ran at the provider boundary. Human review records stayed unchanged during
 the installed run. The full synthetic workflow still coordinates browser tabs.
+
+### Five-party decision ownership on the 0.5.6 candidate · 30 December
+
+On macOS arm64, compile the release CLI and use the installed sale
+rehearsal above with FASTGENTIC_COMPLETE_SALE=1 for both fresh packages
+and FASTGENTIC_TEST_INTERACTIVE=1 for assisted. The local CLI SHA-256 was
+`34682588e968cb2c34f4775add751bac555e31fc86371b9d0ee5d78556a1d32c`.
+Manual application SHA-256 was
+`614924615dfda05130bc1dcf44105cc802dcee4c95673f7e327711463f008b8d`
+and assisted was
+`e38db4e92bb36b84813c5d0a66316da012a25f42abf82c4ed3d3dd8ab1fd82eb`.
+
+Read-only local journal observations for one completed case per mode
+give the following execution and receipt counts.
+
+| Principal | Manual executions | Manual receipts | Assisted executions | Assisted receipts |
+|---|---:|---:|---:|---:|
+| Buyer | 47 | 53 | 46 | 50 |
+| Seller | 51 | 57 | 48 | 52 |
+| Estate agent | 51 | 54 | 38 | 41 |
+| Buyer conveyancer | 253 | 283 | 65 | 101 |
+| Seller conveyancer | 119 | 147 | 56 | 88 |
+| Buyer service and receipt identity | 0 | 0 | 7 | 7 |
+| Seller service and receipt identity | 0 | 0 | 7 | 7 |
+| Total | 521 | 594 | 267 | 346 |
+
+The 254 execution difference includes 139 additional document reads in
+manual mode. The historic 208/275 control counts a different workload.
+Do not interpret totals as a required number of legal decisions. The
+prepared journal audit now checks the actual actors, completion, receipt
+coverage and exact counts for 17 core actions across 12 routes. Both
+runs checked buyer and seller consent, review by each firm, two signatures
+and countersignatures, clearance, simulated funds, completion, keys and
+registration. The assisted audit also verified six private findings and
+the synthetic contribution.
+
+An initial assisted run stopped after the seller requested to take the
+shed. The cause remains unknown. Two fresh sessions on identical package
+bytes reached registration. No interrupted effect was resubmitted.
