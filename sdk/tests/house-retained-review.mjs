@@ -1,4 +1,5 @@
 // Independent SDK client for two concurrently installed synthetic sales.
+import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -18,9 +19,12 @@ const endpoint = "http://127.0.0.1:" + ports.website;
 const start = process.env.FASTGENTIC_BEFORE_RESTART === "1";
 const checkpoint = "browser-checkpoint.json";
 const prior = start ? [] : JSON.parse(read(checkpoint));
+const decline = process.env.FASTGENTIC_TEST_DECLINE === "1";
 const reviews = [
-  ["buyer_conveyancer", "lender"],
-  ["seller_conveyancer", "fixtures"],
+  ["buyer_conveyancer", "seller_conveyancer", "lender"],
+  ["seller_conveyancer", "buyer_conveyancer", "fixtures"],
+  ["buyer", "seller"],
+  ["seller", "buyer"],
 ];
 if (!start)
   assert.deepEqual(
@@ -32,7 +36,7 @@ async function advance(client, state) {
     state = await client.resume(state.execution, undefined, state.revision);
   return state;
 }
-for (const [index, [actor, document_id]] of reviews.entries()) {
+for (const [index, [actor, peer, document_id]] of reviews.entries()) {
   const invitation = read("credentials/website/" + actor);
   const client = new FastgenticClient({
     endpoint,
@@ -58,8 +62,10 @@ for (const [index, [actor, document_id]] of reviews.entries()) {
       client,
       await client.invoke({
         application: "matter_portfolio",
-        capability: "review",
-        input: { case_id: "CASE-01", document_id, revision: 1 },
+        capability: document_id ? "review" : "price_review",
+        input: document_id
+          ? { case_id: "CASE-01", document_id, revision: 1 }
+          : { case_id: "CASE-01", revision: 2, price_pence: 62500000 },
       }),
     );
     assert.equal(result.status, "waiting");
@@ -67,11 +73,13 @@ for (const [index, [actor, document_id]] of reviews.entries()) {
   } else id = prior[index][1];
   const view = await client.presentation(id);
   assert.deepEqual(
-    view.actions.map((a) => a.label),
-    ["Record document review"],
+    view.actions.map((a) => a.label).sort(),
+    document_id
+      ? ["Record document review"]
+      : ["Accept revised offer", "Decline revised offer"],
   );
   assert.match(view.applicationDigest, /^[0-9a-f]{64}$/);
-  const other = read("credentials/website/" + reviews[1 - index][0]);
+  const other = read("credentials/website/" + peer);
   await verifyPrivateOffer(endpoint, invitation, other, id);
   if (!start) await verifyJournalRevocation(endpoint, invitation, other, id);
   if (start) prior.push([actor, id, view.applicationDigest]);
@@ -79,8 +87,20 @@ for (const [index, [actor, document_id]] of reviews.entries()) {
     assert.equal(view.applicationDigest, prior[index][2]);
     // A synthetic race between two independently authorised requests.
     // Never retry if the result of either submission is unknown.
+    const action = (label) =>
+      client.performPresentationAction(
+        id,
+        view.actions.find((entry) => entry.label === label).reference,
+      );
+    const rejecting = decline && actor === "seller";
     const claim = () =>
-      client.performPresentationAction(id, view.actions[0].reference);
+      action(
+        document_id
+          ? "Record document review"
+          : rejecting
+            ? "Decline revised offer"
+            : "Accept revised offer",
+      );
     const attempts = await Promise.allSettled([claim(), claim()]);
     const winners = attempts.filter((result) => result.status === "fulfilled");
     const rejected = attempts.filter((result) => result.status === "rejected");
@@ -96,16 +116,75 @@ for (const [index, [actor, document_id]] of reviews.entries()) {
     assert.equal(completed.execution, id);
     assert.equal(completed.status, "completed");
     await assert.rejects(claim, stale);
+    if (!document_id)
+      await assert.rejects(
+        () =>
+          action(rejecting ? "Accept revised offer" : "Decline revised offer"),
+        stale,
+      );
     console.log(
-      "Rejected opposite firm, concurrent loser and stale approval",
+      "Rejected unassigned participant, concurrent loser and stale approval",
       actor,
     );
   }
 }
-assert.notEqual(prior[0][1], prior[1][1]);
+assert.equal(new Set(prior.map(([, id]) => id)).size, reviews.length);
+const db = new DatabaseSync(
+  join(session, "workspace/project/sql/business.sqlite"),
+  { readOnly: true },
+);
+try {
+  const votes = db
+    .prepare(
+      "SELECT actor,perspective,decision,revision,price_pence FROM matter_offer_decision WHERE tenant='local' AND case_id='CASE-01' ORDER BY actor",
+    )
+    .all()
+    .map((row) => Object.values(row));
+  assert.deepEqual(
+    votes,
+    start
+      ? []
+      : ["buyer", "seller"].map((actor) => [
+          actor,
+          actor,
+          decline && actor === "seller" ? "decline_price" : "accept_price",
+          2,
+          62500000,
+        ]),
+  );
+  const events = db
+    .prepare(
+      "SELECT revision,price_pence,event FROM case_event WHERE case_id='CASE-01' AND revision=2 AND event IN ('offer_accepted','offer_declined')",
+    )
+    .all()
+    .map((row) => Object.values(row));
+  assert.deepEqual(
+    events,
+    start ? [] : [[2, 62500000, decline ? "offer_declined" : "offer_accepted"]],
+  );
+  assert.deepEqual(
+    db
+      .prepare(
+        "SELECT revision,price_pence FROM offer WHERE case_id='CASE-01' AND status='accepted'",
+      )
+      .all()
+      .map((row) => Object.values(row)),
+    start || decline ? [[1, 63500000]] : [[2, 62500000]],
+  );
+  if (!start)
+    console.log(
+      "Verified one revised offer outcome",
+      decline ? "declined" : "accepted",
+    );
+} finally {
+  db.close();
+}
 if (start)
   writeFileSync(join(session, checkpoint), JSON.stringify(prior), {
     flag: "wx",
     mode: 0o600,
   });
-console.log("Two assigned document reviews", start ? "waiting" : "completed");
+console.log(
+  "Two firm reviews and two revised offer decisions",
+  start ? "waiting" : "completed",
+);

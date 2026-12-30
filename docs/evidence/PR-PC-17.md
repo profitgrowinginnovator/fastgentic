@@ -1269,3 +1269,21 @@ after completion returned HTTP 422. All four pinned executions completed.
 
 This exercises session revocation and document review actions. It does
 not revoke a signing key or authorise replay of external effects.
+
+### H3 · Revised price across upgrade and rollback · 30 December 2026
+
+The manual H18 rehearsal now leaves buyer and seller decisions pending
+alongside the two firm reviews in each session. Run once with
+FASTGENTIC_TEST_DECLINE unset and once with FASTGENTIC_TEST_DECLINE=1.
+Both runs used the installed 0.5.6 candidate and the two manual digests
+above. Both completed eight pinned executions. Each action had a single
+winner under concurrent submission. Reusing either price choice after
+completion failed with HTTP 422. Each owner also passed the logout and
+cross-participant checks above.
+
+With two acceptances (89.11 s), each database recorded two assigned votes,
+one acceptance event for revision 2 and the accepted price of £625,000.
+With buyer acceptance and seller decline (92.66 s), each database recorded
+two votes and one decline event for revision 2. Revision 1 remained
+accepted at £635,000. The votes were sequential between parties. The race
+was between two submissions for the same participant and revision.
