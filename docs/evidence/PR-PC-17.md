@@ -1153,3 +1153,23 @@ document each added one pair. All six survived the final pause. Human
 document decisions stayed unchanged. Local, loopback and offline package
 checks agreed. This covers one synthetic installation. Cross-version
 sale migration and rollback remain separate checks.
+
+### H18 · Portfolio document references and pending review · 30 December 2026
+
+Node 24.18.0 passed `node scripts/check-migration-inventory.mjs` and
+`node scripts/check-portfolio-upgrade.mjs --retain-synthetic`. On each
+of three historical schemas the test seeded 28 synthetic matters. It
+used the original and reviewed signing PMDs as distinct revisions, with
+separate buyer and seller grants. The asset reader checked digest, size
+and denied reads before upgrade, during interruption, after replay and
+on rollback. Revoking the buyer assignment removed access. On schemas
+with reviews the historical buyer review survived and the seller alone
+kept the current pending review. The oldest schema gained no reviews.
+
+Read-only SQLite inspection confirmed integrity, two asset references
+and zero new price votes per retained copy. The oldest copy had SHA-256
+`48e052b8e6fa9f614912f94b8a42c78d47c348a2fb857006a847a86aa72df054`.
+The two with reviews both had
+`29108528624d7ad34ed931b227cf64cd691e61eac851d546539fe2286a6d5894`.
+These are fixture references. This test does not transfer attachment
+blobs, signature keys or live execution journals between releases.

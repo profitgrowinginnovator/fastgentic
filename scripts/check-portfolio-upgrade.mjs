@@ -1,4 +1,5 @@
 // Synthetic, offline compatibility test. Never accept an operator database.
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -41,6 +42,94 @@ const identities = [
   ["local", "unassigned"],
 ];
 const query = (db, id) => db.prepare(sql("statements/" + id));
+const documents = ["original", "reviewed"].map((name, i) => {
+  const data = readFileSync(
+    new URL(
+      "../examples/house-buying/signing/documents/" + name + ".pmd",
+      import.meta.url,
+    ),
+  );
+  return {
+    revision: i + 1,
+    digest: createHash("sha256").update(data).digest("hex"),
+    bytes: data.length,
+  };
+});
+
+function seedDocuments(db, offset) {
+  for (const { revision, digest, bytes } of documents) {
+    db.prepare(
+      "INSERT INTO matter_document(case_id,document_id,revision,title,pmd_sha256,body) VALUES ('sale-0','contract',?,'Contract',?,'Synthetic sale')",
+    ).run(revision, digest);
+    db.prepare(
+      "INSERT INTO matter_document_asset VALUES ('sale-0','contract',?,'pmd',0,?,?)",
+    ).run(revision, digest, bytes);
+    db.prepare(
+      "INSERT INTO matter_document_grant VALUES ('local',?,'sale-0','contract',?)",
+    ).run(revision === 1 ? "buyer" : "seller", revision);
+  }
+  if (offset >= 1)
+    db.exec(
+      "INSERT INTO matter_document_review VALUES ('local','buyer','sale-0','contract',1,1),('local','seller','sale-0','contract',2,0)",
+    );
+}
+
+function checkReviews(db, offset) {
+  const reviews = db
+    .prepare(
+      "SELECT actor,revision,reviewed FROM matter_document_review ORDER BY revision",
+    )
+    .all()
+    .map((row) => [row.actor, row.revision, row.reviewed]);
+  assert.deepEqual(
+    reviews,
+    offset
+      ? [
+          ["buyer", 1, 1],
+          ["seller", 2, 0],
+        ]
+      : [],
+  );
+  const current = db
+    .prepare(
+      "SELECT actor,revision,reviewed,pmd_sha256 FROM matter_document_review_current",
+    )
+    .all();
+  assert.deepEqual(
+    current.map((row) => [
+      row.actor,
+      row.revision,
+      row.reviewed,
+      row.pmd_sha256,
+    ]),
+    offset ? [["seller", 2, 0, documents[1].digest]] : [],
+  );
+}
+
+function checkDocuments(db) {
+  const asset = query(db, "matter_document_asset");
+  for (const { revision, digest, bytes } of documents) {
+    for (const [tenant, actor] of identities) {
+      const result = asset.get(
+        tenant,
+        actor,
+        "sale-0",
+        "contract",
+        revision,
+        "pmd",
+        0,
+      );
+      if (
+        tenant === "local" &&
+        actor === (revision === 1 ? "buyer" : "seller")
+      ) {
+        assert.equal(result.digest, digest);
+        assert.equal(result.bytes, bytes);
+      } else assert.equal(result, undefined);
+    }
+  }
+}
+
 function seed(db) {
   const sale = db.prepare("INSERT INTO sale VALUES (?, 'Title', ?, 62500000)");
   const assign = db.prepare(
@@ -75,6 +164,7 @@ function seed(db) {
 }
 
 function views(db, reader) {
+  checkDocuments(db);
   const page = query(db, "matter_page");
   const entry = query(db, "workspace_entry");
   const detail = query(db, reader);
@@ -154,6 +244,18 @@ function verifyDecision(db) {
   db.exec(
     "SAVEPOINT revoke; DELETE FROM matter_assignment WHERE tenant='local' AND actor='buyer'",
   );
+  assert.equal(
+    query(db, "matter_document_asset").get(
+      "local",
+      "buyer",
+      "sale-0",
+      "contract",
+      1,
+      "pmd",
+      0,
+    ),
+    undefined,
+  );
   assert.equal(accept("local", "seller"), 0);
   db.exec("ROLLBACK TO revoke; RELEASE revoke");
   assert.equal(accept("local", "seller"), 1);
@@ -188,6 +290,7 @@ async function upgrade(reader, offset) {
       for (const name of [...base, ...steps.slice(0, offset)])
         source.exec(sql(name));
       seed(source);
+      seedDocuments(source, offset);
     } finally {
       source.close();
     }
@@ -233,6 +336,8 @@ async function upgrade(reader, offset) {
       // Rolling the reader back on the expanded schema must retain new work.
       const oldReader = open(copy, true);
       try {
+        checkDocuments(oldReader);
+        checkReviews(oldReader, offset);
         assert.equal(
           query(oldReader, reader).get("local", "buyer", "sale-0")
             .accepted_price,
@@ -248,6 +353,7 @@ async function upgrade(reader, offset) {
       const verified = open(migrated, true);
       try {
         compare(before, views(verified, current));
+        checkReviews(verified, offset);
         assert.equal(
           verified
             .prepare("SELECT count(*) AS n FROM matter_offer_decision")
@@ -273,6 +379,7 @@ async function upgrade(reader, offset) {
       const rollback = open(restored, true);
       try {
         assert.deepEqual(views(rollback, reader), before);
+        if (offset) checkReviews(rollback, offset);
       } finally {
         rollback.close();
       }
