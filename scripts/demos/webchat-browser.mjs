@@ -285,6 +285,7 @@ if (beforeRestart) {
       check("house-signing.mjs", evidence, "prepared", receiver, url);
       check("house-clearance.mjs", evidence, "prepared", url);
     }
+    check("house-delivery-access.mjs", "--prepared");
     check("house-sale-audit.mjs", receiver, "--prepared");
   }
 } else if (scenario) {

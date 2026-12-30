@@ -1,12 +1,22 @@
 // Test-only negative authorization checks. No business state or receiver
-// files are opened. All five human identities and the dispatch identity
-// authenticate with distinct invitations against a running local gateway.
+// files are opened. Five human identities must sign in separately. The
+// installed gateway must reject interactive access by the transport.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import assert from "node:assert/strict";
 const root = process.argv[2],
-  workspace = join(root, "session/workspace");
-const url = new URL(readFileSync(join(root, "url"), "utf8").trim());
+  installed = process.argv[3] === "--prepared",
+  workspace = join(root, installed ? "workspace" : "session/workspace");
+function gateway() {
+  if (!installed)
+    return new URL(readFileSync(join(root, "url"), "utf8").trim());
+  const port = JSON.parse(
+    readFileSync(join(root, "website-launch.json"), "utf8"),
+  ).ports.website;
+  assert.ok(Number.isInteger(port) && port > 0 && port < 65536);
+  return new URL("http://127.0.0.1:" + port);
+}
+const url = gateway();
 assert.equal(url.protocol, "http:");
 assert.equal(url.hostname, "127.0.0.1");
 async function post(route, bearer, input) {
@@ -33,13 +43,31 @@ const authorities = {
   "matter_portfolio.release_keys": ["estate_agent"],
   "matter_portfolio.register": ["buyer_conveyancer"],
 };
+if (installed) {
+  authorities["document_signing.sign_revision"] = ["buyer_conveyancer"];
+  authorities["document_signing.countersign_revision"] = ["seller_conveyancer"];
+}
 const invitations = new Set();
 let checks = 0;
-async function denied(file, names) {
-  const invitation = readFileSync(join(workspace, file), "utf8").trim();
+async function denied(role, names) {
+  const file =
+    role === "delegate"
+      ? join(workspace, "project/delivery-client/delegate")
+      : installed
+        ? join(root, "credentials/website", role)
+        : join(workspace, "invitations", role);
+  const invitation = readFileSync(file, "utf8").trim();
+  assert.ok(invitation.length > 0);
   assert(!invitations.has(invitation));
   invitations.add(invitation);
   const auth = await post("/local-access-token", invitation, {});
+  if (installed && role === "delegate") {
+    // Installed packages do not enrol the transport as an interactive user.
+    assert.equal(auth.status, 401);
+    await auth.text();
+    console.log("Transport credential rejected at interactive sign-in");
+    return;
+  }
   assert.equal(auth.status, 200);
   const { access_token: token } = await auth.json();
   try {
@@ -62,14 +90,14 @@ for (const role of [
   "seller_conveyancer",
   "estate_agent",
 ])
-  await denied("invitations/" + role, [
+  await denied(role, [
     "receipt_delivery.delivery_pair",
     "receipt_delivery.accept_delivery",
     ...Object.keys(authorities).filter(
       (route) => !authorities[route].includes(role),
     ),
   ]);
-await denied("project/delivery-client/delegate", [
+await denied("delegate", [
   "matter_portfolio.entry",
   "matter_portfolio.list",
   "matter_portfolio.detail",

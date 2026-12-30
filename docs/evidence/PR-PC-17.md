@@ -1287,3 +1287,17 @@ With buyer acceptance and seller decline (92.66 s), each database recorded
 two votes and one decline event for revision 2. Revision 1 remained
 accepted at £635,000. The votes were sequential between parties. The race
 was between two submissions for the same participant and revision.
+
+### H5–H6 · Installed delivery authority · 30 December 2026
+
+The H18 complete-sale commands now run house-delivery-access.mjs on
+each prepared installation before auditing the receipts. On macOS arm64
+the 0.5.6 candidate passed manual (223.80 s) and assisted (162.67 s).
+Each run authenticated five separate human invitations. Each rejected
+52 calls outside the role grants with HTTP 403, including direct receipt
+delivery, signing for the opposite firm, and unauthorised settlement,
+completion, key release and registration. The transport invitation was
+refused at interactive sign-in with HTTP 401. The earlier private fixture
+still tests the enrolled delegate separately. These checks do not simulate
+a receiver crash. Both installed runs verified registration, receipts and
+the offline cache.
