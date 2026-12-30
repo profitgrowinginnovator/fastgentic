@@ -263,23 +263,6 @@ async fn private_entry_and_price_snapshots() {
     };
     let db = open().await;
     db.ok(&schema, json!({})).await;
-    let invoke = async |db: &Db, user: &str, plan: &Value, args: Value| {
-        let mut principal = actor("sql", &db.scopes);
-        principal.actor = user.into();
-        let permission = grant(plan);
-        principal
-            .scopes
-            .retain(|s| !s.starts_with("sql:") || s == &permission);
-        db.k.invoke(
-            principal,
-            "sql".into(),
-            contract("sql"),
-            "probe".into(),
-            serde_json::to_vec(&json!({"records":plan,"arguments":args})).unwrap(),
-            Default::default(),
-        )
-        .await
-    };
     let mut expected = Vec::new();
     for user in ["buyer", "seller"] {
         let snapshot = |source: &std::path::Path| {
@@ -353,6 +336,153 @@ async fn private_entry_and_price_snapshots() {
         invoke(&db, "unassigned", &read, json!({"id":"sale-0"})).await,
         StepResult::Failed(_)
     ));
+    assert_eq!(sqlite_snapshot(&dest), before);
+    for (file, prior) in sources {
+        assert_eq!(fs::read(file).unwrap(), prior);
+    }
+}
+
+async fn invoke(db: &Db, user: &str, plan: &Value, args: Value) -> StepResult {
+    let mut principal = actor("sql", &db.scopes);
+    principal.actor = user.into();
+    let permission = grant(plan);
+    principal
+        .scopes
+        .retain(|s| !s.starts_with("sql:") || s == &permission);
+    db.k.invoke(
+        principal,
+        "sql".into(),
+        contract("sql"),
+        "probe".into(),
+        serde_json::to_vec(&json!({"records":plan,"arguments":args})).unwrap(),
+        Default::default(),
+    )
+    .await
+}
+
+// Import the historical reference, never the document or an executable grant.
+// Older sources without a review row must stay distinguishable from pending.
+fn reference(source: &std::path::Path, user: &str, edition: i64) -> Value {
+    let query = |statement: &str| {
+        let output = Command::new("sqlite3")
+            .args(["-readonly", "-json"])
+            .arg(source)
+            .args([".parameter init", ".parameter set ?1 local"])
+            .arg(format!(".parameter set ?2 {user}"))
+            .args([".parameter set ?3 'sale-0'", ".parameter set ?4 contract"])
+            .arg(format!(".parameter set ?5 {edition}"))
+            .args([".parameter set ?6 pmd", ".parameter set ?7 0"])
+            .arg(statement)
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        if output.stdout.is_empty() {
+            return Value::Null;
+        }
+        let mut rows: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(rows.len(), 1);
+        rows.pop().unwrap()
+    };
+    let mut asset = query(include_str!(
+        "../../../../examples/house-buying/portfolio/statements/matter_document_asset.sql"
+    ));
+    if asset.is_null() {
+        return Value::Null;
+    }
+    let file = if edition == 1 {
+        "original.pmd"
+    } else {
+        "reviewed.pmd"
+    };
+    let bytes = fs::read(
+        root()
+            .join("examples/house-buying/signing/documents")
+            .join(file),
+    )
+    .unwrap();
+    assert_eq!(asset["digest"], digest(&bytes));
+    assert_eq!(asset["bytes"], bytes.len());
+    let status = query(
+        "SELECT CASE reviewed WHEN 1 THEN 'reviewed' ELSE 'pending' END AS status
+        FROM matter_document_review WHERE tenant=?1 AND actor=?2 AND case_id=?3
+        AND document_id=?4 AND revision=?5",
+    );
+    asset["review"] = if status.is_null() {
+        json!("absent")
+    } else {
+        status["status"].clone()
+    };
+    asset["edition"] = json!(edition);
+    asset["case_id"] = json!("sale-0");
+    asset["document"] = json!("contract");
+    asset
+}
+
+#[tokio::test]
+#[ignore = "requires Node 24, sqlite3 and the packaged P3 SQLite provider"]
+async fn scoped_document_history() {
+    let (dir, sources) = fixture();
+    let schema = json!({"namespace":"papers","history":[{"version":1,"entities":{"asset":{"fields":{
+      "edition":"integer","digest":"text","bytes":"integer","media_type":"text","case_id":"text","document":"text","review":"text"
+    }}}}],"operation":{"op":"migrate","dry_run":false}});
+    let fields = json!({"edition":"edition","digest":"digest","bytes":"bytes","media_type":"media_type","case_id":"case_id","document":"document","review":"review"});
+    let load = op(
+        &schema,
+        json!({"op":"transaction","changes":[{"entity":"asset","id":"key","values":fields,"finalize":true}]}),
+    );
+    let read = op(
+        &schema,
+        json!({"op":"get","entity":"asset","projection":fields}),
+    );
+    let dest = dir.join("references");
+    let open = async || {
+        let k = kernel7();
+        let scopes = register_provider(
+            &k,
+            false,
+            dest.clone(),
+            &[&schema, &load, &read],
+            fs::read(root().join("target/webchat-providers/sqlite.wasm")).unwrap(),
+        )
+        .await;
+        Db { k, scopes }
+    };
+    let db = open().await;
+    db.ok(&schema, json!({})).await;
+    let mut records = Vec::new();
+    for (index, (source, _)) in sources.iter().enumerate() {
+        for (user, other, edition, state) in [
+            ("buyer", "seller", 1, "reviewed"),
+            ("seller", "buyer", 2, "pending"),
+        ] {
+            let asset = reference(source, user, edition);
+            assert_eq!(asset["review"], if index == 0 { "absent" } else { state });
+            assert!(reference(source, other, edition).is_null());
+            let id = format!("source-{index}-contract-{edition}");
+            let mut args = asset.clone();
+            args["key"] = json!(id);
+            args["request_id"] = json!(id);
+            value(invoke(&db, user, &load, args.clone()).await);
+            records.push((user, other, id, args, asset));
+        }
+    }
+    drop(db);
+    let db = open().await;
+    let before = sqlite_snapshot(&dest);
+    for (user, other, id, mut args, asset) in records {
+        value(invoke(&db, user, &load, args.clone()).await);
+        let lookup = json!({"id":id});
+        assert_eq!(value(invoke(&db, user, &read, lookup.clone()).await), asset);
+        assert!(matches!(
+            invoke(&db, other, &read, lookup).await,
+            StepResult::Failed(_)
+        ));
+        args["digest"] = json!("0".repeat(64));
+        assert!(matches!(
+            invoke(&db, user, &load, args).await,
+            StepResult::Failed(_)
+        ));
+    }
     assert_eq!(sqlite_snapshot(&dest), before);
     for (file, prior) in sources {
         assert_eq!(fs::read(file).unwrap(), prior);

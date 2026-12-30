@@ -1484,3 +1484,26 @@ that sale after restart. Neither client could read it, and the unassigned
 actor could not read sale-0. The target
 dump was unchanged on replay and all source file bytes matched. No action
 grant was imported. This is archival readback, not live task authorization.
+
+### H10 · Historical document and review visibility
+
+Using the H9 provider and toolchain, the three portfolio tests passed
+together in 358.06 s. After binding the review query parameters, the
+document test passed again in 302.41 s. Formatting and Clippy passed.
+
+```sh
+cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog portfolio:: -- --ignored --nocapture
+cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog portfolio::scoped_document_history -- --ignored --nocapture
+```
+
+The old read-only document lookup returned revision one for the buyer
+and two for the seller. The test compared the byte lengths and digests
+against the actual original and reviewed PMD files. Six private references
+from three synthetic sources retained their digest, size, media type,
+document, case, edition and review status. The oldest source supplied no
+review. Later sources retained the reviewed first version and pending
+second version. After reopening, same-request replay succeeded, altered
+digests failed, and neither participant could read the other's references.
+Target contents after replay and all three input files matched the
+original checks. Live document publication, grants and signatures still
+use the existing paths. This test does not confer authority to act.
