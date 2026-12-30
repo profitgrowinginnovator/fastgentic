@@ -679,27 +679,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
     }
     let cleanup = "scripts/demos/webchat-exit.mjs";
     copy(root.join(cleanup), tooling.join(cleanup))?;
-    let mut copied = BTreeSet::new();
-    for entry in entries {
-        let driver = field(entry, "browser")?;
-        if driver.contains(['/', '\\']) {
-            return Err("unsafe browser tooling path".into());
-        }
-        if !copied.insert(driver) {
-            continue;
-        }
-        copy(
-            root.join("scripts/demos").join(driver),
-            tooling.join("scripts/demos").join(driver),
-        )?;
-        let fixture = Path::new(driver).with_extension("json");
-        if root.join("scripts/demos").join(&fixture).is_file() {
-            copy(
-                root.join("scripts/demos").join(&fixture),
-                tooling.join("scripts/demos").join(&fixture),
-            )?;
-        }
-    }
+    stage_browser_inputs(&root, &tooling, entries)?;
     let native_path =
         std::env::join_paths([binary.as_path(), Path::new("/usr/bin"), Path::new("/bin")])?;
     let mut context = Context {
@@ -839,9 +819,116 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
     Ok(())
 }
 
+fn stage_browser_inputs(root: &Path, tooling: &Path, entries: &[Value]) -> Result<()> {
+    let mut copied = BTreeSet::new();
+    for entry in entries {
+        // The verifier compares assigned inbox entries with the installed
+        // journal. Stage each declared public workspace even when several
+        // demos share a single driver. Never copy the entire example.
+        let id = field(entry, "id")?;
+        let workspace = format!("examples/{id}/workspace.json");
+        if entry["delivery_inputs"]
+            .as_array()
+            .is_some_and(|files| files.iter().any(|file| file == &workspace))
+        {
+            let path = Path::new(&workspace);
+            if !path
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)))
+                || id.contains(['/', '\\'])
+            {
+                return Err("unsafe browser workspace path".into());
+            }
+            let source = root.join(path);
+            if !root.join("examples").symlink_metadata()?.is_dir()
+                || !root.join("examples").join(id).symlink_metadata()?.is_dir()
+                || !source.symlink_metadata()?.is_file()
+            {
+                return Err("expected public workspace file".into());
+            }
+            copy(source, tooling.join(path))?;
+        }
+        let driver = field(entry, "browser")?;
+        if driver.contains(['/', '\\']) {
+            return Err("unsafe browser tooling path".into());
+        }
+        if !copied.insert(driver) {
+            continue;
+        }
+        copy(
+            root.join("scripts/demos").join(driver),
+            tooling.join("scripts/demos").join(driver),
+        )?;
+        let fixture = Path::new(driver).with_extension("json");
+        if root.join("scripts/demos").join(&fixture).is_file() {
+            copy(
+                root.join("scripts/demos").join(&fixture),
+                tooling.join("scripts/demos").join(&fixture),
+            )?;
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn isolated_reviewer_can_load_the_catalogued_inbox() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let tools = tempfile::tempdir().unwrap();
+        let load = |path: std::path::PathBuf| -> Value {
+            serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
+        };
+        let catalog = load(root.join("scripts/demos/catalog.json"));
+        let entries = catalog["demos"].as_array().unwrap();
+        stage_browser_inputs(&root, tools.path(), entries).unwrap();
+        let scenarios = load(tools.path().join("scripts/demos/webchat-browser.json"));
+        let mut checked = 0;
+        for (id, scenario) in scenarios.as_object().unwrap() {
+            if let Some(reviewer) = scenario.get("reviewer") {
+                let workspace = load(tools.path().join(format!("examples/{id}/workspace.json")));
+                assert!(reviewer["actor"].is_string());
+                assert_eq!(reviewer["actor"], workspace["assignedInbox"]["actor"]);
+                checked += 1;
+            }
+        }
+        assert!(checked > 0);
+    }
+
+    #[test]
+    fn shared_driver_stages_only_declared_workspaces_before_isolation() {
+        let checkout = tempfile::tempdir().unwrap();
+        let tools = tempfile::tempdir().unwrap();
+        let root = checkout.path();
+        let scripts = root.join("scripts/demos");
+        fs::create_dir_all(&scripts).unwrap();
+        fs::write(scripts.join("shared.mjs"), "driver").unwrap();
+        fs::write(scripts.join("shared.json"), "browser").unwrap();
+        let mut entries = Vec::new();
+        for id in ["one", "two", "three"] {
+            let dir = root.join("examples").join(id);
+            fs::create_dir_all(&dir).unwrap();
+            fs::write(dir.join("workspace.json"), id).unwrap();
+            fs::write(dir.join("private.json"), "excluded").unwrap();
+            let mut entry = json!({"id":id,"browser":"shared.mjs","delivery_inputs":[]});
+            if id != "three" {
+                entry["delivery_inputs"] = json!([format!("examples/{id}/workspace.json")]);
+            }
+            entries.push(entry);
+        }
+        stage_browser_inputs(root, tools.path(), &entries).unwrap();
+        checkout.close().unwrap();
+        for id in ["one", "two"] {
+            let dir = tools.path().join("examples").join(id);
+            assert_eq!(fs::read_to_string(dir.join("workspace.json")).unwrap(), id);
+            assert!(!dir.join("private.json").exists());
+        }
+        assert!(!tools.path().join("examples/three").exists());
+        assert!(tools.path().join("scripts/demos/shared.json").is_file());
+    }
+
     #[test]
     fn concurrent_sessions_require_matching_roles_and_disjoint_credentials() {
         let a = tempfile::tempdir().unwrap();
