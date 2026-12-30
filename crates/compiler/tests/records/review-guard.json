@@ -1,0 +1,43 @@
+{
+  "namespace": "reviews",
+  "history": [
+    {
+      "version": 1,
+      "entities": {
+        "review": {
+          "fields": {
+            "matter": "text",
+            "document": "text",
+            "edition": "integer",
+            "digest": "text",
+            "state": "text"
+          },
+          "unique_keys": {
+            "pending": {
+              "columns": ["matter", "document", "edition"]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "operation": {
+    "op": "transaction",
+    "changes": [
+      {
+        "entity": "review",
+        "id": "key",
+        "revision": "expected",
+        "values": {
+          "matter": "matter",
+          "document": "document",
+          "edition": "edition",
+          "digest": "digest",
+          "state": "state"
+        },
+        "when": "before_state == \"pending\" && after_state == \"reviewed\" && after_matter == before_matter && after_document == before_document && after_edition == before_edition && after_digest == before_digest",
+        "finalize": true
+      }
+    ]
+  }
+}

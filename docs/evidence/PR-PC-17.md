@@ -1507,3 +1507,23 @@ digests failed, and neither participant could read the other's references.
 Target contents after replay and all three input files matched the
 original checks. Live document publication, grants and signatures still
 use the existing paths. This test does not confer authority to act.
+
+### H10 · Pending review transfer through a signed records transaction
+
+The same P3 provider passed the following test in 147.34 s. Formatting
+and compiler test Clippy passed.
+
+```sh
+cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog portfolio::review_transfer -- --ignored --nocapture
+```
+
+In a separate synthetic store, the seller's pending second PMD edition
+was reopened after import. With only the applicable plan granted, a
+different actor and six changed inputs failed without changing the
+logical database or outbox. Concurrent requests for the same revision
+had one winner. Reopening and replaying the winning request returned
+success, the loser failed, and the finalized review had one matching
+audit change. The buyer could not read it. The historical sources remained
+unchanged and the original review stayed pending. The test covers an
+isolated owner-scoped transition. It does not replace the live SQL
+assignment, grant revocation or newest-document check.

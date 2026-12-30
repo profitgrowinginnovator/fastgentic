@@ -488,3 +488,115 @@ async fn scoped_document_history() {
         assert_eq!(fs::read(file).unwrap(), prior);
     }
 }
+
+// Rehearse the transfer of a pending decision separately from immutable history.
+// The test principal receives only the exact plan for each invocation.
+#[tokio::test]
+#[ignore = "requires Node 24, sqlite3 and the packaged P3 SQLite provider"]
+async fn review_transfer() {
+    let (dir, sources) = fixture();
+    let file = &sources[1].0;
+    let pending = reference(file, "seller", 2);
+    assert_eq!(pending["review"], "pending");
+    let review: Value = serde_json::from_str(include_str!("review-guard.json")).unwrap();
+    let mut seed = review.clone();
+    let change = seed["operation"]["changes"][0].as_object_mut().unwrap();
+    for field in ["revision", "when", "finalize"] {
+        change.remove(field);
+    }
+    let schema = op(&review, json!({"op":"migrate","dry_run":false}));
+    let read = op(
+        &review,
+        json!({"op":"get","entity":"review","projection":{"edition":"edition","digest":"digest","state":"state","version":"revision","locked":"finalized"}}),
+    );
+    let dest = dir.join("pending");
+    let open = async || {
+        let k = kernel7();
+        let scopes = register_provider(
+            &k,
+            false,
+            dest.clone(),
+            &[&schema, &seed, &read, &review],
+            fs::read(root().join("target/webchat-providers/sqlite.wasm")).unwrap(),
+        )
+        .await;
+        Db { k, scopes }
+    };
+    let db = open().await;
+    db.ok(&schema, json!({})).await;
+    let mut args = json!({"key":"instruction","request_id":"seed","matter":pending["case_id"],
+        "document":pending["document"],"digest":pending["digest"],"edition":pending["edition"],"state":pending["review"]});
+    value(invoke(&db, "seller", &seed, args.clone()).await);
+    drop(db);
+    let db = open().await;
+    let before = sqlite_snapshot(&dest);
+    args["expected"] = json!(1);
+    args["state"] = json!("reviewed");
+    args["request_id"] = json!("confirm");
+    let failed = |r: StepResult| {
+        assert!(
+            matches!(r, StepResult::Failed(_)),
+            "unexpected result {r:?}"
+        )
+    };
+    failed(invoke(&db, "buyer", &review, args.clone()).await);
+    for (field, wrong) in [
+        ("matter", json!("sale-1")),
+        ("document", json!("terms")),
+        ("edition", json!(1)),
+        ("digest", reference(file, "buyer", 1)["digest"].clone()),
+        ("state", json!("pending")),
+        ("expected", json!(2)),
+    ] {
+        let mut altered = args.clone();
+        altered[field] = wrong;
+        failed(invoke(&db, "seller", &review, altered).await);
+    }
+    assert_eq!(sqlite_snapshot(&dest), before);
+    let mut second = args.clone();
+    second["request_id"] = json!("other");
+    let (a, b) = tokio::join!(
+        invoke(&db, "seller", &review, args.clone()),
+        invoke(&db, "seller", &review, second.clone())
+    );
+    let (winner, loser) = match (a, b) {
+        (StepResult::Completed(_), StepResult::Failed(f)) if f.code == ErrorCode::Conflict => {
+            (args, second)
+        }
+        (StepResult::Failed(f), StepResult::Completed(_)) if f.code == ErrorCode::Conflict => {
+            (second, args)
+        }
+        pair => panic!("expected one winner: {pair:?}"),
+    };
+    let after = sqlite_snapshot(&dest);
+    drop(db);
+    let db = open().await;
+    value(invoke(&db, "seller", &review, winner.clone()).await);
+    failed(invoke(&db, "seller", &review, loser).await);
+    let row = value(invoke(&db, "seller", &read, json!({"id":"instruction"})).await);
+    assert_eq!(
+        row,
+        json!({"state":"reviewed","locked":true,"version":2,"edition":2,"digest":pending["digest"]})
+    );
+    failed(invoke(&db, "buyer", &read, json!({"id":"instruction"})).await);
+    let check = Command::new("sqlite3")
+        .args(["-readonly", "-json"])
+        .arg(dest.join("business.sqlite"))
+        .arg("SELECT request_id,payload FROM fg7reviews_outbox WHERE request_id != 'seed'")
+        .output()
+        .unwrap();
+    assert!(check.status.success());
+    let receipts: Vec<Value> = serde_json::from_slice(&check.stdout).unwrap();
+    assert_eq!(receipts.len(), 1);
+    assert_eq!(receipts[0]["request_id"], winner["request_id"]);
+    let payload: Value = serde_json::from_str(receipts[0]["payload"].as_str().unwrap()).unwrap();
+    assert_eq!(
+        payload["changes"],
+        json!([change_receipt("review", "instruction", Some(1), true)])
+    );
+    assert_eq!(sqlite_snapshot(&dest), after);
+    assert_eq!(reference(file, "seller", 2), pending);
+    for (file, prior) in sources {
+        assert_eq!(fs::read(file).unwrap(), prior);
+    }
+}
