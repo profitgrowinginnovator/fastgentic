@@ -1,0 +1,16 @@
+[
+  "coordinator/schema.sql",
+  "portfolio/membership.sql",
+  "portfolio/workspace-entry.sql",
+  "portfolio/documents.sql",
+  "portfolio/document-assets.sql",
+  "portfolio/document-reviews.sql",
+  "portfolio/document-submissions.sql",
+  "portfolio/document-publications.sql",
+  "portfolio/document-approvals.sql",
+  "portfolio/settlement-tasks.sql",
+  "portfolio/offer-decisions.sql",
+  "signing/assignments.sql",
+  "signing/delivery/schema.sql",
+  "clearance/schema.sql"
+]

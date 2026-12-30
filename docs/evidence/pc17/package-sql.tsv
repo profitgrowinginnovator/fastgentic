@@ -1,0 +1,141 @@
+path	manual and assisted package status
+examples/house-buying/buyerfunding/review/assignments.sql	outside both packages
+examples/house-buying/buyerfunding/review/statements/funding_open.sql	outside both packages
+examples/house-buying/buyerfunding/review/statements/funding_record.sql	outside both packages
+examples/house-buying/buyerfunding/review/statements/funding_result.sql	outside both packages
+examples/house-buying/buyerfunding/review/statements/funding_tasks.sql	outside both packages
+examples/house-buying/buyerfunding/schema.sql	outside both packages
+examples/house-buying/buyerfunding/statements/buyer_readiness_receipt.sql	outside both packages
+examples/house-buying/buyerfunding/statements/clear_finding_apply.sql	outside both packages
+examples/house-buying/buyerfunding/statements/clear_finding_receipt.sql	outside both packages
+examples/house-buying/buyerfunding/statements/clear_gift_apply.sql	outside both packages
+examples/house-buying/buyerfunding/statements/clear_gift_receipt.sql	outside both packages
+examples/house-buying/buyerfunding/statements/confirm_source_apply.sql	outside both packages
+examples/house-buying/buyerfunding/statements/confirm_source_receipt.sql	outside both packages
+examples/house-buying/buyerfunding/statements/propose_offer.sql	outside both packages
+examples/house-buying/buyerfunding/statements/read_balance.sql	outside both packages
+examples/house-buying/buyerfunding/statements/read_finding.sql	outside both packages
+examples/house-buying/buyerfunding/statements/read_proposal.sql	outside both packages
+examples/house-buying/clearance/schema.sql	both schemas
+examples/house-buying/clearance/statements/clearance_apply.sql	both statements
+examples/house-buying/clearance/statements/clearance_check.sql	both statements
+examples/house-buying/clearance/statements/clearance_result.sql	both statements
+examples/house-buying/clearance/statements/clearance_tasks.sql	both statements
+examples/house-buying/coordinator/schema.sql	both schemas
+examples/house-buying/coordinator/statements/accept.sql	outside both packages
+examples/house-buying/coordinator/statements/accepted.sql	outside both packages
+examples/house-buying/coordinator/statements/buyer_legal_get.sql	outside both packages
+examples/house-buying/coordinator/statements/buyer_legal_set.sql	outside both packages
+examples/house-buying/coordinator/statements/case_blockers_get.sql	outside both packages
+examples/house-buying/coordinator/statements/case_status_get.sql	outside both packages
+examples/house-buying/coordinator/statements/complete_get.sql	outside both packages
+examples/house-buying/coordinator/statements/complete_set.sql	outside both packages
+examples/house-buying/coordinator/statements/confirm_funds_get.sql	outside both packages
+examples/house-buying/coordinator/statements/confirm_funds_set.sql	outside both packages
+examples/house-buying/coordinator/statements/create_case_get.sql	outside both packages
+examples/house-buying/coordinator/statements/create_case_set.sql	outside both packages
+examples/house-buying/coordinator/statements/date_reached_get.sql	outside both packages
+examples/house-buying/coordinator/statements/date_reached_set.sql	outside both packages
+examples/house-buying/coordinator/statements/escalate_get.sql	outside both packages
+examples/house-buying/coordinator/statements/escalate_set.sql	outside both packages
+examples/house-buying/coordinator/statements/exchange_get.sql	outside both packages
+examples/house-buying/coordinator/statements/exchange_set.sql	outside both packages
+examples/house-buying/coordinator/statements/instruct_buyer_get.sql	outside both packages
+examples/house-buying/coordinator/statements/instruct_buyer_set.sql	outside both packages
+examples/house-buying/coordinator/statements/instruct_seller_get.sql	outside both packages
+examples/house-buying/coordinator/statements/instruct_seller_set.sql	outside both packages
+examples/house-buying/coordinator/statements/receive_proposal.sql	outside both packages
+examples/house-buying/coordinator/statements/reconcile_get.sql	outside both packages
+examples/house-buying/coordinator/statements/reconcile_set.sql	outside both packages
+examples/house-buying/coordinator/statements/register_get.sql	outside both packages
+examples/house-buying/coordinator/statements/register_set.sql	outside both packages
+examples/house-buying/coordinator/statements/release_keys_get.sql	outside both packages
+examples/house-buying/coordinator/statements/release_keys_set.sql	outside both packages
+examples/house-buying/coordinator/statements/report_fraud_get.sql	outside both packages
+examples/house-buying/coordinator/statements/report_fraud_set.sql	outside both packages
+examples/house-buying/coordinator/statements/require_proposal.sql	outside both packages
+examples/house-buying/coordinator/statements/seller_legal_get.sql	outside both packages
+examples/house-buying/coordinator/statements/seller_legal_set.sql	outside both packages
+examples/house-buying/coordinator/statements/set_date_get.sql	outside both packages
+examples/house-buying/coordinator/statements/set_date_set.sql	outside both packages
+examples/house-buying/coordinator/statements/supersede.sql	outside both packages
+examples/house-buying/coordinator/statements/verify_payee_get.sql	outside both packages
+examples/house-buying/coordinator/statements/verify_payee_set.sql	outside both packages
+examples/house-buying/coordinator/statements/withdraw_get.sql	outside both packages
+examples/house-buying/coordinator/statements/withdraw_set.sql	outside both packages
+examples/house-buying/knowledge/review/grants.sql	outside both packages
+examples/house-buying/knowledge/review/statements/research_access.sql	outside both packages
+examples/house-buying/knowledge/review/statements/research_check.sql	outside both packages
+examples/house-buying/portal/assigned_case_get.sql	outside both packages
+examples/house-buying/portal/case-cursor.sql	outside both packages
+examples/house-buying/portal/exchange-ready.sql	outside both packages
+examples/house-buying/portal/exchange-set.sql	retired
+examples/house-buying/portfolio/document-approvals.sql	both schemas
+examples/house-buying/portfolio/document-assets.sql	both schemas
+examples/house-buying/portfolio/document-publications.sql	both schemas
+examples/house-buying/portfolio/document-reviews.sql	both schemas
+examples/house-buying/portfolio/document-submissions.sql	both schemas
+examples/house-buying/portfolio/documents.sql	both schemas
+examples/house-buying/portfolio/membership.sql	both schemas
+examples/house-buying/portfolio/offer-decisions.sql	both schemas
+examples/house-buying/portfolio/settlement-tasks.sql	both schemas
+examples/house-buying/portfolio/statements/document_approval_open.sql	outside both packages
+examples/house-buying/portfolio/statements/document_approval_receipt.sql	outside both packages
+examples/house-buying/portfolio/statements/document_approval_record.sql	outside both packages
+examples/house-buying/portfolio/statements/document_publication_open.sql	assisted statement
+examples/house-buying/portfolio/statements/document_publication_receipt.sql	outside both packages
+examples/house-buying/portfolio/statements/document_publication_record.sql	outside both packages
+examples/house-buying/portfolio/statements/document_review_open.sql	both statements
+examples/house-buying/portfolio/statements/document_review_receipt.sql	both statements
+examples/house-buying/portfolio/statements/document_review_record.sql	both statements
+examples/house-buying/portfolio/statements/document_submission_open.sql	both statements
+examples/house-buying/portfolio/statements/document_submission_receipt.sql	both statements
+examples/house-buying/portfolio/statements/document_submission_record.sql	both statements
+examples/house-buying/portfolio/statements/matter_detail.sql	retired
+examples/house-buying/portfolio/statements/matter_detail_price.sql	both statements
+examples/house-buying/portfolio/statements/matter_detail_sale.sql	retired
+examples/house-buying/portfolio/statements/matter_detail_tasks.sql	retired
+examples/house-buying/portfolio/statements/matter_document.sql	both statements
+examples/house-buying/portfolio/statements/matter_document_asset.sql	both statements
+examples/house-buying/portfolio/statements/matter_documents.sql	both statements
+examples/house-buying/portfolio/statements/matter_page.sql	both statements
+examples/house-buying/portfolio/statements/price_open.sql	both statements
+examples/house-buying/portfolio/statements/price_receipt.sql	both statements
+examples/house-buying/portfolio/statements/price_record.sql	both statements
+examples/house-buying/portfolio/statements/settlement_apply.sql	both statements
+examples/house-buying/portfolio/statements/settlement_check.sql	both statements
+examples/house-buying/portfolio/statements/settlement_open.sql	retired
+examples/house-buying/portfolio/statements/settlement_receipt.sql	retired
+examples/house-buying/portfolio/statements/settlement_record.sql	retired
+examples/house-buying/portfolio/statements/settlement_result.sql	both statements
+examples/house-buying/portfolio/statements/workspace_entry.sql	both statements
+examples/house-buying/portfolio/workspace-entry.sql	both schemas
+examples/house-buying/sellerfirm/schema.sql	outside both packages
+examples/house-buying/sellerfirm/statements/accept_receipt.sql	outside both packages
+examples/house-buying/sellerfirm/statements/accept_write.sql	outside both packages
+examples/house-buying/sellerfirm/statements/authorise_receipt.sql	outside both packages
+examples/house-buying/sellerfirm/statements/authorise_write.sql	outside both packages
+examples/house-buying/sellerfirm/statements/compare_versions_projection.sql	outside both packages
+examples/house-buying/sellerfirm/statements/document_version_projection.sql	outside both packages
+examples/house-buying/sellerfirm/statements/draft_source.sql	outside both packages
+examples/house-buying/sellerfirm/statements/raise_get.sql	outside both packages
+examples/house-buying/sellerfirm/statements/raise_set.sql	outside both packages
+examples/house-buying/sellerfirm/statements/reopen_receipt.sql	outside both packages
+examples/house-buying/sellerfirm/statements/reopen_write.sql	outside both packages
+examples/house-buying/sellerfirm/statements/respond_receipt.sql	outside both packages
+examples/house-buying/sellerfirm/statements/respond_write.sql	outside both packages
+examples/house-buying/sellerfirm/statements/search_source.sql	outside both packages
+examples/house-buying/sellerfirm/statements/upload_receipt.sql	outside both packages
+examples/house-buying/sellerfirm/statements/upload_write.sql	outside both packages
+examples/house-buying/signing/assignments.sql	both schemas
+examples/house-buying/signing/delivery/schema.sql	both schemas
+examples/house-buying/signing/delivery/statements/delivery_pair.sql	both statements
+examples/house-buying/signing/delivery/statements/delivery_record.sql	both statements
+examples/house-buying/signing/delivery/statements/delivery_result.sql	both statements
+examples/house-buying/signing/statements/revision_open.sql	both statements
+examples/house-buying/signing/statements/revision_receipt.sql	both statements
+examples/house-buying/signing/statements/revision_record.sql	both statements
+examples/house-buying/signing/statements/signature_check.sql	both statements
+examples/house-buying/signing/statements/signature_record.sql	both statements
+examples/house-buying/signing/statements/signature_result.sql	both statements
+examples/house-buying/signing/statements/signature_tasks.sql	both statements

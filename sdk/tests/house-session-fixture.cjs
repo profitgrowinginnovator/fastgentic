@@ -353,25 +353,11 @@ for (const [name, source] of statements(src, providers.sql.max_grants))
   put("statements/" + name, read(source), "bytes");
 const db = new DatabaseSync(assets + "/seed.sqlite");
 db.exec("PRAGMA foreign_keys=ON");
-for (const name of [
-  "coordinator/schema",
-  ...[
-    "membership",
-    "workspace-entry",
-    "documents",
-    "document-assets",
-    "document-reviews",
-    "document-submissions",
-    "document-publications",
-    "document-approvals",
-    "settlement-tasks",
-    "offer-decisions",
-  ].map((x) => "portfolio/" + x),
-  "signing/assignments",
-  "signing/delivery/schema",
-  "clearance/schema",
-])
-  db.exec(read(src + name + ".sql").toString());
+for (const name of require("./fixtures/house-review/schemas.json")) {
+  if (!/^[a-z][a-z0-9_-]*(?:\/[a-z][a-z0-9_-]*)+\.sql$/.test(name))
+    throw Error("Invalid fixture schema path");
+  db.exec(read(src + name).toString());
+}
 // Synthetic fixture rows only. Preserve the order of dependent tables
 // and per-table row IDs. Public packages carry an empty schema.
 const batches = new Map();
@@ -503,14 +489,17 @@ for (const { task, format } of proposal.documents) {
   if (endpoint) insert("signature_dispatch", { task: s.task });
   subjects.push(a);
 }
+// Both installers consume the same reviewed fixture. The original plan is
+// used only by independent migration checks.
+for (const { table, rows } of require("./fixtures/house-review/enrolment.json"))
+  for (const row of rows) insert(table, row);
 if (publish) {
   const database = "project/sql/business.sqlite";
-  recipe.initial_rows = [
-    ...Array.from(batches, ([table, rows]) => ({ database, table, rows })),
-    ...require("./fixtures/house-review/enrolment.json").map(
-      ({ table, rows }) => ({ database, table, rows }),
-    ),
-  ];
+  recipe.initial_rows = Array.from(batches, ([table, rows]) => ({
+    database,
+    table,
+    rows,
+  }));
   db.exec("VACUUM");
 } else {
   // Populate only the isolated historical test fixture. No existing session
@@ -530,10 +519,6 @@ if (publish) {
     );
     for (const row of rows) stmt.run(...columns.map((k) => row[k]));
   }
-  // Frozen compatibility sessions still exercise the historical installer.
-  db.exec(
-    read(path.join(__dirname, "fixtures/house-review/plan.sql")).toString(),
-  );
 }
 db.close();
 recipe.files.push({

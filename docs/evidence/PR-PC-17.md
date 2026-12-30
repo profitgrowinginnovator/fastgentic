@@ -1843,3 +1843,73 @@ exchange. Its 20 home pages were captured before that failure. The 18
 assisted sale images in the separate sale gallery came from the earlier
 successful sale. The other 43 sale images came from the 235.88-second
 manual rehearsal.
+
+### H6 · Receiver handoff at the listening deadline
+
+The supervised adapter checked its three-second idle deadline before
+accepting connections queued during its final sleep. The receiver now
+checks that backlog before expiry. A single transaction still ends the
+listen window. A loopback sender waits at most four times (25, 50, 100
+and 200 ms) on connection refusal before sending any bytes. It never
+repeats a write, reset, timeout or ambiguous acknowledgement. The two
+earlier failures lacked transport traces. This change addresses a proven
+race without attributing either historical failure to it.
+
+```sh
+cargo test --locked --offline -p fastgentic-local-infrastructure --test accept_window --test peer_proof --test mcp_arguments
+cargo test --locked --offline --manifest-path components/providers/attestation/Cargo.toml
+```
+
+All six infrastructure tests and three attestation tests passed. Native
+Clippy with warnings denied passed for the new accept window test and
+the attestation tests. The external SDK lacked startup objects. For the
+local rehearsal the 2026-12-05 nightly toolchain built both release guests
+with its own wasm32-wasip3 standard library and wasm-component-ld. The
+temporary linker adapter stripped the clang forwarding prefix from
+export arguments only. Local features were protocol-adapters, invoice-ai
+and workforce. No release artefact or installed library was overwritten.
+
+| Local component | SHA-256 |
+| --- | --- |
+| Receiver | 0c1135750318121b2ebe138d3e7ec3c8f476728cd4023ec2c37e470d44fde228 |
+| Attestation | dee4272ca7079f3d4a8ddeac395fe04c52ec6b5173a011a8cd894d754fe35da1 |
+
+Fresh local test packages with these guests ran through the installed
+0.5.6 rehearsal on macOS arm64. Both passed independent DOCX and PMD
+receipt checks, registration, restart, local publication and offline cache
+comparison. The assisted buyer and seller made the interactive choices.
+These timings describe the test runs only.
+
+| Mode | Executions | Effect receipts | Seconds |
+| --- | ---: | ---: | ---: |
+| Manual | 521 | 594 | 222.56 |
+| Assisted | 266 | 343 | 195.70 |
+
+### H8–H17 · Package contents and initial sale records
+
+The [140-file inventory](pc17/package-sql.tsv) separates SQL included in
+a fresh sale from the other grants and historical paths. Run the audit on
+fresh package directories before starting a session.
+
+```sh
+node sdk/tests/house-package-audit.mjs "$MANUAL_PACKAGE" "$ASSISTED_PACKAGE" > "$SCRATCH/package-sql.tsv"
+diff -u docs/evidence/pc17/package-sql.tsv "$SCRATCH/package-sql.tsv"
+node --test sdk/tests/house-enrolment.test.mjs
+```
+
+Both packages use 14 ordered schema files and 32 identical named statements.
+Assisted also grants document_publication_open. The remaining 86 retained
+files are outside both package sets. That fact does not establish that
+their historical callers can be deleted. Seven original files are retired.
+The empty seeds matched the expected SQLite schema. Both modes shipped
+app.js digest bc4580585c632012571a395b354bc1c77a4dd081d7ab0273464416f74a193056.
+The shell and common JSON bindings matched. Assisted adds the simulation
+and authorised work queues to the embedded JSON.
+
+The isolated portfolio test installer now uses the same enrolment rows as
+the public template. The historical SQL plan remains an independent test
+reference. Before and after, all 254 rows across 33 tables and their IDs
+matched after normalising the new session expiration. Both stores passed
+foreign key checks. The older basic fixture refused the available PMD
+validator digest and was not qualified. Its pin was preserved. Rebuilding
+both public packages gave byte-identical file trees to the rehearsals above.

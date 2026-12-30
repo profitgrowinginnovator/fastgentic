@@ -87,3 +87,38 @@ test("fresh enrolment preserves the pending offer without pre-authorizing effect
     db.close();
   }
 });
+
+test("both sale policies use one ordered schema without seeded business data", () => {
+  const schema = JSON.parse(read("fixtures/house-review/schemas.json"));
+  assert.equal(schema.length, new Set(schema).size);
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys=ON");
+    for (const file of schema) {
+      assert.match(file, /^[a-z][a-z0-9_-]*(?:\/[a-z][a-z0-9_-]*)+\.sql$/);
+      db.exec(read("../../examples/house-buying/" + file));
+    }
+    const tables = db
+      .prepare("SELECT name FROM sqlite_schema WHERE type='table'")
+      .all();
+    assert(tables.some(({ name }) => name === "signature_assignment"));
+    assert(tables.some(({ name }) => name === "clearance_decision"));
+    for (const { name } of tables) {
+      assert.match(name, /^[a-z][a-z0-9_]*$/);
+      assert.equal(
+        db.prepare('SELECT 1 FROM "' + name + '" LIMIT 1').get(),
+        undefined,
+        name,
+      );
+    }
+    assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(), []);
+    for (const { name } of db
+      .prepare("SELECT name FROM sqlite_schema WHERE type='view'")
+      .all()) {
+      assert.match(name, /^[a-z][a-z0-9_]*$/);
+      db.prepare('SELECT * FROM "' + name + '" LIMIT 0');
+    }
+  } finally {
+    db.close();
+  }
+});
