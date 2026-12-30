@@ -8,11 +8,26 @@ import test from "node:test";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 test("fresh enrolment preserves the pending offer without pre-authorizing effects", () => {
+  const proposal = JSON.parse(read("fixtures/house-review/proposal.json"));
+  const { offer } = proposal;
+  assert.equal(offer.status, "proposed");
+  assert.notEqual(proposal.author, proposal.peer);
+  assert.deepEqual(
+    proposal.documents.map((d) => d.format),
+    ["docx", "pmd"],
+  );
   const batches = JSON.parse(read("fixtures/house-review/enrolment.json"));
   assert.deepEqual(
     batches.map((b) => b.table),
     ["participant", "settlement", "clearance_plan"],
   );
+  const [plan] = batches[2].rows;
+  assert.equal(plan.tenant, proposal.tenant);
+  assert.equal(plan.case_id, offer.case_id);
+  assert.equal(plan.revision, offer.revision);
+  assert.equal(plan.price, offer.price_pence);
+  for (const { format, task } of proposal.documents)
+    assert.equal(plan[format], task);
   const db = new DatabaseSync(":memory:");
   try {
     for (const name of [
@@ -25,9 +40,19 @@ test("fresh enrolment preserves the pending offer without pre-authorizing effect
     ]) {
       db.exec(read("../../examples/house-buying/" + name + ".sql"));
     }
-    db.exec("INSERT INTO sale VALUES('CASE-01','Title','Street',61500000)");
+    db.exec("INSERT INTO sale VALUES('CASE-01','Title','Street',63500000)");
     db.exec(
       "INSERT INTO offer(case_id,revision,price_pence,status) VALUES('CASE-01',2,62500000,'proposed')",
+    );
+    assert.deepEqual(
+      {
+        ...db
+          .prepare(
+            "SELECT case_id,revision,price_pence,status FROM offer WHERE revision=2",
+          )
+          .get(),
+      },
+      offer,
     );
     for (const format of ["docx", "pmd"]) {
       db.prepare(

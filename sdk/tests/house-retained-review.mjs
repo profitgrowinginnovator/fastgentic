@@ -193,6 +193,74 @@ try {
     );
   }
   console.log("Verified retained participant, settlement and clearance rows");
+  const proposal = JSON.parse(
+    readFileSync(
+      new URL("./fixtures/house-review/proposal.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  const { case_id, revision, price_pence } = proposal.offer;
+  const offers = db
+    .prepare(
+      "SELECT price_pence,status FROM offer WHERE case_id=? AND revision=?",
+    )
+    .all(case_id, revision);
+  assert.equal(offers.length, 1);
+  assert.equal(offers[0].price_pence, price_pence);
+  if (start) assert.equal(offers[0].status, "proposed");
+  const assignments = db
+    .prepare("SELECT * FROM signature_assignment ORDER BY task")
+    .all();
+  const dispatch = db
+    .prepare("SELECT task FROM signature_dispatch ORDER BY task")
+    .all();
+  assert.deepEqual(
+    dispatch.map((r) => r.task),
+    proposal.documents.map((d) => d.task).sort(),
+  );
+  assert.equal(assignments.length, 2);
+  for (const row of assignments) {
+    assert.equal(row.case_id, case_id);
+    assert.equal(row.revision, revision);
+    assert.equal(row.author, proposal.author);
+    assert.equal(row.peer, proposal.peer);
+    assert.equal(row.revoked, 0);
+    assert.ok(row.expires_ms > Date.now());
+    assert.equal(
+      row.task,
+      proposal.documents.find((d) => d.format === row.format)?.task,
+    );
+    for (const version of ["original", "reviewed"]) {
+      const folder = row.format === "docx" ? "buyerlegal" : "signing";
+      const bytes = readFileSync(
+        new URL(
+          "../../examples/house-buying/" +
+            folder +
+            "/documents/" +
+            version +
+            "." +
+            row.format,
+          import.meta.url,
+        ),
+      );
+      assert.equal(
+        row[version],
+        createHash("sha256").update(bytes).digest("hex"),
+      );
+    }
+  }
+  const pin = createHash("sha256")
+    .update(JSON.stringify({ assignments, dispatch }))
+    .digest("hex");
+  if (start)
+    writeFileSync(join(session, "assignment-pin"), pin, {
+      flag: "wx",
+      mode: 0o600,
+    });
+  else assert.equal(read("assignment-pin"), pin);
+  console.log(
+    "Verified signature subjects, digest pins and original deadlines",
+  );
   const votes = db
     .prepare(
       "SELECT actor,perspective,decision,revision,price_pence FROM matter_offer_decision WHERE tenant='local' AND case_id='CASE-01' ORDER BY actor",

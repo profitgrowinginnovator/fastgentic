@@ -1687,3 +1687,45 @@ synthetic business database was logically rebuilt. The journal, artifacts,
 credentials, grants and deployment bindings stayed in place. No live
 customer cutover, cross-owner remapping, records-schema conversion or
 online concurrent writer support is claimed.
+
+### Schema-only sale seeds · 30 December 2026
+
+Both public packages now use typed native factory batches for all synthetic
+rows, including portfolio cases, assignments, document assets, grants,
+the pending proposal and signature dispatch. The schema-only seed stays
+empty until private startup. The retained historical harness still prepares
+a disposable copy. Its offer gate check passed stale price, tenant denial,
+revocation, replay, dual consent and hold. The shared coordinator schema is
+now an explicit delivery input for both sales.
+
+Using Node 24.18.0 and the 0.5.6 H18 installed CLI procedure above,
+compare each old and new seed in separate disposable copies. Enable
+foreign keys, disable trusted schema, apply each recipe's initial_rows in
+order with a common expiry, then compare every table ordered by rowid
+including sqlite_sequence. All 33 tables matched with 254 manual and
+258 assisted rows. Both application WASMs and app.js matched byte-for-byte.
+
+| Installed run | Factory SHA-256 | Executions | Receipts | Seconds |
+| --- | --- | ---: | ---: | ---: |
+| Manual | 0e5087f9b40d22fdd3c7ce85a626df2ac3362ff4d3af5924ca99dee138b6d0cd | 520 | 593 | 360.53 |
+| Assisted | d64272ecd892e9d6edc8a8f88f32ada5eb8e15d02fd268cea1ce5a61164eece3 | 266 | 343 | 251.49 |
+
+Both complete-sale runs reopened successfully. Relative to the preceding
+JSON enrollment runs, manual had one fewer document_asset read and receipt.
+All other route counts matched. Timings include overlapping local tests.
+The H19 manual upgrade with FASTGENTIC_TEST_SALE_REIMPORT=1 passed in
+177.28 s. The observer verified the original DOCX and PMD hashes,
+assignment deadlines, dispatch tasks and four pending pins per version.
+
+Twenty Node tests and fourteen inventory tests passed. The inventory
+Clippy, formatting and migration checks also passed.
+
+```sh
+node --test sdk/tests/house-enrolment.test.mjs sdk/tests/house-legacy-launch.test.mjs scripts/orchestration/demo-inputs.test.mjs scripts/orchestration/retirements.test.mjs
+node scripts/check-migration-inventory.mjs --statement-callers
+cargo test --locked --offline -j2 --manifest-path scripts/inventory/Cargo.toml --bin ci-impact --test change_impact
+```
+
+This changes initial enrollment only. The historical recovery harness
+and 112 granted SQL statements remain. Real customer ownership and
+operator migration were not exercised.

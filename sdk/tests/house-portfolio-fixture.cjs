@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 
-module.exports = function seed({ sample, db, root, put, hash, validator }) {
+module.exports = function seed({ sample, insert, root, put, hash, validator }) {
   const dir = path.join(root, "samples");
   fs.mkdirSync(dir, { mode: 0o700 });
   const run = (...args) =>
@@ -15,44 +15,29 @@ module.exports = function seed({ sample, db, root, put, hash, validator }) {
     run("compile", name + ".md", name + ".pmd");
     run("check", name + ".pmd");
   };
-  const insert = (sql, ...values) =>
-    db.prepare("INSERT INTO " + sql).run(...values);
   for (const sale of sample.sales) {
-    insert(
-      "sale VALUES(?,?,?,?)",
-      sale.id,
-      "Training · " + sale.city,
-      sale.address,
-      sale.pricePence,
-    );
+    const case_id = sale.id;
+    insert("sale", {
+      case_id,
+      title: "Training · " + sale.city,
+      address: sale.address,
+      price_pence: sale.pricePence,
+    });
     for (const event of sale.events)
-      insert(
-        "completion_event VALUES(?,1,?,?)",
-        sale.id,
+      insert("completion_event", {
+        case_id,
+        revision: 1,
         event,
-        hash("training-" + sale.id + "-" + event),
-      );
+        evidence: hash("training-" + case_id + "-" + event),
+      });
     for (const actor of sale.assigned)
-      insert(
-        "matter_assignment(tenant,actor,case_id) VALUES('local',?,?)",
-        actor,
-        sale.id,
-      );
+      insert("matter_assignment", { tenant: "local", actor, case_id });
   }
   const first = sample.sales[0];
   for (const request of sample.requests) {
-    insert(
-      "matter_workspace_entry VALUES('local',?,?,?)",
-      request.actor,
-      first.id,
-      request.actor,
-    );
-    insert(
-      "matter_document_request(tenant,actor,case_id,request_id) VALUES('local',?,?,?)",
-      request.actor,
-      first.id,
-      request.id,
-    );
+    const owner = { tenant: "local", actor: request.actor, case_id: first.id };
+    insert("matter_workspace_entry", { ...owner, perspective: request.actor });
+    insert("matter_document_request", { ...owner, request_id: request.id });
     compile(path.join(dir, request.file), request.markdown);
   }
   const stored = new Set();
@@ -79,25 +64,28 @@ module.exports = function seed({ sample, db, root, put, hash, validator }) {
     const pin = hash(pmd);
     if (documents.has(pin)) throw Error("Ambiguous synthetic document");
     documents.set(pin, doc);
-    insert(
-      "matter_document(case_id,document_id,revision,title,pmd_sha256,body) VALUES(?,?,?,?,?,?)",
-      ...fields,
-      doc.title,
-      pin,
-      doc.body,
-    );
+    const reference = {
+      case_id: doc.case_id,
+      document_id: doc.id,
+      revision: doc.rev,
+    };
+    insert("matter_document", {
+      ...reference,
+      title: doc.title,
+      pmd_sha256: pin,
+      body: doc.body,
+    });
     function asset(format, bytes, page = 0) {
       const digest = hash(bytes);
       if (!stored.has(digest)) put("publications/" + digest, bytes, "bytes");
       stored.add(digest);
-      insert(
-        "matter_document_asset VALUES(?,?,?,?,?,?,?)",
-        ...fields,
+      insert("matter_document_asset", {
+        ...reference,
         format,
         page,
         digest,
-        bytes.length,
-      );
+        bytes: bytes.length,
+      });
     }
     asset("pmd", pmd);
     asset("pdf", fs.readFileSync(name + ".pdf"));
@@ -123,13 +111,10 @@ module.exports = function seed({ sample, db, root, put, hash, validator }) {
     for (const role of doc.roles) {
       if (!sale.assigned.includes(role))
         throw Error("Missing synthetic assignment");
-      insert("matter_document_grant VALUES('local',?,?,?,?)", role, ...fields);
+      const grant = { tenant: "local", actor: role, ...reference };
+      insert("matter_document_grant", grant);
       if (doc.review)
-        insert(
-          "matter_document_review VALUES('local',?,?,?,?,0)",
-          role,
-          ...fields,
-        );
+        insert("matter_document_review", { ...grant, reviewed: 0 });
     }
   }
   return documents;
@@ -137,7 +122,12 @@ module.exports = function seed({ sample, db, root, put, hash, validator }) {
 
 // Fixture-only consistency check before publishing the synthetic sale.
 // This does not replace the signed worker grants or live evidence checks.
-module.exports.checkPassages = function checkPassages(documents, steps, access, workers) {
+module.exports.checkPassages = function checkPassages(
+  documents,
+  steps,
+  access,
+  workers,
+) {
   const { actors, routes, bindings } = access;
   const seen = new Set();
   function visit(block, actor, pin) {
@@ -169,8 +159,14 @@ module.exports.checkPassages = function checkPassages(documents, steps, access, 
         typeof prompt.value !== "string" ||
         !prompt.value.includes("\n") ||
         prompt.value.slice(prompt.value.indexOf("\n") + 1) !==
-          "Passage from " + doc.title + ", revision " + doc.rev + ":\n" + doc.body
-      ) throw Error("Unverified synthetic analyst passage or assignment");
+          "Passage from " +
+            doc.title +
+            ", revision " +
+            doc.rev +
+            ":\n" +
+            doc.body
+      )
+        throw Error("Unverified synthetic analyst passage or assignment");
       seen.add(actor);
     }
   }
