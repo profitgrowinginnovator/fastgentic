@@ -39,6 +39,7 @@
     "components/capabilities/records/src/rules.rs": "26c91fa697003f4823ba4e53b629da5ea46060f9aebad7072814289c44a30811",
     "components/capabilities/records/src/sor.rs": "5231a6f51caaed01df59df036706a168a722ff64d4962705d11bc1c81b23b5a2",
     "components/capabilities/records/src/work.rs": "4d5f2b8f3a85cc9f81eec6ceccb40e7151f7a616c6e86534992f88b17451b9a0",
+    "components/capabilities/records/tests/connector_inputs.rs": "8128af76ace8d614c264ce3464f5cae93f4d02d34c8cc819da46b541e8607ef9",
     "components/capabilities/records/wit/deps/definition/definition.wit": "31902639db3b8d3ac64a1615e227cb97390980fbafccab5d72df15faeebdfb03",
     "components/capabilities/records/wit/deps/execution/execution.wit": "f270f8ce8fd371291c82f26f678e678245eb72e70ce813fcf41c681f673df833",
     "components/capabilities/records/wit/deps/runtime/runtime.wit": "082a7e2bd0451c9d3caa1880be837292daf24879787fa22f3d789e899140b7ce",
