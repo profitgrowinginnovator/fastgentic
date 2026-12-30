@@ -88,7 +88,7 @@ from [PC-07](done/PC-07-system-of-record.md) to [PC-15](done/PC-15-small-example
 on 20 December 2026. On 22 December the owner reassigned the 140 home-buying
 statements and callers to [PC-17](PRs/PC-17-house-buying.md#mandatory-legacy-conversion)
 and the 20 travel statements, one network statement and their callers to
-[PC-16](PRs/PC-16-network-travel.md#mandatory-legacy-conversion). The six other
+[PC-16](done/PC-16-network-travel.md#mandatory-legacy-conversion). The six other
 files and shared caller inventory remain in PC-15. Each domain retains
 all conversion, parity, recovery and retirement requirements, including
 paths in shared packaging and federation. PC-17 coordinates sales cutover.

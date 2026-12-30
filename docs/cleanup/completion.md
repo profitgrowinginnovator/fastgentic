@@ -69,7 +69,7 @@ The 59 h 15 min estimate includes the conditional 60-minute P6 repair. It is a p
 
 ## Evidence and test conventions
 
-- **N** means [PC-16 evidence](../evidence/PR-PC-16.md), especially installed peers, 33-device readback, supplier response loss, independent decisions and the 28 December recovery rerun. [Brief](../../prs/PRs/PC-16-network-travel.md) lines 22–81. Independent publication and owner gallery approval stand. Reuse the installed runs on 4d4532a4 and the current 12 restored paths per app.
+- **N** means [PC-16 evidence](../evidence/PR-PC-16.md), especially installed peers, 33-device readback, supplier response loss, independent decisions and the 28 December recovery rerun. [Brief](../../prs/done/PC-16-network-travel.md) lines 22–81. Independent publication and owner gallery approval stand. Reuse the installed runs on 4d4532a4 and the current 12 restored paths per app.
 - **H** means [PC-17 evidence](../evidence/PR-PC-17.md), especially installed sale rehearsal, five-role recovery, scoped sale packages and two human participants. [Brief](../../prs/PRs/PC-17-house-buying.md) lines 12–194. Retain manual, interactive and earlier hands-free results. Simulation confirms fictional receipt paths. It cannot establish that a delegated worker will process new work with its tab closed.
 - **S** means the [shared capability matrix](../../prs/PC-15.5-CAPABILITIES.md). A–C and E–J apply to both. D is mandatory for PC-17. For each row compare the full linked assertion, including denial and crash paths, against the actual installed package. Reuse valid passing cases with matching inputs and add only missing assertions. Never infer missing product code solely from missing proof.
 - **P** means the [installed measurements](../evidence/pc16-17-performance/parallel/README.md), [older Linux results](../evidence/pc16-17-performance/README.md) and cleanup controls. A different install, workload or cache state cannot establish a speedup.
@@ -93,6 +93,10 @@ The 59 h 15 min estimate includes the conditional 60-minute P6 repair. It is a p
 | S10 proof 60 | N/H evidence and scripts/evaluation. Bind each signed workload to its rubric and baseline, separate model wait and protocol traces. | T(S10) + `cargo test --locked --manifest-path scripts/evaluation/Cargo.toml`. Four scorecards, all mandatory rubric gates pass with raw traces and latency. | S7, domain cases below |
 
 ## PC-16 domain work
+
+[Local acceptance](../evidence/PR-PC-16.md#local-acceptance) closed on 30 December
+2026 with owner acceptance of current performance. The estimates below
+are historical. X1 and X2 remain separate production gates.
 
 Use the [21-row ledger](../evidence/pc16/legacy.tsv) and [packaging changes](../evidence/pc16/packaging.json). The Travel server was removed. The centre, approval and embedded callers are separate.
 
