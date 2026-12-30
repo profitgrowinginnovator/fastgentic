@@ -179,7 +179,8 @@
         "actor": "jordan_blake",
         "tenant": "local",
         "scopes": [
-          "deliver:review_fare"
+          "deliver:review_fare",
+          "discover:journey:review_fare"
         ]
       }
     },

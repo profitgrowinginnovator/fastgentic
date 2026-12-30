@@ -1397,3 +1397,24 @@ and existing gallery decision stand. X1 and X2 remain recorded under
 [external gates](../cleanup/completion.md#performance-and-external-gates).
 A real cutover, external operator qualification, publication and a change
 of milestone ownership each require their own authority.
+
+### Candidate Travel discovery retest · 30 December 2026
+
+The release branch retains explicit synthetic assignments for the hosted
+0.5.5 browser. The follow-up restores scoped discovery after promotion.
+With the 0.5.6 candidate, the manager alone had discover:journey:review_fare.
+The four JSON inbox entries no longer contained execution IDs.
+
+On macOS arm64, build through scripts/demos/webchat.mjs and run the
+installed prepare_built_portable_package test with FASTGENTIC_LOCAL_BROWSER=1.
+Application SHA-256 was
+`586560ca1c58d23f6f5043b818abb3cb602921ee1442babe2337d9a034fab696`.
+The shared app.js SHA-256 was
+`bc4580585c632012571a395b354bc1c77a4dd081d7ab0273464416f74a193056`.
+
+One session stopped on “No active actions” after three participants.
+Two fresh sessions with read-only response diagnostics passed in 143.27 s
+and 183.71 s on the same package. Each verified 12 isolated paths, private
+discovery, cross-participant denial, stale-decision rejection, reconnect,
+record revisions, receipts, loopback publication and offline cache. The
+first failure remains unexplained. No interrupted decision was replayed.
