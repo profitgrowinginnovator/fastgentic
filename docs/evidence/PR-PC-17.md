@@ -1137,3 +1137,19 @@ the synthetic contribution.
 An initial assisted run stopped after the seller requested to take the
 shed. The cause remains unknown. Two fresh sessions on identical package
 bytes reached registration. No interrupted effect was resubmitted.
+
+### Assisted intake continuity · 30 December 2026
+
+On macOS arm64 the browserless H4 test passed in 93.83 seconds with
+the local 0.5.6 candidate and assisted application SHA-256
+`e38db4e92bb36b84813c5d0a66316da012a25f42abf82c4ed3d3dd8ab1fd82eb`.
+Run `installed_service_pickup_without_browser --ignored --nocapture`
+with the [installed H4 settings](../cleanup/qualification.md#h4--service-pickup-without-participant-tabs--29-december).
+
+The test fingerprints each completed intake record together with its
+finding request, binding and reply. All four original pairs survived
+pause and gateway restart. The queued buyer document and a later seller
+document each added one pair. All six survived the final pause. Human
+document decisions stayed unchanged. Local, loopback and offline package
+checks agreed. This covers one synthetic installation. Cross-version
+sale migration and rollback remain separate checks.

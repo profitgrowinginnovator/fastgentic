@@ -4,6 +4,7 @@ import { checkEntry } from "./house-warmup.mjs";
 import { FastgenticClient } from "../packages/client/dist/index.js";
 import { join } from "node:path";
 import { readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
@@ -100,11 +101,11 @@ async function check(buyer, seller, prior = []) {
     try {
       const jobs = query(
         "state/executions.sqlite",
-        `SELECT id,status,json_extract(record,'$.actor') actor,json_extract(record,'$.route') route FROM executions WHERE json_extract(record,'$.route') IN ('buyer_intake','seller_intake') ORDER BY actor,id`,
+        `SELECT id,status,record,json_extract(record,'$.actor') actor,json_extract(record,'$.route') route FROM executions WHERE json_extract(record,'$.route') IN ('buyer_intake','seller_intake') ORDER BY actor,id`,
       );
       const findings = query(
         "workforce/workforce.db",
-        "SELECT actor,json_extract(reply,'$.execution') id FROM review_receipt WHERE request_id LIKE 'finding:%' ORDER BY actor,id",
+        "SELECT actor,request_id,digest,reply,json_extract(reply,'$.execution') id FROM review_receipt WHERE request_id LIKE 'finding:%' ORDER BY actor,id",
       );
       assert.ok(
         jobs.length <= buyer + seller && findings.length <= buyer + seller,
@@ -121,10 +122,17 @@ async function check(buyer, seller, prior = []) {
           jobs.map((j) => [j.actor, j.id]),
           findings.map((j) => [j.actor, j.id]),
         );
-        const ids = jobs.map((j) => j.id);
-        assert.ok(prior.every((id) => ids.includes(id)));
+        const fingerprints = jobs.map((job, index) =>
+          createHash("sha256")
+            .update(JSON.stringify([job, findings[index]]))
+            .digest("hex"),
+        );
+        assert.ok(
+          prior.every((pin) => fingerprints.includes(pin)),
+          "a completed execution or its finding changed",
+        );
         console.log("Verified service findings", buyer, seller);
-        return ids;
+        return fingerprints;
       }
     } catch (error) {
       if (![5, 776].includes(error.errcode)) throw error;
@@ -156,9 +164,9 @@ if (phase === "pause") {
   await control("Resume automation");
   const queued = await check(3, 2, saved.prior);
   await submit("seller", "Fixtures-confirmation", "Seller-fixtures.pmd");
-  await check(3, 3, queued);
+  const complete = await check(3, 3, queued);
   await control("Pause automation");
-  await check(3, 3, queued);
+  await check(3, 3, complete);
 }
 assert.ok(decisions() === before);
 console.log("No human decision made by services", phase);
