@@ -1763,3 +1763,35 @@ Both runs verified reopened snapshots, receiver restart and offline cache.
 | --- | ---: | ---: | ---: |
 | Manual retry | 520 | 593 | 316.78 |
 | Assisted | 266 | 343 | 216.50 |
+
+### H4 · Installed worker revocation and restart
+
+Node 24.18.0 and the retained 0.5.6 runtime exercised a disposable local
+assisted package with the enrolled Gemma model. The normal demo does not
+give the estate agent directory administration rights. The test stages
+one additional change grant in a new factory input before test signing.
+It binds the synthetic controller, tenant, buyer worker and property.
+An earlier input with noncanonical grant field order was rejected with
+HTTP 422. The corrected pin uses the provider's sorted field order.
+
+Use the installed H4 environment above. Start with FASTGENTIC_PACKAGE
+pointing to the unmodified assisted factory output and BIN056 pointing
+to the fastgentic test executable. Keep the source and copy separate.
+
+```sh
+fixture="$(mktemp -d)"
+node sdk/tests/service-revocation-fixture.mjs "$FASTGENTIC_PACKAGE" "$fixture/app"
+FASTGENTIC_TEST_REVOKE=1 FASTGENTIC_PACKAGE="$fixture/app" "$BIN056" installed_service_pickup_without_browser --ignored --nocapture
+FASTGENTIC_TEST_REVOKE=0 "$BIN056" installed_service_pickup_without_browser --ignored --nocapture
+```
+
+The installed revocation case passed in 152.97 seconds. The controller
+could not revoke the seller with the buyer grant. Both clearances remained.
+Revoking the buyer then succeeded. The buyer submission stayed unprocessed
+across gateway restart. The seller submission produced exactly one new
+finding. The four prior execution and finding fingerprints survived.
+The ordinary pause and resume control passed in 159.98 seconds with six
+findings. Both cases preserved the human decision rows and matched local,
+loopback and offline packages. Neither used a conveyancer login or browser.
+This covers enrolled document intake within one synthetic installation.
+The five-party interactive journey still coordinates browser sessions.
