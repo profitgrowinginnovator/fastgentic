@@ -1,0 +1,64 @@
+// The production factory only consumes typed rows. Run historical SQL in
+// memory as an independent reference for the two public sale templates.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import test from "node:test";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+test("fresh enrolment preserves the pending offer without pre-authorizing effects", () => {
+  const batches = JSON.parse(read("fixtures/house-review/enrolment.json"));
+  assert.deepEqual(
+    batches.map((b) => b.table),
+    ["participant", "settlement", "clearance_plan"],
+  );
+  const db = new DatabaseSync(":memory:");
+  try {
+    for (const name of [
+      "coordinator/schema",
+      "portfolio/membership",
+      "portfolio/settlement-tasks",
+      "signing/assignments",
+      "signing/delivery/schema",
+      "clearance/schema",
+    ]) {
+      db.exec(read("../../examples/house-buying/" + name + ".sql"));
+    }
+    db.exec("INSERT INTO sale VALUES('CASE-01','Title','Street',61500000)");
+    db.exec(
+      "INSERT INTO offer(case_id,revision,price_pence,status) VALUES('CASE-01',2,62500000,'proposed')",
+    );
+    for (const format of ["docx", "pmd"]) {
+      db.prepare(
+        "INSERT INTO signature_assignment VALUES(?,'local','CASE-01',2,'buyer_conveyancer','seller_conveyancer','Contract review',?,?,?,?,0)",
+      ).run(format + "-review-001", format, "a".repeat(64), "b".repeat(64), 0);
+    }
+    db.exec(read("fixtures/house-review/plan.sql"));
+    for (const { table, rows } of batches) {
+      const expected = db
+        .prepare("SELECT * FROM " + table + " ORDER BY rowid")
+        .all()
+        .map((row) => ({ ...row }));
+      assert.deepEqual(rows, expected, table);
+    }
+    assert.equal(
+      db.prepare("SELECT status FROM offer WHERE revision=2").get().status,
+      "proposed",
+    );
+    for (const table of [
+      "completion_event",
+      "signature_receipt",
+      "delivery_receipt",
+      "clearance_decision",
+    ]) {
+      assert.equal(
+        db.prepare("SELECT count(*) AS n FROM " + table).get().n,
+        0,
+        table,
+      );
+    }
+  } finally {
+    db.close();
+  }
+});

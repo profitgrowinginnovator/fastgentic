@@ -1611,3 +1611,31 @@ A committed verification left one hold. Withdrawal survived restart,
 prevented verification of the other hold and locked new proposals. The
 original file remained unchanged. These are historical SQLite controls,
 without gateway identity checks or a live records cutover.
+
+### Fresh installed enrollment · 30 December 2026
+
+Both public builders now take participant, settlement and clearance
+rows directly from `sdk/tests/fixtures/house-review/enrolment.json`.
+Only the frozen compatibility path still executes the historical plan.
+The native factory inserts the rows during fresh private startup.
+No resume hook or conversion of an existing installation was added.
+
+Node 24.18.0 passed `node --test sdk/tests/house-enrolment.test.mjs`
+and `node scripts/check-migration-inventory.mjs`. All five initial row
+batches matched the prior local 0.5.6 packages in each mode. The in-memory
+control confirmed parity with the historical SQL, a pending offer and
+no signatures, deliveries, clearance decisions or completion events.
+
+Using the installed 0.5.6 CLI and the H18 setup, rebuild both packages
+with `node scripts/demos/webchat.mjs "$build" "$app" "$cli" "$descriptor"`
+and run `prepare_built_portable_package --ignored --nocapture` with
+FASTGENTIC_COMPLETE_SALE=1 and FASTGENTIC_TEST_INTERACTIVE=1 for assisted.
+Both verified the reopened execution, effect, event, outbox and timer snapshots.
+
+| Local sale | WASM SHA-256 | Executions | Receipts | Seconds |
+| --- | --- | ---: | ---: | ---: |
+| Manual | 614924615dfda05130bc1dcf44105cc802dcee4c95673f7e327711463f008b8d | 521 | 594 | 171.45 |
+| Assisted | e38db4e92bb36b84813c5d0a66316da012a25f42abf82c4ed3d3dd8ab1fd82eb | 266 | 343 | 147.24 |
+
+The sale data is synthetic. SQL-backed task handling and historical
+ownership conversion remain outside this enrollment change.

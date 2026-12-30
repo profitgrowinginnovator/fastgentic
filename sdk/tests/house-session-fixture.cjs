@@ -499,28 +499,36 @@ for (const format of ["docx", "pmd"]) {
     db.prepare("INSERT INTO signature_dispatch VALUES(?)").run(s.task);
   subjects.push(a);
 }
-db.exec(
-  read(path.join(__dirname, "fixtures/house-review/plan.sql")).toString(),
-);
 if (publish) {
-  // Save only synthetic rows. Private enrollment starts on run, never during the build.
+  // The native factory enrols these rows only in a new private workspace.
+  const database = "project/sql/business.sqlite";
   recipe.initial_rows = [
-    "signature_assignment",
-    "signature_dispatch",
-    "participant",
-    "settlement",
-    "clearance_plan",
-  ].map((table) => ({
-    table,
-    database: "project/sql/business.sqlite",
-    rows: db
-      .prepare("SELECT * FROM " + table)
-      .all()
-      .map((row) =>
-        table === "signature_assignment" ? { ...row, expires_ms: expiry } : row,
-      ),
-  }));
+    ...["signature_assignment", "signature_dispatch"].map((table) => ({
+      table,
+      database,
+      rows: db
+        .prepare("SELECT * FROM " + table)
+        .all()
+        .map((row) =>
+          table === "signature_assignment"
+            ? { ...row, expires_ms: expiry }
+            : row,
+        ),
+    })),
+    ...require("./fixtures/house-review/enrolment.json").map(
+      ({ table, rows }) => ({
+        database,
+        table,
+        rows,
+      }),
+    ),
+  ];
   db.exec("ROLLBACK TO enrol; RELEASE enrol; VACUUM");
+} else {
+  // Frozen compatibility sessions still exercise the historical installer.
+  db.exec(
+    read(path.join(__dirname, "fixtures/house-review/plan.sql")).toString(),
+  );
 }
 db.close();
 recipe.files.push({

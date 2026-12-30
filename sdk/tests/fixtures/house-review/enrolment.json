@@ -1,0 +1,57 @@
+[
+  {
+    "table": "participant",
+    "rows": [
+      {
+        "case_id": "CASE-01",
+        "role": "buyer",
+        "actor": "buyer",
+        "fingerprint": "demo-buyer",
+        "instruction": "Simulated purchase",
+        "earliest": 20820,
+        "latest": 20822
+      },
+      {
+        "case_id": "CASE-01",
+        "role": "seller",
+        "actor": "seller",
+        "fingerprint": "demo-seller",
+        "instruction": "Simulated sale",
+        "earliest": 20825,
+        "latest": 20827
+      }
+    ]
+  },
+  {
+    "table": "settlement",
+    "rows": [
+      {
+        "case_id": "CASE-01",
+        "revision": 2,
+        "lender": 50000000,
+        "buyer": 12700000,
+        "deposit": 6250000,
+        "fees": 200000,
+        "redemption": 20000000,
+        "proceeds": 42500000
+      }
+    ]
+  },
+  {
+    "table": "clearance_plan",
+    "rows": [
+      {
+        "tenant": "local",
+        "case_id": "CASE-01",
+        "revision": 2,
+        "docx": "docx-review-001",
+        "pmd": "pmd-review-001",
+        "buyer": "buyer",
+        "seller": "seller",
+        "agent": "estate_agent",
+        "price": 62500000,
+        "due_day": 20830
+      }
+    ]
+  }
+]
