@@ -1595,3 +1595,19 @@ The original synthetic file remained byte-identical.
 This verifies the current deal projection only. The test supplies a scoped
 synthetic owner. Live coordinator routing, independent consent validation
 and migration of the complete historical event stream remain separate.
+
+### H13 historical coordinator recovery · 30 December 2026
+
+Node 24.18.0 passed `node scripts/check-migration-inventory.mjs` including
+`node scripts/check-coordinator-recovery.mjs`. The first attempt to add
+coverage inside the existing retirement suite correctly invalidated its
+review digest. The reviewed suite was restored unchanged. The inventory
+now runs this additional independent synthetic test.
+
+Two overlapping availability windows rejected days 12 and 19 and accepted
+day 16. A backup carried two distinct payment holds. A wrong case and
+revision could not verify a hold. Rolling back verification restored both.
+A committed verification left one hold. Withdrawal survived restart,
+prevented verification of the other hold and locked new proposals. The
+original file remained unchanged. These are historical SQLite controls,
+without gateway identity checks or a live records cutover.

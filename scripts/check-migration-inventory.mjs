@@ -240,6 +240,10 @@ const suites = verifyRetirements(tracked, current.retired, JSON.parse(read("docs
 for (const runner of suites)
   execFileSync(process.execPath, [runner], { stdio: "inherit", timeout: 180000 });
 
+execFileSync(process.execPath, ["scripts/check-coordinator-recovery.mjs"], {
+  stdio: "inherit",
+  timeout: 30000,
+});
 execFileSync(process.execPath, ["scripts/check-portfolio-upgrade.mjs"], {
   stdio: "inherit",
   timeout: 30000,
