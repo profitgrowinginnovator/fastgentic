@@ -93,6 +93,20 @@
         "docs/cleanup/portfolio-views.json"
       ],
       "reason": "No signed grant. The current detail reader covers the historical fields after upgrade. Preserve the original installed artifacts and databases for rollback."
+    },
+    {
+      "path": "examples/house-buying/portal/exchange-set.sql",
+      "base": "9f1813df3f4a632da5ad81fcaef83b10c991e3c101b09a41062257fa5aa1159c",
+      "replacement": [
+        "examples/house-buying/coordinator/schema.sql",
+        "examples/house-buying/coordinator/statements/exchange_set.sql",
+        "examples/house-buying/portal/exchange-ready.sql",
+        "examples/federation/readiness-lease-check.mjs",
+        "examples/federation/readiness-lease.mjs",
+        "examples/house-buying/portal/exchange-predicate-check.mjs",
+        "examples/house-buying/portal/case-workspace.mjs"
+      ],
+      "reason": "Use one coordinator exchange rule for the workspace and command, with both current legal leases required in federation."
     }
   ],
   "extraSql": [
@@ -169,6 +183,12 @@
       "base": "0d89532fd0e0d9f36d74eb5f2fddda9edb0b8ba856ea843dee1892b279b4aabb",
       "hash": "25ca7ca28821a50aa919af25b3fd46a669c8881e56ab2f77f52901cab1a619b1",
       "reason": "Version 0.5.4 adds a test-only isolated PostgreSQL store and image rehearsal on Apple Silicon. The production SQL contract is unchanged."
+    },
+    {
+      "path": "examples/house-buying/portal/case-workspace.mjs",
+      "base": "bf18a593578d4f11784c4c8e95d4d581744d2eb9e18970893177bc3bf6c134a6",
+      "hash": "908cc5c8caf6ab7ceca2260bd38e37387b57a9db7e4c1569dee7d52613dac646",
+      "reason": "Use one coordinator exchange rule for the workspace and command, with both current legal leases required in federation."
     }
   ],
   "compatibilityReaders": [
@@ -225,6 +245,24 @@
       "prior": "62b0faca965de5693c8870c26f85f2027a4aa6ad05d2263cdee65bc32c0cd423",
       "reason": "Standalone qualification inspects the ordered record journal, revision and outbox after signed CLI restarts.",
       "hash": "13457c57e7ee3332a345510f9ab34faad1eeda19502c70159446b5e1b1843bf5"
+    },
+    {
+      "path": "examples/federation/readiness-lease-check.mjs",
+      "prior": "9e86313772b9f735feaec26df93d25ecaeb7af0836c378f11de84d1e1571f1ac",
+      "hash": "5b1bafe058ae14f58c6c61644cb63315a3f91b4fbaf0b0eae44913edaf13c00a",
+      "reason": "Use one coordinator exchange rule for the workspace and command, with both current legal leases required in federation."
+    },
+    {
+      "path": "examples/federation/readiness-lease.mjs",
+      "prior": "01547b56cda07bbd25b636baa2cc4e4095a1a9cc6f634e918a8c377a82519445",
+      "hash": "6017041d5722d5aac835972426de881aa148e1551af9b4c53d2e8185b8123baf",
+      "reason": "Use one coordinator exchange rule for the workspace and command, with both current legal leases required in federation."
+    },
+    {
+      "path": "examples/house-buying/portal/exchange-predicate-check.mjs",
+      "prior": "fa549037be68ff41b6358454c109606317487d217ae9561a8d629a8e18c3c124",
+      "hash": "413781ded2e8e6195f3ac85c887dad63199b38872db43539cf6a56164b281c0d",
+      "reason": "Use one coordinator exchange rule for the workspace and command, with both current legal leases required in federation."
     }
   ],
   "compatibilityFixtures": [
@@ -234,5 +272,28 @@
     "examples/invoice/statements/find_invoice.sql",
     "examples/invoice/statements/save_invoice.sql",
     "examples/embedded-react/release/seed.sql"
+  ],
+  "consolidatedSql": [
+    {
+      "path": "examples/house-buying/coordinator/schema.sql",
+      "prior": "6994dd4de47020b35c2d71858b831c6466341f67b7a533c244c8a245d2833ff5",
+      "kind": "schema",
+      "hash": "6172c12ec9a890fbb47f8e90fccc07375d254de8383fa3eef6ea01a392fd6388",
+      "reason": "Use one coordinator exchange rule for the workspace and command, with both current legal leases required in federation."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/exchange_set.sql",
+      "prior": "2ca5b7990fc92dcccb5c9c20a6733b653223b067e3826a70bbc794228cda8dca",
+      "kind": "statement",
+      "hash": "9f1813df3f4a632da5ad81fcaef83b10c991e3c101b09a41062257fa5aa1159c",
+      "reason": "Use one coordinator exchange rule for the workspace and command, with both current legal leases required in federation."
+    },
+    {
+      "path": "examples/house-buying/portal/exchange-ready.sql",
+      "prior": "cf1a4f86ccd339d46b0b7388ea1d2191d57e8f21aa92cd5b4dcca07183f789fd",
+      "kind": "schema",
+      "hash": "833757829e335f7c9f5721173212f97299e02707ae4635e7ce55a48be1ac49a9",
+      "reason": "Use one coordinator exchange rule for the workspace and command, with both current legal leases required in federation."
+    }
   ]
 }

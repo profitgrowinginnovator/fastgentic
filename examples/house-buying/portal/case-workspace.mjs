@@ -65,10 +65,6 @@ WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); E
       join(stage, "schema.sql"),
       readFileSync(new URL("./exchange-ready.sql", import.meta.url)),
     );
-    cpSync(
-      fileURLToPath(new URL("./exchange-set.sql", import.meta.url)),
-      join(stage, "statements/exchange_set.sql"),
-    );
     if (federated) installLegalLeases(stage, definitions);
     write(join(stage, "records.json"), definitions);
     cpSync(

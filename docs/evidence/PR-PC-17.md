@@ -1729,3 +1729,37 @@ cargo test --locked --offline -j2 --manifest-path scripts/inventory/Cargo.toml -
 This changes initial enrollment only. The historical recovery harness
 and 112 granted SQL statements remain. Real customer ownership and
 operator migration were not exercised.
+
+### Portfolio and exchange retirements · 30 December 2026
+
+The [portfolio review](../cleanup/portfolio-retirement.md) covers three
+superseded readers. The [exchange review](../cleanup/exchange-retirement.md)
+covers the portal override. Seven of 140 historical SQL files have now
+been retired, including three earlier settlement aliases. There are 133
+remaining files including 112 granted statements. Existing installations
+retain their original commands and schemas. No live data was migrated.
+
+Node 24.18.0 passed the 20 enrollment, launcher, demo input and retirement
+tests above. The house migration suite passed all 256 exchange cases and
+three 28-matter recovery cases. Coordinator recovery also passed. The
+signed portfolio suite passed seven tests in 273.90 seconds.
+
+```sh
+node scripts/check-house-migration.mjs
+node scripts/check-coordinator-recovery.mjs
+node scripts/check-migration-inventory.mjs --house-dispositions --statement-callers
+cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog portfolio:: -- --ignored --nocapture
+```
+
+The installed 0.5.6 rehearsal with synthetic assignments matched the
+previous application WASM and webchat bytes and all row IDs in 33 tables
+(254 manual rows and 258 assisted). The first build used an incorrect
+registry directory. After correcting the harness, the first manual sale
+timed out waiting for a DOCX delivery receipt. A fresh synthetic sale
+passed the unchanged check. The timeout cause remains unconfirmed.
+Both runs verified reopened snapshots, receiver restart and offline cache.
+
+| Sale | Completed executions | Effect receipts | Seconds |
+| --- | ---: | ---: | ---: |
+| Manual retry | 520 | 593 | 316.78 |
+| Assisted | 266 | 343 | 216.50 |

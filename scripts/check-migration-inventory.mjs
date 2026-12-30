@@ -25,6 +25,10 @@ for (const { path, prior, hash } of current.compatibilityReaders) {
   assert.ok(!known.has(path) && prior !== hash, path);
   known.set(path, { path, prior, hash, kind: "embedded SQL or driver" });
 }
+for (const { path, prior, hash, kind } of current.consolidatedSql) {
+  assert.ok(!known.has(path) && prior !== hash && ["schema", "statement"].includes(kind), path);
+  known.set(path, { path, prior, hash, kind });
+}
 for (const { path, base, hash, reason } of current.packaging) {
   const prior = inventory.changed.find((entry) => entry.path === path);
   assert.ok(prior && prior.hash === base && base !== hash && reason, path);

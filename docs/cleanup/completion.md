@@ -34,7 +34,7 @@ external inputs and two require owner decisions.
   assignment discovery, signed diagnostics and in-app recovery. The signed
   Network inference and Travel supplier crash checks use separate source
   fixtures. See the [local controls](../evidence/PR-PC-16.md#local-authorization-and-recovery-qualification--29-december-2026).
-- PC-17 has 134 active SQL files after six retirements. Compare
+- PC-17 has 133 active SQL files after seven retirements. Compare
   callers before counting migrations. Unattended pickup with both firm tabs
   closed, original-document authority through rollback, JSON activation and
   final visual acceptance remain separate from simulation.
@@ -110,8 +110,8 @@ Use the [21-row ledger](../evidence/pc16/legacy.tsv) and [packaging changes](../
 
 ## PC-17 domain work
 
-The original 140 SQL files include six reviewed retirements. The remaining
-134 are divided below. These are historical obligations even where the current
+The original 140 SQL files include seven reviewed retirements. The remaining
+133 are divided below. These are historical obligations even where the current
 signed workflow already works. For H8–H17 compare each old statement with its
 current JSON operation first. Where already equivalent, change only tests,
 caller references and the ledger. Apply the same scenarios to manual and
@@ -135,7 +135,7 @@ digital policies with equivalent starting facts and one unchanged SDK digest.
 | H14 code 75 | Coordinator last slice. Bind funds, reconciliation, exchange, completion, registration and keys to signed events. | T(H14) + L. Ordered receipt chain, no duplicate effect, all 42 paths mapped. | H11, H13, S5 |
 | H15 code 75 | Buyer funding 17 and knowledge 3. Retire duplicate preparation and review callers after scoped declaration and evidence parity. | T(H15) + L. All 20 mapped, matching minor units, private evidence stays with buyer firm, readiness alone crosses boundary. | H7, S6 |
 | H16 code 75 | Seller firm 17 and clearance 5. Replace statement preparation and clearance callers and test cursor restoration. | T(H16) + L. All 22 mapped, equivalent proceeds, clearance and holder grants after replay. | H8, H13 |
-| H17 code 75 | Signing 12 and portal 4. Redirect remaining mutable signing and private portal projections to shared queues, attestations and JSON-render. | T(H17) + L. All 16 accounted for, original signatures verify through rollback. No bespoke production portal. | H5–H6, H16 |
+| H17 code 75 | Signing 12 and portal 3. Redirect remaining mutable signing and private portal projections to shared queues, attestations and JSON-render. | T(H17) + L. All 15 accounted for, original signatures verify through rollback. No bespoke production portal. | H5–H6, H16 |
 | H18 proof 90 | H synthetic recovery and sdk/tests/house-upgrade.mjs. Rehearse export, scoped import, replay and rollback with original documents, histories, waits and bindings from each pinned walkthrough. | T(H18). Identical rows, references, ordered events, buyer and seller histories and pending approvals. No unknown ownership inferred. | H9–H17, S8 |
 | H19 proof 75 | H activation fixture. Change checklist, field, policy, task UI and subscription by JSON only. Activate one mode while the other and a pending wait remain pinned. | T(H19). New release handles new case, old release resumes wait, invalid update rolls back. Same host, gateway and frontend hashes. | H18, S2 |
 | H20 code 75 | Federation, prepared worker and old task engine callers. Port unique authority, handoff, enquiry and parallel pin assertions. Remove cleared duplicate launchers, relays and screens only after reviewed recovery. | T(H20) + L + Q. No required manual bootstrap, dedicated runtime or parallel writable workforce. Every retained path has owner and exit. | H18, X1 or approved retention |

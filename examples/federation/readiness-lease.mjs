@@ -17,7 +17,7 @@ END;
   );
   const old = "CREATE VIEW exchange_ready AS";
   const text = readFileSync(schema, "utf8");
-  if (text.split(old).length !== 2)
+  if (text.split(old).length !== 2 || text.split("CREATE TRIGGER public_authorities").length !== 2)
     throw Error("Expected one coordinator eligibility view");
   writeFileSync(
     schema,

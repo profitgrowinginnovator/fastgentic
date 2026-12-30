@@ -59,5 +59,13 @@ CREATE TABLE completion_calendar (
  case_id TEXT NOT NULL, revision INTEGER NOT NULL, due_day INTEGER NOT NULL, reached INTEGER NOT NULL DEFAULT 0,
  PRIMARY KEY(case_id,revision)
 ) STRICT;
+-- Use the same eligibility predicate for the public indicator and the exchange command.
+CREATE VIEW exchange_ready AS
+SELECT d.case_id,d.revision FROM active_deal d
+WHERE (SELECT count(*) FROM shared_fact f
+       WHERE f.case_id=d.case_id AND f.revision=d.revision AND f.kind IN ('buyer_legal','seller_legal'))=2
+  AND EXISTS(SELECT 1 FROM settlement s WHERE s.case_id=d.case_id AND s.revision=d.revision)
+  AND EXISTS(SELECT 1 FROM completion_calendar c WHERE c.case_id=d.case_id AND c.revision=d.revision)
+  AND (SELECT count(*) FROM participant p WHERE p.case_id=d.case_id)=2;
 PRAGMA user_version=1;
 COMMIT;

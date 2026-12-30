@@ -6,7 +6,7 @@
     "compatibility": "Retain historical data, released artifacts and portfolio detail readers.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "f38c9e0caf5267c8b670d6c204223e6633f662715da9485e867e1c7ebcca4dec"
+    "sha256": "9eb32ce33b621b4229c8248741409e38f4c032e99d963bff2c2e942cfe388b41"
   },
   {
     "path": "examples/house-buying/portfolio/statements/settlement_receipt.sql",
@@ -15,7 +15,7 @@
     "compatibility": "Retain historical data, released artifacts and portfolio detail readers.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "ec42d613ab9d92fa28f32a588b95050403a29dd8b282ad54945e9f0760d49fb3"
+    "sha256": "41c771ecd0435a26c91350ed09efb92f051e1519cdf1a84b689e23719a814b9e"
   },
   {
     "path": "examples/house-buying/portfolio/statements/settlement_record.sql",
@@ -24,7 +24,7 @@
     "compatibility": "Retain historical data, released artifacts and portfolio detail readers.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "09366401142c5117b54d1bb5a66ef76f25276d951cd400f814fffc49a3f84d58"
+    "sha256": "e3b5ead8a0970ef40191d7779168c6900624bc3c67e5f13cfe0b872a02c46ce9"
   },
   {
     "path": "examples/house-buying/portfolio/statements/matter_detail.sql",
@@ -33,7 +33,7 @@
     "compatibility": "Keep original installations and data intact. Upgrade a copy before selecting current queries.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/portfolio-retirement.md",
-    "sha256": "29766ce54be5f7f611cd21c78cf768344332b6172ba92790fd737a4accb29d0d"
+    "sha256": "1b4c27fd404b59a4664760c9e2c5add0c087537003e688563a2f27a66b629763"
   },
   {
     "path": "examples/house-buying/portfolio/statements/matter_detail_sale.sql",
@@ -42,7 +42,7 @@
     "compatibility": "Keep original installations and data intact. Upgrade a copy before selecting current queries.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/portfolio-retirement.md",
-    "sha256": "a9d84317756b5a58c68bb828df80f2d8f1eb8143fa6710a502974fa918e93e24"
+    "sha256": "672c8a417134e88ab14a73b663ea6ea86ff88a373cc59d2e3df4be2196d88ad7"
   },
   {
     "path": "examples/house-buying/portfolio/statements/matter_detail_tasks.sql",
@@ -51,6 +51,15 @@
     "compatibility": "Keep original installations and data intact. Upgrade a copy before selecting current queries.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/portfolio-retirement.md",
-    "sha256": "e55c7717c8c95dac1b91290541ec006c3a4d9d38b791aa9db05a968849d5a4c3"
+    "sha256": "47b8f62130a53c9b8a3f2bcd47ea78ffe24b36e8d1450794fc40802b183546b8"
+  },
+  {
+    "path": "examples/house-buying/portal/exchange-set.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original installations and data intact. Upgrade a copy before selecting current queries.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/exchange-retirement.md",
+    "sha256": "2b1a7773649a9aa01052a61e078c36c109fec804eb8d7015bba17530ad26669f"
   }
 ]

@@ -62,6 +62,10 @@ try {
       timeout: 30000,
     });
 
+  execFileSync(process.execPath, ["examples/federation/readiness-lease-check.mjs"], {
+    stdio: "inherit",
+    timeout: 30000,
+  });
   execFileSync(process.execPath, ["scripts/check-portfolio-upgrade.mjs"], {
     stdio: "inherit",
     timeout: 30000,
@@ -102,7 +106,7 @@ try {
     db.exec(read("coordinator/schema.sql"));
     db.exec(read("portal/case-cursor.sql"));
     db.exec(read("portal/exchange-ready.sql"));
-    db.prepare(read("portal/exchange-set.sql"));
+    db.prepare(read("coordinator/statements/exchange_set.sql"));
     const insert = db.prepare("INSERT INTO sale VALUES(?,?,?,?)");
     insert.run("FG-CONV-001", "demo", "assigned", 62500000);
     insert.run("other", "demo", "unassigned", 62500000);

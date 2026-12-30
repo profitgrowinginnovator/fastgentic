@@ -1,4 +1,4 @@
-// Exhaustively compare the public indicator to the original and portal exchange statements.
+// Exhaustively compare the public indicator to the coordinator exchange command.
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
@@ -6,9 +6,7 @@ const sql = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const db = new DatabaseSync(":memory:");
 try {
   db.exec(sql("../coordinator/schema.sql"));
-  db.exec(sql("./exchange-ready.sql").split("CREATE TRIGGER")[0]);
-  const old = db.prepare(sql("../coordinator/statements/exchange_set.sql")),
-    current = db.prepare(sql("./exchange-set.sql"));
+  const current = db.prepare(sql("../coordinator/statements/exchange_set.sql"));
   const evidence = "a".repeat(64);
   for (let mask = 0; mask < 256; mask++) {
     db.exec("SAVEPOINT scenario");
@@ -47,19 +45,19 @@ try {
         "SELECT EXISTS(SELECT 1 FROM exchange_ready WHERE case_id='case' AND revision=1) ready",
       )
       .get().ready;
-    const entered = (statement) => {
-      db.exec("SAVEPOINT command");
-      const row = statement.run("case", 1, evidence);
-      db.exec("ROLLBACK TO command; RELEASE command");
-      return Number(row.changes);
-    };
-    assert.equal(entered(old), indicator, "original guard " + mask);
-    assert.equal(entered(current), indicator, "portal guard " + mask);
+    // Bits 0 and 1 are a competing proposal and withdrawal. All six
+    // positive conditions must hold for the accepted revision.
+    const eligible = Number(mask === 0b11111100);
+    assert.equal(indicator, eligible, "indicator " + mask);
     assert.equal(current.run("case", 1, "invalid").changes, 0);
+    assert.equal(current.run("case", 2, evidence).changes, 0);
+    assert.equal(current.run("other", 1, evidence).changes, 0);
+    assert.equal(current.run("case", 1, evidence).changes, eligible, "exchange " + mask);
+    assert.equal(current.run("case", 1, evidence).changes, 0, "replay " + mask);
     db.exec("ROLLBACK TO scenario; RELEASE scenario");
   }
   console.log(
-    "All 256 readiness combinations matched the released exchange predicate; invalid evidence denied in every combination.",
+    "All 256 readiness combinations matched the shared exchange command. Invalid evidence, wrong case, stale revision and replay denied.",
   );
 } finally {
   db.close();
