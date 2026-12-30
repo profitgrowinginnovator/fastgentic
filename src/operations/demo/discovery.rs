@@ -1006,6 +1006,13 @@ mod tests {
         owned.stop().await;
         owned.0.clear();
         assert!(status.success());
+        #[cfg(unix)]
+        if (sale_upgrade || service_upgrade)
+            && stage == "start"
+            && std::env::var_os("FASTGENTIC_TEST_SALE_REIMPORT").is_some()
+        {
+            reimport_test_sale(&dir.join("workspace/project/sql"));
+        }
         if workspace && matches!(stage, "start" | "resume") {
             // The browser checks continuity against its checkpoint. Also
             // verify that those executions ran the selected signed root.
@@ -1048,6 +1055,105 @@ mod tests {
                 pins.len()
             );
         }
+    }
+
+    // Only called on stopped, disposable signed-package test installations.
+    // A logical copy preserves implicit row IDs and creates triggers after
+    // the inserts, so old effects are not reissued on import.
+    #[cfg(unix)]
+    fn reimport_test_sale(work: &Path) {
+        use rusqlite::Connection;
+        use std::os::unix::fs::MetadataExt;
+        let original = work.join("business.sqlite");
+        let staging = tempfile::tempdir_in(work).unwrap();
+        let replacement = staging.path().join("import.sqlite");
+        let backup = staging.path().join("previous.sqlite");
+        let dump = |path: &Path| {
+            let out = std::process::Command::new("sqlite3")
+                .args(["-init", "/dev/null", "-batch", "-bail", "-readonly"])
+                .arg(path)
+                .arg(".dump --preserve-rowids --nosys")
+                .output()
+                .unwrap();
+            assert!(out.status.success());
+            let sql = String::from_utf8(out.stdout).unwrap();
+            assert!(sql.trim_end().ends_with("COMMIT;"));
+            sql
+        };
+        let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY;
+        let source = Connection::open_with_flags(&original, flags).unwrap();
+        let version: i64 = source
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .unwrap();
+        let app: i64 = source
+            .pragma_query_value(None, "application_id", |row| row.get(0))
+            .unwrap();
+        // AUTOINCREMENT populates sqlite_sequence on insert. Restore
+        // the historical high-water marks only after the rows are loaded.
+        let sequences = |conn: &Connection| {
+            conn.prepare("SELECT rowid,name,seq FROM sqlite_sequence ORDER BY rowid")
+                .unwrap()
+                .query_map([], |r| {
+                    Ok((
+                        r.get::<_, i64>(0)?,
+                        r.get::<_, String>(1)?,
+                        r.get::<_, i64>(2)?,
+                    ))
+                })
+                .unwrap()
+                .collect::<rusqlite::Result<Vec<_>>>()
+                .unwrap()
+        };
+        let counters = sequences(&source);
+        drop(source);
+        let prior = digest(&original).unwrap();
+        let sql = dump(&original);
+        let db = Connection::open(&replacement).unwrap();
+        db.execute_batch(&sql).unwrap();
+        db.execute("DELETE FROM sqlite_sequence", []).unwrap();
+        for (id, name, seq) in &counters {
+            db.execute(
+                "INSERT INTO sqlite_sequence(rowid,name,seq) VALUES(?1,?2,?3)",
+                (id, name, seq),
+            )
+            .unwrap();
+        }
+        assert_eq!(sequences(&db), counters);
+        db.pragma_update(None, "user_version", version).unwrap();
+        db.pragma_update(None, "application_id", app).unwrap();
+        let integrity: String = db
+            .query_row("PRAGMA integrity_check", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(integrity, "ok");
+        assert!(
+            !db.prepare("PRAGMA foreign_key_check")
+                .unwrap()
+                .exists([])
+                .unwrap()
+        );
+        drop(db);
+        assert!(dump(&replacement) == sql, "logical import mismatch");
+        for suffix in ["-wal", "-shm", "-journal"] {
+            assert!(!work.join(format!("business.sqlite{suffix}")).exists());
+        }
+        assert_eq!(prior, digest(&original).unwrap());
+        let metadata = original.metadata().unwrap();
+        fs::set_permissions(&replacement, metadata.permissions()).unwrap();
+        fs::hard_link(&original, &backup).unwrap();
+        fs::rename(&replacement, &original).unwrap();
+        assert_ne!(metadata.ino(), original.metadata().unwrap().ino());
+        assert_eq!(digest(&backup).unwrap(), prior);
+        assert!(dump(&original) == sql, "cutover mismatch");
+        // Roll back once before allowing the next process to write.
+        fs::hard_link(&original, &replacement).unwrap();
+        fs::rename(&backup, &original).unwrap();
+        assert_eq!(digest(&original).unwrap(), prior);
+        fs::hard_link(&original, &backup).unwrap();
+        fs::rename(&replacement, &original).unwrap();
+        assert!(dump(&original) == sql, "second cutover mismatch");
+        // The surrounding test workspace owns cleanup after both resumes.
+        let _retained = staging.keep();
+        eprintln!("Reimported stopped synthetic sale with row IDs and verified rollback source");
     }
 
     // Exercise discovery before activation, using the same authenticated

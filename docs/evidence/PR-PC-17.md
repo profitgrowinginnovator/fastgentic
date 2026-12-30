@@ -1653,3 +1653,37 @@ at start and resume of each version. Four decisions per version retained
 their original pins. Each sale produced exactly one corresponding outcome.
 The old installation kept its database throughout. This is coexistence
 and rollback evidence for the new initializer, not an in-place schema rewrite.
+
+### H18 business database export and reimport · 30 December 2026
+
+Set FASTGENTIC_TEST_SALE_REIMPORT=1 in the H19 manual and assisted
+environments. Run the following separately on macOS with sqlite3
+supporting .dump --preserve-rowids --nosys and the installed 0.5.6 CLI.
+
+```sh
+cargo test --locked --offline -j2 -p fastgentic --bin fastgentic concurrent_portable_upgrade_and_pinned_rollback -- --ignored --nocapture
+```
+
+Both versions of each synthetic installation stopped all their owned
+services with pending work. The first manual rehearsal failed in staging
+because SQLite generated sequence rows while importing, before explicit
+sequence insertion. The corrected importer handles sequence counters
+separately and compares their IDs and high-water marks. For each of the
+four stopped sales it checked the full logical dump including row IDs,
+integrity, foreign keys and the original file hash. It switched to a new
+database inode, rolled back before accepting writes, then installed the
+verified replacement. Recovery copies remain private to the test until
+the temporary installation is discarded.
+
+Manual passed in 74.16 s with four execution pins per version at start
+and resume, both original histories and one accepted outcome per sale.
+Assisted passed in 161.44 s with four pins per version at start and six
+at resume. Both verified the original worker bindings and that services
+made no human decisions. Formatting and Clippy with warnings denied
+passed for the CLI and tests.
+
+This Unix-only test accepts no external database path. Only the existing
+synthetic business database was logically rebuilt. The journal, artifacts,
+credentials, grants and deployment bindings stayed in place. No live
+customer cutover, cross-owner remapping, records-schema conversion or
+online concurrent writer support is claimed.
