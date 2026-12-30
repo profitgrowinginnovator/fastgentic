@@ -1639,3 +1639,17 @@ Both verified the reopened execution, effect, event, outbox and timer snapshots.
 
 The sale data is synthetic. SQL-backed task handling and historical
 ownership conversion remain outside this enrollment change.
+
+### Retained SQL-built sale beside JSON enrollment · 30 December 2026
+
+Repeat the H19 manual price confirmation procedure with the prior local
+0.5.6 package built using the SQL plan as FASTGENTIC_PACKAGE. Generate
+the next package with the JSON builder at da226c2c. The old and new
+WASM digests were the H19 pair. Run once normally and once with
+FASTGENTIC_TEST_DECLINE=1. The installed upgrade and pinned rollback
+test passed in 75.75 s and 81.50 s respectively. The read-only observer
+compared all participant, settlement and clearance rows against the JSON
+at start and resume of each version. Four decisions per version retained
+their original pins. Each sale produced exactly one corresponding outcome.
+The old installation kept its database throughout. This is coexistence
+and rollback evidence for the new initializer, not an in-place schema rewrite.

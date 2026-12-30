@@ -170,6 +170,29 @@ const db = new DatabaseSync(
   { readOnly: true },
 );
 try {
+  // Compare both historical and JSON-created sessions before and after
+  // the release switch. Never run the new initializer on a retained case.
+  const batches = JSON.parse(
+    readFileSync(
+      new URL("./fixtures/house-review/enrolment.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  assert.deepEqual(
+    batches.map(({ table }) => table),
+    ["participant", "settlement", "clearance_plan"],
+  );
+  for (const { table, rows } of batches) {
+    const persisted = db
+      .prepare("SELECT * FROM " + table + " ORDER BY rowid")
+      .all();
+    assert.deepEqual(
+      persisted.map((row) => ({ ...row })),
+      rows,
+      table,
+    );
+  }
+  console.log("Verified retained participant, settlement and clearance rows");
   const votes = db
     .prepare(
       "SELECT actor,perspective,decision,revision,price_pence FROM matter_offer_decision WHERE tenant='local' AND case_id='CASE-01' ORDER BY actor",
