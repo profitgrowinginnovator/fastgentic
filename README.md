@@ -10,17 +10,15 @@ Fastgentic runs that whole process. You describe the work, the people, the data 
 
 ## One property, five people
 
-The price of 18 Willow Avenue drops by £10,000. The buyer reviews the new offer, uploads evidence and waits for the seller. When both agree, the buyer’s conveyancer gets the contract. The seller’s conveyancer compares the very same revision before countersigning. The estate agent can release the keys after completion.
+A survey finds £10,000 of roof repairs at **18 Willow Avenue**. Should the buyer offer £625,000 or keep the original £635,000 price? In the interactive sale, the buyer and seller make the decisions. The estate agent and both conveyancers handle incoming requests automatically.
 
-[![Buyer reviewing the revised £625,000 offer and an outstanding contribution statement](docs/demos/screens/buyer.png)](docs/demos/webchat.md#one-property-five-people)
+[![The buyer chooses between £625,000 and £635,000 while the three automated roles explain their next steps](docs/demos/screens/house-buyer-offer.png)](docs/demos/screens/house-buyer-offer.png)
 
-| Choose an assigned sale | Check the revision before signing |
+| The seller decides whether the shed stays | The buyer checks the price and authorises exchange |
 | --- | --- |
-| [![Buyer’s conveyancer sees the signing request below the matter summary](docs/demos/screens/signature.png)](docs/demos/screens/signature.png) | [![Seller’s conveyancer can inspect the revision and countersign](docs/demos/screens/countersign-dark.png)](docs/demos/screens/countersign-dark.png) |
+| [![The seller can leave the shed or put the sale on hold after a request from the buyer’s conveyancer](docs/demos/screens/house-seller-fixtures.png)](docs/demos/screens/house-seller-fixtures.png) | [![The buyer can authorise or withhold exchange after both conveyancers verify the documents](docs/demos/screens/house-buyer-exchange.png)](docs/demos/screens/house-buyer-exchange.png) |
 
-[Follow the five-role walkthrough](docs/demos/webchat.md) · [Buyer on a phone](docs/demos/screens/buyer-phone-dark.png) · [Seller on a phone](docs/demos/screens/seller-phone.png) · [See pending case reviews](docs/demos/screens/case-reviews.png) · [Try the same sale with two AI analysts](docs/demos/webchat.md#try-the-same-sale-with-two-ai-analysts)
-
-[Run the human sale](#house-buying) · [Try AI-assisted review](#house-buying-with-ai-assisted-review)
+[Try the interactive sale](#house-buying-with-ai-assisted-review) · [See simulated registration on a phone](docs/demos/screens/house-registration-mobile.png) · [Run the manual sale](#house-buying) · [Follow all five roles](docs/demos/webchat.md#one-property-five-people)
 
 ## Review invoices and onboard customers
 
@@ -137,12 +135,16 @@ fastgentic demo run house-buying
 
 ### House buying with AI-assisted review
 
-Try the same five roles with two analysts. For local inference, install [Ollama](https://github.com/ollama/ollama/releases/tag/v0.40.21) and select `ollama`. For hosted inference [supply the endpoint and model](docs/operations/self-describing-demos.md#configure-inference). Open the mortgage summary as the buyer’s conveyancer or the fixtures list as the seller’s conveyancer. Check the finding against the document before recording your decision.
+For local inference, install [Ollama](https://github.com/ollama/ollama/releases/tag/v0.40.21) and select `ollama`. For hosted inference [supply the endpoint and model](docs/operations/self-describing-demos.md#configure-inference).
 
 ```sh
 fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/house-buying-assisted/demo.json
 fastgentic demo run house-buying-assisted
 ```
+
+Keep all five tabs open. In the **estate agent** tab, choose **Start interactive sale** to make the buyer’s and seller’s decisions yourself, or **Start simulation** to watch the entire sale run with fictional instructions. [Follow the assisted walkthrough](docs/demos/webchat.md#try-the-same-sale-with-two-ai-analysts).
+
+[![Estate agent’s start screen for 18 Willow Avenue with the interactive sale and hands-free simulation options](docs/demos/screens/house-sale-start.png)](docs/demos/screens/house-sale-start.png)
 
 ### Network operations and travel preview
 
