@@ -133,6 +133,11 @@ limits the directory to 24 entries and rejects this option for OIDC sites.
 Use only public synthetic labels and amounts. Anyone who can load the
 workspace can inspect them.
 
+The inbox checks the supplied execution IDs together. The gateway returns
+only current authorized actions. Older local gateways reject the plural
+request with HTTP 400, so the inbox falls back to individual reads only
+for that status. This lookup cannot discover unlisted assignments.
+
 The reviewer needs a distinct identity and a delivery grant. The gateway
 checks the tenant, current subscription, signed action, actor and revision
 for every decision. Refreshing the list asks the gateway for current offers.

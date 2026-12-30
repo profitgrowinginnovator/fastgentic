@@ -1503,6 +1503,26 @@ pub(super) async fn open_participants(
     tickets: &BTreeMap<String, String>,
     no_open: bool,
 ) {
+    launch_participants(url, people, tickets, no_open, open_browser).await;
+}
+
+async fn launch_participants(
+    url: &str,
+    people: &[Participant],
+    tickets: &BTreeMap<String, String>,
+    no_open: bool,
+    opener: impl AsyncFn(&str, bool) -> bool,
+) {
+    // Only the canonical origin of the local IPv4 listener may receive tickets.
+    let Some(port) = url
+        .strip_prefix("http://127.0.0.1:")
+        .and_then(|port| port.parse::<u16>().ok())
+    else {
+        return;
+    };
+    if port == 0 || url != format!("http://127.0.0.1:{port}") {
+        return;
+    }
     for person in people {
         eprintln!("{} · Invite code: {}", person.name, person.code);
     }
@@ -1516,12 +1536,12 @@ pub(super) async fn open_participants(
                 .is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
         })
     {
-        open_browser(url, false).await;
+        opener(url, false).await;
         return;
     }
     for person in people {
         let ticket = &tickets[&person.name];
-        if open_handoff(url, ticket).await.is_err() {
+        if open_handoff(url, ticket, &opener).await.is_err() {
             eprintln!(
                 "Could not open {}. Open the local URL and use the displayed code.",
                 person.name
@@ -1530,7 +1550,11 @@ pub(super) async fn open_participants(
     }
 }
 
-async fn open_handoff(url: &str, ticket: &str) -> Result<()> {
+async fn open_handoff(
+    url: &str,
+    ticket: &str,
+    opener: &impl AsyncFn(&str, bool) -> bool,
+) -> Result<()> {
     // No bearer material in process arguments. The OS opens a private
     // temporary redirect document. The fragment stays off the HTTP wire.
     let mut file = tempfile::Builder::new().suffix(".html").tempfile()?;
@@ -1542,7 +1566,7 @@ async fn open_handoff(url: &str, ticket: &str) -> Result<()> {
     file.flush()?;
     let path = file.into_temp_path();
     let file_url = reqwest::Url::from_file_path(&path).map_err(|_| "invalid local launch path")?;
-    if !open_browser(file_url.as_str(), false).await {
+    if !opener(file_url.as_str(), false).await {
         return Err("browser unavailable".into());
     }
     tokio::spawn(async move {
@@ -1743,13 +1767,35 @@ async fn run(
     } else {
         install.manifest.models.as_slice()
     };
-    let model_cache = model_collection(root, models)?;
+    // Only the installed workspace factory can run without model access.
+    // Overlap its local staging with full model verification. Preserve the
+    // original ordering on resume and for independently packaged services.
+    let stage_first = if resume.is_none()
+        && !models.is_empty()
+        && install.manifest.portable()
+        && let Some(first) = install.manifest.services.first()
+        && !first.frontend
+    {
+        read(tree.join("files").join(&first.config))?["kind"] == "workspace-factory"
+    } else {
+        false
+    };
+    let mut model_cache = if stage_first {
+        None
+    } else {
+        model_collection(root, models)?
+    };
     let ollama = if models.is_empty() {
         None
     } else {
         Some(external_ollama()?)
     };
     let mut owned = Owned(Vec::new());
+    // Compile functions in parallel without sizing each service's pool to
+    // the full host on high-core runners or oversubscribing small containers.
+    let compiler_threads = std::thread::available_parallelism()
+        .map_or(1, |n| n.get().min(6))
+        .to_string();
     let stop = tokio::signal::ctrl_c();
     tokio::pin!(stop);
     for (service, listener) in install.manifest.services.iter().zip(listeners) {
@@ -1806,6 +1852,9 @@ async fn run(
             .stdout(Stdio::from(log.try_clone()?))
             .stderr(Stdio::from(log))
             .kill_on_drop(true);
+        if install.manifest.portable() {
+            command.env("RAYON_NUM_THREADS", &compiler_threads);
+        }
         if let Some(route) = &route
             && read(tree.join("files").join(&service.config))?["kind"] == "model-adapter"
         {
@@ -1819,6 +1868,11 @@ async fn run(
         let pid = child.id().ok_or("worker has no process ID")?;
         owned.0.push((pid, child));
         let deadline = tokio::time::Instant::now() + Duration::from_secs(service.readiness_seconds);
+        if stage_first && owned.0.len() == 1 {
+            // No listener or model consumer is started on a verification
+            // failure. Owned tears down the private staging process.
+            model_cache = model_collection(root, models)?;
+        }
         loop {
             if owned
                 .0
@@ -1903,12 +1957,20 @@ fn check_manifest(path: &Path) -> Result<Value> {
     Ok(json!({"demo":manifest.id,"compatible":true}))
 }
 
+fn private_output(human: bool, terminals: [bool; 3]) -> bool {
+    human && terminals.into_iter().all(|tty| tty)
+}
+
 pub(super) async fn operate(action: &DemoAction, human_output: bool) -> Result<Value> {
     use std::io::IsTerminal;
-    let show = human_output
-        && std::io::stdin().is_terminal()
-        && std::io::stdout().is_terminal()
-        && std::io::stderr().is_terminal();
+    let show = private_output(
+        human_output,
+        [
+            std::io::stdin().is_terminal(),
+            std::io::stdout().is_terminal(),
+            std::io::stderr().is_terminal(),
+        ],
+    );
     if let DemoAction::Run {
         demo,
         local_webchat: Some(web),
@@ -2242,6 +2304,52 @@ mod tests {
         );
         assert!(!root.path().join("network/sessions").join(unknown).exists());
     }
+    #[tokio::test]
+    async fn private_launch_rejects_redirects_and_cleans_up_blocked_tabs() {
+        for mask in 0u8..16 {
+            assert_eq!(
+                private_output(mask & 8 != 0, [mask & 4 != 0, mask & 2 != 0, mask & 1 != 0]),
+                mask == 15
+            );
+        }
+        let people = ["a", "b"].map(|name| Participant {
+            name: name.into(),
+            code: "private-code".into(),
+        });
+        let links = BTreeMap::from([("a".into(), "a".repeat(64)), ("b".into(), "b".repeat(64))]);
+        let origin = "http://127.0.0.1:12345";
+        let files = std::cell::RefCell::new(Vec::new());
+        let blocked = async |url: &str, _: bool| {
+            let path = reqwest::Url::parse(url).unwrap().to_file_path().unwrap();
+            let doc = fs::read_to_string(&path).unwrap();
+            assert!(doc.contains("content=no-referrer"));
+            assert!(doc.contains(&format!("url={origin}/#fastgentic-launch=")));
+            assert!(!doc.contains("private-code"));
+            assert!(!links.values().any(|ticket| url.contains(ticket)));
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                assert_eq!(fs::metadata(&path).unwrap().permissions().mode() & 0o077, 0);
+            }
+            files.borrow_mut().push(path);
+            false
+        };
+        for bad in [
+            "https://example.org",
+            "http://127.0.0.1:0",
+            "http://127.0.0.1:80@invalid.example",
+            "http://127.0.0.1:80/?next=away",
+            "http://127.0.0.1:80#fragment",
+        ] {
+            launch_participants(bad, &people, &links, false, &blocked).await;
+        }
+        launch_participants(origin, &people, &links, true, &blocked).await;
+        assert!(files.borrow().is_empty());
+        launch_participants(origin, &people, &links, false, blocked).await;
+        assert_eq!(files.borrow().len(), 2);
+        assert!(files.borrow().iter().all(|p| !p.exists()));
+    }
+
     #[test]
     fn webchat_invites_require_distinct_matching_private_participants() {
         for actor in [
@@ -3329,6 +3437,9 @@ mod snapshot_protocol_tests {
             .join("blobs")
             .join(format!("sha256-{weights_sha}"));
         fs::write(&link, b"corrupt previous inode").unwrap();
+        // A previously prepared collection must not authorize model startup
+        // when its shared source has since changed.
+        assert!(model_collection(&storage, &models).is_err());
         atomic(&objects.join(&weights_sha), weights).unwrap();
         prepare_models(&storage, &models, Some(&assets))
             .await

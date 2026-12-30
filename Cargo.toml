@@ -1,7 +1,7 @@
 [package]
 license.workspace = true
 name = "fastgentic"
-version = "0.5.5"
+version = "0.5.6"
 default-run = "fastgentic"
 edition = "2024"
 publish = false
@@ -40,7 +40,7 @@ ed25519-dalek = { workspace = true, features = ["pem"] }
 clap.workspace = true
 clap_complete.workspace = true
 fastgentic-host = { path = "crates/host" }
-fastgentic-kernel.workspace = true
+fastgentic-kernel = { workspace = true, features = ["parallel-compilation"] }
 fastgentic-provider-contracts = { path = "crates/provider-contracts" }
 fastgentic-local-values = { path = "crates/local-values" }
 serde.workspace = true

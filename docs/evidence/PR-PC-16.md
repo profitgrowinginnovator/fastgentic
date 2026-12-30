@@ -1,12 +1,16 @@
 # PC-16 qualification of network operations and travel
 
-**Partial · 23 December 2026.** The owner approved the
+**Local qualification · 29 December 2026.** See [signed packages](#scoped-discovery-and-simultaneous-delivery--29-december-2026), [authorization](#local-authorization-and-recovery-qualification--29-december-2026) and [retained callers](#pc-16-caller-disposition).
+
+**Original scope · 23 December 2026.** The owner approved the
 [desktop and mobile designs](../prototypes/pc16/README.md), implementation,
 and an independent read-only review. The scope includes the 21 SQL files
 and their callers transferred on 22 December. Acceptance still depends on
 the [brief](../../prs/PRs/PC-16-network-travel.md) and its prerequisites.
 
 ## What works locally
+
+See the [inbox qualification](../cleanup/qualification.md#travel-and-network-inbox-reads--28-december-2026) for the later manager sign-in fix and its limits.
 
 The [browser gallery](../demos/network-travel.md) shows the real shared webchat.
 Commit `46f1c7f` added the two JSON workspaces and interactive demo setup.
@@ -1170,3 +1174,226 @@ The [installed Travel run](https://github.com/profitgrowinginnovator/fastgentic/
 and [Network run](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/52241005789)
 also passed on 4d4532a4. The standalone connectors and installed browser
 simulations are distinct. Retain historical paths pending integrated parity.
+
+### Installed assignment replay · 29 December 2026
+
+Independent review approved the probe and Travel retirement pin at
+`e4d15f95`. With the [private runtime and signed packages](../cleanup/qualification.md#travel-and-network-inbox-reads--28-december-2026),
+run the locked offline fastgentic binary test
+`prepare_built_portable_package --ignored --nocapture` per descriptor with
+FASTGENTIC_LOCAL_BROWSER=1, FASTGENTIC_TEST_OFFERS=1 and FASTGENTIC_TEST_REPLAY=1.
+Network passed in 137.28 s and Travel in 124.78 s. Both exercised twelve
+browser paths and compared local, loopback publication and offline installs.
+
+The independent client resubmitted the original input under each of three
+Network and four Travel identities. Every replay returned the original
+completed execution ID. Changing the input under the same case returned a
+redacted 422. Logical snapshots of all tables in records, execution history
+and the supervised MCP peer database matched before and after each pair.
+The original MCP call totals were three and four respectively. Travel also
+rejected a stale manager decision. Migration inventory and both retirement
+tests passed. This covers completed assignments. Concurrent initial delivery,
+external notification recovery and historical caller migration remain open.
+
+### Device import and Travel recovery · 29 December 2026
+
+[Signed device readback and historical fixture changes](../cleanup/qualification.md#n2-and-n7--device-inventory-recovery--29-december)
+and [reconciled itinerary](../cleanup/qualification.md#n6--reconciled-itinerary-across-a-second-restart)
+extend the parity evidence. Retain the old readers until callers and recovery
+have been verified on the replacement path.
+
+### Pending Travel cases · 29 December 2026
+
+On top of `9508db68`, the SQLite provider's
+`historical_passengers_export_replay_and_rollback` covers 25 synthetic exports.
+For both approval and centre, the test resumes a separate writable copy at
+each of four stages (awaiting choice, choice recorded, awaiting manager and
+approved). It checks that booking succeeds once and the frozen source stays
+unchanged. These are historical SQL recovery checks. Signed continuation on
+the replacement schema and real ownership assignments remain open.
+
+`cargo test --locked --offline -j3 -p fastgentic-sqlite-provider --features audited-workforce record_transitions`
+passed all nine selected tests in 0.55 seconds. The two itinerary decoder
+tests passed under Node 24.18. The signed approval harness now checks the
+host's redacted delivery error and verifies the pending revision, subscription
+and status before submitting the authorised response.
+
+### Scoped discovery and simultaneous delivery · 29 December 2026
+
+Independent review by /root/review found no blockers at
+`99c5e618175deb0f38bf22ef1e9b255007718be904332f1af4a0abbed58f4b1c`.
+See [ADR 82](../adr/0082-scoped-wait-discovery.md) for deployment order,
+queue size, disclosure and rollback. The source CLI and execution store
+must be paired. These are private macOS arm64 builds using the 0.5.5
+library, Node 24.18.0 and the P3 toolchain in the previous qualification.
+The published CLI predates discovery. There was no deployment.
+
+| Local input | SHA-256 |
+|---|---|
+| CLI | 106936d0ca6b9c046d073dfae945ac942875417f961d19cf6b7cea8701d5e176 |
+| SQLite | cec456455924b006a9b055799f29c38ee0ad797af3b367428ecbec3c93727ec7 |
+| Travel application.wasm | 586560ca1c58d23f6f5043b818abb3cb602921ee1442babe2337d9a034fab696 |
+| Network application.wasm | d4b23466c7225d8488e48b56d40ae11718e75782ebb47fbfaa59900cbc46d1b6 |
+
+With the qualified provider directory, release library and local Chromium
+configured as in the preceding installed test, run per app in a fresh path.
+
+```sh
+export FASTGENTIC_LOCAL_BROWSER=1 FASTGENTIC_TEST_OFFERS=1
+export FASTGENTIC_TEST_REPLAY=1 FASTGENTIC_TEST_RACE=1
+export FASTGENTIC_DESCRIPTOR="$PWD/examples/$app/demo.json"
+export FASTGENTIC_PACKAGE="$dest/app"
+node scripts/demos/webchat.mjs "$dest/build" "$dest/app" "$FASTGENTIC_RETAINED_RUNTIME" "$FASTGENTIC_DESCRIPTOR"
+cargo test --locked --offline -p fastgentic --bin fastgentic prepare_built_portable_package -- --ignored --nocapture
+```
+
+Travel passed in 183.21 s including install and offline comparison.
+The five participant tabs used the existing workspace. Four pairs of
+simultaneous submissions yielded four executions and four MCP calls.
+Each passenger received one final transition on each read of the previous
+cursor and zero after advancing. Cross-participant reads failed. The
+manager retrieved actionable waits without embedded execution IDs.
+The passenger and wrong-route probes failed closed. Both approval
+outcomes passed and all twelve browser paths restored. The advertised
+quotes are fixed. An unavailable or changed quote stops before a write.
+
+An earlier Travel replay snapshot differed once. Per-table digests now
+identify the affected table on failure. Both the diagnostic rerun and
+the final signed package passed without relaxing equality. The initial
+difference remains unexplained. Early enlarged flows failed sandbox
+lowering. The final packages use separate signed observation and disruption
+checks. Returning the synthetic MCP result over multiple steps also timed
+out in Travel. Both peers now return all fields in one step.
+
+The native flow-runtime test uses the actual output binder and guards to
+reject each missing and individually changed field before effects. It
+does not simulate network failure. Cargo tests passed for host (12),
+contracts (6), CLI (92, six ignored), SQLite with audited-workforce and
+execution-history (46, two ignored), plus the two connector tests.
+SDK passed 94 tests and demo input checks passed 13. Formatting, targeted
+strict Clippy, the native boundary, both workspace checks and migration
+inventory passed. PostgreSQL was linted without a running database.
+
+The initial Network browser run on the reviewed code timed out at the
+reroute button. Diagnostics showed a failed execution at revision 2
+with unavailable. The signed helper existed but lacked a deployment route.
+The corrected binding selects the network component and the helper's
+own signed release. Preflight now rejects absent and misdirected internal
+routes. The corrected package passed in 179.48 s including matching local, loopback
+and offline installs. The browser exercised three operators and twelve
+paths. Each racing pair returned one execution, with three aggregate MCP
+calls. Receipt revisions, access denial, completion replay and logical
+ledger equality passed. The separate Travel policy tests passed (2).
+Gitleaks 8.30.1 scanned 4,281 files with zero findings.
+
+These are local signed simulations with authenticated in-app delivery.
+The cursor test reads an earlier cursor after completion. It does not
+establish external notification or live device delivery. Keep the real
+Rig and protected supplier controls separate until an installed run
+exercises those adapters and their grant failures. Preserve historical
+fixtures and pinned sessions under the owner's synthetic-only decision.
+This evidence grants no release or historical data cutover authority.
+
+### Local authorization and recovery qualification · 29 December 2026
+
+Base `1a5e8ca0`, macOS arm64, Node 24.18.0, Cargo 1.97 and the
+pinned 0.5.5 source control runtime. The local source Network workload
+used application `69d805b8d4a044335a6215da1c303047a2a740c3a992deb862af5b610c701ffe`
+and infrastructure `3b8ffa520016645a2faed688aadb69abf0ef92e1edc3ba26d1dcaa6e10ca0466`.
+Use the [scoped build](../cleanup/qualification.md#n2--signed-network-incident--29-december)
+and an unused disposable project path.
+
+```sh
+node examples/network/incident.mjs "$project"
+node examples/travel/mcp/check.mjs
+cargo test --locked --offline -j2 -p fastgentic-events --test scoped_flows
+node --test scripts/orchestration/retirements.test.mjs
+node scripts/check-migration-inventory.mjs --statement-callers
+```
+
+With identical signed releases, inventory and owner, the host refused each
+of three independent deployments missing the playbook, MCP client or
+model invocation grant. All returned denied with no output and no wait.
+Restoring the grants yielded link_down on edge-a, optical-link v1 and
+field-tech confirmation. The visitor could not decide. Repeating the same
+authorized event returned the same receipt. The local Gemma model
+`a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a`
+used 125 input and 14 output tokens. The installed webchat separately uses
+deterministic diagnostics and a supervised synthetic peer. No real device
+or cloud service took part.
+
+The supplier received four booking POSTs with missing or invalid
+authorization. Each returned 403. Independent SQLite snapshots of both
+reservations and quoted terms matched with zero bookings and again
+with two. The authenticated path passed case and role restrictions,
+restart, response loss, reconciliation and duplicate/conflict checks.
+The scoped flow suite passed all 11 tests and both retirement tests
+passed. The first inventory run rejected the changed supplier probe.
+The updated caller digest preserves its prior assertions and adds the
+credential checks.
+
+### PC-16 caller disposition
+
+The catalogue selects one JSON workspace for each domain. The existing
+renderer and factory consume both definitions. Neither references a
+prepared worker, custom frontend or historical SQL. The [21-file ledger](pc16/legacy.tsv)
+and [distribution pins](pc16/packaging.json) identify the inputs. PC-16
+owns the following retention decisions under N8.
+
+| Caller | Use and removal condition |
+|---|---|
+| PR-12 device fixture | Preserve its original query and database until the pinned protocol tests no longer need their original format. Explorer, the embedded SDK and incident source use scoped records. |
+| PR-13 reference packaging, PR-15 probes and historical SQL | Preserve import comparison, original signatures and rollback. Remove only after historical ownership, grant and recovery parity are independently reviewed under X1. |
+| Travel Centre website, approval and A2A source clients | Preserve the original case recovery, policy and supplier interruption checks. Remove the source clients once those retained sessions can be recovered through the shared surface with identical receipts. The native Travel server was [retired](../cleanup/travel-server.md). |
+| Native browser and reference preparation probes | Keep as test clients for independent pinned installs, inspection and restart. Retire when their last cross-package checks run in distribution qualification. |
+| Network incident guest and local model harness | Keep for signed inventory, playbook, connector and actual inference qualification. Retire when the declarative replacement passes the same grant-removal and field-confirmation cases. |
+
+Restore the original signed components, operator bindings and store as a
+unit for rollback. Never run an uncertain supplier effect again on the basis
+of a missing response. Preserve the original store and reconcile by case.
+Synthetic ownership is valid only in the disposable qualification copies.
+No historical data, endpoint registration or performance result is implied.
+
+### Signed ingress on the current installed packages
+
+With the private CLI and both package directories listed in the scoped
+discovery section, place the package roots under network and travel
+inside a fresh directory. Use the absolute paths below.
+
+```sh
+FASTGENTIC_TEST_CLI="$cli" FASTGENTIC_WORKSPACE_PACKAGES="$packages" \
+  cargo test --offline --locked -j2 -p fastgentic-events --test workspace_events -- --ignored --nocapture
+cargo clippy --offline --locked -j2 -p fastgentic-events --test workspace_events -- -D warnings
+```
+
+One test passed in 529.35 s including factory setup and host load.
+Both application digests matched the signed browser runs. The fixture
+now starts each actual supervised MCP receiver on an allocated loopback
+port. The separate case_ingress identity receives only the route grants,
+the corresponding endpoint, route invocation and one subscription.
+Foreign, forged, filtered, conflicting and duplicate events were exercised.
+Reopening the journal before transfer and after reaching the wait left
+exactly one decision per case under the original actor. No user approval
+was simulated by this test. Browser evidence separately covers the
+individual participants and final outcomes.
+
+Formatting, strict targeted Clippy, caller and migration checks passed.
+Gitleaks 8.30.1 reported zero findings in 4,281 files. No public releases
+were modified. The hosted evidence remains tied to the previously
+published digests. The owner has deferred performance.
+
+### Local review decision
+
+Independent reviewer /root/review found no non-performance local blocker
+at `8ef39e5d6e51df26bed2463eec568dab64e8c8f53da06458c1f31863bffc13aa`.
+The two installed journeys use JSON definitions, shared capabilities,
+the same paired host, SDK and renderer, and no prepared worker. The
+review confirmed the signed digests, security denials, replay, recovery
+and the retention conditions above. The native Travel server was removed.
+
+This closes the local synthetic acceptance work except performance.
+The common [PC-15.5 local prerequisite](PR-PC-15.5.md#local-acceptance)
+and existing gallery decision stand. X1 and X2 remain recorded under
+[external gates](../cleanup/completion.md#performance-and-external-gates).
+A real cutover, external operator qualification, publication and a change
+of milestone ownership each require their own authority.

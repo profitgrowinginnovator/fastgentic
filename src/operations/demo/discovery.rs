@@ -774,13 +774,19 @@ mod tests {
     #[tokio::test]
     #[ignore = "requires FASTGENTIC_PACKAGE pointing to a fresh local webchat package and FASTGENTIC_DESCRIPTOR"]
     async fn prepare_built_portable_package() {
-        exercise_package(false).await
+        exercise_package(false, "fresh").await
     }
 
     #[tokio::test]
     #[ignore = "requires FASTGENTIC_PACKAGE, FASTGENTIC_NEXT_PACKAGE and FASTGENTIC_DESCRIPTOR for a signed upgrade race"]
     async fn concurrent_portable_upgrade_and_pinned_rollback() {
-        exercise_package(true).await
+        exercise_package(true, "fresh").await
+    }
+
+    #[tokio::test]
+    #[ignore = "requires installed assisted sale package, runtime and local model"]
+    async fn installed_service_pickup_without_browser() {
+        exercise_package(false, "pickup").await;
     }
 
     // Optional installed-runtime browser proof. The test publisher key
@@ -820,11 +826,12 @@ mod tests {
             return;
         };
         let runtime = PathBuf::from(runtime).canonicalize().unwrap();
-        let (session, dir, tree, install) = select_session(demo, None, Some(id), key).unwrap();
+        let (mut session, dir, tree, install) = select_session(demo, None, Some(id), key).unwrap();
         let scenarios: Value =
             serde_json::from_str(include_str!("../../../scripts/demos/webchat-browser.json"))
                 .unwrap();
-        let workspace = stage == "fresh" || scenarios.get(&install.manifest.id).is_some();
+        let pickup = stage == "pickup";
+        let workspace = pickup || stage == "fresh" || scenarios.get(&install.manifest.id).is_some();
         let models = &install.manifest.models;
         let model_cache = model_collection(demo.parent().unwrap(), models).unwrap();
         let ollama = (!models.is_empty()).then(|| external_ollama().unwrap());
@@ -840,15 +847,31 @@ mod tests {
             .await
             .unwrap();
         let migration_pin = crate::operations::sdk_server::migration_pin(&profile).unwrap();
-        let leases = dir.join("leases");
+        let leases = demo.parent().unwrap().join(".port-leases");
         private_dir(&leases).unwrap();
         let mut reserved = Vec::new();
-        let mut ports = session.ports;
+        // The installed factory binds listener grants to the original
+        // addresses. As in demo run, resume must reclaim those exact ports.
         for service in &install.manifest.services {
-            let (listener, lease) = reserve_loopback(&leases, 0).unwrap();
-            ports.insert(service.id.clone(), listener.local_addr().unwrap().port());
+            let requested = if stage == "resume" {
+                session.ports[&service.id]
+            } else {
+                0
+            };
+            let (listener, lease) = reserve_loopback(&leases, requested).unwrap();
+            session
+                .ports
+                .insert(service.id.clone(), listener.local_addr().unwrap().port());
             reserved.push((listener, lease));
         }
+        if stage != "resume" {
+            atomic(
+                &dir.join("session.json"),
+                &serde_json::to_vec(&session).unwrap(),
+            )
+            .unwrap();
+        }
+        let ports = &session.ports;
         let mut owned = Owned(Vec::new());
         let mut locks = vec![];
         for (service, (listener, lease)) in install.manifest.services.iter().zip(reserved) {
@@ -870,7 +893,32 @@ mod tests {
             drop(listener);
             start_retained_service(&runtime, &dir, &launch, &ready, &mut owned).await;
         }
-        let restart = stage == "fresh" && profile.pointer("/continuations/activated").is_some();
+        let restart =
+            (pickup || stage == "fresh") && profile.pointer("/continuations/activated").is_some();
+        assert!(!pickup || restart);
+        let client = if pickup {
+            "sdk/tests/service-pickup.mjs"
+        } else {
+            "scripts/demos/webchat-browser.mjs"
+        };
+        let check_handoff = stage == "fresh"
+            && ports.contains_key("receiver")
+            && std::env::var("FASTGENTIC_TEST_HANDOFF").as_deref() == Ok("1");
+        let check_identity = async |phase: &str| {
+            let status = tokio::time::timeout(
+                Duration::from_secs(320),
+                tokio::process::Command::new("node")
+                    .arg("sdk/tests/sale-restart.mjs")
+                    .arg(&dir)
+                    .arg(phase)
+                    .kill_on_drop(true)
+                    .status(),
+            )
+            .await
+            .unwrap()
+            .unwrap();
+            assert!(status.success());
+        };
         // Restart only the gateway. Keep model processes, ports, private
         // credentials and the signed factory workspace unchanged.
         if restart {
@@ -878,7 +926,7 @@ mod tests {
             let status = tokio::time::timeout(
                 Duration::from_secs(600),
                 tokio::process::Command::new("node")
-                    .arg("scripts/demos/webchat-browser.mjs")
+                    .arg(client)
                     .arg(&dir)
                     .env("FASTGENTIC_BROWSER_DEMO", &install.manifest.id)
                     .env("FASTGENTIC_ACTIVATION_STAGE", "pause")
@@ -889,6 +937,12 @@ mod tests {
             .unwrap()
             .unwrap();
             assert!(status.success());
+        }
+        if restart || check_handoff {
+            assert!(install.manifest.services.last().unwrap().frontend);
+            if check_handoff {
+                check_identity("before").await;
+            }
             let mut gateway = Owned(vec![owned.0.pop().unwrap()]);
             gateway.stop().await;
             gateway.0.clear();
@@ -905,13 +959,16 @@ mod tests {
             )
             .await;
         }
+        if check_handoff {
+            check_identity("after").await;
+        }
         let mut browser = tokio::process::Command::new("node");
         if restart {
             browser.env("FASTGENTIC_ACTIVATION_STAGE", "resume");
         }
         if workspace {
             browser
-                .arg("scripts/demos/webchat-browser.mjs")
+                .arg(client)
                 .arg(&dir)
                 .env("FASTGENTIC_BROWSER_DEMO", &install.manifest.id)
                 .env(
@@ -935,9 +992,83 @@ mod tests {
         owned.stop().await;
         owned.0.clear();
         assert!(status.success());
+        if workspace && matches!(stage, "start" | "resume") {
+            // The browser checks continuity against its checkpoint. Also
+            // verify that those executions ran the selected signed root.
+            let expected = digest(tree.join("files/application.wasm")).unwrap();
+            let pins: Vec<(String, String, String)> =
+                serde_json::from_slice(&fs::read(dir.join("browser-checkpoint.json")).unwrap())
+                    .unwrap();
+            assert!(!pins.is_empty());
+            for (_, _, actual) in &pins {
+                assert_eq!(actual, &expected, "wrong application on {stage}");
+            }
+            eprintln!(
+                "Verified {} execution pins against {expected} on {stage}",
+                pins.len()
+            );
+        }
     }
 
-    async fn exercise_package(upgrade: bool) {
+    // Exercise discovery before activation, using the same authenticated
+    // publication over the filesystem and the GitHub protocol fixture.
+    async fn preflight_package(
+        source: &str,
+        transport: &SnapshotTransport<'_>,
+        settings: Option<PathBuf>,
+    ) -> Value {
+        let scratch = tempfile::tempdir().unwrap();
+        let root = scratch.path().join("uninstalled");
+        let mut options = settings::Options {
+            describe: true,
+            non_interactive: true,
+            ..Default::default()
+        };
+        let description = prepare_using(&root, source, false, LIMIT, transport, &options)
+            .await
+            .unwrap();
+        let template = scratch.path().join("template.json");
+        options.describe = false;
+        options.write_template = Some(template.clone());
+        prepare_using(&root, source, false, LIMIT, transport, &options)
+            .await
+            .unwrap();
+        let blank: Value = serde_json::from_slice(&fs::read(&template).unwrap()).unwrap();
+        let requirements: Requirements =
+            serde_json::from_value(description["requirements"].clone()).unwrap();
+        assert_eq!(blank, requirements.template());
+        assert!(
+            blank["secrets"]
+                .as_object()
+                .unwrap()
+                .values()
+                .all(Value::is_null)
+        );
+        assert!(!root.exists());
+        options.write_template = None;
+        options.validate_only = true;
+        options.settings = Some(settings.unwrap_or(template));
+        let valid = prepare_using(&root, source, false, LIMIT, transport, &options)
+            .await
+            .unwrap();
+        assert_eq!(valid["valid"], true);
+        assert_eq!(valid["demo"], description["application"]);
+        assert!(!root.exists());
+        let mut invalid = tempfile::NamedTempFile::new_in(scratch.path()).unwrap();
+        serde_json::to_writer(&mut invalid, &json!({"config":{"!undeclared":true}})).unwrap();
+        options.settings = Some(invalid.path().into());
+        let error = prepare_using(&root, source, false, LIMIT, transport, &options)
+            .await
+            .unwrap_err();
+        assert!(
+            error.to_string().contains("unknown deployment key"),
+            "{error}"
+        );
+        assert!(!root.exists());
+        description
+    }
+
+    async fn exercise_package(upgrade: bool, journey: &str) {
         fn collect(root: &Path, dir: &Path, out: &mut Vec<Artifact>) {
             for item in fs::read_dir(dir).unwrap() {
                 let file = item.unwrap().path();
@@ -1090,7 +1221,7 @@ mod tests {
             publication.artifacts.len()
         );
         if !upgrade {
-            if std::env::var_os("FASTGENTIC_LOCAL_BROWSER").is_some() {
+            if journey == "pickup" || std::env::var_os("FASTGENTIC_LOCAL_BROWSER").is_some() {
                 assert!(std::env::var_os("FASTGENTIC_RETAINED_RUNTIME").is_some());
                 assert!(inputs.route.is_none());
                 let (mut session, dir, _, _) = select_session(&demo, None, None, &key).unwrap();
@@ -1100,7 +1231,7 @@ mod tests {
                     &serde_json::to_vec(&session).unwrap(),
                 )
                 .unwrap();
-                retained_case(&demo, &session.id, &key, "fresh").await;
+                retained_case(&demo, &session.id, &key, journey).await;
             }
             // Exercise the actual portable package with an independent test publisher.
             // A loopback GitHub protocol fixture cannot attest to hosted publication.
@@ -1113,6 +1244,12 @@ mod tests {
                 raw: &url,
                 key: &key,
             };
+            let source = "github:other/publisher@published:demo.json";
+            let local_description =
+                preflight_package(file.to_str().unwrap(), &transport, opts.settings.clone()).await;
+            let remote_description =
+                preflight_package(source, &remote, opts.settings.clone()).await;
+            assert_eq!(local_description, remote_description);
             let clean = temp.path().join("remote");
             private_dir(&clean).unwrap();
             seed_objects(&clean);
@@ -1257,7 +1394,12 @@ mod tests {
             serde_json::from_slice(&fs::read(new_tree.join("installation.json")).unwrap()).unwrap();
         validate_tree_with(&new_tree, &upgraded, &key).unwrap();
         assert_eq!(install.cli_sha256, upgraded.cli_sha256);
+        // Leave real work pending on both sides of the activation boundary.
+        // Reopening metadata alone would miss a gateway loading the active
+        // release instead of the one pinned by the newer session.
         let second_session = retain(&next_version);
+        assert_ne!(first_session.id, second_session.id);
+        retained_case(&demo, &second_session.id, &key, "start").await;
         retained_case(&demo, &first_session.id, &key, "resume").await;
         resume(&first_session, &original);
         assert!(select_session(&demo, Some(&next_version), Some(&first_session.id), &key).is_err());
@@ -1283,6 +1425,8 @@ mod tests {
         assert_eq!(restored["cache"], "verified");
         assert_eq!(fs::read_to_string(&pointer).unwrap(), version);
         assert_eq!(fs::read_to_string(demo.join("sequence")).unwrap(), "2");
+        retained_case(&demo, &second_session.id, &key, "resume").await;
+        assert_eq!(fs::read_to_string(&pointer).unwrap(), version);
         resume(&second_session, &revised);
         resume(&first_session, &original);
     }

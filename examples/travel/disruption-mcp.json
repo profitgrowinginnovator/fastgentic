@@ -5,7 +5,7 @@
         {
           "name": "flight_status",
           "contract": "disruption.flight_status@1",
-          "description": "Check the reported disruption for the requested synthetic flight and case.",
+          "description": "Check disruption, availability and the rail and air quotes for the synthetic case.",
           "bound_input": {},
           "schema": {
             "type": "object",

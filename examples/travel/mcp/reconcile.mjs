@@ -20,15 +20,7 @@ export async function reconcile(site) {
   const snapshot = await site.snapshot(task);
   assert.equal(snapshot.status, "waiting");
   assert.equal(snapshot.subscription, "effects");
-  const row = await site.call(
-    "run",
-    "execute",
-    "api",
-    "view_itinerary",
-    "travel.view_itinerary@1",
-    { case_id },
-  );
-  const record = JSON.parse(row.output_json);
+  const record = await site.itinerary(case_id);
   assert.equal(record.status, "approved");
   assert.ok(["train-1840", "flight-1930"].includes(record.choice));
   const cfg = read(join(site.dir, "booking.json"));

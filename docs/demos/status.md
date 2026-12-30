@@ -5,9 +5,14 @@
 | Demo | Who signs in | What to try |
 | --- | --- | --- |
 | `review-desk` | Two reviewers | Release an invoice to payment scheduling and record customer consent. |
-| `shared-inbox` | Five reviewers | Claim an invoice or an onboarding review. The separate team package has passed local browser tests and awaits publication. |
+| `shared-inbox` | Five reviewers | Claim an invoice or an onboarding review. |
 | `house-buying` | Buyer, seller, both conveyancers and estate agent | Review the same sale with different document permissions. |
-| `house-buying-assisted` | The same five people | Request a finding through Fastgentic Rig. A person still confirms each review. |
+| `house-buying-assisted` | The same five people | Start the assisted sale. The buyer and seller respond while the estate agent and conveyancers handle routine work. |
+| `network` | Three participants | Review private offers and reconnect to a decision. |
+| `travel` | Travellers and managers | Approve or decline a fare exception as an independent reviewer. |
+
+All six packages use the shared Fastgentic CLI and JSON-render webchat.
+See the [Network and Travel walkthrough](network-travel.md).
 
 ## Source inventory and historical qualification notes
 
@@ -17,7 +22,7 @@ The table tracks the development of each source variant. Pending checks refer to
 |---|---|---|
 | House Buying signed workspace | Shared webchat for case progress, assigned matters, DOCX and PMD review, revised prices, private funding review and simulated settlement | Historical source qualification. The native factory was tested with five human roles and a separate delivery delegate. Opted-in countersignatures delivered signed proofs to a separate local receiver. The new browser session recovered four interrupted streams and continued from real DOCX and PMD receipts to simulated registration. It uses synthetic settlement terms and a prepared test profile. The revised offer survived gateway restart and both parties accepted it in the same sale. A follow-up run passed DOCX and PMD delivery using the independent native protocol receiver without assisted recovery. Funding and research were tested separately. Full migration remains in [PC-17](../../prs/PRs/PC-17-house-buying.md). |
 | House Buying legacy recovery and qualification | Existing portal sessions, shared Explorer worker and compatibility tests | New manual source sessions retired. Preserve signed installations for resume. The installed package still participates in release isolation checks. See [RD-14](../../prs/archived/PR-RD-14.md). |
-| Travel Operations Centre | Existing browser case creation, alternatives, traveller/manager/specialist decisions, durable execution and supplier ledger | `examples/travel/demo.json` added. Ordinary Rust centre/suppliers and native dynamic session/model provisioning implemented. Browser flight selection, traveller denial, manager approval, SQLite booking and retained task/case/revision after centre restart passed. Public prepare/run and update/resume matrix remain pending. Source mode uses deterministic local ranking and real embedding retrieval; suppliers are simulated. |
+| Travel Operations Centre | Historical A2A, policy and supplier recovery fixture | The catalogue uses shared Travel webchat. Keep existing signed sessions pinned. See [recovery checks](../cleanup/qualification.md#n4n7--signed-recovery-and-approval-results-at-730307a2). |
 | Travel approval console | CLI human approval and independently scoped identities | CLI-only source workflow; no separate website. Shares real travel WASM. Requires an ordinary signed action adapter and explicit human role/input handling before packaging; generic JSON actions now exist. |
 | Basic travel disruption | CLI records and choices | CLI-only. Requires an ordinary action adapter; do not advertise a separate website. |
 | Embedded React Network Desk | React assistant, topology workspace, onboarding and durable owner-scoped history through native SDK server | `examples/network/demo.json`, build-time package recipe and generic native SDK service implemented. Publication and public prepare/run browser qualification still pending. |

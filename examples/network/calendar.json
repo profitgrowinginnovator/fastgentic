@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "application_id": "calendar",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "exports": {
     "maintenance_window": {}
   },
@@ -12,7 +12,17 @@
       "config": {
         "fields": {
           "node": "text",
-          "scheduled": "boolean"
+          "scheduled": "boolean",
+          "event_id": "text",
+          "site": "text",
+          "engineer": "text",
+          "impact": "integer",
+          "signal": "text",
+          "utilisation": "integer",
+          "demand": "integer",
+          "backup_loss": "integer",
+          "playbook": "text",
+          "limit": "integer"
         },
         "inputs": [
           "node"
@@ -27,9 +37,109 @@
                 "op": "set",
                 "into": "scheduled",
                 "value": false
+              },
+              {
+                "op": "set",
+                "into": "event_id",
+                "value": "INC-1042"
+              },
+              {
+                "op": "set",
+                "into": "site",
+                "value": "leeds"
+              },
+              {
+                "op": "set",
+                "into": "engineer",
+                "value": "alex"
+              },
+              {
+                "op": "set",
+                "into": "impact",
+                "value": 184
+              },
+              {
+                "op": "set",
+                "into": "signal",
+                "value": "Optical link down"
+              },
+              {
+                "op": "set",
+                "into": "utilisation",
+                "value": 28
+              },
+              {
+                "op": "set",
+                "into": "demand",
+                "value": 34
+              },
+              {
+                "op": "set",
+                "into": "backup_loss",
+                "value": 0
+              },
+              {
+                "op": "set",
+                "into": "playbook",
+                "value": "optical-failover-v1"
+              },
+              {
+                "op": "set",
+                "into": "limit",
+                "value": 80
               }
             ],
             "no": [
+              {
+                "op": "set",
+                "into": "event_id",
+                "value": "unknown"
+              },
+              {
+                "op": "set",
+                "into": "site",
+                "value": "unknown"
+              },
+              {
+                "op": "set",
+                "into": "engineer",
+                "value": "unknown"
+              },
+              {
+                "op": "set",
+                "into": "impact",
+                "value": 0
+              },
+              {
+                "op": "set",
+                "into": "signal",
+                "value": "unknown"
+              },
+              {
+                "op": "set",
+                "into": "utilisation",
+                "value": 0
+              },
+              {
+                "op": "set",
+                "into": "demand",
+                "value": 0
+              },
+              {
+                "op": "set",
+                "into": "backup_loss",
+                "value": 0
+              },
+              {
+                "op": "set",
+                "into": "playbook",
+                "value": "unknown"
+              },
+              {
+                "op": "set",
+                "into": "limit",
+                "value": 0
+              },
               {
                 "op": "set",
                 "into": "scheduled",
@@ -43,7 +153,17 @@
         ],
         "outputs": {
           "node": "node",
-          "scheduled": "scheduled"
+          "scheduled": "scheduled",
+          "event_id": "event_id",
+          "site": "site",
+          "engineer": "engineer",
+          "impact": "impact",
+          "signal": "signal",
+          "utilisation": "utilisation",
+          "demand": "demand",
+          "backup_loss": "backup_loss",
+          "playbook": "playbook",
+          "limit": "limit"
         }
       }
     }

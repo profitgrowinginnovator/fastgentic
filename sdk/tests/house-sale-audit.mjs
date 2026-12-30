@@ -251,6 +251,18 @@ try {
     journal.prepare("PRAGMA integrity_check").get().integrity_check,
     "ok",
   );
+  if (prepared) {
+    const roles = journal.prepare(`
+      SELECT json_extract(e.record, '$.actor') actor,
+             json_extract(e.record, '$.route') route, e.status,
+             count(f.effect_id) effects,
+             sum(CASE WHEN f.state='receipt' THEN 1 ELSE 0 END) receipts
+      FROM executions e LEFT JOIN effects f ON f.tenant=e.tenant AND f.execution=e.id
+      GROUP BY e.tenant,e.id
+    `).all();
+    verifySaleRoles(roles);
+    console.log("Verified the five participants and exactly one execution per assigned decision");
+  }
   for (const [table, field, value] of [
     ["executions", "status", "Completed"],
     ["effects", "state", "receipt"],
@@ -269,4 +281,32 @@ try {
   }
 } finally {
   journal.close();
+}
+
+// The two prepared five-party rehearsals must assign the same core decisions.
+// Compare execution ownership separately from variable workspace read counts.
+
+function verifySaleRoles(rows) {
+  const expected = {
+    consent: ["buyer", "seller"],
+    price_review: ["buyer", "seller"],
+    review: ["buyer_conveyancer", "seller_conveyancer"],
+    respond: ["seller_conveyancer"],
+    sign_revision: ["buyer_conveyancer", "buyer_conveyancer"],
+    countersign_revision: ["seller_conveyancer", "seller_conveyancer"],
+    release_keys: ["estate_agent"],
+  };
+  for (const route of ["clear", "exchange", "funds", "complete", "register"])
+    expected[route] = ["buyer_conveyancer"];
+
+  for (const [route, actors] of Object.entries(expected)) {
+    const actual = rows.filter(row => row.route === route);
+    assert.equal(actual.length, actors.length, route);
+    for (const row of actual) {
+      assert.equal(row.status, "Completed", route);
+      assert.ok(row.receipts > 0, route);
+      assert.equal(row.effects, row.receipts, route);
+    }
+    assert.deepEqual(actual.map(row => row.actor).sort(), actors, route);
+  }
 }

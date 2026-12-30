@@ -2384,7 +2384,6 @@ name = "fastgentic-local-values"
 version = "0.1.0"
 dependencies = [
  "fastgentic-provider-contracts",
- "hex",
  "rustix",
  "serde",
  "serde_json",

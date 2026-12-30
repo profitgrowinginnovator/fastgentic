@@ -93,6 +93,18 @@ one deployment identity. Tenant, required membership, current grants and expirat
 remain mandatory. Only humans can use interactive turn, presentation and delivery
 operations under this profile. Scope claims never add host permissions.
 
+## Presentation offer lookup
+
+An authenticated POST to `/presentation-actions` accepts either the original
+single `execution` or a single `executions` array of 1–24 distinct execution
+IDs. The plural response contains an `offers` array of execution, revision
+and signed action references. It omits unknown, unavailable and unauthorized
+candidates without per-ID errors. The single form retains its redacted
+denial. A failed store read must never become an empty successful result.
+Results are independently authorized reads, not a cross-execution snapshot.
+Submitting an action always rechecks the principal, grants, pinned definition
+and current revision. See [the decision](docs/adr/0078-presentation-offers.md).
+
 ## Scoped authorization
 
 The [signed authorization profile](docs/operations/authorization.md) narrows
@@ -195,6 +207,10 @@ entity names to new-field → prior-field mappings of the same type.
 | list | Supply offset (0–1000000), equality filter arguments and optional literal search text. Sort by a declared field and break ties by ID. Return up to 25 projected rows and a more flag. Freeze writes during export or opt into stable pages. |
 | report | Filter as for list and select one integer amount field. Return count and total with checked database range. |
 
+A missing scoped get can return a completed null receipt internally when
+the paired runtime and provider opt in to [empty read receipts](docs/adr/0079-empty-record-reads.md).
+The application reports a conflict. Legacy provider requests omit the flag.
+
 For mixed denominations use a grouped report. For example,
 `"group":{"unit":"currency","by":"category","size":8}` selects two distinct
 text fields and a page size of 1–8. Supply an offset as for list. Each row
@@ -273,3 +289,15 @@ The shared SDK accepts authenticated list and control requests at `POST /schedul
 ## Application deployment discovery
 
 A signed version 2 descriptor binds an installed-runtime launch plan and the exact root component through its authenticated publication. Discovery reads only bounded WASI P3 exports. If both exports declare deployment metadata they must agree. Scoped input requirements cannot grant access. See [ADR 0070](docs/adr/0070-application-discovery.md).
+
+### Discovering assigned presentation actions
+
+POST to the existing presentation-actions endpoint with
+`{"executions":{"route":"orders","subscription":"review"}}`.
+Each name uses 1–64 ASCII letters, digits, underscores or hyphens.
+The current tenant and principal come from authentication. Require
+`discover:orders:review` and `deliver:review` plus authorization for each
+returned action. The response contains an offers array with execution,
+revision, actions and submitter. More than 24 waiting candidates fails
+the query. An error never means an empty queue. Explicit ID requests
+retain their prior response shape. See [ADR 82](docs/adr/0082-scoped-wait-discovery.md).

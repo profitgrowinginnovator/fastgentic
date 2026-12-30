@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0",
+  "application_id": "dispatch",
+  "version": "1.1.0",
+  "exports": {
+    "lookup": {
+      "protocols": []
+    },
+    "topology": {
+      "protocols": []
+    }
+  },
+  "capabilities": {
+    "lookup": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "delegate:topology",
+        "fs:sql",
+        "invoke:sql",
+        "invoke:topology",
+        "sql:plan:4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596"
+      ],
+      "config": {
+        "fields": {
+          "node": "text",
+          "observed": "text",
+          "link": "text",
+          "engineer": "text"
+        },
+        "inputs": ["node"],
+        "steps": [
+          {
+            "op": "call",
+            "target": "topology",
+            "contract": "dispatch.topology@1",
+            "input": {},
+            "request": {
+              "id": {
+                "$field": "node"
+              }
+            },
+            "output": {
+              "node": "observed",
+              "link": "link",
+              "engineer": "engineer"
+            },
+            "child": {
+              "scopes": [
+                "invoke:sql",
+                "fs:sql",
+                "sql:plan:4cd1441ac4bc8d736e15c9adf33e89488606fbe10333d304a235660823f39596"
+              ],
+              "timeout_ms": 600000
+            }
+          }
+        ],
+        "outputs": {
+          "node": "observed",
+          "link": "link",
+          "engineer": "engineer"
+        }
+      }
+    }
+  }
+}

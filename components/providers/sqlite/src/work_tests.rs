@@ -1611,3 +1611,45 @@ fn private_finding_is_immutable_and_cannot_cross_actors_or_activation() {
     .unwrap();
     assert_eq!(call(&mut db, &worker, write, 4), Err(E::Denied));
 }
+
+#[test]
+fn revoked_worker_cannot_resume_while_eligible_peer_can_reserve_once() {
+    for queue in ["sale", "discount"] {
+        let policy = policy(queue);
+        let path = std::env::temp_dir().join(format!(
+            "worker-restart-{}-{}.sqlite",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let mut db = Connection::open(&path).unwrap();
+        let (instruction, _, item) = advice_fixture(&mut db, &policy);
+        let (a, first) = advice_request(&policy, "analyst_a", &instruction, &item, "first", 1);
+        let (b, second) = advice_request(&policy, "analyst_b", &instruction, &item, "second", 1);
+        let observe = json!({"work":"observe_activation","instruction":instruction});
+        for worker in [&a, &b] {
+            assert_eq!(
+                call(&mut db, worker, observe.clone(), 2).unwrap()["generation"],
+                1
+            );
+        }
+        let (admin, revoke) = directory_command(
+            "directory",
+            &policy,
+            json!({"op":"revoke","worker":"analyst_a","subject":"record"}),
+        );
+        call(&mut db, &admin, revoke, 3).unwrap();
+        drop(db);
+        let mut db = Connection::open(&path).unwrap();
+        assert_eq!(call(&mut db, &a, observe.clone(), 4), Err(E::Denied));
+        assert_eq!(call(&mut db, &a, first, 4), Err(E::Denied));
+        assert_eq!(call(&mut db, &b, observe, 4).unwrap()["generation"], 1);
+        let accepted = call(&mut db, &b, second.clone(), 5).unwrap();
+        assert_eq!(accepted["status"], "reserved");
+        assert_eq!(call(&mut db, &b, second, 6).unwrap()["status"], "pending");
+        drop(db);
+        std::fs::remove_file(path).unwrap();
+    }
+}

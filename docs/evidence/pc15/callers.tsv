@@ -1,7 +1,7 @@
 path	sha256	owner	kind	evidence
 crates/distribution/src/installation_check.rs	3327891368448cf7a133abcc92e7d5f97ae65f53038d161f22258a4f702e9979	PC-15	probe	Inspect installed execution status in the shared state store
 crates/distribution/tests/review_deadline.rs	7bbd65cc176429cb28974ea7ce8f58550fe0b9e672da297f52e3a497d5b058a7	PC-15	probe	Compare execution effects and workforce offer deadlines
-examples/embedded-react/release/bundle.json	9d3561b4d1bcdc6826a772e734a1f3b0f0e08d6542afd7469e1fcbd5dd051792	PC-15	packaging	Typed JSON seed builds business.sqlite. PC-16 owns the retained network read_node binding.
+examples/embedded-react/release/bundle.json	e134586e6343bc4fa69b50466b51416a4d6d3a319e72597446f85452198b07b6	PC-16	packaging	Scoped SDK seed from temporary signed setup. Only the device get grant and data mount remain at runtime.
 examples/explorer/check.mjs	7449988cce8b026af282d065fd7c5e173ddee4e510978119feeb26663ca94cf1	PC-19	probe	Explorer inspects execution records
 examples/explorer/metadata-check.mjs	713e622261f158b1cef55afdc18dc9fa2403b399a49d0db96d9440413fc3c43b	PC-19	probe	Explorer validates effect metadata
 examples/explorer/restore-check.mjs	441d386a4fbc84096e4a32bf8aeba1e90f71d3e086b7bbcd9e879d8a88b246ee	PC-19	probe	Explorer restores a backup and compares executions
@@ -24,8 +24,8 @@ examples/house-buying/portal/registered-case-check.mjs	6add2c59d4a06b3f4b6b085a8
 examples/house-buying/restart-check.mjs	b2a1e5d2779e42e1b47208e6506203503b24867fa6db512e112cc6cb1cf60fb0	PC-17	probe	Restart qualification reads retained execution state
 examples/parallel/advice/warehouse.json	fa8e61cca350b880dd5726b32069c4d8946263266a0fb648e42d3d0f72c171de	PC-15	metadata	Select is ordinary language in warehouse handling instructions
 examples/scenarios/check.mjs	5829db053da10a6e783cbf1e5fc168244c6e92302032ea5f4488bef7631de18a	PC-15	probe	Count actual authenticated executions for each scenario
-examples/travel/centre/recovery-check.mjs	cfeec45fee38b8e8faabef034cf1b68f1e408d5288f2fce38b1ad2797b08477b	PC-16	probe	Compare booking and execution counts across recovery
-examples/travel/mcp/check.mjs	fe75e16ca217b7c6f9d0d328ac3c9ceda0cac63f47f26496858bfe5a70637aca	PC-16	probe	Verify case and flight isolation, quote changes and stored terms after MCP actions
+examples/travel/centre/recovery-check.mjs	4fdbc155faf68080f34d33b5b4c112aad0c3189d304d71c44897ef78f3b1a034	PC-16	probe	Verify single booking recovery and restart, optionally export private synthetic pending and recovered snapshots for scoped migration
+examples/travel/mcp/check.mjs	9ff8c9fe695594d6d887e489c39669d631378bb6a5990c7e92b6cc0951ccfa1e	PC-16	probe	Verify case and flight isolation, quote changes and stored terms after MCP actions
 scripts/demos/export-factory.mjs	b2501bdb83b630d4d534a7f7b26f04795a2889b629e24ea101da86f3d385e477	PC-15	packaging	Inspect and exclude execution databases from exported session templates
 scripts/evaluation/src/work.rs	1c0eef33bc0dd25b38d3d907460bbbb760f9899e55fec1c8c355090d9ac2b6d8	PC-15	probe	Independent outcome scorer reads execution and workforce receipts
 scripts/pr09/check-cancellation.py	070681d6d7eb470faadeb7d870f63d56236955c005e9cdb82db2689c0e1a57eb	PC-15	probe	Verify cancelled execution state
@@ -56,5 +56,5 @@ scripts/reference-examples/travel/mcp/check.py	601eb690391fad63ef064294fefaa7371
 scripts/verify-invoice-ai.py	0b91d6e278789803968ad0b1fc73f41348fca0a843b981b7b18e94cc6ddafed9	PC-15	probe	Verify invoice model effect receipts independently of model output
 src/bin/fastgentic-travel-demo.rs	f806084b87eb03d808c7cc49e417ec3333896012147e33c4a0019b71e16d068d	PC-16	migrate	Native travel demo creates and updates the booking database
 src/operations/local.rs	44521eeebe6ed7848f68ff3939aa0b7b21e3c4c20f436c1abff1498c9ffd3fd9	PC-15	platform	Local deployment selects the signed plan provider or the legacy statement database, never both.
-src/operations/seed.rs	74d9ad77e97eeecddd36992d4098986bfbb4ebd1e0aa2d2b22ba51a79ff99e86	PC-15	platform	The template contract pins the plan and all grants. Legacy statement validation remains for existing projects.
+src/operations/seed.rs	7bbbd0fdeda87bde6dd9fa87ea8b5bfb5ca37c60c2f8700cf2e8c7b98f5c7154	PC-15	platform	The template contract pins the plan and all grants. Legacy statement validation remains for existing projects.
 src/operations/site.rs	fb7bdd933faf13a9754deda4b3dc7f16604ee5fbbd4dbc5e2e7d29f10ea39821	PC-15	platform	Site activation manages database objects and validates historical statement digests

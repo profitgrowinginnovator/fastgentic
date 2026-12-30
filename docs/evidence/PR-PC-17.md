@@ -1051,3 +1051,105 @@ without submitting consent. An agreed exclusion requires a revised signed
 fixture before completion. Closing a tab can require manual recovery.
 Keep 0.5.8 available for rollback. Final visual acceptance and production
 publication are separate from local qualification.
+
+### H1 · Historical sale acceptance cross-check, 28 December 2026
+
+At cleanup base dc0e1afb, `gh pr view 79 --json state,headRefOid,mergedAt,mergeCommit,title`
+reported [#79](https://github.com/profitgrowinginnovator/fastgentic/pull/79)
+open with head `12b1cc900ca4fd14037fbb5a0098d504eadb6fad7ed4f8ee501b15550047f962`
+and no merge. Its [last diagnostic](https://github.com/profitgrowinginnovator/fastgentic/blob/12b1cc900ca4fd14037fbb5a0098d504eadb6fad7ed4f8ee501b15550047f962/docs/evidence/PR-RD-14.md)
+found zero participant rows after two instruction downloads. A second host
+reading assigned_case encountered exclusive ownership until the gateway
+stopped. The six-runner build produced candidate hashes only. The current
+engine source is e75943b20ad0a7335e8dd8ec22e7fdf252dd0a091ea371541408a0e24ae59b0f.
+Do not replace those pins or infer parity from that repair branch.
+
+Run `node scripts/check-migration-inventory.mjs --house-dispositions` with
+Node 24.18.0. After the normal recovery checks, each tab-separated row
+identifies the baseline file, disposition and callers or replacements.
+The first reconciliation omitted 20 schema rows and failed its coverage
+check. Including both historical kinds produced 140 unique dispositions.
+112 have exact local grants, three have checked direct probes, 22 have
+historical discovery roots and three are retired with approved replacements.
+Historical discovery includes 20 schemas and two statements outside statement
+directories. It does not establish that every reference is current. Retain
+all 137 live files pending reviewed parity. See the historical installer
+checks above and [H9–H20](../cleanup/completion.md#pc-17-domain-work).
+
+| RD-14 and repair obligation | Evidence retained | Remaining acceptance |
+|---|---|---|
+| One launch, five isolated perspectives and shared webchat | [Installed controls](../cleanup/README.md#installed-synthetic-journeys), five tabs per sale | H2, H3, H22–H23 for fallback, denial, mobile and owner review |
+| Offer, terms, independent firms and private gift declaration | Assisted 0.5.8 arithmetic and 0.5.9 client decisions | H4, H7, H15. Reproduce two enrolled instructions under one gateway owner and require the correct private assignment after restart. |
+| Original DOCX, PMD, revision signatures, peer delivery and countersignature | Protected run hashes above and local receipt checks | H5–H6, H17. Verify signed A2A handoff and stale rejection on both sides of the journal boundary. |
+| Local inference, RAG and reserved human authority | 0.5.6 local model, six findings, [worker delivery](pc17/worker-delivery.md) | S7, H4, H7. Prove exact passage binding and new work without a controlling browser tab. |
+| Fraud hold, conflicting dates, withdrawal, funds, settlement, keys and registration | Existing coordinator probes and complete synthetic sale audits | H3, H8–H16, H21 for failed writes, role parity, one settlement and auditable completion |
+| Waiting v1, concurrent v2, JSON approval and presentation change | Activation fixture and prior release rehearsals | H18–H19. Include an additional approval and catalogue component, verify uninterrupted old wait and rollback. |
+| Independent organisations and removal of worker, portal and relay | Portal cursor and federation probes | H20, X1–X2. Keep nonportable historical readers and signed data until independently cleared. |
+
+For H18 use the prior manual 0.5.4 and assisted 0.5.6 walkthroughs above,
+retain assisted 0.5.8 for rollback and compare 0.5.9 separately. Use the
+recorded application hashes and authenticated installation metadata to
+distinguish releases. Current installed control pins are in
+[installed.jsonl](../cleanup/installed.jsonl). No real client data was used.
+
+### Unattended document intake · 29 December 2026
+
+[Installed service intake](../cleanup/qualification.md#h4--service-pickup-without-participant-tabs--29-december)
+ran without browser participants. [Independent worker revocation](../cleanup/qualification.md#h4-and-s4--worker-revocation-after-restart)
+ran at the provider boundary. Human review records stayed unchanged during
+the installed run. The full synthetic workflow still coordinates browser tabs.
+
+### Five-party decision ownership on the 0.5.6 candidate · 30 December
+
+On macOS arm64, compile the release CLI and use the installed sale
+rehearsal above with FASTGENTIC_COMPLETE_SALE=1 for both fresh packages
+and FASTGENTIC_TEST_INTERACTIVE=1 for assisted. The local CLI SHA-256 was
+`34682588e968cb2c34f4775add751bac555e31fc86371b9d0ee5d78556a1d32c`.
+Manual application SHA-256 was
+`614924615dfda05130bc1dcf44105cc802dcee4c95673f7e327711463f008b8d`
+and assisted was
+`e38db4e92bb36b84813c5d0a66316da012a25f42abf82c4ed3d3dd8ab1fd82eb`.
+
+Read-only local journal observations for one completed case per mode
+give the following execution and receipt counts.
+
+| Principal | Manual executions | Manual receipts | Assisted executions | Assisted receipts |
+|---|---:|---:|---:|---:|
+| Buyer | 47 | 53 | 46 | 50 |
+| Seller | 51 | 57 | 48 | 52 |
+| Estate agent | 51 | 54 | 38 | 41 |
+| Buyer conveyancer | 253 | 283 | 65 | 101 |
+| Seller conveyancer | 119 | 147 | 56 | 88 |
+| Buyer service and receipt identity | 0 | 0 | 7 | 7 |
+| Seller service and receipt identity | 0 | 0 | 7 | 7 |
+| Total | 521 | 594 | 267 | 346 |
+
+The 254 execution difference includes 139 additional document reads in
+manual mode. The historic 208/275 control counts a different workload.
+Do not interpret totals as a required number of legal decisions. The
+prepared journal audit now checks the actual actors, completion, receipt
+coverage and exact counts for 17 core actions across 12 routes. Both
+runs checked buyer and seller consent, review by each firm, two signatures
+and countersignatures, clearance, simulated funds, completion, keys and
+registration. The assisted audit also verified six private findings and
+the synthetic contribution.
+
+An initial assisted run stopped after the seller requested to take the
+shed. The cause remains unknown. Two fresh sessions on identical package
+bytes reached registration. No interrupted effect was resubmitted.
+
+### Assisted intake continuity · 30 December 2026
+
+On macOS arm64 the browserless H4 test passed in 93.83 seconds with
+the local 0.5.6 candidate and assisted application SHA-256
+`e38db4e92bb36b84813c5d0a66316da012a25f42abf82c4ed3d3dd8ab1fd82eb`.
+Run `installed_service_pickup_without_browser --ignored --nocapture`
+with the [installed H4 settings](../cleanup/qualification.md#h4--service-pickup-without-participant-tabs--29-december).
+
+The test fingerprints each completed intake record together with its
+finding request, binding and reply. All four original pairs survived
+pause and gateway restart. The queued buyer document and a later seller
+document each added one pair. All six survived the final pause. Human
+document decisions stayed unchanged. Local, loopback and offline package
+checks agreed. This covers one synthetic installation. Cross-version
+sale migration and rollback remain separate checks.

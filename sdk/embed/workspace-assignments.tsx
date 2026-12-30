@@ -4,7 +4,7 @@ import { FastgenticSignedPresentation } from "@fastgentic/react";
 
 // Local fixture metadata is public. Only a current server offer carries authority.
 // This directory never uses another principal's bearer, output or resume route.
-type Item = { id: string; execution: string; amount: number };
+type Item = { id: string; execution?: string; amount: number };
 type Row = { id: string; cells: string[] };
 type Layout = {
   root: string;
@@ -22,6 +22,7 @@ export type AssignmentDirectory = {
   prefix: string;
   list: Layout;
   detail: Layout;
+  discovery?: { route: string; subscription: string };
   items: Item[];
 };
 type Offer = Item &
@@ -51,18 +52,42 @@ export function AssignedInbox({
     const { signal } = controller;
     void (async () => {
       const open: Offer[] = [];
-      for (const item of directory.items) {
-        if (signal.aborted) return;
+      if (directory.discovery) {
+        const { route, subscription } = directory.discovery;
+        const assigned = await client.assignedOffers(route, subscription, signal);
+        const matched = new Set<string>();
+        for (const offer of assigned) {
+          const item = directory.items.find(row => row.id === offer.submitter);
+          // This layout has exactly one row per submitter. Never silently
+          // attach a decision to the wrong case or drop an additional wait.
+          if (!item || matched.has(item.id)) throw new Error("Ambiguous assignment");
+          matched.add(item.id);
+          open.push({ ...item, ...offer });
+        }
+      } else {
         try {
-          const result = await client.presentationActions(
-            item.execution,
+          const offers = await client.presentationOffers(
+            directory.items.map(item => item.execution!),
             signal,
           );
-          if (result.actions.length) open.push({ ...item, ...result });
+          const current = new Map(offers.map(offer => [offer.execution, offer]));
+          for (const item of directory.items) {
+            const offer = current.get(item.execution!);
+            if (offer) open.push({ ...item, ...offer });
+          }
         } catch (error) {
-          // Missing, completed and unauthorised assignments are indistinguishable.
-          if (!(error instanceof FastgenticError && error.status === 422))
-            throw error;
+          // Older local gateways reject the plural request shape before dispatch.
+          // Never retry a submission or reinterpret a failed batch as empty.
+          if (!(error instanceof FastgenticError && error.status === 400)) throw error;
+          for (const item of directory.items) {
+            if (signal.aborted) return;
+            try {
+              const result = await client.presentationActions(item.execution!, signal);
+              if (result.actions.length) open.push({ ...item, ...result });
+            } catch (legacy) {
+              if (!(legacy instanceof FastgenticError && legacy.status === 422)) throw legacy;
+            }
+          }
         }
       }
       if (!signal.aborted) setOffers(open);

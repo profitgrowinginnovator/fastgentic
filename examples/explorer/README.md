@@ -66,3 +66,24 @@ caller-supplied command, PID, principal or arbitrary invocation is accepted.
 ### Operations
 
 With a newly prepared signed read-only profile, open the inspector and choose **Open operations**. Use **Refresh** to take another snapshot. Range filters apply to the latest 32 starts in the journal. Elapsed time includes suspension and uses the latest recorded update. The P95 and success rate use terminal executions. The Logs tab shows durable event summaries. Diagnostic samples are separately available through the host. Use the trace ID to find related runs. The audit download rechecks the explicit export grant and the snapshot head. Refresh if the run changed. A busy writer or observer may hold the exclusive directory lock. Wait for it to finish and retry. See the [operator contract](../../CONTRACTS.md#operator-history-and-metrics) for retention and signing.
+
+### Delegated device fixture
+
+New source builds combine the [dispatch template](dispatch.template.json)
+with the installed devices example. The build checks its projection against
+the shared [Network records plan](../network/records.json). A disposable
+signed setup profile provisions the synthetic worker's device. The worker
+receives only the get plan and never mounts the old statements directory.
+The separate observer still sees execution metadata through the history route.
+
+With the qualified source build environment and pinned CLI on PATH, run
+the following commands from the repository root. Supply a new directory.
+
+```sh
+node examples/build.mjs explorer
+node examples/explorer/records-check.mjs target/explorer-records
+```
+
+Build the paired provider and reader together. For factory exports rebuild
+`node examples/build.mjs demo-runtime` from the same sources. Keep existing
+signed observer sessions on their original artifacts.

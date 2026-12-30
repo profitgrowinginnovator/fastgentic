@@ -30,6 +30,19 @@ const { ports } = JSON.parse(
   readFileSync(join(session, "website-launch.json"), "utf8"),
 );
 const url = "http://127.0.0.1:" + ports.website;
+function routeClass(address) {
+  const route = new URL(address).pathname.split("/")[1];
+  return [
+    "invoke",
+    "resume",
+    "local-access-token",
+    "executions",
+    "presentation",
+    "presentation-actions",
+  ].includes(route)
+    ? route
+    : "other";
+}
 const directory = join(session, "credentials/website");
 const participants = readdirSync(directory)
   .filter((x) => x !== "gateway-operator")
@@ -75,7 +88,10 @@ async function executionPins(expectedStatus, participant) {
           ),
         ),
       );
-      assert.deepEqual(
+      if (workspace.assignedInbox.discovery) {
+        assert.ok(workspace.assignedInbox.items.every(item => !Object.hasOwn(item, "execution")));
+        assert.deepEqual(workspace.assignedInbox.items.map(item => item.id), rows.map(row => row.actor));
+      } else assert.deepEqual(
         workspace.assignedInbox.items.map((item) => [item.id, item.execution]),
         rows.map((row) => [row.actor, row.id]),
       );
@@ -94,6 +110,10 @@ async function executionPins(expectedStatus, participant) {
 async function revealActions(page, task) {
   const menu = { name: "Actions for " + task.row, exact: true };
   const collapsed = page.getByRole("button", { ...menu, expanded: false });
+  const unavailable = page
+    .getByRole("group", { name: task.row + " actions", exact: true })
+    .getByRole("status")
+    .filter({ hasText: /^(Actions unavailable\.|No active actions\.)/ });
   const action = page.getByRole("button", {
     name: task.actions[0],
     exact: true,
@@ -102,7 +122,15 @@ async function revealActions(page, task) {
   for (let attempt = 0; attempt < 3; attempt++) {
     if (await action.isVisible()) return;
     if (await collapsed.isVisible()) await collapsed.click();
-    await action.or(collapsed).first().waitFor();
+    await action.or(collapsed).or(unavailable).first().waitFor();
+    if (await unavailable.isVisible()) {
+      const missing = await unavailable
+        .filter({ hasText: /^No active/ })
+        .isVisible();
+      throw Error(
+        missing ? "Task has no active actions" : "Task action lookup failed",
+      );
+    }
   }
   await action.waitFor();
 }
@@ -124,17 +152,25 @@ if (existsSync(handoff)) {
   });
   try {
     const context = await browser.newContext();
+    const tabs = new Map();
     context.setDefaultTimeout(180000);
     await Promise.all(
       participants.map(async (person) => {
         const page = await context.newPage();
+        tabs.set(person, page);
+        // Report only route classes, never launch URLs, bodies or credentials.
+        page.on("requestfailed", (request) => {
+          const route = routeClass(request.url());
+          if (route !== "other")
+            console.log("Participant request failed", person, route);
+        });
         page.on("response", (response) => {
           if (!response.ok())
             console.log(
               "Automatic sign-in HTTP status",
               person,
               response.status(),
-              new URL(response.url()).pathname.split("/")[1],
+              routeClass(response.url()),
             );
         });
         const ticket = tickets[person];
@@ -162,6 +198,10 @@ if (existsSync(handoff)) {
       }),
     );
     console.log("Automatic participant tabs verified", participants.length);
+    if (ports.receiver && process.env.FASTGENTIC_TEST_HANDOFF === "1") {
+      const { verifyTabs } = await import("../../sdk/tests/tab-handoff.mjs");
+      await verifyTabs(context, tabs, tickets, url);
+    }
     await context.close();
     if (scenario && !beforeRestart && !ports.receiver) handoffBrowser = browser;
   } finally {
@@ -274,6 +314,35 @@ if (beforeRestart) {
     await context.addInitScript({ content: axe.source });
     for (const [path, person] of people.entries()) {
       const page = await context.newPage();
+      let concurrentExecution;
+      const race = process.env.FASTGENTIC_TEST_RACE === "1" && scenario.records && !existsSync(checkpoint);
+      if (race) {
+        const alias = process.env.FASTGENTIC_BROWSER_DEMO + "." + scenario.records.route;
+        await page.route(new URL("/invoke/" + alias, url).href, async route => {
+          try {
+            // Exercise concurrent first delivery, never repeat an approval.
+            const replies = await Promise.all([route.fetch({maxRedirects: 0}), route.fetch({maxRedirects: 0})]);
+            const [first, duplicate] = await Promise.all(replies.map(async response => {
+              assert.equal(response.status(), 200);
+              return (await response.json()).execution;
+            }));
+            assert.ok(first && first === duplicate);
+            concurrentExecution = first;
+            await route.fulfill({response: replies[0]});
+          } catch {
+            await route.abort();
+          }
+        }, { times: 1 });
+      }
+      page.on("response", (response) => {
+        if (!response.ok())
+          console.log(
+            "Workspace HTTP status",
+            path + 1,
+            response.status(),
+            routeClass(response.url()),
+          );
+      });
       const button = (name) => page.getByRole("button", { name, exact: true });
       const visible = (name) =>
         page.getByText(name, { exact: true }).first().waitFor();
@@ -362,6 +431,10 @@ if (beforeRestart) {
         await revealActions(page, task);
         if (index === 0 && scenario.records) {
           const [[owner, execution]] = await executionPins("Waiting", person);
+          if (race) {
+            assert.equal(concurrentExecution, execution);
+            console.log("Concurrent initial submissions returned one execution", path + 1);
+          }
           const peer = people[(path + 1) % people.length];
           await verifyPrivateOffer(url, code(owner), code(peer), execution);
           console.log(
@@ -378,6 +451,14 @@ if (beforeRestart) {
             .first()
             .waitFor();
           assert.equal(await button(action).count(), 0);
+          const inbox = JSON.parse(readFileSync(new URL(
+            "../../examples/" + process.env.FASTGENTIC_BROWSER_DEMO + "/workspace.json", import.meta.url
+          ))).assignedInbox;
+          if (inbox.discovery) {
+            const [[, execution]] = await executionPins("Waiting", person);
+            await verifyPrivateOffer(url, code(reviewer.actor), code(person), execution,
+              { filter: inbox.discovery, submitter: person });
+          }
           const independent = await browser.newContext();
           try {
             await independent.addInitScript({ content: axe.source });
@@ -526,6 +607,10 @@ if (beforeRestart) {
         console.log(
           "Verified retained execution IDs and signed application digests after restart",
         );
+      }
+      if (process.env.FASTGENTIC_TEST_REPLAY === "1") {
+        const { verifyAssignmentReplay } = await import("../../sdk/tests/assignment-replay.mjs");
+        await verifyAssignmentReplay(session, url, scenario.records.route, people, code);
       }
       const { namespace, entity, rows, fields, expected } = scenario.records;
       for (const name of [namespace, entity, ...fields])

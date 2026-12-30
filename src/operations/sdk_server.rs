@@ -563,6 +563,70 @@ fn assignment_key(profile: &Value, route: &str, data: &Value) -> Result<Option<S
     )))
 }
 
+// The resident execution store already holds the exclusive directory lock.
+// Require the observer's own authority as well as current workspace access.
+fn permits_resident_history(profile: &Value, actor: &str) -> bool {
+    if profile["actor"] != actor {
+        return false;
+    }
+    let Some(route) = profile["history_route"].as_str() else {
+        return false;
+    };
+    let observer = &profile["profiles"]["observation"];
+    let viewer = &observer["identities"][actor];
+    let workspace = &profile["profiles"]["workspace"]["identities"][actor];
+    let reader = &observer["routes"][route];
+    let manifest = &reader["manifest"];
+    let owner = &profile["profiles"]["workspace"];
+    let Some(store) = owner["execution_store"]["route"].as_str() else {
+        return false;
+    };
+    let writer = &owner["routes"][store];
+    if reader["infrastructure"] != true
+        || writer["infrastructure"] != true
+        || reader["component"] != writer["component"]
+        || manifest["sha256"] != writer["manifest"]["sha256"]
+        || reader["files"]
+            != json!([{"scope":"fs:history","guest_path":"/data","path":"state","read_only":true}])
+        || writer["files"]
+            != json!([{"scope":"fs:state","guest_path":"/data","path":"state","read_only":false}])
+    {
+        return false;
+    }
+    let Some(grants) = manifest["max_grants"].as_array() else {
+        return false;
+    };
+    viewer["tenant"].is_string()
+        && viewer["tenant"] == workspace["tenant"]
+        && viewer["tenant"] == manifest["tenant"]
+        && viewer["actor"].is_string()
+        && viewer["actor"] == workspace["actor"]
+        && manifest["contract"] == "local.execution-history@1"
+        && manifest["contract"] == profile["history_contract"]
+        && manifest["capability"] == "execution-store"
+        && manifest["valid_until_unix_ms"]
+            .as_u64()
+            .is_some_and(|expiry| {
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .is_ok_and(|now| now.as_millis() < u128::from(expiry))
+            })
+        && ["execution:observe-own", "fs:history"]
+            .iter()
+            .all(|scope| grants.contains(&json!(scope)))
+        && [viewer, workspace].iter().all(|identity| {
+            identity["scopes"].as_array().is_some_and(|scopes| {
+                [
+                    json!(format!("invoke:{route}")),
+                    json!("execution:observe-own"),
+                    json!("fs:history"),
+                ]
+                .iter()
+                .all(|grant| scopes.contains(grant))
+            })
+        })
+}
+
 // The packaged adapter and workspace share exclusive state and SQL mounts.
 // Keep one owner and reject conflicting policies before signing any route.
 fn streaming_workspace(profile: &Value) -> Result<Value> {
@@ -1634,6 +1698,8 @@ impl Server {
             path.as_str(),
             "/history" | "/effects" | "/snapshot" | "/share-reference"
         );
+        let resident_history = self.profile["resident_history"] == true
+            && matches!(path.as_str(), "/history" | "/snapshot");
         let mut required_scope = None;
         let workforce = matches!(
             path.as_str(),
@@ -1743,6 +1809,15 @@ impl Server {
                     after,
                 },
             )
+        } else if path == "/presentation-actions" && data.get("executions").is_some() {
+            let Some(query) = fastgentic_host::OfferQuery::parse(&data) else {
+                return Ok(reply(400, json!({})));
+            };
+            (
+                "workspace",
+                &self.workspace_host,
+                HostOperation::PresentationOffers(query),
+            )
         } else if let Some(alias) = path
             .strip_prefix("/invoke/")
             .or_else(|| path.strip_prefix("/assignment/"))
@@ -1798,16 +1873,40 @@ impl Server {
                 let Some(query) = observation_query(&path, &data, execution) else {
                     return Ok(reply(400, json!({})));
                 };
-                (
-                    "observation",
-                    &self.observation_host,
-                    HostOperation::Run {
-                        route: string(&self.profile, "history_route")?.into(),
-                        contract: string(&self.profile, "history_contract")?.into(),
-                        input: json_file_bytes(&query)?,
-                        idempotency_key: None,
-                    },
-                )
+                if resident_history {
+                    if !permits_resident_history(&self.profile, actor) {
+                        return Ok(reply(404, json!({})));
+                    }
+                    required_scope = Some("execution:observe-own");
+                    let page = fastgentic_host::ExecutionTransitionsQuery {
+                        execution: execution.into(),
+                        after: query["after"].as_str().map(str::to_owned),
+                        include_presentation: false,
+                    };
+                    if !page.valid() {
+                        return Ok(reply(400, json!({})));
+                    }
+                    (
+                        "workspace",
+                        &self.workspace_host,
+                        HostOperation::ExecutionTransitions {
+                            execution: page.execution,
+                            after: page.after,
+                            include_presentation: false,
+                        },
+                    )
+                } else {
+                    (
+                        "observation",
+                        &self.observation_host,
+                        HostOperation::Run {
+                            route: string(&self.profile, "history_route")?.into(),
+                            contract: string(&self.profile, "history_contract")?.into(),
+                            input: json_file_bytes(&query)?,
+                            idempotency_key: None,
+                        },
+                    )
+                }
             } else if path == "/execution-transitions" {
                 let query =
                     serde_json::from_value::<fastgentic_host::ExecutionTransitionsQuery>(data);
@@ -2022,7 +2121,14 @@ impl Server {
             Ok(output) => output,
             Err(message) => {
                 let status = if observe {
-                    if message.contains("\"code\":\"denied\"") {
+                    if message.contains("\"code\":\"denied\"")
+                        || (resident_history
+                            && matches!(
+                                message.as_str(),
+                                "execution unavailable Denied"
+                                    | "execution unavailable Unavailable"
+                            ))
+                    {
                         404
                     } else {
                         503
@@ -2048,6 +2154,9 @@ impl Server {
         }
         if path == "/effects" {
             data = redacted_effect_page(&data).ok_or("invalid effect page")?;
+        }
+        if resident_history {
+            data = json!({"snapshot":data["snapshot"],"events":data["events"],"cursor":data["cursor"],"more":data["more"],"reset":data["reset"]});
         }
         if path == "/snapshot" {
             data = data["snapshot"].clone();
@@ -2584,6 +2693,49 @@ mod inspection_tests {
     }
 
     #[test]
+    fn resident_history_requires_both_profiles_and_same_store() {
+        let profile: Value = serde_json::from_str(include_str!(
+            "../../examples/embedded-react/release/profile.json"
+        ))
+        .unwrap();
+        assert!(permits_resident_history(&profile, "noc"));
+        assert!(!permits_resident_history(&profile, "visitor"));
+        for (pointer, replacement) in [
+            (
+                "/profiles/observation/identities/noc/tenant",
+                json!("other"),
+            ),
+            ("/profiles/observation/identities/noc/actor", json!("other")),
+            ("/profiles/observation/identities/noc/scopes", json!([])),
+            ("/profiles/workspace/identities/noc/scopes", json!([])),
+            (
+                "/profiles/observation/routes/history/manifest/valid_until_unix_ms",
+                json!(1),
+            ),
+            (
+                "/profiles/observation/routes/history/manifest/max_grants",
+                json!([]),
+            ),
+            (
+                "/profiles/observation/routes/history/files/0/read_only",
+                json!(false),
+            ),
+            (
+                "/profiles/workspace/routes/state/files/0/path",
+                json!("other"),
+            ),
+            (
+                "/profiles/workspace/routes/state/component",
+                json!("other.wasm"),
+            ),
+        ] {
+            let mut broken = profile.clone();
+            *broken.pointer_mut(pointer).unwrap() = replacement;
+            assert!(!permits_resident_history(&broken, "noc"), "{pointer}");
+        }
+    }
+
+    #[test]
     fn streaming_requires_identical_policy_and_shared_routes() {
         let profile: Value = serde_json::from_str(include_str!(
             "../../examples/embedded-react/release/profile.json"
@@ -2783,7 +2935,10 @@ mod migration_startup {
         let canonical = r#"{"namespace":"items","history":[{"version":1,"entities":{"item":{"fields":{"name":"text"},"unique":[],"indexes":[],"references":{},"invariant":null}}}],"operation":{"op":"migrate","dry_run":false}}"#;
         let grant = format!("sql:plan:{}", hex::encode(Sha256::digest(canonical)));
         let plan: Value = serde_json::from_str(canonical).unwrap();
-        let profile = json!({"actor":"operator","workspace_deployment":"deployment.json","record_migrations":[plan]});
+        let second = canonical.replace(r#""items""#, r#""catalog""#);
+        let second_grant = format!("sql:plan:{}", hex::encode(Sha256::digest(&second)));
+        let second_plan: Value = serde_json::from_str(&second).unwrap();
+        let profile = json!({"actor":"operator","workspace_deployment":"deployment.json","record_migrations":[plan, second_plan]});
         let pin = migration_pin(&profile).unwrap();
         write(base.join("profile.json"), &profile).unwrap();
         let guest = Path::new("target/pc155-guests/wasm32-wasip3/release/sqlite-provider.wasm")
@@ -2797,7 +2952,7 @@ mod migration_startup {
         let key = SigningKey::from_bytes(&[63; 32]);
         let expires = 4102444800000u64;
         let release = base.join("sql.release");
-        let manifest=json!({"schema":1,"abi":"fastgentic:runtime/application@0.1.0","sha256":digest,"tenant":"acme","capability":"sql","contract":"local.sql@1","max_grants":["fs:sql",grant],"valid_until_unix_ms":expires}).to_string();
+        let manifest=json!({"schema":1,"abi":"fastgentic:runtime/application@0.1.0","sha256":digest,"tenant":"acme","capability":"sql","contract":"local.sql@1","max_grants":["fs:sql",grant,second_grant],"valid_until_unix_ms":expires}).to_string();
         write(&release,&json!({"key_id":"test","signature":hex::encode(key.sign(manifest.as_bytes()).to_bytes()),"manifest":manifest})).unwrap();
         let mut deployment = json!({
            "trust_roots":{"test":{"public_key":hex::encode(key.verifying_key().as_bytes()),"valid_until_unix_ms":expires,"revoked":false}},
@@ -2838,6 +2993,41 @@ mod migration_startup {
             .unwrap()
             .push(json!(grant));
         write(base.join("deployment.json"), &deployment).unwrap();
+        // Allow only the first namespace. Its migration commits, but the
+        // gateway must not admit a participant to a partially upgraded store.
+        let partial = start(pin.clone()).await.unwrap_err();
+        assert!(
+            partial.to_string().contains("migration denied"),
+            "{partial}"
+        );
+        assert!(!links.exists() && !token.exists());
+        {
+            let db = rusqlite::Connection::open_with_flags(
+                data.join("business.sqlite"),
+                rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+            )
+            .unwrap();
+            assert_eq!(
+                db.query_row("SELECT version FROM fg5items_schema", [], |row| row
+                    .get::<_, i64>(0))
+                    .unwrap(),
+                1
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT count(*) FROM sqlite_master WHERE name='fg7catalog_schema'",
+                    [],
+                    |row| row.get::<_, i64>(0)
+                )
+                .unwrap(),
+                0
+            );
+        }
+        deployment["identities"]["operator"]["scopes"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!(second_grant));
+        write(base.join("deployment.json"), &deployment).unwrap();
         tokio::select! {
             result=start(pin) => panic!("gateway exited before handoff: {result:?}"),
             _=async {while !links.exists() {tokio::time::sleep(Duration::from_millis(10)).await;}} => {
@@ -2845,7 +3035,9 @@ mod migration_startup {
                 assert!(invitations["reader"].is_string());
                 assert!(invitations.get("operator").is_none());
                 let db=rusqlite::Connection::open_with_flags(data.join("business.sqlite"),rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
-                assert_eq!(db.query_row("SELECT version FROM fg5items_schema", [],|row|row.get::<_,i64>(0)).unwrap(),1);
+                for table in ["fg5items_schema", "fg7catalog_schema"] {
+                    assert_eq!(db.query_row(&format!("SELECT count(*) FROM {table} WHERE version=1"), [],|row|row.get::<_,i64>(0)).unwrap(),1);
+                }
             }
             _=tokio::time::sleep(Duration::from_secs(730))=>panic!("gateway handoff timeout")
         }

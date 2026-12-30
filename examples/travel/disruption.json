@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "application_id": "disruption",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "exports": {
     "flight_status": {}
   },
@@ -13,7 +13,13 @@
         "fields": {
           "flight": "text",
           "case_id": "text",
-          "status": "text"
+          "status": "text",
+          "rail_service": "text",
+          "air_service": "text",
+          "rail_fare": "integer",
+          "air_fare": "integer",
+          "train": "boolean",
+          "flight_available": "boolean"
         },
         "inputs": [
           "flight",
@@ -40,9 +46,69 @@
                 "op": "set",
                 "into": "status",
                 "value": "cancelled"
+              },
+              {
+                "op": "set",
+                "into": "rail_service",
+                "value": "train-1840"
+              },
+              {
+                "op": "set",
+                "into": "air_service",
+                "value": "flight-1930"
+              },
+              {
+                "op": "set",
+                "into": "rail_fare",
+                "value": 145
+              },
+              {
+                "op": "set",
+                "into": "air_fare",
+                "value": 385
+              },
+              {
+                "op": "set",
+                "into": "train",
+                "value": true
+              },
+              {
+                "op": "set",
+                "into": "flight_available",
+                "value": true
               }
             ],
             "no": [
+              {
+                "op": "set",
+                "into": "rail_service",
+                "value": "unknown"
+              },
+              {
+                "op": "set",
+                "into": "air_service",
+                "value": "unknown"
+              },
+              {
+                "op": "set",
+                "into": "rail_fare",
+                "value": 0
+              },
+              {
+                "op": "set",
+                "into": "air_fare",
+                "value": 0
+              },
+              {
+                "op": "set",
+                "into": "train",
+                "value": false
+              },
+              {
+                "op": "set",
+                "into": "flight_available",
+                "value": false
+              },
               {
                 "op": "set",
                 "into": "status",
@@ -57,7 +123,13 @@
         "outputs": {
           "flight": "flight",
           "case_id": "case_id",
-          "status": "status"
+          "status": "status",
+          "rail_service": "rail_service",
+          "air_service": "air_service",
+          "rail_fare": "rail_fare",
+          "air_fare": "air_fare",
+          "train": "train",
+          "flight_available": "flight_available"
         }
       }
     }

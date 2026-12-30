@@ -1,0 +1,870 @@
+{
+  "schema_version": "1.0",
+  "application_id": "travel",
+  "version": "1.0.1",
+  "capabilities": {
+    "open_case": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "booking_status": "text",
+                  "choice": "text",
+                  "explanation": "text",
+                  "history": "text",
+                  "offers": "text",
+                  "original_flight": "text",
+                  "policy": "text",
+                  "preference": "text",
+                  "recommendation": "text",
+                  "reference": "text",
+                  "researched": "text",
+                  "status": "text"
+                }
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "itineraries",
+        "operation": {
+          "op": "transition",
+          "spec": {
+            "branches": [
+              {
+                "constants": {
+                  "booking_status": "",
+                  "choice": "",
+                  "explanation": "",
+                  "offers": "[]",
+                  "policy": "{}",
+                  "recommendation": "",
+                  "reference": "",
+                  "researched": "no",
+                  "status": "awaiting_choice"
+                },
+                "copy": {
+                  "original_flight": "original_flight",
+                  "preference": "preference"
+                },
+                "create": true,
+                "event": "case_opened",
+                "when": "arg_original_flight == \"FG101\""
+              },
+              {
+                "create": false,
+                "when": "arg_original_flight == old_original_flight && arg_preference == old_preference"
+              }
+            ],
+            "entity": "disruption",
+            "inputs": {
+              "case_id": [
+                1,
+                80
+              ],
+              "original_flight": [
+                5,
+                5
+              ],
+              "preference": [
+                1,
+                500
+              ]
+            },
+            "journal": "history",
+            "key": "case_id",
+            "projection": {
+              "case_id": "id",
+              "choice": "choice",
+              "original_flight": "original_flight",
+              "preference": "preference",
+              "status": "status"
+            }
+          }
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:40809b0f27e516d6810715431459b5291fa27263af44435021dd07e20f105836"
+      ]
+    },
+    "case_status": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "booking_status": "text",
+                  "choice": "text",
+                  "explanation": "text",
+                  "history": "text",
+                  "offers": "text",
+                  "original_flight": "text",
+                  "policy": "text",
+                  "preference": "text",
+                  "recommendation": "text",
+                  "reference": "text",
+                  "researched": "text",
+                  "status": "text"
+                }
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "itineraries",
+        "operation": {
+          "entity": "disruption",
+          "key_input": "case_id",
+          "op": "get",
+          "projection": {
+            "case_id": "id",
+            "choice": "choice",
+            "original_flight": "original_flight",
+            "preference": "preference",
+            "status": "status"
+          }
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:8b90233dfa5d1c8c7d67f0c93ebb8faade88b9caf3ad32ba4b714dc5a25a8735"
+      ]
+    },
+    "choose": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "booking_status": "text",
+                  "choice": "text",
+                  "explanation": "text",
+                  "history": "text",
+                  "offers": "text",
+                  "original_flight": "text",
+                  "policy": "text",
+                  "preference": "text",
+                  "recommendation": "text",
+                  "reference": "text",
+                  "researched": "text",
+                  "status": "text"
+                }
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "itineraries",
+        "operation": {
+          "op": "transition",
+          "spec": {
+            "branches": [
+              {
+                "create": false,
+                "when": "arg_choice != \"\" && arg_choice == old_choice"
+              },
+              {
+                "constants": {
+                  "choice": "train-1840",
+                  "status": "choice_recorded"
+                },
+                "copy": {},
+                "create": false,
+                "event": "choice:train-1840",
+                "when": "arg_choice == \"train-1840\" && (old_choice == \"\" && old_status == \"awaiting_choice\")"
+              },
+              {
+                "constants": {
+                  "choice": "flight-1930",
+                  "status": "awaiting_manager"
+                },
+                "copy": {},
+                "create": false,
+                "event": "choice:flight-1930",
+                "when": "arg_choice == \"flight-1930\" && (old_choice == \"\" && old_status == \"awaiting_choice\")"
+              }
+            ],
+            "entity": "disruption",
+            "inputs": {
+              "case_id": [
+                1,
+                80
+              ],
+              "choice": [
+                0,
+                512
+              ]
+            },
+            "journal": "history",
+            "key": "case_id",
+            "projection": {
+              "case_id": "id",
+              "choice": "choice",
+              "original_flight": "original_flight",
+              "preference": "preference",
+              "status": "status"
+            }
+          }
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:34fe33208c5f2874b2fb46c0f63a345af3ef479090307338197a6e5d04d8318c"
+      ]
+    },
+    "record_decision": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "booking_status": "text",
+                  "choice": "text",
+                  "explanation": "text",
+                  "history": "text",
+                  "offers": "text",
+                  "original_flight": "text",
+                  "policy": "text",
+                  "preference": "text",
+                  "recommendation": "text",
+                  "reference": "text",
+                  "researched": "text",
+                  "status": "text"
+                }
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "itineraries",
+        "operation": {
+          "op": "transition",
+          "spec": {
+            "branches": [
+              {
+                "create": false,
+                "when": "arg_decision == \"approve\" && arg_choice == old_choice && old_choice == \"flight-1930\" && old_status == \"approved\""
+              },
+              {
+                "constants": {
+                  "status": "approved"
+                },
+                "copy": {},
+                "create": false,
+                "event": "decision:approved",
+                "when": "arg_decision == \"approve\" && arg_choice == old_choice && old_choice == \"flight-1930\" && old_status == \"awaiting_manager\""
+              },
+              {
+                "create": false,
+                "when": "arg_decision == \"reject\" && arg_choice == old_choice && old_choice == \"flight-1930\" && old_status == \"rejected\""
+              },
+              {
+                "constants": {
+                  "status": "rejected"
+                },
+                "copy": {},
+                "create": false,
+                "event": "decision:rejected",
+                "when": "arg_decision == \"reject\" && arg_choice == old_choice && old_choice == \"flight-1930\" && old_status == \"awaiting_manager\""
+              },
+              {
+                "create": false,
+                "when": "arg_decision == \"within_policy\" && arg_choice == old_choice && old_choice == \"train-1840\" && old_status == \"approved\""
+              },
+              {
+                "constants": {
+                  "status": "approved"
+                },
+                "copy": {},
+                "create": false,
+                "event": "decision:approved",
+                "when": "arg_decision == \"within_policy\" && arg_choice == old_choice && old_choice == \"train-1840\" && old_status == \"choice_recorded\""
+              }
+            ],
+            "entity": "disruption",
+            "inputs": {
+              "case_id": [
+                1,
+                80
+              ],
+              "choice": [
+                0,
+                512
+              ],
+              "decision": [
+                0,
+                512
+              ]
+            },
+            "journal": "history",
+            "key": "case_id",
+            "projection": {
+              "case_id": "id",
+              "choice": "choice",
+              "status": "status"
+            }
+          }
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:18c35e1a235c4504577a5261a4eec041eecb8d81d00df46927e41dd499e586b0"
+      ]
+    },
+    "itinerary": {
+      "kind": "fastgentic.flow@1",
+      "config": {
+        "inputs": [
+          "case_id",
+          "original_flight",
+          "preference"
+        ],
+        "fields": {
+          "case_id": "text",
+          "original_flight": "text",
+          "preference": "text",
+          "choice": "text",
+          "decision": "text",
+          "status": "text",
+          "needs_manager": "boolean",
+          "offers": "text",
+          "policy": "text",
+          "recommendation": "text",
+          "explanation": "text",
+          "booking_status": "text",
+          "reference": "text"
+        },
+        "steps": [
+          {
+            "op": "call",
+            "target": "open_case",
+            "contract": "travel.open_case@1",
+            "input": {
+              "case_id": "case_id",
+              "original_flight": "original_flight",
+              "preference": "preference"
+            },
+            "output": {}
+          },
+          {
+            "op": "call",
+            "target": "research",
+            "contract": "travel.research@1",
+            "input": {
+              "case_id": "case_id"
+            },
+            "output": {
+              "offers": "offers",
+              "policy": "policy",
+              "recommendation": "recommendation",
+              "explanation": "explanation"
+            }
+          },
+          {
+            "op": "call",
+            "target": "save_research",
+            "contract": "travel.save_research@1",
+            "input": {
+              "case_id": "case_id",
+              "offers": "offers",
+              "policy": "policy",
+              "recommendation": "recommendation",
+              "explanation": "explanation"
+            },
+            "output": {}
+          },
+          {
+            "op": "human_choice",
+            "assignee": "traveller",
+            "subscription": "traveller_decision",
+            "choices": [
+              "train-1840",
+              "flight-1930"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "call",
+            "target": "choose",
+            "contract": "travel.choose@1",
+            "input": {
+              "case_id": "case_id",
+              "choice": "choice"
+            },
+            "output": {
+              "status": "status"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "status",
+            "equals": "awaiting_manager",
+            "yes": [
+              {
+                "op": "set",
+                "into": "needs_manager",
+                "value": true
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "needs_manager",
+                "value": false
+              }
+            ]
+          },
+          {
+            "op": "set",
+            "into": "decision",
+            "value": "within_policy"
+          },
+          {
+            "op": "human_choice",
+            "assignee": "manager",
+            "independent": true,
+            "subscription": "manager_decision",
+            "choices": [
+              "approve",
+              "reject"
+            ],
+            "into": "decision",
+            "timeout_ms": 3600000,
+            "when": "needs_manager"
+          },
+          {
+            "op": "call",
+            "target": "record_decision",
+            "contract": "travel.record_decision@1",
+            "input": {
+              "case_id": "case_id",
+              "choice": "choice",
+              "decision": "decision"
+            },
+            "output": {
+              "status": "status"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "status",
+            "equals": "approved",
+            "yes": [
+              {
+                "op": "call",
+                "target": "reserve",
+                "contract": "travel.reserve@1",
+                "input": {
+                  "case_id": "case_id"
+                },
+                "output": {
+                  "booking_status": "booking_status",
+                  "reference": "reference"
+                }
+              },
+              {
+                "op": "call",
+                "target": "save_booking",
+                "contract": "travel.save_booking@1",
+                "input": {
+                  "case_id": "case_id",
+                  "booking_status": "booking_status",
+                  "reference": "reference"
+                },
+                "output": {}
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "booking_status",
+                "value": "not_booked"
+              },
+              {
+                "op": "set",
+                "into": "reference",
+                "value": ""
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "case_id": "case_id",
+          "choice": "choice",
+          "decision": "decision",
+          "status": "status",
+          "offers": "offers",
+          "policy": "policy",
+          "recommendation": "recommendation",
+          "explanation": "explanation",
+          "booking_status": "booking_status",
+          "reference": "reference"
+        }
+      },
+      "permissions": [
+        "document:travel",
+        "fs:mcp-client",
+        "fs:policy-index",
+        "fs:sql",
+        "index:read",
+        "invoke:booking_supplier",
+        "invoke:case_status",
+        "invoke:choose",
+        "invoke:open_case",
+        "invoke:policies",
+        "invoke:policy-index",
+        "invoke:record_decision",
+        "invoke:research",
+        "invoke:research_supplier",
+        "invoke:reserve",
+        "invoke:save_booking",
+        "invoke:save_research",
+        "invoke:sql",
+        "mcp:tool:book_option",
+        "mcp:tool:flight_status",
+        "mcp:tool:search_alternatives",
+        "sql:plan:18c35e1a235c4504577a5261a4eec041eecb8d81d00df46927e41dd499e586b0",
+        "sql:plan:34fe33208c5f2874b2fb46c0f63a345af3ef479090307338197a6e5d04d8318c",
+        "sql:plan:40809b0f27e516d6810715431459b5291fa27263af44435021dd07e20f105836",
+        "sql:plan:8b90233dfa5d1c8c7d67f0c93ebb8faade88b9caf3ad32ba4b714dc5a25a8735",
+        "sql:plan:969f588ec8ec095e8f91f0a17df63d5cdd017a77ed1797c11ee7ca5b580cfa77",
+        "sql:plan:eec262dabe3bca34fc0eadf3a6de41de85a3a278e67670b24a92a5b127fe12bb",
+        "tcp:connect:127.0.0.1:49312",
+        "tcp:connect:127.0.0.1:49313",
+        "tcp:connect:127.0.0.1:49314"
+      ]
+    },
+    "save_research": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "booking_status": "text",
+                  "choice": "text",
+                  "explanation": "text",
+                  "history": "text",
+                  "offers": "text",
+                  "original_flight": "text",
+                  "policy": "text",
+                  "preference": "text",
+                  "recommendation": "text",
+                  "reference": "text",
+                  "researched": "text",
+                  "status": "text"
+                }
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "itineraries",
+        "operation": {
+          "op": "transition",
+          "spec": {
+            "branches": [
+              {
+                "create": false,
+                "when": "old_researched == \"yes\" && arg_offers == old_offers && arg_policy == old_policy && arg_recommendation == old_recommendation && arg_explanation == old_explanation"
+              },
+              {
+                "constants": {
+                  "researched": "yes"
+                },
+                "copy": {
+                  "explanation": "explanation",
+                  "offers": "offers",
+                  "policy": "policy",
+                  "recommendation": "recommendation"
+                },
+                "create": false,
+                "event": "research_completed",
+                "when": "old_researched == \"no\" && old_status == \"awaiting_choice\""
+              }
+            ],
+            "entity": "disruption",
+            "inputs": {
+              "case_id": [
+                1,
+                80
+              ],
+              "explanation": [
+                0,
+                512
+              ],
+              "offers": [
+                0,
+                512
+              ],
+              "policy": [
+                0,
+                512
+              ],
+              "recommendation": [
+                0,
+                512
+              ]
+            },
+            "journal": "history",
+            "key": "case_id",
+            "projection": {
+              "case_id": "id"
+            }
+          }
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:eec262dabe3bca34fc0eadf3a6de41de85a3a278e67670b24a92a5b127fe12bb"
+      ]
+    },
+    "save_booking": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "booking_status": "text",
+                  "choice": "text",
+                  "explanation": "text",
+                  "history": "text",
+                  "offers": "text",
+                  "original_flight": "text",
+                  "policy": "text",
+                  "preference": "text",
+                  "recommendation": "text",
+                  "reference": "text",
+                  "researched": "text",
+                  "status": "text"
+                }
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "itineraries",
+        "operation": {
+          "op": "transition",
+          "spec": {
+            "branches": [
+              {
+                "create": false,
+                "when": "old_booking_status != \"\" && arg_booking_status == old_booking_status && arg_reference == old_reference"
+              },
+              {
+                "check": {
+                  "input": "reference",
+                  "kind": "prefixed_key",
+                  "prefix": "DEMO-"
+                },
+                "constants": {
+                  "booking_status": "booked",
+                  "status": "booked"
+                },
+                "copy": {
+                  "reference": "reference"
+                },
+                "create": false,
+                "event": "booked",
+                "when": "old_status == \"approved\" && old_choice == \"train-1840\" && arg_booking_status == \"booked\" && (old_booking_status == \"\" || old_booking_status == \"booking_failed\")"
+              },
+              {
+                "constants": {
+                  "booking_status": "booking_failed",
+                  "status": "booking_failed"
+                },
+                "copy": {
+                  "reference": "reference"
+                },
+                "create": false,
+                "event": "booking_failed",
+                "when": "old_status == \"approved\" && old_choice == \"train-1840\" && arg_booking_status == \"booking_failed\" && old_booking_status == \"\" && arg_reference == \"\""
+              },
+              {
+                "check": {
+                  "input": "reference",
+                  "kind": "prefixed_key",
+                  "prefix": "DEMO-"
+                },
+                "constants": {
+                  "booking_status": "booked",
+                  "status": "booked"
+                },
+                "copy": {
+                  "reference": "reference"
+                },
+                "create": false,
+                "event": "booked",
+                "when": "old_status == \"approved\" && old_choice == \"flight-1930\" && arg_booking_status == \"booked\" && (old_booking_status == \"\" || old_booking_status == \"booking_failed\")"
+              },
+              {
+                "constants": {
+                  "booking_status": "booking_failed",
+                  "status": "booking_failed"
+                },
+                "copy": {
+                  "reference": "reference"
+                },
+                "create": false,
+                "event": "booking_failed",
+                "when": "old_status == \"approved\" && old_choice == \"flight-1930\" && arg_booking_status == \"booking_failed\" && old_booking_status == \"\" && arg_reference == \"\""
+              }
+            ],
+            "entity": "disruption",
+            "inputs": {
+              "booking_status": [
+                0,
+                512
+              ],
+              "case_id": [
+                1,
+                80
+              ],
+              "reference": [
+                0,
+                512
+              ]
+            },
+            "journal": "history",
+            "key": "case_id",
+            "projection": {
+              "case_id": "id"
+            }
+          }
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:969f588ec8ec095e8f91f0a17df63d5cdd017a77ed1797c11ee7ca5b580cfa77"
+      ]
+    },
+    "policies": {
+      "kind": "fastgentic.knowledge@1",
+      "config": {
+        "index": "policy-index",
+        "contract": "local.policy-index@1",
+        "top_k": 2
+      },
+      "permissions": [
+        "document:travel",
+        "fs:policy-index",
+        "index:read",
+        "invoke:policy-index",
+        "tcp:connect:127.0.0.1:49312"
+      ]
+    },
+    "research": {
+      "kind": "travel.supplier@1",
+      "config": {},
+      "permissions": [
+        "document:travel",
+        "fs:mcp-client",
+        "fs:policy-index",
+        "fs:sql",
+        "index:read",
+        "invoke:case_status",
+        "invoke:policies",
+        "invoke:policy-index",
+        "invoke:research_supplier",
+        "invoke:sql",
+        "mcp:tool:flight_status",
+        "mcp:tool:search_alternatives",
+        "sql:plan:8b90233dfa5d1c8c7d67f0c93ebb8faade88b9caf3ad32ba4b714dc5a25a8735",
+        "tcp:connect:127.0.0.1:49312",
+        "tcp:connect:127.0.0.1:49313"
+      ]
+    },
+    "reserve": {
+      "kind": "travel.supplier@1",
+      "config": {},
+      "permissions": [
+        "fs:mcp-client",
+        "fs:sql",
+        "invoke:booking_supplier",
+        "invoke:case_status",
+        "invoke:sql",
+        "mcp:tool:book_option",
+        "sql:plan:8b90233dfa5d1c8c7d67f0c93ebb8faade88b9caf3ad32ba4b714dc5a25a8735",
+        "tcp:connect:127.0.0.1:49314"
+      ]
+    },
+    "view_itinerary": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "booking_status": "text",
+                  "choice": "text",
+                  "explanation": "text",
+                  "history": "text",
+                  "offers": "text",
+                  "original_flight": "text",
+                  "policy": "text",
+                  "preference": "text",
+                  "recommendation": "text",
+                  "reference": "text",
+                  "researched": "text",
+                  "status": "text"
+                }
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "itineraries",
+        "operation": {
+          "entity": "disruption",
+          "key_input": "case_id",
+          "op": "get",
+          "projection": {
+            "case_id": "id",
+            "choice": "choice",
+            "explanation": "explanation",
+            "history": "history",
+            "offers": "offers",
+            "original_flight": "original_flight",
+            "policy": "policy",
+            "preference": "preference",
+            "recommendation": "recommendation",
+            "reference": "reference",
+            "status": "status"
+          }
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:d7819bfedb4cec4c4f0e227ec18f26159534e22be61132aaa92a5f99541b9cdc"
+      ]
+    }
+  },
+  "exports": {
+    "itinerary": {
+      "protocols": []
+    }
+  }
+}

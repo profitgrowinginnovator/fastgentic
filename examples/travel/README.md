@@ -4,10 +4,11 @@ FG101 from Edinburgh to London is cancelled. In the
 [webchat preview](../../docs/demos/network-travel.md#my-journey), compare
 the two journeys, check the fare against company policy and choose a route.
 The [signed flow](decisions.json) controls who can decide and what happens
-next. All bookings are simulated. Use Fastgentic 0.5.5 with the
+next. All bookings are simulated. Use Fastgentic 0.5.6 or later with the
 [signed Travel package](../../README.md#network-operations-and-travel-preview).
 
-The current source requires Fastgentic 0.5.5 with supervised MCP support.
+Build the current source with the matching host and execution store for
+[scoped wait discovery](../../docs/adr/0082-scoped-wait-discovery.md).
 A separate [synthetic flight service](disruption.json) confirms the
 cancellation through a [read-only tool](disruption-mcp.json) before the
 passenger can open a journey. A different case, flight or status stops the
@@ -65,7 +66,15 @@ fastgentic invoke travel.case_status --input lookup.json
 
 The £385 flight moves the case to `awaiting_manager`. To try the train on a new case, use `choose-train.json` and set the same new `case_id` in the open, choice and lookup inputs. The train moves to `choice_recorded`. Restart the service in the same project and repeat the lookup. Repeating an identical choice returns the stored decision. A conflicting choice is rejected. A local developer identity operates this single-user example.
 
-The signed system-of-record capability calls the SQLite provider through named statements. A transaction writes the case and its audit event together. The business database lives at `.fastgentic/state-sql/business.sqlite`, separate from execution checkpoints. The project’s declarative schema is in [schema.sql](schema.sql).
+New source builds package [standalone.json](standalone.json). The signed
+record plans store each case, its ordered history and its receipt together
+in `.fastgentic/state-records/business.sqlite`. Setup creates an empty
+store. The service has only the open, choose and read plan grants.
+
+Previously installed named-statement projects keep their original
+`.fastgentic/state-sql/business.sqlite` database and [schema](schema.sql).
+Keep their pinned application and provider together. Initializing a new
+project does not transfer an existing case.
 
 ## Test and round-trip the signed application
 
@@ -93,3 +102,11 @@ The [approval journey](approval/README.md) exercises the signed outbound WASI cl
 ## Qualification status
 
 The release commands above exercise the fare and case capabilities. The source checkout has a separate application definition for the approval journey. Its signed research and booking routes use distinct credentials. See the [current milestone evidence](../../docs/evidence/PR-15.md) for the checks that have passed.
+
+The installed workspace requires the source host and execution store with
+[assigned offer discovery](../../docs/adr/0082-scoped-wait-discovery.md).
+The released 0.5.5 CLI predates that read. The synthetic disruption peer
+must confirm both advertised service IDs, fares and availability before
+the choice opens. Changed quotes stop the exercise. Passenger names and
+amounts are public fixture data. The manager retrieves current execution
+IDs after authentication. Keep this directory to one case per passenger.

@@ -25,6 +25,7 @@ const allowed = [
   "webchat-providers",
   "demo-runtime",
   "explorer",
+  "embedded",
   "advisory",
   "federation",
   "parallel",
@@ -161,6 +162,27 @@ const buildInfra = (local, sqlite) =>
         ]
       : []),
   );
+function recordReader(dir) {
+  cargo("--release", "-p", "fastgentic-records", "--bin", "sor-runtime", "--features", "receipt-reads");
+  const sor = join(dir, "sor-runtime.wasm");
+  run(tool, "strip", join(cargoDir, "wasm32-wasip3/release/sor-runtime.wasm"), "-o", sor);
+  run(tool, "validate", "--features", "all", sor);
+  return sha(readFileSync(sor));
+}
+function registerRecordReader(reg, capability) {
+  const runtime = recordReader(reg);
+  cargo("--release", "-p", "fastgentic-records", "--bin", "validate-records");
+  const validator = join(reg, "validate-keyed-records.wasm");
+  run(tool, "strip", join(cargoDir, "wasm32-wasip3/release/validate-records.wasm"), "-o", validator);
+  run(tool, "validate", "--features", "all", validator);
+  const file = join(reg, "sor.extension.json");
+  const manifest = read(file);
+  manifest.permissions = capability.permissions;
+  manifest.runtime.sha256 = runtime;
+  manifest.lowering.path = "validate-keyed-records.wasm";
+  manifest.lowering.sha256 = sha(readFileSync(validator));
+  write(file, manifest);
+}
 function invoiceRegistry() {
   registry(reg7);
   cargo(
@@ -224,10 +246,59 @@ if (variant === "webchat-providers") {
     parts[name] = sha(readFileSync(output));
   }
   write(join(dir, "parts.json"), parts);
+} else if (variant === "embedded") {
+  const { provisionRecordFixture } = await import("./record-fixture.mjs");
+  const dir = join(assets, "embedded-records");
+  // A previous build may contain state. Never merge it into a new SDK seed.
+  mkdirSync(dir, { mode: 0o700 });
+  const reg = registry(join(dir, "registry"));
+  const topology = read(example("network/topology.json"));
+  const dispatch = example("embedded-react/release/dispatch.json");
+  const lookup = read(dispatch).capabilities.lookup;
+  registerRecordReader(reg, topology);
+  const flowFile = join(reg, "flow.extension.json");
+  write(flowFile, { ...read(flowFile), permissions: lookup.permissions });
+  const source = join(dir, "network.json");
+  write(source, {
+    application_id: "network",
+    schema_version: "1.0",
+    version: "1.2.0",
+    capabilities: { topology },
+    exports: { topology: { protocols: ["ag-ui"] } },
+  });
+  product(source, reg, join(dir, "application"));
+  product(dispatch, reg, join(dir, "dispatch"));
+  buildInfra(
+    ["invoice-ai", "protocol-adapters", "workforce"],
+    ["audited-workforce", "execution-history"],
+  );
+  const profile = read(example("network/profile.json"));
+  profile.bindings.a2a.task_grants = topology.permissions;
+  const infra = join(dir, "infrastructure.wasm");
+  write(join(dir, "profile.json"), profile);
+  compose(join(dir, "profile.json"), infra);
+  const project = join(dir, "provision");
+  try {
+    run("fastgentic", "init", project);
+    const { identities } = read(example("embedded-react/release/profile.json"))
+      .profiles.workspace;
+    await provisionRecordFixture({
+      project,
+      data: join(dir, "sql"),
+      infrastructure: infra,
+      owner: identities.noc,
+      additionalOwners: [identities.api],
+      capability: topology,
+      plan: read(example("record-templates.json")).devices.example.local_plan,
+    });
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
 } else if (variant === "explorer") {
   const dir = join(assets, "pr-20/observer");
   mkdirSync(dir, { recursive: true });
   buildInfra([], ["execution-history"]);
+  recordReader(dir);
   write(
     join(dir, "lock.json"),
     compose(join(infraDir, "local.json"), join(dir, "infrastructure.wasm")),
@@ -527,19 +598,20 @@ if (variant === "webchat-providers") {
       }),
     );
   } else {
-    const out = join(assets, "pr-12"),
+    const out = join(assets, "network-records"),
       reg = registry(join(out, "registry"), reg7);
-    const caps = read(example("network/application.json")).capabilities,
-      lookup = read(example("network/dispatch.json")).capabilities.lookup;
-    for (const [name, cap] of [
-      ["sor", "topology"],
-      ["knowledge", "playbooks"],
-    ]) {
-      const f = join(reg, name + ".extension.json"),
-        s = read(f);
-      s.permissions = caps[cap].permissions;
-      write(f, s);
-    }
+    // Preserve the original PR-12 inputs used by pinned protocol fixtures.
+    const app = read(example("network/application.json"));
+    const caps = app.capabilities;
+    app.version = "1.2.0";
+    caps.topology = read(example("network/topology.json"));
+    caps.incident.permissions = [...new Set([
+      ...caps.incident.permissions.filter(scope => !scope.startsWith("sql:")),
+      ...caps.topology.permissions,
+    ])].sort();
+    registerRecordReader(reg, caps.topology);
+    const knowledgeFile = join(reg, "knowledge.extension.json");
+    write(knowledgeFile, { ...read(knowledgeFile), permissions: caps.playbooks.permissions });
     cargo("-p", "fastgentic-ai-capabilities", "--bin", "network-incident");
     const id = "network.incident@1";
     extension(
@@ -551,7 +623,7 @@ if (variant === "webchat-providers") {
           properties: {
             kind: { const: id },
             config: {
-              oneOf: [caps.incident, lookup].map((c) => ({ const: c.config })),
+              const: caps.incident.config,
             },
             permissions: { type: "array" },
           },
@@ -566,9 +638,7 @@ if (variant === "webchat-providers") {
         output_schema: { type: "object" },
         effects: "calls",
         execution: "checkpointed",
-        permissions: [
-          ...new Set([...caps.incident.permissions, ...lookup.permissions]),
-        ].sort(),
+        permissions: caps.incident.permissions,
         requires: [],
         bindings: {},
         lowering: null,
@@ -576,16 +646,20 @@ if (variant === "webchat-providers") {
       },
       "network-incident",
     );
-    for (const n of ["application", "dispatch"])
-      product(example("network/" + n + ".json"), reg, join(out, n));
+    const source = join(out, "application.json");
+    write(source, app);
+    product(source, reg, join(out, "application"));
     buildInfra(["invoice-ai", "protocol-adapters"], ["workforce", "execution-history"]);
-    compose(example("network/profile.json"), join(out, "infrastructure.wasm"));
+    const profile = read(example("network/profile.json"));
+    profile.bindings.a2a.task_grants = caps.topology.permissions;
+    write(join(out, "profile.json"), profile);
+    compose(join(out, "profile.json"), join(out, "infrastructure.wasm"));
   }
 } else {
   const out = join(assets, "pr-15"),
     reg = registry(join(out, "registry"));
-  const original = read(example("travel/approval/application.json")),
-    caps = Object.values(original.capabilities);
+  const caps = ["approval/journey.json", "centre/application.json"]
+    .flatMap((source) => Object.values(read(example("travel", source)).capabilities));
   cargo("-p", "fastgentic-records");
   cargo("--release", "-p", "fastgentic-records", "--bin", "validate-records");
   for (const name of ["flow", "sor"]) {
@@ -664,12 +738,12 @@ if (variant === "webchat-providers") {
     ["centre", join(assets, "pr-16")],
   ]) {
     product(
-      example("travel", variant, "application.json"),
+      example("travel", variant, variant === "approval" ? "journey.json" : "application.json"),
       reg,
       join(path, "travel"),
     );
     compose(
-      example("travel", variant, "profile.json"),
+      example("travel", variant, variant === "approval" ? "journey-profile.json" : "profile.json"),
       join(path, "travel-infrastructure.wasm"),
     );
   }

@@ -16,35 +16,44 @@ fn read(path: &Path) -> Value {
     serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
 }
 
-fn materialize(dir: &Path, assets: &Path) {
+struct Service(std::process::Child);
+impl Drop for Service {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+fn launch(dir: &Path, assets: &Path, name: &str, port: u16) -> Service {
     let cli = fs::canonicalize(env::var_os("FASTGENTIC_TEST_CLI").unwrap()).unwrap();
-    let ready = dir.join("factory.ready");
-    let descriptor = dir.join("factory.json");
+    let ready = dir.join(format!("{name}.ready"));
+    let descriptor = dir.join(format!("{name}.json"));
     fs::write(
         &descriptor,
         json!({"schema_version":1,"session":dir,"assets":assets,
-        "config":assets.join("services/factory.json"),"runtime":cli,"service":"factory",
-        "ports":{"factory":1,"website":2},"ready_file":ready})
+        "config":assets.join(format!("services/{name}.json")),"runtime":cli,"service":name,
+        "ports":{"factory":1,"website":2,"peer":port},"ready_file":ready})
         .to_string(),
     )
     .unwrap();
-    // Factory only. No service listens on the placeholder ports.
-    let mut child = Command::new(cli)
-        .arg("demo-service")
-        .arg(descriptor)
-        .current_dir(dir)
-        .spawn()
-        .unwrap();
+    let mut child = Service(
+        Command::new(cli)
+            .env_clear()
+            .arg("demo-service")
+            .arg(descriptor)
+            .current_dir(dir)
+            .spawn()
+            .unwrap(),
+    );
     let start = Instant::now();
     while !ready.exists() && start.elapsed() < Duration::from_secs(180) {
-        if let Some(status) = child.try_wait().unwrap() {
-            panic!("factory failed {status}");
+        if let Some(status) = child.0.try_wait().unwrap() {
+            panic!("{name} failed {status}");
         }
         std::thread::sleep(Duration::from_millis(100));
     }
-    let _ = child.kill();
-    child.wait().unwrap();
     assert_eq!(read(&ready)["ready"], true);
+    child
 }
 
 #[tokio::test]
@@ -70,7 +79,11 @@ async fn signed_events_reach_one_pending_decision_per_case() {
         let tmp = tempfile::tempdir().unwrap();
         let dir = tmp.path().canonicalize().unwrap();
         let assets = packages.join(name);
-        materialize(&dir, &assets);
+        let socket = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let port = socket.local_addr().unwrap().port();
+        drop(launch(&dir, &assets, "factory", port));
+        drop(socket);
+        let _peer = launch(&dir, &assets, "peer", port);
         let project = dir.join("workspace/project");
         let deployment = project.join("deployment.json");
         let mut profile = read(&deployment);
@@ -81,6 +94,14 @@ async fn signed_events_reach_one_pending_decision_per_case() {
             .as_array()
             .unwrap()
             .clone();
+        let connect = json!(format!("tcp:connect:127.0.0.1:{port}"));
+        assert!(
+            profile["identities"]["alex_morgan"]["scopes"]
+                .as_array()
+                .unwrap()
+                .contains(&connect)
+        );
+        grants.push(connect);
         grants.push(json!(format!("invoke:{route}")));
         grants.push(json!(permission));
         profile["identities"]["consumer"] = json!({

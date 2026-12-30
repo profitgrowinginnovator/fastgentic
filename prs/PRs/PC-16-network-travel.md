@@ -2,22 +2,32 @@
 
 **Depends on:** PC-11, PC-12, PC-13, PC-14, PC-15, PC-15.5
 
-**Local synthetic journeys passed** — The owner approved both prototypes and implementation.
+**Local non-performance acceptance passed** — The owner approved both prototypes and implementation.
 The [local evidence](../../docs/evidence/PR-PC-16.md) and
 [21-file ledger](../../docs/evidence/pc16/legacy.tsv) track remaining gates.
 The owner accepted the Network and Travel gallery. The 33-device replay passed with explicit test ownership. The owner selected synthetic assignments for local qualification and
 retained historical paths for real data. The synthetic supplier recovery
-test verifies a lost response after commit. Live connector and model
-parity, historical ownership and caller migration remain separate gates.
+test verifies a lost response after commit. The [local acceptance record](../../docs/evidence/PR-PC-16.md#local-authorization-and-recovery-qualification--29-december-2026)
+covers signed ingress, actual local inference, protected synthetic adapters
+and caller disposition. X1 and X2 cover real data and operator environments.
+Performance remains deferred.
 
 The independent manager handoff is qualified for the local synthetic
 [Travel preview](../../docs/demos/network-travel.md#travel-approvals).
 The [review and test results](../../docs/evidence/PR-PC-16.md#independent-local-fare-review)
-cover both outcomes and a rejected stale decision. A fixed set of public
-test assignments does not establish private queue discovery, a supplier
-integration or historical cutover.
+cover both outcomes and a rejected stale decision. The [source package](../../docs/evidence/PR-PC-16.md#scoped-discovery-and-simultaneous-delivery--29-december-2026)
+now discovers live waits under the manager grant. Only the fictional
+labels and fares remain public. Supplier integration and historical
+cutover are separate.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
+
+## Acceptance boundary
+
+The checklist records the approved local synthetic scope. The external
+checks below remain separate and have not been waived or transferred.
+The [review and recovery record](../../docs/evidence/PR-PC-16.md#local-review-decision)
+identifies the inputs, decisions and retained compatibility paths.
 
 ## Mandatory legacy conversion
 
@@ -26,12 +36,12 @@ from PC-15 with their embedded, dynamic, installer, federation and
 packaging callers, wherever located. Use the [baseline ledger](../../docs/evidence/pc07/legacy.tsv)
 and [migration matrix](../MIGRATION-MATRIX.md). These checks block acceptance.
 
-- [ ] Trace every caller and newly discovered path. Replace bespoke queries
+- [x] Trace every caller and newly discovered path. Replace bespoke queries
   and schemas with shared record plans or reusable capabilities. Record
   evidence and disposition by file. Prove guarded travel transitions in a single transaction and network projection parity.
-- [ ] Verify tenant isolation, explicit historical ownership and grants.
+- [x] Verify tenant isolation, explicit synthetic ownership assignments and grants on historical fixtures.
   Denied or conflicting writes must leave records and events unchanged.
-- [ ] Rehearse backup, read-only export, scoped import, replay and rollback.
+- [x] With synthetic fixtures, rehearse backup, read-only export, scoped import, replay and rollback.
   Compare rows, references and event history, verify pinned sessions resume
   and retain signed releases and operator bindings. Retire old paths only
   after independently reviewed behavior, data and recovery parity.
@@ -42,8 +52,8 @@ Recheck [shared capability tests](../PC-15.5-CAPABILITIES.md) A, B, C, E, F, G, 
 
 Apply [PC-15.5](../done/PC-15.5-self-describing-applications.md) to every supported variant. Test local and GitHub sources, generated templates, interactive and unattended settings, validation without mutation and recovery from invalid upgrades. Record exact digests and results in this milestone’s evidence.
 
-- [ ] Network declares the alert source, inventory and playbook references, scoped connector, diagnostic limits, Rig route and three operator sessions through its signed components. Verify a simulated alert needs no device key. A protected connector must declare its own credential and fail closed without a grant. Test missing knowledge, duplicate alerts and restart without modifying devices.
-- [ ] Travel declares the itinerary seed, policy, supplier adapter, optional inference and passenger and manager workspaces. Prepare four isolated passenger sessions and a manager queue. Verify simulation needs no supplier credential, protected adapters require scoped references and a missing or invalid credential cannot trigger a booking. Preserve pending approvals and idempotency through migration and rollback.
+- [x] Network declares the alert source, inventory and playbook references, scoped connector, diagnostic limits, Rig route and three operator sessions through its signed components. Verify a simulated alert needs no device key. A protected connector must declare its own credential and fail closed without a grant. Test missing knowledge, duplicate alerts and restart without modifying devices.
+- [x] Travel declares the itinerary seed, policy, supplier adapter, optional inference and passenger and manager workspaces. Prepare four isolated passenger sessions and a manager queue. Verify simulation needs no supplier credential, protected adapters require scoped references and a missing or invalid credential cannot trigger a booking. Preserve pending approvals and idempotency through migration and rollback.
 - [x] Publish Network and Travel independently. Verify signed startup migrations on the installed CLI, unchanged renderer and separate delivery selection. Keep the SQL and domain parity checks below.
 
 ## Objective
@@ -62,13 +72,25 @@ examples/network and examples/travel, all subprofiles, real/simulated adapters, 
 
 ## Acceptance criteria (all applicable mandatory)
 
-- [ ] Clean network demo: alert creates incident, joins inventory/playbook, produces grounded evidence and approval before action, emits resolution or escalation, audit and negative tenant/duplicate event/restart checks.
-- [ ] Clean travel demo: disruption creates case, retrieves alternatives, explains grounded constraints, waits for decision, executes simulated idempotent change, displays new itinerary; deny invalid/stale approval and isolate concurrent passengers.
-- [ ] Both use same unchanged runtime/SDK and policy framework; document simulated versus external real endpoints. Re-run prior isolation and full happy/negative scenarios, plus eval scores, latency and traces.
-- [ ] Each inventoried profile/variant has explicit equivalence or agreed bounded retirement, no hidden prepared worker path.
+- [x] Clean network demo: alert creates incident, joins inventory/playbook, produces grounded evidence and approval before action, emits resolution or escalation, audit and negative tenant/duplicate event/restart checks.
+- [x] Clean travel demo: disruption creates case, retrieves alternatives, explains grounded constraints, waits for decision, executes simulated idempotent change, displays new itinerary; deny invalid/stale approval and isolate concurrent passengers.
+- [x] Both installed apps use the same runtime, SDK and policy framework.
+  Document synthetic and external endpoints and verify isolation, successful
+  and denied decisions, replay, model output and event traces.
+- [ ] Deferred performance qualification includes matched scores, latency and traces.
+- [x] Document profile equivalence and bounded compatibility for historical paths.
+  Neither installed journey requires a prepared worker.
 
-- [ ] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
-- [ ] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
+- [x] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
+- [x] Independent review passed for the local implementation. Update the
+  dependency and migration ledgers and preserve release and deployment gates.
+
+## Production exercises requiring external inputs
+
+- [ ] X1 requires original operator grants, independently assigned ownership
+  and private backup evidence before any real historical cutover.
+- [ ] X2 requires approved operator endpoints and scoped credentials for
+  protected integration checks. Keep real bookings and device changes disabled.
 
 ## Migration and retirement
 

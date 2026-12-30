@@ -1,0 +1,37 @@
+{
+  "config": {
+    "history": [
+      {
+        "entities": {
+          "device": {
+            "fields": {
+              "engineer": "text",
+              "link": "text"
+            },
+            "indexes": [
+              "engineer"
+            ]
+          }
+        },
+        "version": 1
+      }
+    ],
+    "namespace": "devices",
+    "operation": {
+      "entity": "device",
+      "key_input": "node",
+      "op": "get",
+      "projection": {
+        "engineer": "engineer",
+        "link": "link",
+        "node": "id"
+      }
+    }
+  },
+  "kind": "fastgentic.sor@1",
+  "permissions": [
+    "fs:sql",
+    "invoke:sql",
+    "sql:plan:39077add094a3246c5c7ffc19b427fadcd728f64fd9de6373d6a4cdb02f07138"
+  ]
+}

@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
+mod transition;
 type Mapping = BTreeMap<String, String>;
 pub type Rows = Vec<Vec<Value>>;
 /// One lookahead row must fit within both providers' query budgets.
@@ -68,6 +69,9 @@ pub struct Plan {
 #[derive(Deserialize, Serialize, Debug)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Operation {
+    Transition {
+        spec: Box<transition::Transition>,
+    },
     Migrate {
         dry_run: bool,
     },
@@ -76,6 +80,8 @@ pub enum Operation {
     },
     Get {
         entity: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        key_input: Option<String>,
         projection: Mapping,
     },
     List {
@@ -129,6 +135,10 @@ pub struct Change {
 pub struct Request {
     pub records: Plan,
     pub arguments: Vars,
+    // A completed empty read can be journalled without treating the
+    // provider call as an uncertain effect. Existing callers retain Conflict.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub missing_as_null: bool,
 }
 #[derive(Debug)]
 pub struct Contract {
@@ -359,6 +369,7 @@ impl Plan {
                 outputs.insert("version".into(), Ty::Integer);
                 outputs.insert("pending".into(), Ty::Integer);
             }
+            Operation::Transition { spec } => spec.contract(entities, &mut inputs, &mut outputs)?,
             Operation::Transaction { changes } => {
                 if changes.is_empty() || changes.len() > 16 {
                     return Err(Invalid);
@@ -388,7 +399,9 @@ impl Plan {
                 }
                 outputs.insert("committed".into(), Ty::Boolean);
             }
-            Operation::Get { entity, projection }
+            Operation::Get {
+                entity, projection, ..
+            }
             | Operation::List {
                 entity, projection, ..
             } => {
@@ -415,8 +428,8 @@ impl Plan {
                     }
                     field(&mut inputs, "offset", Ty::Integer)?;
                     page = Some(*size);
-                } else {
-                    field(&mut inputs, "id", Ty::Text)?
+                } else if let Operation::Get { key_input, .. } = &self.operation {
+                    field(&mut inputs, key_input.as_deref().unwrap_or("id"), Ty::Text)?
                 }
             }
             Operation::Report {
@@ -739,6 +752,9 @@ impl Page {
 }
 impl Request {
     pub fn authorize(&self, scopes: &[String]) -> Result<bool> {
+        if self.missing_as_null && !matches!(self.records.operation, Operation::Get { .. }) {
+            return Err(Invalid);
+        }
         let contract = self.records.contract()?;
         if !check(&contract.inputs, &self.arguments)
             || self.arguments.values().any(|v| {
@@ -802,11 +818,26 @@ impl Request {
         let mut args = vec![json!(tenant), json!(owner)];
         let mut condition = "tenant=$1 AND principal=$2".to_string();
         let a = &self.arguments;
-        if let Operation::Transaction { changes } = &p.operation {
+        let mutation = if let Operation::Transition { spec } = &p.operation {
+            match spec.prepare(self, db, &args)? {
+                transition::Prepared::Write(m) => Some(m),
+                transition::Prepared::Complete(result) => return Ok(result),
+            }
+        } else {
+            None
+        };
+        let writes = match (&p.operation, &mutation) {
+            (Operation::Transaction { changes }, _) => Some((changes.as_slice(), a)),
+            (_, Some(m)) => Some((std::slice::from_ref(&m.change), &m.arguments)),
+            _ => None,
+        };
+        if let Some((changes, a)) = writes {
             if a["request_id"].as_str().is_none_or(|s| s.trim().is_empty()) {
                 return Err(Invalid);
             }
-            let pin = if schema.shared_cases {
+            let pin = if mutation.is_some() {
+                hash(&(actor, self, a))?
+            } else if schema.shared_cases {
                 hash(&(actor, self))?
             } else {
                 hash(self)?
@@ -940,7 +971,7 @@ impl Request {
                     }
                 }
             }
-            return Ok(json!({"committed":true}));
+            return Ok(mutation.map_or_else(|| json!({"committed":true}), |m| m.result));
         }
         if let Operation::List { filters, .. } | Operation::Report { filters, .. } = &p.operation {
             for (col, arg) in filters {
@@ -999,8 +1030,12 @@ impl Request {
             };
         }
         let (entity, projection, suffix, window) = match &p.operation {
-            Operation::Get { entity, projection } => {
-                args.push(a["id"].clone());
+            Operation::Get {
+                entity,
+                projection,
+                key_input,
+            } => {
+                args.push(a[key_input.as_deref().unwrap_or("id")].clone());
                 (entity, projection, " AND c_id=$3".into(), None)
             }
             Operation::List {
@@ -1057,7 +1092,11 @@ impl Request {
         if let Some(window) = window {
             window.response(self, tenant, actor, output)
         } else {
-            output.pop().map(|v| json!(v)).ok_or(Conflict)
+            match output.pop() {
+                Some(row) => Ok(json!(row)),
+                None if self.missing_as_null => Ok(Value::Null),
+                None => Err(Conflict),
+            }
         }
     }
 }
@@ -1256,6 +1295,7 @@ mod tests {
             .unwrap();
         let req = Request {
             records: compatible,
+            missing_as_null: false,
             arguments: Vars::new(),
         };
         assert_eq!(req.authorize(&["fs:sql".to_owned(), grant]), Err(Denied));

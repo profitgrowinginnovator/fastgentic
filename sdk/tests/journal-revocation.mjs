@@ -70,7 +70,7 @@ export async function verifyJournalRevocation(url, owner, peer, execution) {
 
 // Verify the actual waiting offer, including a reference learned by a different
 // client. Never deliver an action as its authorised owner from this probe.
-export async function verifyPrivateOffer(url, owner, peer, execution) {
+export async function verifyPrivateOffer(url, owner, peer, execution, discovery) {
   const base = new URL(url);
   assert.equal(base.hostname, "127.0.0.1");
   const request = (path, credential, body = {}) =>
@@ -109,6 +109,32 @@ export async function verifyPrivateOffer(url, owner, peer, execution) {
       return value;
     };
     const before = await offer();
+    if (discovery) {
+      const body = { executions: discovery.filter };
+      const found = await request("/presentation-actions", assigned, body);
+      assert.equal(found.status, 200);
+      assert.deepEqual(await found.json(), { offers: [{ ...before, submitter: discovery.submitter }] });
+      for (const [token, filter] of [[other, body.executions],
+        [assigned, { ...body.executions, route: "unassigned" }]]) {
+        const denied = await request("/presentation-actions", token, { executions: filter });
+        assert.equal(denied.status, 422);
+        assert.deepEqual(await denied.json(), { error: "request rejected" });
+      }
+      console.log("Verified private discovery, submitter isolation and route denial");
+    }
+    // Existing published CLIs support only the single-execution query.
+    if (process.env.FASTGENTIC_TEST_OFFERS === "1") {
+      const candidates = { executions: ["absent-execution", execution] };
+      for (const [token, expected] of [[assigned, [before]], [other, []]]) {
+        const response = await request("/presentation-actions", token, candidates);
+        assert.equal(response.status, 200);
+        assert.deepEqual(await response.json(), { offers: expected });
+      }
+      for (const body of [{ executions: [execution, execution] }, { ...candidates, execution }]) {
+        assert.equal((await request("/presentation-actions", assigned, body)).status, 400);
+      }
+      console.log("Verified authorized offer list and hidden unavailable candidates");
+    }
     const reference = before.actions[0].reference;
     assert.ok(/^[0-9a-f]{64}$/.test(reference));
     for (const [path, body] of [

@@ -26,6 +26,7 @@
           "fs:sql",
           "invoke:apply_route",
           "invoke:approve_route",
+          "invoke:confirm_observation",
           "invoke:current_record",
           "invoke:detail",
           "invoke:entry",
@@ -74,6 +75,7 @@
           "fs:sql",
           "invoke:apply_route",
           "invoke:approve_route",
+          "invoke:confirm_observation",
           "invoke:current_record",
           "invoke:detail",
           "invoke:entry",
@@ -113,6 +115,7 @@
           "fs:sql",
           "invoke:apply_route",
           "invoke:approve_route",
+          "invoke:confirm_observation",
           "invoke:current_record",
           "invoke:detail",
           "invoke:entry",
@@ -219,6 +222,10 @@
       "current_record": {
         "component": "{{session}}/project/network.wasm",
         "release": "{{session}}/project/current_record.signed.json"
+      },
+      "confirm_observation": {
+        "component": "{{session}}/project/network.wasm",
+        "release": "{{session}}/project/confirm_observation.signed.json"
       }
     },
     "trust_roots": {

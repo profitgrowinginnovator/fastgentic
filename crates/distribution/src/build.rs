@@ -327,10 +327,8 @@ fn assemble(
     }
     build::starter_templates(&lib, Path::new("examples"))?;
     build::record_templates(&lib, Path::new("examples"))?;
-    for source in [
-        Path::new("examples/travel"),
-        Path::new("examples/house-buying/buyerfunding"),
-    ] {
+    {
+        let source = Path::new("examples/house-buying/buyerfunding");
         let out = lib
             .join("examples")
             .join(source.file_name().ok_or("missing example name")?);
@@ -679,6 +677,19 @@ pub(super) fn record_templates(lib: &Path, examples: &Path) -> Result<()> {
         let dest = lib.join("examples").join(name);
         fs::create_dir(&dest)?;
         copy(examples.join(app), dest.join("application.json"))?;
+        if let Some(files) = entry.get("fixtures") {
+            for file in files.as_array().ok_or("invalid fixtures")? {
+                let file = file.as_str().ok_or("invalid fixture")?;
+                let stem = file.strip_suffix(".json").ok_or("invalid fixture")?;
+                if stem.is_empty()
+                    || !stem.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+                    || matches!(stem, "application" | "input" | "example")
+                {
+                    return Err("invalid fixture name".into());
+                }
+                copy(examples.join(app).with_file_name(file), dest.join(file))?;
+            }
+        }
         for file in ["example", "input"] {
             write(dest.join(format!("{file}.json")), &entry[file])?;
         }
@@ -692,9 +703,12 @@ fn package_record_templates() -> Result<()> {
     fs::create_dir(dir.path().join("examples"))?;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
     record_templates(dir.path(), &root)?;
-    for name in ["invoicev2", "devices"] {
+    for name in ["invoicev2", "devices", "travel"] {
         let out = dir.path().join("examples").join(name);
-        assert_eq!(fs::read_dir(&out)?.count(), 3);
+        assert_eq!(
+            fs::read_dir(&out)?.count(),
+            if name == "travel" { 8 } else { 3 }
+        );
         let spec = read(out.join("example.json"))?;
         let data = &spec["local_plan"];
         let app = read(out.join("application.json"))?;

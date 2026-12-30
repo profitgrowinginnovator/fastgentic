@@ -10,6 +10,7 @@ on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
     paths:
+      - '.github/workflows/hosted-mobile.yml'
       - 'scripts/pr14/hosted/**'
       - 'scripts/pr14/recovery-regression.py'
       - 'scripts/pr14/demo.py'
@@ -28,10 +29,15 @@ permissions:
   contents: read
 jobs:
   preflight:
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       matrix: ${{ steps.select.outputs.matrix }}
+      fixture-key: ${{ steps.inputs.outputs.key }}
+      fixture-hit: ${{ steps.portable.outputs.cache-hit == 'true' || steps.seed.outputs.ready == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -51,12 +57,57 @@ jobs:
             *) exit 1 ;;
           esac
           echo "matrix={\"include\":[$platforms]}" >> "$GITHUB_OUTPUT"
+      # The compressed guest archive is identical on both devices. Never
+      # restore a host binary or test credentials through this portable key.
+      - id: inputs
+        if: (github.event_name == 'workflow_dispatch' && inputs.scope != 'preflight') || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
+        env:
+          DIGEST: ${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'crates/**', 'components/**', 'schemas/**', 'docs/demos/*.schema.json', 'wit/**', 'spikes/p3/**', 'examples/invoice/**', 'examples/network/**', 'examples/onboarding/**', 'scripts/*.py', 'scripts/pr12/**', 'scripts/pr14/hosted/backend.py', 'scripts/pr14/hosted/signed-catalogue.mjs', 'sdk/prototypes/rd9/fixtures/**', 'scripts/binstall/v0.1.0.json') }}
+        run: |
+          [[ "$DIGEST" =~ ^[a-f0-9]{64}$ ]] || exit 1
+          echo "key=mobile-guests-v4-macos-arm64-$DIGEST" >> "$GITHUB_OUTPUT"
+      - name: Restore portable guest archive before scheduling macOS
+        id: portable
+        if: steps.inputs.outputs.key != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: target/mobile-fixtures.tgz
+          enableCrossOsArchive: true
+          key: ${{ steps.inputs.outputs.key }}
+      # Migrate the last v3 archive from run 52704938196. Remove after
+      # artifact expiry. An unavailable artifact takes the normal cold path.
+      - name: Bootstrap portable guests from verified v3 inputs
+        id: seed
+        if: steps.portable.outputs.cache-hit != 'true' && steps.inputs.outputs.key == 'mobile-guests-v4-macos-arm64-be1464f941a1e0c1f8f45bca0556981c680b74346746db30cddccce86c98c378'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          archive="$RUNNER_TEMP/guests.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18221343663/zip" > "$archive" || exit 0
+          echo "c419d050f81b5149a5eaa87a7dac99c46b9e7aa51b5007b4ddb2faa08046c823  $archive" | sha256sum -c -
+          mkdir -p target
+          unzip -p "$archive" mobile-fixtures.tgz > target/mobile-fixtures.tgz
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - if: steps.seed.outputs.ready == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: target/mobile-fixtures.tgz
+          enableCrossOsArchive: true
+          key: ${{ steps.inputs.outputs.key }}
+      - name: Share cached guests with native jobs
+        if: steps.portable.outputs.cache-hit == 'true' || steps.seed.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: mobile-components
+          path: target/mobile-fixtures.tgz
+          if-no-files-found: error
+          retention-days: 3
   fixtures:
     env:
       # Debug sections alone can push the P3 guest past the signed 32 MiB limit.
       CARGO_PROFILE_DEV_DEBUG: "0"
     needs: preflight
-    if: (github.event_name == 'workflow_dispatch' && inputs.scope != 'preflight') || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
+    if: needs.preflight.outputs.fixture-key != '' && needs.preflight.outputs.fixture-hit != 'true'
     # Use the Apple Silicon image already exercised by the iOS job.
     runs-on: macos-26
     timeout-minutes: 60
@@ -64,8 +115,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      # Reuse existing macOS archives on the first portable cache fill.
       - id: components
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ runner.temp }}/mobile-fixtures.tgz
           key: mobile-components-v3-no-debug-${{ runner.arch }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'crates/**', 'components/**', 'schemas/**', 'docs/demos/*.schema.json', 'wit/**', 'spikes/p3/**', 'examples/invoice/**', 'examples/network/**', 'examples/onboarding/**', 'scripts/*.py', 'scripts/pr12/**', 'scripts/pr14/hosted/backend.py', 'scripts/pr14/hosted/signed-catalogue.mjs', 'sdk/prototypes/rd9/fixtures/**', 'scripts/binstall/v0.1.0.json') }}
@@ -91,13 +143,29 @@ jobs:
           node-version: 24
       - if: steps.components.outputs.cache-hit != 'true'
         run: python3 scripts/pr14/hosted/backend.py build "$RUNNER_TEMP/mobile-fixtures.tgz"
+      - name: Stage only the portable archive
+        run: |
+          mkdir -p target
+          cp "$RUNNER_TEMP/mobile-fixtures.tgz" target/mobile-fixtures.tgz
+      - name: Cache portable guests for Linux preflight
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: target/mobile-fixtures.tgz
+          enableCrossOsArchive: true
+          key: ${{ needs.preflight.outputs.fixture-key }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
+          if-no-files-found: error
           name: mobile-components
           path: ${{ runner.temp }}/mobile-fixtures.tgz
           retention-days: 3
   render:
     needs: [preflight, fixtures]
+    if: >-
+      !cancelled() && needs.preflight.result == 'success' &&
+      needs.preflight.outputs.fixture-key != '' &&
+      (needs.fixtures.result == 'success' ||
+       (needs.fixtures.result == 'skipped' && needs.preflight.outputs.fixture-hit == 'true'))
     name: Native render (${{ matrix.platform }})
     strategy:
       fail-fast: false
@@ -117,8 +185,16 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
-          cache: npm
+          cache: ${{ matrix.platform == 'android' && 'npm' || '' }}
+          package-manager-cache: false
           cache-dependency-path: sdk/package-lock.json
+      - name: Restore iOS npm downloads
+        if: matrix.platform == 'ios'
+        id: ios-npm
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.npm/_cacache
+          key: starter-npm-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('sdk/package-lock.json', 'src/operations/sdk.rs', 'scripts/pr14/hosted/prepare.sh') }}
       - name: Cache Gradle dependencies and reusable build outputs
         if: matrix.platform == 'android'
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
@@ -154,15 +230,16 @@ jobs:
         id: pods
         if: matrix.platform == 'ios'
         run: echo "toolchain=$(xcodebuild -version | awk '/Build version/ { print $3 }')-$(pod --version)" >> "$GITHUB_OUTPUT"
-      - name: Cache CocoaPods downloads
+      - name: Restore CocoaPods downloads
+        id: pod-cache
         if: matrix.platform == 'ios'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/Library/Caches/CocoaPods
           key: pods-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.pods.outputs.toolchain }}-${{ hashFiles('sdk/package-lock.json', 'src/operations/sdk.rs') }}
       - name: Restore the native starter CLI
         id: starter-cli
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: target/mobile-cli/fastgentic
           key: starter-cli-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', '**/Cargo.toml', 'src/**', 'crates/host/**', 'crates/kernel/**', 'crates/contracts/**', 'wit/**') }}
@@ -171,11 +248,23 @@ jobs:
           CARGO_PROFILE_DEV_DEBUG=0 cargo build --locked --target-dir target -p fastgentic
           mkdir -p target/mobile-cli
           cp target/debug/fastgentic target/mobile-cli/
+      - name: Save the built starter CLI before simulator tests
+        if: steps.starter-cli.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: target/mobile-cli/fastgentic
+          key: ${{ steps.starter-cli.outputs.cache-primary-key }}
       - name: Build and pack the SDK and generate the bare starter
         run: |
           (cd sdk && npm ci --ignore-scripts && npm run build)
           bash scripts/pr14/hosted/prepare.sh "$RUNNER_TEMP/starter" target/mobile-cli/fastgentic
           (cd "$RUNNER_TEMP/starter" && npm install --ignore-scripts --no-audit)
+      - name: Save iOS npm downloads before simulator tests
+        if: matrix.platform == 'ios' && steps.ios-npm.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.npm/_cacache
+          key: ${{ steps.ios-npm.outputs.cache-primary-key }}
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13'
@@ -213,7 +302,14 @@ jobs:
           mkdir -p "$RUNNER_TEMP/evidence"
           node scripts/pr14/hosted/signed-catalogue-check.mjs "$work" http://127.0.0.1:49415 | tee "$RUNNER_TEMP/evidence/signed-catalogue-api.txt"
       - name: Build, install and check native views
+        id: native-views
         run: bash scripts/pr14/hosted/${{ matrix.platform }}.sh "$RUNNER_TEMP/starter" "$RUNNER_TEMP/evidence"
+      - name: Save completed CocoaPods downloads even if UI checks failed
+        if: ${{ !cancelled() && matrix.platform == 'ios' && steps.native-views.outputs.pods-ready == 'true' && steps.pod-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: ${{ steps.pod-cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

@@ -657,6 +657,49 @@ async fn invoice_upgrade(installed: bool) {
     );
 }
 
+// Check each durable receipt against the winning operation, including the
+// paired hold and booking changes. Replays must not create extra receipts.
+fn assert_receipts(path: &std::path::Path, query: &str, expected: &[(&str, Value)]) {
+    let result = std::process::Command::new("sqlite3")
+        .args(["-readonly", "-json"])
+        .arg(path.join("business.sqlite"))
+        .arg(query)
+        .output()
+        .unwrap();
+    assert!(result.status.success());
+    let rows: Vec<Value> = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(rows.len(), expected.len());
+    for (request, changes) in expected {
+        let mut matching = rows.iter().filter(|row| row["request_id"] == *request);
+        let row = matching.next().expect("missing receipt");
+        assert!(matching.next().is_none(), "duplicate receipt");
+        let payload: Value = serde_json::from_str(row["payload"].as_str().unwrap()).unwrap();
+        assert_eq!(
+            payload,
+            json!({"actor":"alice","case_id":"shared","schema":1,"changes":changes})
+        );
+    }
+}
+
+fn change_receipt(entity: &str, id: &str, previous: Option<u64>, finalize: bool) -> Value {
+    json!({"entity":entity,"id":id,"previous":previous,"finalize":finalize,"delete":false})
+}
+
+// An independent reader checks persisted rows, indexes and outbox entries.
+// Compare logical contents rather than database pages or lock metadata.
+fn sqlite_snapshot(path: &std::path::Path) -> String {
+    let output = std::process::Command::new("sqlite3")
+        .args(["-batch", "-readonly"])
+        .arg(path.join("business.sqlite"))
+        .arg(".dump")
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let dump = String::from_utf8(output.stdout).unwrap();
+    assert!(dump.contains("_outbox") && dump.trim_end().ends_with("COMMIT;"));
+    dump
+}
+
 /// Rehearse export and import on the synthetic old invoice profile only.
 /// The legacy test assigned these rows to acme/alice at invocation.
 #[tokio::test]
@@ -757,7 +800,7 @@ async fn imported_device_projection() {
 }
 
 #[tokio::test]
-#[ignore = "requires a freshly built PC-15.5 SQLite WASI P3 component"]
+#[ignore = "requires a freshly built PC-15.5 SQLite WASI P3 component and sqlite3"]
 async fn case_membership_and_active_uniqueness() {
     exercise_cases(false).await
 }
@@ -805,7 +848,7 @@ async fn exercise_cases(pg: bool) {
     let scopes = register_provider(
         &k,
         pg,
-        path,
+        path.clone(),
         &[&migrate, &write, &read, &close, &report],
         guest,
     )
@@ -829,6 +872,8 @@ async fn exercise_cases(pg: bool) {
         }
         pair => panic!("expected one winner: {pair:?}"),
     };
+    let unchanged = || (!pg).then(|| sqlite_snapshot(&path));
+    let committed = unchanged();
     db.ok(&write, winner.clone()).await;
     rejected(db.send(&write, waiting.clone()).await, ErrorCode::Conflict);
     let get = json!({"records":read,"arguments":{"case_id":"shared","id":winner["item"]}});
@@ -875,14 +920,20 @@ async fn exercise_cases(pg: bool) {
             .await,
         ErrorCode::Denied,
     );
+    assert!(
+        unchanged() == committed,
+        "denial or replay changed case state"
+    );
     let mut release = winner.clone();
     release["expected"] = json!(1);
     release["live"] = json!(false);
     release["request_id"] = json!("close");
     db.ok(&close, release.clone()).await;
     db.ok(&write, waiting.clone()).await;
+    let successor = unchanged();
     release["request_id"] = json!("stale");
     rejected(db.send(&close, release).await, ErrorCode::Conflict);
+    assert!(unchanged() == successor, "stale close changed case state");
     let mut other = waiting.clone();
     other["item"] = json!("another");
     other["request_id"] = json!("other");
@@ -902,6 +953,19 @@ async fn exercise_cases(pg: bool) {
             .await,
         ErrorCode::Denied,
     );
+    if !pg {
+        let item = |id, rev| json!([change_receipt("item", id, rev, false)]);
+        assert_receipts(
+            &path,
+            "SELECT request_id,payload FROM fg8evidence_outbox",
+            &[
+                ("a", item("first", None)),
+                ("b", item("second", None)),
+                ("close", item(winner["item"].as_str().unwrap(), Some(1))),
+                ("other", item("another", None)),
+            ],
+        );
+    }
     for (item, revision) in [(winner, 2), (waiting, 1)] {
         assert_eq!(
             db.ok(&read, json!({"case_id":"shared","id":item["item"]}))
@@ -912,7 +976,7 @@ async fn exercise_cases(pg: bool) {
 }
 
 #[tokio::test]
-#[ignore = "requires fresh signed P3 SQLite component"]
+#[ignore = "requires fresh signed P3 SQLite component and sqlite3"]
 async fn sqlite_migration_recovery() {
     migration_recovery(false).await;
 }
@@ -1002,6 +1066,8 @@ async fn migration_recovery(pg: bool) {
     // The first namespace commits independently. The second must roll back
     // the new column and backfill when creating its partial index fails.
     db.ok(&first, json!({})).await;
+    let snapshot = || (!pg).then(|| sqlite_snapshot(&path));
+    let before = snapshot();
     failed(db.send(&upgrade, json!({})).await, ErrorCode::Conflict);
     drop(db);
     let mut db = open().await;
@@ -1014,9 +1080,14 @@ async fn migration_recovery(pg: bool) {
         ErrorCode::Incompatible,
     );
     failed(db.send(&drift, json!({})).await, ErrorCode::Incompatible);
+    assert!(
+        snapshot() == before,
+        "failed migration changed persisted state"
+    );
     let repair =
         json!({"item":"b","active":false,"resource":"same","request_id":"close","expected":1});
     db.ok(&close, repair.clone()).await;
+    let repaired = snapshot();
     db.ok(&close, repair).await;
     let permission = grant(&upgrade);
     db.scopes.retain(|s| s != &permission);
@@ -1029,6 +1100,10 @@ async fn migration_recovery(pg: bool) {
     failed(
         db.send(&intermediate, json!({"id":"a"})).await,
         ErrorCode::Incompatible,
+    );
+    assert!(
+        snapshot() == repaired,
+        "replay, denial or dry run changed persisted state"
     );
     for _ in 0..2 {
         assert_eq!(
@@ -1046,7 +1121,7 @@ async fn migration_recovery(pg: bool) {
 }
 
 #[tokio::test]
-#[ignore = "requires signed P3 SQLite guest"]
+#[ignore = "requires signed P3 SQLite guest and sqlite3"]
 async fn sqlite_reservation_and_history() {
     reservation_and_history(false).await
 }
@@ -1116,7 +1191,7 @@ async fn reservation_and_history(pg: bool) {
     let scopes = register_provider(
         &k,
         pg,
-        path,
+        path.clone(),
         &[
             &schema, &reserve, &expire, &confirm, &lookup, &receipt, &append, &export,
         ],
@@ -1218,18 +1293,29 @@ async fn reservation_and_history(pg: bool) {
     db.fails(&confirm, wrong).await;
     let first = booking(held(id, 1), "confirmed", "first");
     db.ok(&confirm, first.clone()).await;
+    let snapshot = || (!pg).then(|| sqlite_snapshot(&path));
+    let confirmed = snapshot();
     db.ok(&confirm, first).await;
+    assert!(
+        snapshot() == confirmed,
+        "confirmation replay changed the store"
+    );
     assert_eq!(
         db.ok(&receipt, read("first")).await,
         json!({"locked":true,"hold":id,"pin":pin})
     );
     db.ok(&reserve, held("second", 2)).await;
+    let before_collision = snapshot();
     // Booking ID collision in the second change must roll back the first change.
     db.fails(&confirm, booking(held("second", 2), "collision", "first"))
         .await;
     assert_eq!(
         db.ok(&lookup, read("second")).await,
         json!({"locked":false,"revision":1,"state":"held","pin":pin})
+    );
+    assert!(
+        snapshot() == before_collision,
+        "collision left a partial write"
     );
     let mut expiry = held("second", 2);
     expiry["state"] = json!("expired");
@@ -1246,6 +1332,7 @@ async fn reservation_and_history(pg: bool) {
         db.ok(&lookup, read("second")).await,
         json!({"locked":true,"revision":2,"state":state,"pin":pin})
     );
+    let final_state = snapshot();
     if booked {
         db.ok(&confirm, book).await;
         assert_eq!(
@@ -1256,4 +1343,384 @@ async fn reservation_and_history(pg: bool) {
         db.ok(&expire, expiry).await;
         db.fails(&receipt, read("secondorder")).await;
     }
+    assert!(
+        snapshot() == final_state,
+        "finalization replay changed the store"
+    );
+    if !pg {
+        let part = |id| json!([change_receipt("part", id, None, true)]);
+        let hold = |id| json!([change_receipt("hold", id, None, false)]);
+        let confirm = |id, order| {
+            json!([
+                change_receipt("hold", id, Some(1), true),
+                change_receipt("booking", order, None, true)
+            ])
+        };
+        let outcome = if booked {
+            ("confirmed2", confirm("second", "secondorder"))
+        } else {
+            (
+                "expires",
+                json!([change_receipt("hold", "second", Some(1), true)]),
+            )
+        };
+        assert_receipts(
+            &path,
+            "SELECT request_id,payload FROM fg5holds_outbox",
+            &[
+                ("part0", part("part0")),
+                ("part1", part("part1")),
+                ("part2", part("part2")),
+                ("part3", part("part3")),
+                (id, hold(id)),
+                ("confirmed", confirm(id, "first")),
+                ("second", hold("second")),
+                outcome,
+            ],
+        );
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires the signed P3 SQLite fixture and sqlite3"]
+async fn device_cutover_reopens_and_replays_scoped_records() {
+    let base = root().join(format!("target/device-cutover-{}", std::process::id()));
+    fs::create_dir(&base).unwrap();
+    let source = base.join("legacy.sqlite");
+    let dest = base.join("records");
+    let seed = include_str!("../../../examples/embedded-react/release/seed.sql");
+    let lookup = include_str!("../../../examples/network/read_node.sql");
+    let created = std::process::Command::new("sqlite3").arg(&source).arg(seed)
+        .arg("WITH RECURSIVE n(x) AS (VALUES(0) UNION ALL SELECT x+1 FROM n WHERE x<31)
+              INSERT INTO device SELECT 'node-'||x, CASE x%2 WHEN 0 THEN 'up' ELSE 'down' END, 'field-'||(x%4) FROM n;")
+        .status().unwrap();
+    assert!(created.success());
+    let original = fs::read(&source).unwrap();
+    let read = |key: &str| {
+        let output = std::process::Command::new("sqlite3")
+            .args(["-readonly", "-json"])
+            .arg(&source)
+            .arg(".parameter init")
+            .arg(format!(".parameter set ?1 {key}"))
+            .arg(lookup)
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        if output.stdout.is_empty() {
+            return None;
+        }
+        let mut rows: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(rows.len(), 1);
+        rows.pop()
+    };
+    let rows: Vec<_> = std::iter::once("edge-a".to_owned())
+        .chain((0..32).map(|n| format!("node-{n}")))
+        .map(|id| read(&id).unwrap())
+        .collect();
+    assert!(read("absent").is_none());
+    let get: Value =
+        serde_json::from_str(include_str!("../../../examples/network/records.json")).unwrap();
+    let migrate = op(&get, json!({"op":"migrate","dry_run":false}));
+    let import = op(
+        &get,
+        json!({"op":"transaction","changes":[{"entity":"device","id":"node","values":{"link":"link","engineer":"engineer"}}]}),
+    );
+    let open = async || {
+        let k = kernel7();
+        let scopes = register_provider(
+            &k,
+            false,
+            dest.clone(),
+            &[&migrate, &import, &get],
+            fs::read(root().join("target/webchat-providers/sqlite.wasm")).unwrap(),
+        )
+        .await;
+        Db { k, scopes }
+    };
+    let input = |row: &Value| {
+        let mut data = row.clone();
+        data["request_id"] = json!(format!("import-{}", row["node"].as_str().unwrap()));
+        data
+    };
+    let db = open().await;
+    db.ok(&migrate, json!({})).await;
+    for row in &rows[..11] {
+        db.ok(&import, input(row)).await;
+    }
+    drop(db);
+    let db = open().await;
+    for row in rows.iter().rev() {
+        db.ok(&import, input(row)).await;
+    }
+    let before = sqlite_snapshot(&dest);
+    for row in &rows {
+        assert_eq!(db.ok(&get, json!({"id":row["node"]})).await, *row);
+        assert_eq!(read(row["node"].as_str().unwrap()).as_ref(), Some(row));
+        db.ok(&import, input(row)).await;
+    }
+    db.fails(&get, json!({"id":"absent"})).await;
+    let mut changed = input(&rows[0]);
+    changed["engineer"] = json!("replacement");
+    db.fails(&import, changed).await;
+    for (tenant, user) in [("acme", "bob"), ("other", "alice")] {
+        let mut principal = actor("sql", &db.scopes);
+        principal.tenant = tenant.into();
+        principal.actor = user.into();
+        let result =
+            db.k.invoke(
+                principal,
+                "sql".into(),
+                contract("sql"),
+                "scope".into(),
+                serde_json::to_vec(&json!({"records":get,"arguments":{"id":"edge-a"}})).unwrap(),
+                Default::default(),
+            )
+            .await;
+        assert!(matches!(result, StepResult::Failed(_)), "{result:?}");
+    }
+    assert_eq!(sqlite_snapshot(&dest), before);
+    assert_eq!(fs::read(&source).unwrap(), original);
+}
+
+#[tokio::test]
+#[ignore = "requires retained synthetic Travel approval/demo.sh test --resume sessions and P3 SQLite"]
+async fn travel_approval_archive_cutover() {
+    // Explicit synthetic assignments only. The three independent sessions
+    // deliberately have the same DEMO1 identifier and different owners.
+    let sessions = PathBuf::from(env::var_os("TRAVEL_APPROVAL_FIXTURES").unwrap());
+    let mut exports = Vec::new();
+    for (scenario, owner, status, choice, export_pin) in [
+        (
+            "train",
+            "alice",
+            "booked",
+            "train-1840",
+            "c0828f4e0ff07516cf2ab35dd73c18580368c22b61dc405efcd6a7405f384cde",
+        ),
+        (
+            "approve",
+            "bob",
+            "booked",
+            "flight-1930",
+            "ae73759e13bb6669e79d95e9b0ce6cffb41b5c12a4d263c6e8001c5d9a0cd8c4",
+        ),
+        (
+            "reject",
+            "carol",
+            "rejected",
+            "flight-1930",
+            "29acc2dbe1160acba38d7c4fd49527d3ac4b8b925abf7759007792273a46523c",
+        ),
+    ] {
+        let folder = sessions.join(scenario);
+        let session: Value =
+            serde_json::from_slice(&fs::read(folder.join("session.json")).unwrap()).unwrap();
+        assert_eq!(session["variant"], "approval");
+        let dir = session["directory"].as_str().unwrap();
+        assert!(
+            dir.starts_with("init-") && dir.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        );
+        let source = folder.join(dir).join("sql/business.sqlite");
+        let before = digest(&fs::read(&source).unwrap());
+        let row = itinerary_export(&source, "DEMO1", "fg11itineraries_e_disruption", export_pin);
+        assert_eq!(row["status"], status);
+        assert_eq!(row["choice"], choice);
+        assert_eq!(
+            row["reference"],
+            if status == "booked" { "DEMO-DEMO1" } else { "" }
+        );
+        exports.push((owner, row, source, before));
+    }
+    verify_archive("approval", "DEMO1", exports).await;
+}
+
+#[tokio::test]
+#[ignore = "requires synthetic Travel Centre recovery snapshots and P3 SQLite"]
+async fn travel_centre_archive_cutover() {
+    let sessions = PathBuf::from(env::var_os("TRAVEL_CENTRE_SNAPSHOTS").unwrap());
+    let mut exports = Vec::new();
+    // These are independent immutable snapshots, never a replacement for
+    // the live task, its manager grant or its original execution digest.
+    for (name, owner, pin) in [
+        (
+            "pending",
+            "alice",
+            "6f9836746ff77da6cf56cd8ee9d73892f55324c9d67e782e8f99048a4f87cf45",
+        ),
+        (
+            "recovered",
+            "bob",
+            "7cd8b564c919406c8497ab6c3018eb771d012bf997daf94fec8091d9447e13dc",
+        ),
+    ] {
+        let source = sessions.join(format!("{name}.sqlite"));
+        let before = digest(&fs::read(&source).unwrap());
+        let row = itinerary_export(&source, "CRASHNATIVE", "fg6centre_e_disruption", pin);
+        assert_eq!(row["original_flight"], "FG216");
+        assert_eq!(row["choice"], "flight-1930");
+        let mut events = vec![
+            "case_opened",
+            "research_completed",
+            "awaiting_manager:flight-1930",
+        ];
+        if name == "pending" {
+            assert_eq!(row["status"], "awaiting_manager");
+            assert_eq!(row["reference"], "");
+        } else {
+            assert_eq!(row["status"], "booked");
+            assert_eq!(row["reference"], "DEMO-CRASHNATIVE");
+            events.extend(["approved:flight-1930", "booked:flight-1930"]);
+        }
+        assert_eq!(
+            serde_json::from_str::<Vec<String>>(row["history"].as_str().unwrap()).unwrap(),
+            events
+        );
+        exports.push((owner, row, source, before));
+    }
+    verify_archive("centre", "CRASHNATIVE", exports).await;
+}
+
+fn itinerary_export(source: &std::path::Path, key: &str, table: &str, export_pin: &str) -> Value {
+    assert!(matches!(
+        table,
+        "fg11itineraries_e_disruption" | "fg6centre_e_disruption"
+    ));
+    assert!(matches!(key, "DEMO1" | "CRASHNATIVE"));
+    // Reject an incomplete single-case export before opening the target.
+    assert!(fs::metadata(source).unwrap().len() <= 1 << 20);
+    // The compatibility oracle reads only reviewed, single-case fixture stores.
+    // Refuse mixed stores. Both shapes must reproduce the original byte pin.
+    let tables=std::process::Command::new("sqlite3").arg("-readonly").arg(source)
+        .arg("SELECT name FROM sqlite_schema WHERE type='table' AND (name='disruption' OR name GLOB 'fg*_e_disruption')").output().unwrap();
+    assert!(tables.status.success());
+    let (source_table, statement) = if tables.stdout == b"disruption\n" {
+        (
+            "disruption",
+            include_str!("../../../examples/travel/approval/statements/view_itinerary.sql")
+                .to_owned(),
+        )
+    } else {
+        assert_eq!(tables.stdout, format!("{table}\n").as_bytes());
+        (
+            table,
+            format!(
+                "SELECT c_id AS case_id,c_original_flight AS original_flight,c_preference AS preference,c_choice AS choice,c_status AS status,c_offers AS offers,c_policy AS policy,c_recommendation AS recommendation,c_explanation AS explanation,c_reference AS reference,c_history AS history FROM {table} WHERE tenant='synthetic' AND principal='api' AND c_id=?1"
+            ),
+        )
+    };
+    let check = std::process::Command::new("sqlite3")
+        .arg("-readonly")
+        .arg(source)
+        .arg(format!(
+            "SELECT count(*) FROM {source_table}; PRAGMA foreign_key_check; PRAGMA integrity_check;"
+        ))
+        .output()
+        .unwrap();
+    assert!(check.status.success() && check.stdout == b"1\nok\n");
+    let output = std::process::Command::new("sqlite3")
+        .args(["-readonly", "-json"])
+        .arg(source)
+        .args([".parameter init", &format!(".parameter set ?1 {key}")])
+        .arg(statement)
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    // Only these reviewed fixture exports may receive synthetic owners.
+    assert_eq!(digest(&output.stdout), export_pin);
+    let [row]: [Value; 1] = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(row["case_id"], key);
+
+    row
+}
+
+async fn verify_archive(label: &str, key: &str, exports: Vec<(&str, Value, PathBuf, String)>) {
+    let base = root().join(format!(
+        "target/travel-{label}-cutover-{}",
+        std::process::id()
+    ));
+    fs::create_dir(&base).unwrap();
+    let dest = base.join("records");
+    let expected = exports.len();
+    let import: Value =
+        serde_json::from_str(include_str!("../../../examples/travel/history-import.json")).unwrap();
+    let migrate = op(&import, json!({"op":"migrate","dry_run":false}));
+    let mut projection = import["operation"]["changes"][0]["values"].clone();
+    projection["case_id"] = json!("id");
+    let read = op(
+        &import,
+        json!({"op":"get","entity":"itinerary","projection":projection}),
+    );
+    let open = async || {
+        let k = kernel7();
+        let scopes = register_provider(
+            &k,
+            false,
+            dest.clone(),
+            &[&migrate, &import, &read],
+            fs::read(root().join("target/webchat-providers/sqlite.wasm")).unwrap(),
+        )
+        .await;
+        Db { k, scopes }
+    };
+    async fn scoped(db: &Db, tenant: &str, owner: &str, plan: &Value, args: Value) -> StepResult {
+        let mut principal = actor("sql", &db.scopes);
+        principal.tenant = tenant.into();
+        principal.actor = owner.into();
+        db.k.invoke(
+            principal,
+            "sql".into(),
+            contract("sql"),
+            "archive".into(),
+            serde_json::to_vec(&json!({"records":plan,"arguments":args})).unwrap(),
+            Default::default(),
+        )
+        .await
+    }
+    let args = |row: &Value| {
+        let mut args = row.clone();
+        args["request_id"] = json!(format!("import-{key}"));
+        args
+    };
+    let db = open().await;
+    db.ok(&migrate, json!({})).await;
+    value(scoped(&db, "acme", exports[0].0, &import, args(&exports[0].1)).await);
+    drop(db);
+    let db = open().await;
+    for (owner, row, _, _) in exports.iter().rev() {
+        value(scoped(&db, "acme", owner, &import, args(row)).await);
+    }
+    drop(db);
+    let db = open().await;
+    let before = sqlite_snapshot(&dest);
+    let id = json!({"id":key});
+    for (owner, row, source, pin) in exports {
+        let restored = value(scoped(&db, "acme", owner, &read, id.clone()).await);
+        assert_eq!(restored, row);
+        value(scoped(&db, "acme", owner, &import, args(&row)).await);
+        let mut conflict = args(&row);
+        conflict["reference"] = json!("changed");
+        assert!(matches!(
+            scoped(&db, "acme", owner, &import, conflict).await,
+            StepResult::Failed(_)
+        ));
+        assert_eq!(digest(&fs::read(source).unwrap()), pin);
+    }
+    for (tenant, owner) in [("other", "alice"), ("acme", "unassigned")] {
+        assert!(matches!(
+            scoped(&db, tenant, owner, &read, id.clone()).await,
+            StepResult::Failed(_)
+        ));
+    }
+    assert!(
+        sqlite_snapshot(&dest) == before,
+        "archive replay changed committed state"
+    );
+    let count = std::process::Command::new("sqlite3")
+        .arg("-readonly")
+        .arg(dest.join("business.sqlite"))
+        .arg("SELECT count(*) FROM fg7archive_outbox")
+        .output()
+        .unwrap();
+    assert!(count.status.success());
+    assert_eq!(count.stdout, format!("{expected}\n").as_bytes());
 }

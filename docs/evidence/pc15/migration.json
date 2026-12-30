@@ -1,4 +1,19 @@
 {
+  "retiredCallers": [
+    {
+      "path": "src/bin/fastgentic-travel-demo.rs",
+      "base": "f806084b87eb03d808c7cc49e417ec3333896012147e33c4a0019b71e16d068d",
+      "reviewer": "/root/review",
+      "evidence": "docs/cleanup/travel-server.md",
+      "replacement": {
+        "tests/travel_policy.rs": "599f697a4abc5d23944a82e37d885ecfb35715438fdc2c83cb8df31a897feb54",
+        "scripts/demos/webchat.mjs": "54e96c130a27e2c6b3deb7d68bcbb03a82f2b3f29ee496f0694fc93c28156d6d",
+        "examples/travel/webchat.json": "7e1a8f54090a1cede43db78cac44fc79a77938161eff47d0d264306ab8eef74e",
+        "scripts/demos/webchat-browser.mjs": "3d0f9c33c35d3dd91e677ec2c5867e92a8b5614b384dfd34c006756c13920f6d",
+        "docs/cleanup/travel-server.md": "7e351d705f2dd55642a1f67a05ed8e34b1fe87fea23d315335776a57a9fc1122"
+      }
+    }
+  ],
   "retired": [
     {
       "path": "examples/parallel/check.mjs",
@@ -101,14 +116,14 @@
     {
       "path": "crates/distribution/src/build.rs",
       "base": "e3819c16f236be79350f8f7aef9f1b1378f3e1cb93ea5c9dd634bdd502ce3dad",
-      "hash": "24f45efe3bef782dd9b5b96fbd77cddc5f8e44dc98284519f1fe081db997bb64",
-      "reason": "Starter ships JSON bindings only for invoice. Legacy templates with file-backed statements retain permission checks. Version 0.5.4 installs and hashes the catalogue SQLite provider for typed migrations."
+      "hash": "6a1b11fe1bf30f190cea6fae644f2a1a17ae9834637782a29fa5af29770fcbe6",
+      "reason": "Starter ships JSON bindings only for invoice. Legacy templates with file-backed statements retain permission checks. Version 0.5.4 installs and hashes the catalogue SQLite provider for typed migrations. New standalone Travel projects use exact plan grants and declared JSON fixtures without a seed database."
     },
     {
       "path": "crates/distribution/src/source_build.rs",
       "base": "1e22fe4798bde2266f3512dc94d13fab7ad33a5a6469a29c4bfd1764c11aca51",
-      "hash": "b218a06262a4e43945ada3d9dfad250759e68d9f5651f36da9c5ca538525767f",
-      "reason": "Packages signed record templates and copies only declared, granted legacy runtime statements. The three test-only setup scripts stay outside the distribution. Version 0.5.4 builds the SQLite provider alongside the record plans."
+      "hash": "a158dfcd88078d5dceb431f65e0766cae5aa093c51562a43fb169d5de2dc6dcc",
+      "reason": "Packages signed record templates and copies only declared, granted legacy runtime statements. The three test-only setup scripts stay outside the distribution. Version 0.5.4 builds the SQLite provider alongside the record plans. New standalone Travel projects use exact plan grants and declared JSON fixtures without a seed database."
     },
     {
       "path": "crates/distribution/src/production_image.rs",
@@ -127,14 +142,14 @@
     {
       "path": "examples/travel/runtime.mjs",
       "prior": "2a81a8bf461630c90248a9efe883992a1dd13624851c392928fb1936c0e41ef4",
-      "hash": "1350cefd3bdf6f968c22d70b8e0bca8b0729ab29a0c0d26b33c2fb7ccb6f1f91",
-      "reason": "PC-15.5 adds explicit Linux x86-64 and macOS ARM64 qualification manifest checks. No SQL or application logic changed."
+      "hash": "8a573412aaeb90954884f5447a4a7da939d8ce77f8f1ca1db5e62abc01a076ce",
+      "reason": "Fresh source sessions provision scoped plans through the signed provider. Existing session directories reopen their pinned deployments without initialization."
     },
     {
       "path": "examples/network/incident.mjs",
       "prior": "96d5e26fa1699bfee8205c85e7392e0c0b188845ede03a96011f1896754477e6",
-      "hash": "8fd5090f4621073d1d30015d4513f81c7110934f6c4325ab771b06e70a8193d7",
-      "reason": "PC-16 verifies the redacted host delivery denial and authorized replay at the original revision. No SQL or workflow behavior changed."
+      "hash": "a5dd7ab0b59a672d233ed1043f2e918f35db321ddbd3d0b304c35307b31dca05",
+      "reason": "PC-16 signed topology reads scoped device records by node. Disposable grants provision the fixture. Field confirmation denial and authorized replay remain covered."
     },
     {
       "path": "examples/house-buying/portfolio/workspace-entry-check.mjs",
@@ -153,6 +168,24 @@
       "prior": "bce47a0453443ab133b96c294e804d5af3b71c4850e3ec9344f534920a632a0d",
       "hash": "5ec7924cd2a242fc48b3a7da197af46b1d3274650974d7c00c3ab50815cef142",
       "reason": "PC-17 repeats the retained detail assertions against the current signed portfolio read after applying the matching migrations."
+    },
+    {
+      "path": "examples/explorer/fixture.mjs",
+      "prior": "13b3e33a00d88030e6c780cb72d91c008f3e7ecf5f69396962a366dc1ff94e33",
+      "hash": "a74951bc43059471ba31fc41a81a8e1b4b98516d88b1ca20c259a4c31e20be42",
+      "reason": "PC-16 uses a signed delegated flow and scoped device get. A disposable setup profile provisions the worker. Invoice validation has no device mount or SQL grants."
+    },
+    {
+      "path": "examples/travel/approval/console.mjs",
+      "prior": "3c386d2368a248ba8b3f13325f6a260d48ec82c7699577c8f759bb9d9d42de32",
+      "hash": "1ff290f6f19ba2d9c253f3ff7401ac5dd05a5103beb96ee3f0d91266d5d2c53d",
+      "reason": "Reopen the signed session to read back the itinerary after completion. The independent booking database remains a supplier-only oracle. Differential SQLite tests check the full historical projection."
+    },
+    {
+      "path": "scripts/reference-examples/travel/check_case.py",
+      "prior": "62b0faca965de5693c8870c26f85f2027a4aa6ad05d2263cdee65bc32c0cd423",
+      "reason": "Standalone qualification inspects the ordered record journal, revision and outbox after signed CLI restarts.",
+      "hash": "13457c57e7ee3332a345510f9ab34faad1eeda19502c70159446b5e1b1843bf5"
     }
   ],
   "compatibilityFixtures": [

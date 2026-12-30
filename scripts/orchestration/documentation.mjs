@@ -46,6 +46,22 @@ export function workspaceChecks(files, demos) {
   return [...ids].sort();
 }
 
+// Reuse the verified PR diff. Shared journey tooling still exercises both
+// restart cases. The signed build remains aggregate under the release policy.
+export function installedChecks(files, demos) {
+  const shared = !files.length || files.some(file => [
+    "examples/travel/runtime.mjs", "scripts/demos/webchat-browser.mjs", "scripts/demos/webchat-browser.json",
+    "sdk/tests/journal-revocation.mjs", "scripts/demos/catalog.json",
+    ".github/workflows/installed-journeys.yml", ".github/workflows/demo-qualify.yml",
+    ".github/workflows/demo-build.yml",
+  ].includes(file));
+  const selected = workspaceChecks(shared ? [] : files, demos);
+  const build = shared || selected.length > 0 || files.some(file =>
+    !document(file) && (file.startsWith("examples/house-buying-assisted/") ||
+    file === "sdk/tests/house-sale-audit.mjs"));
+  return { build, selected };
+}
+
 export function changes(base) {
   if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(base)) return [];
   const git = (...args) => execFileSync("git", args, { maxBuffer: 1024 * 1024 });
