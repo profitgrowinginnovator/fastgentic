@@ -442,6 +442,8 @@ async fn installed_waiting_invoice() {
 mod lookup;
 #[path = "records/pagination.rs"]
 mod pagination;
+#[path = "records/portfolio.rs"]
+mod portfolio;
 
 fn records_registry(
     base: &std::path::Path,
@@ -845,11 +847,20 @@ async fn exercise_cases(pg: bool) {
     );
     let mut close = write.clone();
     close["operation"]["changes"][0]["revision"] = json!("expected");
+    // Close and assign in one commit. The successor must not become
+    // visible, or release the old key, when the second write conflicts.
+    let mut successor_change = write["operation"]["changes"][0].clone();
+    successor_change["id"] = json!("successor");
+    successor_change["values"]["live"] = json!("enabled");
+    let handoff = op(
+        &migrate,
+        json!({"op":"transaction","changes":[close["operation"]["changes"][0],successor_change]}),
+    );
     let scopes = register_provider(
         &k,
         pg,
         path.clone(),
-        &[&migrate, &write, &read, &close, &report],
+        &[&migrate, &write, &read, &close, &report, &handoff],
         guest,
     )
     .await;
@@ -966,11 +977,57 @@ async fn exercise_cases(pg: bool) {
             ],
         );
     }
-    for (item, revision) in [(winner, 2), (waiting, 1)] {
+    for (item, revision) in [(&winner, 2), (&waiting, 1)] {
         assert_eq!(
             db.ok(&read, json!({"case_id":"shared","id":item["item"]}))
                 .await,
             json!({"subject":"example","rev":revision})
+        );
+    }
+    let mut transfer = waiting.clone();
+    transfer["expected"] = json!(1);
+    transfer["live"] = json!(false);
+    transfer["enabled"] = json!(true);
+    transfer["request_id"] = json!("transfer");
+    transfer["successor"] = winner["item"].clone();
+    let before = unchanged();
+    rejected(
+        db.send(&handoff, transfer.clone()).await,
+        ErrorCode::Conflict,
+    );
+    assert!(
+        unchanged() == before,
+        "failed handoff changed state or audit"
+    );
+    assert_eq!(
+        db.ok(&read, json!({"case_id":"shared","id":waiting["item"]}))
+            .await,
+        json!({"subject":"example","rev":1})
+    );
+    transfer["successor"] = json!("next");
+    db.ok(&handoff, transfer.clone()).await;
+    let after = unchanged();
+    db.ok(&handoff, transfer.clone()).await;
+    transfer["request_id"] = json!("stale-transfer");
+    rejected(db.send(&handoff, transfer).await, ErrorCode::Conflict);
+    assert!(unchanged() == after, "replay changed state or audit");
+    for (id, rev) in [(waiting["item"].as_str().unwrap(), 2), ("next", 1)] {
+        assert_eq!(
+            db.ok(&read, json!({"case_id":"shared","id":id})).await,
+            json!({"subject":"example","rev":rev})
+        );
+    }
+    if !pg {
+        assert_receipts(
+            &path,
+            "SELECT request_id,payload FROM fg8evidence_outbox WHERE request_id='transfer'",
+            &[(
+                "transfer",
+                json!([
+                    change_receipt("item", waiting["item"].as_str().unwrap(), Some(1), false),
+                    change_receipt("item", "next", None, false)
+                ]),
+            )],
         );
     }
 }

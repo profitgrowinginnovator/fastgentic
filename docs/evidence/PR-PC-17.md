@@ -1419,3 +1419,46 @@ The two-execution difference from the previous 266/343 observation is
 unexplained. Both modes passed registration, one decision per assignment,
 receiver reconciliation, local publication and offline cache comparisons.
 These are functional observations only.
+
+### H8–H9 · Atomic handoff and scoped portfolio import · 30 December 2026
+
+Apple Silicon macOS, Rust 1.97.0, Node 24.18.0, SQLite guest SHA-256
+`cec456455924b006a9b055799f29c38ee0ad797af3b367428ecbec3c93727ec7`.
+Use a private worktree. Place the same packaged webchat guest at
+`target/webchat-providers/sqlite.wasm` and the H8 test location
+`target/pc155-guests/wasm32-wasip3/release/sqlite-provider.wasm`.
+
+```sh
+cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog -- --ignored --exact case_membership_and_active_uniqueness sqlite_reservation_and_history --nocapture --test-threads=1
+cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog portfolio:: -- --ignored --nocapture
+cargo fmt --all --check
+cargo clippy --offline --locked -j2 -p fastgentic-compiler --test records_catalog -- -D warnings
+```
+
+The two H8 tests passed in 255.58 s. Closing an active assignment and
+inserting a duplicate successor failed atomically. Logical SQLite dumps
+including audit remained unchanged. A valid successor committed both
+changes in one ordered outbox receipt. Replay and stale transfer left
+the committed state intact. PostgreSQL was not exercised here.
+
+The H9 test passed in 368.54 s. All three historical detail schemas
+returned identical pages of 25 and 3 synthetic matters. Only local/firm
+was mapped to the test principal acme/alice. After seven records the
+provider reopened, replayed the first batch and completed the import.
+A partial snapshot required restart. The complete snapshot paged across
+a second reopen. Another actor saw no rows and could not reuse the token.
+An altered replay failed. Each original file remained byte-identical.
+This covers the list projection only. Live assignment changes, revocation,
+detail and price decisions still depend on the existing SQL path.
+
+### H21 · Execution counts by operation
+
+Repeated the installed assisted H20 sale twice using identical packages
+and interactive client decisions. The first run took 288.06 s (266/343),
+the second 243.09 s (267/346). Comparing the sorted `Sale route` lines
+showed only buyer_findings changed from one invocation with three receipts
+to two with six. The flow reads three private workforce findings. All
+other operation counts matched. Both passed receipt reconciliation,
+registration and offline verification. The second run additionally checked
+the owner and exact count of four human instructions with zero provider
+effects. The older 264/343 run lacks per-route totals and remains unexplained.

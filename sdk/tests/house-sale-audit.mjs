@@ -278,6 +278,37 @@ try {
       GROUP BY e.tenant,e.id
     `).all();
     verifySaleRoles(roles);
+    if (process.env.FASTGENTIC_TEST_INTERACTIVE === "1" &&
+        JSON.parse(readFileSync(join(project, "profile.json"))).public["matter_portfolio.buyer_findings"]) {
+      // These human choices complete without calling a provider. Total
+      // receipt counts alone cannot detect an omitted or repeated choice.
+      for (const [route, owner] of Object.entries({
+        funding_instruction: "buyer",
+        fixture_instruction: "seller",
+        fixture_reply: "buyer",
+        fixture_revision: "seller",
+      })) {
+        assert.deepEqual(roles.filter(row => row.route === route)
+          .map(row => [row.actor, row.status, row.effects]),
+          [[owner, "Completed", 0]], route);
+      }
+      console.log("Verified all four client instructions without provider effects");
+    }
+    // Synthetic evidence only. Compare completed work by route without
+    // emitting execution IDs, inputs, credentials or document contents.
+    const summary = new Map();
+    for (const { route, effects, receipts } of roles) {
+      assert.match(route, /^[a-z][a-z0-9_]*$/);
+      assert.equal(effects, receipts);
+      const counts = summary.get(route) ?? { executions: 0, receipts: 0 };
+      counts.executions++;
+      counts.receipts += receipts;
+      summary.set(route, counts);
+    }
+    for (const route of [...summary.keys()].sort()) {
+      const { executions, receipts } = summary.get(route);
+      console.log("Sale route", route, executions, receipts);
+    }
     await verifyBackup(journal, ["executions", "effects", "events", "outbox", "timers"]);
     console.log("Verified the five participants and exactly one execution per assigned decision");
   }
