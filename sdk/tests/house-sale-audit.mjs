@@ -1,7 +1,8 @@
-// Run after stopping the gateway. This audit has no write access.
+// Synthetic sale only. Read-only source handles, private disposable backups.
 import { createHash } from "node:crypto";
-import { DatabaseSync } from "node:sqlite";
-import { readFileSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { backup, DatabaseSync } from "node:sqlite";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import assert from "node:assert/strict";
 import { verifyDelivery } from "./house-auto-delivery.mjs";
@@ -239,6 +240,18 @@ if (prepared) {
     }
   }
 }
+if (prepared) {
+  await verifyBackup(db, [
+    "signature_receipt", "delivery_receipt", "matter_decision",
+    "clearance_decision", "matter_offer_decision", "case_event",
+  ], (restored) => {
+    const signatures = restored.prepare("SELECT proof,digest FROM signature_receipt WHERE task=? AND actor=?");
+    for (const a of assignments) {
+      verifyReceipt(a, "peer", signatures.get(a.subject.task, a.peer), signatures.get(a.subject.task, a.author));
+      verifyDelivery(remote, a, restored, receiverKey);
+    }
+  });
+}
 db.close();
 console.log(
   "DOCX and PMD receipts, authorised decisions and registration verified",
@@ -261,6 +274,7 @@ try {
       GROUP BY e.tenant,e.id
     `).all();
     verifySaleRoles(roles);
+    await verifyBackup(journal, ["executions", "effects", "events", "outbox", "timers"]);
     console.log("Verified the five participants and exactly one execution per assigned decision");
   }
   for (const [table, field, value] of [
@@ -308,5 +322,41 @@ function verifySaleRoles(rows) {
       assert.equal(row.effects, row.receipts, route);
     }
     assert.deepEqual(actual.map(row => row.actor).sort(), actors, route);
+  }
+}
+
+// Each store has its own read snapshot. No cross-store atomicity is implied.
+async function verifyBackup(source, tables, check) {
+  const dir = mkdtempSync(join(tmpdir(), "sale-restore-"));
+  const path = join(dir, "snapshot.sqlite");
+  try {
+    source.exec("BEGIN");
+    try {
+      await backup(source, path);
+      const restored = new DatabaseSync(path, { readOnly: true });
+      try {
+        assert.equal(restored.prepare("PRAGMA integrity_check").get().integrity_check, "ok");
+        assert.deepEqual(restored.prepare("PRAGMA foreign_key_check").all(), []);
+        for (const table of tables) {
+          const fingerprint = (store) => {
+            const hash = createHash("sha256");
+            const statement = store.prepare("SELECT * FROM " + table + " ORDER BY rowid");
+            statement.setReadBigInts(true);
+            for (const row of statement.iterate())
+              hash.update(JSON.stringify(row, (_, value) => typeof value === "bigint" ? { integer: String(value) } : value) + "\n");
+            return hash.digest("hex");
+          };
+          assert.ok(fingerprint(source) === fingerprint(restored), table);
+        }
+        check?.(restored);
+        console.log("Verified reopened sale snapshot", tables.join(", "));
+      } finally {
+        restored.close();
+      }
+    } finally {
+      source.exec("ROLLBACK");
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 }

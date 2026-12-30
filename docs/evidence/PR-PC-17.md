@@ -1173,3 +1173,25 @@ The two with reviews both had
 `29108528624d7ad34ed931b227cf64cd691e61eac851d546539fe2286a6d5894`.
 These are fixture references. This test does not transfer attachment
 blobs, signature keys or live execution journals between releases.
+
+### H18 · Reopened signed sale records · 30 December 2026
+
+Run the prepared 0.5.6 candidate rehearsals above with
+`FASTGENTIC_COMPLETE_SALE=1`. The audit opens the synthetic source
+databases read-only. For each store it takes a SQLite backup in a private
+temporary directory, reopens it read-only, checks integrity and foreign
+keys and compares ordered rows. It removes the copy after inspection.
+
+The manual run took 217.92 s with 520 completed executions and 593 effect
+receipts. Assisted took 214.51 s with 259 and 336. Both verified the same
+17 assigned decisions. DOCX and PMD signatures, countersignatures and
+delivery acknowledgements verified again from each reopened business
+database against the original fixture documents and receiver evidence.
+The execution, effect, event, outbox and timer comparisons passed for both
+journals. Local install, loopback publication and offline cache matched.
+
+After assisted restart the seller, estate agent and seller conveyancer
+logged HTTP 401 on invoke. All five tabs reached the case overview without
+intervention. The cause was not established. These are separate completed
+store snapshots, not a coordinated restore of a live wait or an import
+of historical identities. The receiver remained on its original store.
