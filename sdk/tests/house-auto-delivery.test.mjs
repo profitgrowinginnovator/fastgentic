@@ -5,7 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { confirmAndObserve, verifyDelivery } from "./house-auto-delivery.mjs";
+import {
+  confirmAndObserve,
+  verifyDelivery,
+  verifyPassage,
+} from "./house-auto-delivery.mjs";
 
 function setup(t) {
   const dir = mkdtempSync(join(tmpdir(), "delivery-observer-"));
@@ -61,4 +65,70 @@ test("unknown receipt outcome reports only eligibility and receiver presence", (
     db.prepare("SELECT count(*) n FROM delivery_receipt").get().n,
     0,
   );
+});
+
+test("finding binds the full passage to the right case, version and firm", () => {
+  const passage = "Private £100 allowance.\n\nExcluded costs.";
+  const title = "Mortgage offer summary";
+  const bytes = Buffer.from(
+    "%PMD-0.1\n%PMD:body\n# " +
+      title +
+      "\n\n18 Willow Avenue · CASE-01 · Revision 1\n\n" +
+      passage +
+      "\n\nSynthetic training matter.\n%PMD:style\n",
+  );
+  const start = {
+    route: "buyer_intake",
+    evidence: {
+      reader: "buyer_conveyancer",
+      publication: createHash("sha256").update(bytes).digest("hex"),
+    },
+    input: {
+      prompt: "Allowance?\nPassage from " + title + ", revision 1:\n" + passage,
+    },
+  };
+  verifyPassage(start, "buyer", bytes);
+  assert.throws(() => verifyPassage(start, "seller", bytes), /wrong firm/);
+  assert.throws(
+    () => verifyPassage(start, "buyer", bytes.subarray(1)),
+    /changed publication/,
+  );
+  for (const prompt of [
+    start.input.prompt.replace("100", "500"),
+    start.input.prompt.replace("revision 1", "revision 2"),
+    start.input.prompt.split("\n\n")[0],
+  ]) {
+    assert.throws(
+      () => verifyPassage({ ...start, input: { prompt } }, "buyer", bytes),
+      /passage mismatch/,
+    );
+  }
+});
+test("incoming evidence belongs to the submitting side and exact receipt", () => {
+  const body = "# Statement\n\nI confirm.\n";
+  const bytes = Buffer.from("%PMD-0.1\n%PMD:body\n" + body + "%PMD:style\n");
+  const publication = createHash("sha256").update(bytes).digest("hex");
+  const input = {
+    case_id: "CASE-01",
+    submitter: "seller",
+    pmd_sha256: publication,
+  };
+  const submission = { identity: "seller_service_receipt", input };
+  const start = {
+    route: "seller_intake",
+    evidence: { reader: "seller_conveyancer", publication, submission },
+    input: { prompt: "Confirmed?\n" + body },
+  };
+  verifyPassage(start, "seller", bytes);
+  for (const change of [
+    { submitter: "buyer" },
+    { case_id: "CASE-02" },
+    { pmd_sha256: "0".repeat(64) },
+  ]) {
+    submission.input = { ...input, ...change };
+    assert.throws(
+      () => verifyPassage(start, "seller", bytes),
+      /wrong private submission/,
+    );
+  }
 });

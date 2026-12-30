@@ -1492,7 +1492,20 @@ mod tests {
         next.commit = "e".repeat(40);
         let replacement = PathBuf::from(std::env::var_os("FASTGENTIC_NEXT_PACKAGE").unwrap());
         next.artifacts = stage(&replacement, &next_mirror);
-        fs::copy(&file, &next_file).unwrap();
+        // A historical launch contract can change between signed packages.
+        // Bind each descriptor independently while retaining the same demo
+        // and application path for the session pin checks above.
+        let next_raw = fs::read(
+            std::env::var_os("FASTGENTIC_NEXT_DESCRIPTOR")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| file.clone()),
+        )
+        .unwrap();
+        let revised_descriptor = descriptor(&next_raw).unwrap().unwrap();
+        assert_eq!(revised_descriptor.id, install.manifest.id);
+        assert_eq!(revised_descriptor.application.source, d.application.source);
+        next.manifest_sha256 = hash(&next_raw);
+        fs::write(&next_file, next_raw).unwrap();
         let revised = digest(next_mirror.join(&d.application.source)).unwrap();
         assert_ne!(
             original, revised,

@@ -105,3 +105,66 @@ export function verifyDelivery(
   );
   console.log("Automatic receipt verified", a.subject.format, row.digest);
 }
+
+// Synthetic sale oracle. Never print document text or model inputs on failure.
+export function verifyPassage(start, side, bytes) {
+  const { evidence, input, route } = start;
+  const { submission, publication, reader } = evidence;
+  assert.ok(
+    ["buyer", "seller"].includes(side) &&
+      reader === side + "_conveyancer" &&
+      route === side + "_intake",
+    "wrong firm",
+  );
+  assert.ok(hash(bytes) === publication, "changed publication");
+  const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  const sections = text.split("\n%PMD:body\n");
+  assert.equal(sections.length, 2);
+  const parts = sections[1].split("%PMD:style\n");
+  assert.equal(parts.length, 2);
+  const body = parts[0];
+  const [question, ...lines] = input.prompt.split("\n");
+  assert.ok(question.trim());
+  if (submission) {
+    const receipt = submission.input;
+    assert.ok(
+      receipt.submitter === side &&
+        receipt.case_id === "CASE-01" &&
+        receipt.pmd_sha256 === publication &&
+        submission.identity === side + "_service_receipt",
+      "wrong private submission",
+    );
+    assert.ok(
+      body.length > 0 && lines.join("\n") === body,
+      "submission passage mismatch",
+    );
+  } else {
+    const [title, blank, version, gap, ...rest] = body.split("\n");
+    const terms = title === "# Memorandum of sale";
+    const revision = terms ? 2 : 1;
+    assert.ok(
+      terms ||
+        title ===
+          (side === "buyer"
+            ? "# Mortgage offer summary"
+            : "# Fixtures and fittings"),
+      "private document mismatch",
+    );
+    assert.ok(
+      !blank &&
+        !gap &&
+        version === "18 Willow Avenue · CASE-01 · Revision " + revision,
+      "stale revision",
+    );
+    const suffix = "\n\nSynthetic training matter.\n";
+    const content = rest.join("\n");
+    assert.ok(
+      content.endsWith(suffix) &&
+        content.length > suffix.length &&
+        lines.shift() ===
+          "Passage from " + title.slice(2) + ", revision " + revision + ":" &&
+        lines.join("\n") === content.slice(0, -suffix.length),
+      "document passage mismatch",
+    );
+  }
+}

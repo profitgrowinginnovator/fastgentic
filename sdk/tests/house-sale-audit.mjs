@@ -5,7 +5,7 @@ import { backup, DatabaseSync } from "node:sqlite";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import assert from "node:assert/strict";
-import { verifyDelivery } from "./house-auto-delivery.mjs";
+import { verifyPassage, verifyDelivery } from "./house-auto-delivery.mjs";
 import { verifyReceipt } from "./house-signature-proofs.mjs";
 const [root, remote, variant] = process.argv.slice(2);
 const prepared = variant === "--prepared";
@@ -174,6 +174,7 @@ if (prepared) {
   assert.equal(redemption + proceeds, price);
   const profile = JSON.parse(readFileSync(join(project, "profile.json")));
   if (profile.public["matter_portfolio.buyer_findings"]) {
+    const executions = new DatabaseSync(join(project, "state/executions.sqlite"), { readOnly: true });
     const work = new DatabaseSync(join(project, "workforce/workforce.db"), {
       readOnly: true,
     });
@@ -189,17 +190,28 @@ if (prepared) {
         const side = runner === "buyer_service" ? "buyer" : "seller";
         assert.equal(runner, side + "_service");
         const reader = side + "_conveyancer";
-        for (const { key, evidence } of starts) {
-          assert.equal(evidence.reader, reader);
+        assert.equal(starts.length, 3);
+        for (const start of starts) {
+          const { key, evidence } = start;
+          assert.match(evidence.publication, /^[0-9a-f]{64}$/);
           const binding = createHash("sha256")
             .update(JSON.stringify(["local", runner, reader, key]))
             .digest("hex");
-          assert.equal(
-            receipts.filter(
-              (r) => r.actor === runner && r.digest === binding && r.execution,
-            ).length,
-            1,
+          const matches = receipts.filter(
+            (r) => r.actor === runner && r.digest === binding && r.execution,
           );
+          assert.equal(matches.length, 1);
+          receipts.splice(receipts.indexOf(matches[0]), 1);
+          const row = executions.prepare(
+            "SELECT record FROM executions WHERE tenant='local' AND id=? AND status='Completed'",
+          ).get(matches[0].execution);
+          assert.ok(row, "missing completed finding");
+          const record = JSON.parse(row.record);
+          assert.ok(record.actor === runner && record.route === start.route &&
+            record.contract === start.contract &&
+            record.input_json === JSON.stringify(start.input), "unexpected finding input");
+          const directory = evidence.submission ? "incoming" : "publications";
+          verifyPassage(start, side, readFileSync(join(project, directory, evidence.publication)));
           if (evidence.submission) {
             const submission = db
               .prepare(
@@ -232,10 +244,12 @@ if (prepared) {
           }
         }
       }
+      assert.equal(receipts.length, 0);
       console.log(
-        "Validated six private findings, exact document revisions and the synthetic gifted contribution",
+        "Validated six private findings and their executed passages, exact document revisions and the synthetic gifted contribution",
       );
     } finally {
+      executions.close();
       work.close();
     }
   }

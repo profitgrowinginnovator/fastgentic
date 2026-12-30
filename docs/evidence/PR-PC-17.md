@@ -1967,3 +1967,70 @@ changed. The distribution engine-run and check-sources checks passed.
   passed, including a separate rerun of the four from the repository root.
 
 This run qualifies the native engine pairs only. No release was published.
+
+### H7 · Executed passages in the installed assisted sale
+
+On 30 December the macOS arm64 rehearsal used the local 0.5.6 CLI,
+Node 24.18.0, Gemma 3 and the assisted factory output from the receiver
+test above. Run the installed sale rehearsal with
+FASTGENTIC_COMPLETE_SALE=1 and FASTGENTIC_TEST_INTERACTIVE=1.
+
+Each private receipt must identify a different completed execution in
+the local tenant. The audit checks its runner, route, contract and exact
+input. It hashes the corresponding file from publications or incoming,
+then compares the entire quoted passage with the PMD body. This includes
+the buyer's private contribution and seller's fixtures submissions.
+The two firms shared the second revision of the memorandum. The other
+four findings were private. This tests exact passages in the fixed sale.
+It does not prove retrieval from previously unseen documents.
+
+All six matched. Registration, gateway restart and offline cache checks
+passed in 147.97 seconds with 266 completed executions and 343 receipted
+effects. A separate read-only probe during restart failed to open the
+SQLite journal for an integrity check. The normal audit subsequently
+completed integrity, backup and reopen checks on the same session.
+
+Run `node --test sdk/tests/house-auto-delivery.test.mjs` for altered
+amount, truncation, wrong revision, changed bytes, reader, submitter,
+case and receipt mismatches. These are negative tests of the audit.
+The SDK suite passed 104 tests and the orchestration subset passed 20.
+
+### H18 · Historical package inputs
+
+The [installation inventory](pc17/history.tsv) records four distinct
+publisher-signed local snapshots. The installed CLI verified every
+artifact and reported ready for all four. The original cache stayed
+unchanged. Use the installation digest in column four for each check.
+
+```sh
+fastgentic --json demo doctor "$demo" --version "$installation"
+```
+
+The upgrade test stages a disposable copy under test publication keys.
+It uses the archived descriptor bytes and files from the same installation.
+The replacement descriptor can differ across releases. The test requires
+the same demo and application path and binds each descriptor hash to its
+own test publication. No production verification logic changed.
+
+```sh
+export FASTGENTIC_PACKAGE="$tree/files"
+export FASTGENTIC_DESCRIPTOR="$scratch/prior.json"
+node -e 'process.stdout.write(require(process.argv[1]).manifest_bytes)' "$tree/installation.json" > "$FASTGENTIC_DESCRIPTOR"
+export FASTGENTIC_NEXT_DESCRIPTOR="$PWD/examples/$demo/demo.json"
+export FASTGENTIC_NEXT_PACKAGE="$candidate/app"
+export FASTGENTIC_TEST_SALE_REIMPORT=1
+export FASTGENTIC_RETAINED_RUNTIME="$(command -v fastgentic)"
+cargo test --offline --locked -p fastgentic --bin fastgentic concurrent_portable_upgrade_and_pinned_rollback -- --ignored --nocapture
+```
+
+Supply the model cache and settings from the assisted rehearsal for
+assisted inputs. Keep the test executable fixed during each run.
+Rebuilding it during the initial 0.5.9 rehearsal caused the CLI identity
+check to fail. The initial 0.5.6 and 0.5.8 attempts correctly rejected
+the old launch descriptor against the replacement application.
+
+Manual 0.5.4 passed in 85.23 seconds. Each installation retained four
+pending decisions through stopped database reimport. The original
+session resumed after upgrade and the new session after rollback.
+Both preserved their execution pins. Unassigned, concurrent losing and
+stale approvals were rejected.
