@@ -1462,3 +1462,23 @@ other operation counts matched. Both passed receipt reconciliation,
 registration and offline verification. The second run additionally checked
 the owner and exact count of four human instructions with zero provider
 effects. The older 264/343 run lacks per-route totals and remains unexplained.
+
+### H9 · Private entry, detail and pending price snapshot
+
+With the same packaged provider, the following additional test passed in
+98.20 s. Workspace formatting and records_catalog Clippy also passed.
+
+```sh
+cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog portfolio::private_entry -- --ignored --nocapture
+```
+
+The offline reader compared buyer and seller entry and detail across all
+three synthetic migration copies. It preserved the accepted £625,000 price,
+revision 2 proposed price of £620,000 and seller-only contract request.
+The synthetic local buyer and seller map to their respective test actors
+in acme. Each has a separate finalized snapshot under the same sale ID and
+request ID. Reopening the signed provider, replaying the import and reading
+each snapshot returned the same 19 fields. Neither actor could read the
+other sale and an unassigned actor could not read this sale. The target
+dump was unchanged on replay and all source file bytes matched. No action
+grant was imported. This is archival readback, not live task authorization.

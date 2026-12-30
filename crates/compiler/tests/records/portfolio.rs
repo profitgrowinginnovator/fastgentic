@@ -38,9 +38,7 @@ fn export(path: &std::path::Path) -> Vec<Value> {
     rows
 }
 
-#[tokio::test]
-#[ignore = "requires Node 24, sqlite3 and the packaged P3 SQLite provider"]
-async fn scoped_matter_pages_survive_import_and_replay() {
+fn fixture() -> (PathBuf, [(PathBuf, Vec<u8>); 3]) {
     let run = Command::new("node")
         .current_dir(root())
         .args(["scripts/check-portfolio-upgrade.mjs", "--retain-synthetic"])
@@ -65,6 +63,13 @@ async fn scoped_matter_pages_survive_import_and_replay() {
         let prior = fs::read(&file).unwrap();
         (file, prior)
     });
+    (dir, sources)
+}
+
+#[tokio::test]
+#[ignore = "requires Node 24, sqlite3 and the packaged P3 SQLite provider"]
+async fn scoped_matter_pages_survive_import_and_replay() {
+    let (dir, sources) = fixture();
     let rows = export(&sources[0].0);
     for (source, _) in &sources[1..] {
         assert_eq!(export(source), rows);
@@ -171,6 +176,158 @@ async fn scoped_matter_pages_survive_import_and_replay() {
     assert_eq!(committed, sqlite_snapshot(&dest));
     for (file, prior) in sources {
         assert_eq!(export(&file), rows);
+        assert_eq!(fs::read(file).unwrap(), prior);
+    }
+}
+
+// Archive only. No execution, principal, approval or action grants are copied.
+fn projection(source: &std::path::Path, user: &str, query: &str) -> Value {
+    let result = Command::new("sqlite3")
+        .args(["-readonly", "-json"])
+        .arg(source)
+        .args([".parameter init", ".parameter set ?1 local"])
+        .arg(format!(".parameter set ?2 {user}"))
+        .arg(".parameter set ?3 'sale-0'")
+        .arg(query)
+        .output()
+        .unwrap();
+    assert!(result.status.success());
+    let mut rows: Vec<Value> = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(rows.len(), 1);
+    rows.pop().unwrap()
+}
+
+#[tokio::test]
+#[ignore = "requires Node 24, sqlite3 and the packaged P3 SQLite provider"]
+async fn private_entry_and_price_snapshots() {
+    let (dir, sources) = fixture();
+    let detail = include_str!(
+        "../../../../examples/house-buying/portfolio/statements/matter_detail_price.sql"
+    );
+    let entry =
+        include_str!("../../../../examples/house-buying/portfolio/statements/workspace_entry.sql");
+    let fields = [
+        "case_id",
+        "address",
+        "stage",
+        "accepted_price",
+        "legal_checks",
+        "exchange",
+        "completion",
+        "timeline",
+        "next_step",
+        "submission_request",
+        "publication_task",
+        "exchange_task",
+        "complete_task",
+        "release_keys_task",
+        "register_task",
+        "price_task",
+        "price_summary",
+        "layout",
+        "workspace_title",
+    ];
+    let map = |ty: &str| {
+        Value::Object(
+            fields
+                .iter()
+                .map(|&field| (field.into(), json!(if ty.is_empty() { field } else { ty })))
+                .collect(),
+        )
+    };
+    let schema = json!({"namespace":"casefiles","history":[{"version":1,"entities":{"view":{"fields":map("text")}}}],"operation":{"op":"migrate","dry_run":false}});
+    let load = op(
+        &schema,
+        json!({"op":"transaction","changes":[{"entity":"view","id":"case_id","values":map(""),"finalize":true}]}),
+    );
+    let read = op(
+        &schema,
+        json!({"op":"get","entity":"view","projection":map("")}),
+    );
+    let dest = dir.join("private");
+    let open = async || {
+        let k = kernel7();
+        let scopes = register_provider(
+            &k,
+            false,
+            dest.clone(),
+            &[&schema, &load, &read],
+            fs::read(root().join("target/webchat-providers/sqlite.wasm")).unwrap(),
+        )
+        .await;
+        Db { k, scopes }
+    };
+    let db = open().await;
+    db.ok(&schema, json!({})).await;
+    let invoke = async |db: &Db, user: &str, plan: &Value, args: Value| {
+        let mut principal = actor("sql", &db.scopes);
+        principal.actor = user.into();
+        let permission = grant(plan);
+        principal
+            .scopes
+            .retain(|s| !s.starts_with("sql:") || s == &permission);
+        db.k.invoke(
+            principal,
+            "sql".into(),
+            contract("sql"),
+            "probe".into(),
+            serde_json::to_vec(&json!({"records":plan,"arguments":args})).unwrap(),
+            Default::default(),
+        )
+        .await
+    };
+    let mut expected = Vec::new();
+    for user in ["buyer", "seller"] {
+        let snapshot = |source: &std::path::Path| {
+            let mut view = projection(source, user, detail);
+            let home = projection(source, user, entry);
+            for field in ["case_id", "address", "stage"] {
+                assert_eq!(view[field], home[field]);
+            }
+            for field in ["workspace_title", "layout"] {
+                view[field] = home[field].clone();
+            }
+            assert_eq!(view.as_object().unwrap().len(), fields.len());
+            assert_eq!(view["accepted_price"], "£625,000.00");
+            assert_eq!(
+                view["submission_request"],
+                if user == "seller" { "contract" } else { "" }
+            );
+            assert_eq!(
+                serde_json::from_str::<Value>(view["price_task"].as_str().unwrap()).unwrap(),
+                json!({"case_id":"sale-0","revision":2,"price_pence":62000000})
+            );
+            view
+        };
+        let view = snapshot(&sources[0].0);
+        for (file, _) in &sources[1..] {
+            assert_eq!(snapshot(file), view);
+        }
+        let mut request = view.clone();
+        request["request_id"] = json!("copy");
+        value(invoke(&db, user, &load, request.clone()).await);
+        expected.push((user, request, view));
+    }
+    drop(db);
+    let db = open().await;
+    let before = sqlite_snapshot(&dest);
+    for (user, request, view) in expected {
+        value(invoke(&db, user, &load, request).await);
+        assert_eq!(
+            value(invoke(&db, user, &read, json!({"id":"sale-0"})).await),
+            view
+        );
+        assert!(matches!(
+            invoke(&db, user, &read, json!({"id":"sale-1"})).await,
+            StepResult::Failed(_)
+        ));
+    }
+    assert!(matches!(
+        invoke(&db, "unassigned", &read, json!({"id":"sale-0"})).await,
+        StepResult::Failed(_)
+    ));
+    assert_eq!(sqlite_snapshot(&dest), before);
+    for (file, prior) in sources {
         assert_eq!(fs::read(file).unwrap(), prior);
     }
 }
