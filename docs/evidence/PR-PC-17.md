@@ -1947,3 +1947,23 @@ node examples/federation/signed-handoff-task-check.mjs "$WORK/app/application.wa
 The second application was the service desk. This demonstrates transport
 reuse and durable task control. Independent firm operations remain subject
 to the [PC-20 exercise](../../prs/PRs/PC-20-cutover.md#house-buying-customer-and-operator-verification).
+
+### Native engine qualification · 30 December 2026
+
+[Run 52804443734](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/52804443734)
+on qualification/pc17-engines at ba75f498 built source
+3647af92288b4f5c1333623d319d055eda54a326d2ddff7312f0a154abff0ea3.
+All six jobs passed. Independent review verified six archive digests
+and twelve extracted compiler and host hashes against the proposed
+[inventory](../../scripts/binstall/engine-pins.json). Four binary hashes
+changed. The distribution engine-run and check-sources checks passed.
+
+- `cargo test --offline --locked -j2 -p fastgentic-distribution` passed
+  62 tests. Thirteen environment-dependent tests were ignored.
+- The standalone check-published-source test suite passed all three tests.
+- `npm --prefix sdk test` initially failed four launcher assertions because
+  the child process inherited the SDK working directory. Resolving the
+  repository root from the test module fixed all four. All 102 tests
+  passed, including a separate rerun of the four from the repository root.
+
+This run qualifies the native engine pairs only. No release was published.

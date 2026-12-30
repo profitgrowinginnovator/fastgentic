@@ -21,7 +21,11 @@ for (const [flags, message] of [
         const result = spawnSync(
           process.execPath,
           ["examples/house-buying/start.mjs", target, ...flags],
-          { timeout: 15000, encoding: "utf8" },
+          {
+            cwd: new URL("../../", import.meta.url),
+            timeout: 15000,
+            encoding: "utf8",
+          },
         );
         assert.equal(result.status, 1);
         assert.match(result.stderr, message);
