@@ -1254,3 +1254,18 @@ signer, a different original hash, a different reviewed hash and changed
 signed content with a recomputed outer checksum. No keys or source
 records were changed. These negative cases test the offline verifier.
 They do not simulate revocation or a live claim race.
+
+### H5 · Live review races and session revocation · 30 December 2026
+
+The installed manual H18 command above passed in 103.11 s on 0.5.6.
+For each of the two firms in each installation, the opposite firm could
+neither read the pending offer nor use its action reference. The owner
+retained the same offer. After package switch, logout closed the live
+execution stream. Reusing that session failed with HTTP 401. The other
+session remained authenticated and the owner reopened the stream with
+fresh credentials. Two authorised submissions raced for each review.
+Exactly one won, the loser returned HTTP 422 and a deliberate replay
+after completion returned HTTP 422. All four pinned executions completed.
+
+This exercises session revocation and document review actions. It does
+not revoke a signing key or authorise replay of external effects.

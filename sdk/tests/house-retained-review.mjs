@@ -2,7 +2,14 @@
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { FastgenticClient } from "../packages/client/dist/index.js";
+import {
+  verifyJournalRevocation,
+  verifyPrivateOffer,
+} from "./journal-revocation.mjs";
+import {
+  FastgenticClient,
+  FastgenticError,
+} from "../packages/client/dist/index.js";
 
 const session = process.argv[2];
 const read = (name) => readFileSync(join(session, name), "utf8").trim();
@@ -64,15 +71,35 @@ for (const [index, [actor, document_id]] of reviews.entries()) {
     ["Record document review"],
   );
   assert.match(view.applicationDigest, /^[0-9a-f]{64}$/);
+  const other = read("credentials/website/" + reviews[1 - index][0]);
+  await verifyPrivateOffer(endpoint, invitation, other, id);
+  if (!start) await verifyJournalRevocation(endpoint, invitation, other, id);
   if (start) prior.push([actor, id, view.applicationDigest]);
   else {
     assert.equal(view.applicationDigest, prior[index][2]);
-    const completed = await advance(
-      client,
-      await client.performPresentationAction(id, view.actions[0].reference),
+    // A synthetic race between two independently authorised requests.
+    // Never retry if the result of either submission is unknown.
+    const claim = () =>
+      client.performPresentationAction(id, view.actions[0].reference);
+    const attempts = await Promise.allSettled([claim(), claim()]);
+    const winners = attempts.filter((result) => result.status === "fulfilled");
+    const rejected = attempts.filter((result) => result.status === "rejected");
+    assert.equal(winners.length, 1);
+    assert.equal(rejected.length, 1);
+    const stale = (error) =>
+      error instanceof FastgenticError && error.status === 422;
+    assert.ok(
+      stale(rejected[0].reason),
+      "unexpected loser status " + rejected[0].reason.status,
     );
+    const completed = await advance(client, winners[0].value);
     assert.equal(completed.execution, id);
     assert.equal(completed.status, "completed");
+    await assert.rejects(claim, stale);
+    console.log(
+      "Rejected opposite firm, concurrent loser and stale approval",
+      actor,
+    );
   }
 }
 assert.notEqual(prior[0][1], prior[1][1]);
