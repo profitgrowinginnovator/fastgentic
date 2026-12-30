@@ -43,7 +43,7 @@ node examples/house-buying/start.mjs target/my-house-autoplay --autoplay
 
 Chromium performs real authenticated website actions, actual local inference and independent document approval. The journey exercises buyer and seller service restarts, a fraud hold and recovery before registration. Pause/resume or take over using the website header; add `--pause-at-review` to stop before the first legal review. The terminal prints the independently authenticated **Operator explorer** URL and its separate credential file when serving begins. Inspect actual executions, signed definitions and owned-process restart controls there.
 
-Cold source preparation and the exhaustive journey take time: the qualified full run took about **50 minutes including preparation**, while a prepared five-to-eight-minute presenter walkthrough is a separate experience. `--tour --headless` is only a short accepted-offer introduction, not the complete transaction. Use a new directory for every new visitor; existing sessions are never overwritten.
+Cold source preparation and the exhaustive journey take time: the qualified full run took about **50 minutes including preparation**, while a prepared five-to-eight-minute presenter walkthrough is a separate experience. Use a new directory for every new visitor; existing sessions are never overwritten.
 
 Stop with **Ctrl-C** to close owned services and keep the durable case. Resume in the same configured terminal with:
 

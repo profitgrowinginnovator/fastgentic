@@ -23,7 +23,6 @@ if (
     "--resume-reviewed",
     "--resume-legal",
     "--case-review",
-    "--tour",
   ].includes(mode)
 )
   throw Error("Unknown visitor check");
@@ -131,7 +130,7 @@ try {
   assert.equal((await post(urls[0][1])).status, 200);
   for (const [, url] of urls.slice(1))
     assert.equal((await post(url)).status, 401);
-  if (["--case-review", "--tour"].includes(mode) && process.env.FASTGENTIC_AUTOPLAY_CONTROL) {
+  if (mode === "--case-review" && process.env.FASTGENTIC_AUTOPLAY_CONTROL) {
     const { bootstrapFlagship } = await import("../../house-buying/bootstrap.mjs");
     await bootstrapFlagship(work, urls.find(([label]) => label === "Sale and dates")[1]);
   }

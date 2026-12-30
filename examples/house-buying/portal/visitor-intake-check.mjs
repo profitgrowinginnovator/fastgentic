@@ -135,7 +135,6 @@ export async function checkVisitorIntake(
       await page.locator("main code").innerText(),
     );
   }
-  if (phase === "--tour") return;
   for (const [role, earliest, latest] of [
     ["buyer", 30, 32],
     ["seller", 32, 35],

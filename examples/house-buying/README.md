@@ -56,9 +56,6 @@ node examples/house-buying/scenario.mjs malicious-document target/injection-sess
 
 To stage a new source qualification after a release-mode build of the CLI, host and compiler, use `python3 scripts/pr20-stage-runtime.py NEW_STAGING_DIRECTORY`. It verifies the historical input cache, copies it to the new directory, overlays the three source binaries and writes `NEW_STAGING_DIRECTORY/runtime.json`. Set `FASTGENTIC_RELEASE_LIB` to that directory's `libexec/fastgentic` and `FASTGENTIC_QUALIFICATION_MANIFEST` to its `runtime.json`. Existing staging directories and manifests are refused. These are explicit local source pins, not a released or published runtime.
 
-For a short unattended introduction, use `--tour --headless --exit-after-autoplay` instead of the full `--autoplay` journey. It executes the real accepted-offer manifest scene and opens all five authenticated perspectives, then leaves the incomplete case available for manual work. It does not claim legal clearance, fresh advisory inference or completion. Full autoplay continues through the actual model, human review, inter-firm and completion gates and takes longer than the introduction.
-
-
 A checkout does **not** need a historical installed release. On the qualified Apple Silicon target, install native Rust 1.97.0 and the pinned P3 toolchain, then assemble all runtime library inputs from source:
 
 ```sh
