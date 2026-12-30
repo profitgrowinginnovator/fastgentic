@@ -1240,3 +1240,17 @@ Human decisions stayed unchanged. All four packages shared app.js SHA-256
 `bc4580585c632012571a395b354bc1c77a4dd081d7ab0273464416f74a193056`.
 These are synthetic publisher tests with version-only changes. They
 do not establish a live schema change or migration of customer data.
+
+### H5 · Negative receipt audit · 30 December 2026
+
+Rerun both installed 0.5.6 journeys as in H18 with
+`FASTGENTIC_COMPLETE_SALE=1`. Manual passed in 170.57 s (521 executions,
+594 receipts), assisted in 139.69 s (266 executions, 343 receipts).
+The independent audit verified the reopened DOCX and PMD approvals
+and countersignatures, then rejected seven in-memory substitutions per
+format per journey. These were an approval from the other document,
+the author proof in place of the peer, another tenant, a duplicate
+signer, a different original hash, a different reviewed hash and changed
+signed content with a recomputed outer checksum. No keys or source
+records were changed. These negative cases test the offline verifier.
+They do not simulate revocation or a live claim race.

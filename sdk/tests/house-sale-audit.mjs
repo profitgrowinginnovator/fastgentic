@@ -247,7 +247,11 @@ if (prepared) {
   ], (restored) => {
     const signatures = restored.prepare("SELECT proof,digest FROM signature_receipt WHERE task=? AND actor=?");
     for (const a of assignments) {
-      verifyReceipt(a, "peer", signatures.get(a.subject.task, a.peer), signatures.get(a.subject.task, a.author));
+      const peer = signatures.get(a.subject.task, a.peer);
+      const author = signatures.get(a.subject.task, a.author);
+      verifyReceipt(a, "peer", peer, author);
+      const other = assignments.find((item) => item.subject.task !== a.subject.task);
+      verifyRejectedProofs(a, peer, author, signatures.get(other.subject.task, other.author));
       verifyDelivery(remote, a, restored, receiverKey);
     }
   });
@@ -359,4 +363,30 @@ async function verifyBackup(source, tables, check) {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+// Mutate only in-memory copies. A valid proof for a different document
+// must not satisfy this countersignature, even if both firms are the same.
+function verifyRejectedProofs(assignment, peer, author, otherApproval) {
+  assert.notEqual(author.digest, otherApproval.digest);
+  const reject = (subject, approval, countersignature) =>
+    assert.throws(
+      () => verifyReceipt(subject, "peer", countersignature, approval),
+      { code: "ERR_ASSERTION" },
+    );
+  reject(assignment, otherApproval, peer);
+  reject(assignment, author, author);
+  reject({ ...assignment, tenant: assignment.tenant + "-other" }, author, peer);
+  reject({ ...assignment, peer: assignment.author }, author, peer);
+  for (const revision of ["original", "reviewed"]) {
+    const subject = { ...assignment.subject, [revision]: "0".repeat(64) };
+    reject({ ...assignment, subject }, author, peer);
+  }
+  // The outer checksum alone is insufficient. Change the signed content
+  // while retaining the original signature and recompute that checksum.
+  const envelope = JSON.parse(peer.proof);
+  const proof = JSON.stringify({ ...envelope, document: envelope.document + " " });
+  const digest = createHash("sha256").update(proof).digest("hex");
+  reject(assignment, author, { proof, digest });
+  console.log("Rejected seven substituted proofs or bindings", assignment.subject.format);
 }
