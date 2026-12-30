@@ -30,9 +30,20 @@ xcrun simctl bootstatus "$device" -b
 xcrun simctl addmedia "$device" "$script/document.png"
 ruby "$script/ios-test-target.rb" "$script/session.swift" "$RUNNER_TEMP/mobile-token" "$RUNNER_TEMP/signed-catalogue/token"
 pod install
+if [[ -n "${GITHUB_OUTPUT:-}" ]]; then echo "pods-ready=true" >>"$GITHUB_OUTPUT"; fi
 build="$RUNNER_TEMP/fg-derived"
+# Keep signed bundles private to this job. The rotated session resource
+# requires a second incremental build before the restore check.
+project_args=(-workspace HelloWorld.xcworkspace -scheme SignedSession -configuration Release
+    -destination "id=$device" -derivedDataPath "$build")
+prepare_tests() {
+    local start=$SECONDS
+    echo "Building test bundle ($1)"
+    xcodebuild "${project_args[@]}" CODE_SIGN_IDENTITY=- build-for-testing >"$out/$1.log" 2>&1
+    echo "Test bundle ready ($1) in $((SECONDS-start))s"
+}
+prepare_tests xcodebuild
 if [[ "$scope" = full || "$scope" = ios ]]; then
-    xcodebuild -workspace HelloWorld.xcworkspace -scheme HelloWorld -configuration Release -destination "id=$device" -derivedDataPath "$build" CODE_SIGN_IDENTITY=- build >"$out/xcodebuild.log" 2>&1
     app="$build/Build/Products/Release-iphonesimulator/HelloWorld.app"
     bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
     xcrun simctl install "$device" "$app"
@@ -54,11 +65,11 @@ if [[ "$scope" = full || "$scope" = ios ]]; then
 fi
 
 run_session() {
-    local phase=$1 method=$2 status=0
+    local phase=$1 method=$2 status=0 start=$SECONDS
+    echo "Running $method"
     local result="$RUNNER_TEMP/$phase.xcresult"
-    xcodebuild -workspace HelloWorld.xcworkspace -scheme SignedSession -configuration Release \
-      -destination "id=$device" -parallel-testing-enabled NO -derivedDataPath "$build" \
-      "-only-testing:SignedSession/SignedSession/$method" -resultBundlePath "$result" CODE_SIGN_IDENTITY=- test >"$RUNNER_TEMP/$phase.log" 2>&1 || {
+    xcodebuild "${project_args[@]}" -parallel-testing-enabled NO \
+      "-only-testing:SignedSession/SignedSession/$method" -resultBundlePath "$result" test-without-building >"$RUNNER_TEMP/$phase.log" 2>&1 || {
         grep -E 'error:|failed -|Executed [0-9]+ test' "$RUNNER_TEMP/$phase.log" | tail -15
         status=1
     }
@@ -76,10 +87,12 @@ if len(photos) != 1:
     sys.exit(f"Expected one {phase} screenshot")
 shutil.copy2(folder / photos[0]["exportedFileName"], out / f"{phase}.png")
 PYTHON
+    echo "$method finished in $((SECONDS-start))s (exit $status)"
     test "$status" -eq 0 && test -s "$out/$phase.png"
 }
 case "$scope" in
     ios-picker) run_session picker-ios testDocumentPicker; exit ;;
+    full|ios) run_session picker-ios testDocumentPicker ;;
     ios-onboarding) run_session onboarding-ios testOnboardingConsent; exit ;;
 esac
 run_session authenticated-ios testAuthenticatedSession
@@ -90,6 +103,7 @@ repo=$(cd "$script/../../.." && pwd)
     python3 "$script/recovery.py" restart "$out"
 )
 cp "$RUNNER_TEMP/mobile-token" SignedSession/session.txt
+prepare_tests rotated-xcodebuild
 run_session restored-ios testRestoreAfterBackendRestart
 python3 "$script/recovery.py" verify "$out"
 if [[ "$scope" = ios-recovery ]]; then exit 0; fi
@@ -98,5 +112,4 @@ failed=0
 run_session catalogue-ios testSharedCatalogue || failed=1
 run_session signed-catalogue-ios testSignedCatalogue || failed=1
 run_session onboarding-ios testOnboardingConsent || failed=1
-run_session picker-ios testDocumentPicker || failed=1
 exit "$failed"

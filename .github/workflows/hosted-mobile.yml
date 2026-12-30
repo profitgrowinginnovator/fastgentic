@@ -117,8 +117,16 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
-          cache: npm
+          cache: ${{ matrix.platform == 'android' && 'npm' || '' }}
+          package-manager-cache: false
           cache-dependency-path: sdk/package-lock.json
+      - name: Restore iOS npm downloads
+        if: matrix.platform == 'ios'
+        id: ios-npm
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.npm/_cacache
+          key: starter-npm-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('sdk/package-lock.json', 'src/operations/sdk.rs', 'scripts/pr14/hosted/prepare.sh') }}
       - name: Cache Gradle dependencies and reusable build outputs
         if: matrix.platform == 'android'
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
@@ -154,15 +162,16 @@ jobs:
         id: pods
         if: matrix.platform == 'ios'
         run: echo "toolchain=$(xcodebuild -version | awk '/Build version/ { print $3 }')-$(pod --version)" >> "$GITHUB_OUTPUT"
-      - name: Cache CocoaPods downloads
+      - name: Restore CocoaPods downloads
+        id: pod-cache
         if: matrix.platform == 'ios'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/Library/Caches/CocoaPods
           key: pods-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.pods.outputs.toolchain }}-${{ hashFiles('sdk/package-lock.json', 'src/operations/sdk.rs') }}
       - name: Restore the native starter CLI
         id: starter-cli
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: target/mobile-cli/fastgentic
           key: starter-cli-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', '**/Cargo.toml', 'src/**', 'crates/host/**', 'crates/kernel/**', 'crates/contracts/**', 'wit/**') }}
@@ -171,11 +180,23 @@ jobs:
           CARGO_PROFILE_DEV_DEBUG=0 cargo build --locked --target-dir target -p fastgentic
           mkdir -p target/mobile-cli
           cp target/debug/fastgentic target/mobile-cli/
+      - name: Save the built starter CLI before simulator tests
+        if: steps.starter-cli.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: target/mobile-cli/fastgentic
+          key: ${{ steps.starter-cli.outputs.cache-primary-key }}
       - name: Build and pack the SDK and generate the bare starter
         run: |
           (cd sdk && npm ci --ignore-scripts && npm run build)
           bash scripts/pr14/hosted/prepare.sh "$RUNNER_TEMP/starter" target/mobile-cli/fastgentic
           (cd "$RUNNER_TEMP/starter" && npm install --ignore-scripts --no-audit)
+      - name: Save iOS npm downloads before simulator tests
+        if: matrix.platform == 'ios' && steps.ios-npm.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.npm/_cacache
+          key: ${{ steps.ios-npm.outputs.cache-primary-key }}
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13'
@@ -213,7 +234,14 @@ jobs:
           mkdir -p "$RUNNER_TEMP/evidence"
           node scripts/pr14/hosted/signed-catalogue-check.mjs "$work" http://127.0.0.1:49415 | tee "$RUNNER_TEMP/evidence/signed-catalogue-api.txt"
       - name: Build, install and check native views
+        id: native-views
         run: bash scripts/pr14/hosted/${{ matrix.platform }}.sh "$RUNNER_TEMP/starter" "$RUNNER_TEMP/evidence"
+      - name: Save completed CocoaPods downloads even if UI checks failed
+        if: ${{ !cancelled() && matrix.platform == 'ios' && steps.native-views.outputs.pods-ready == 'true' && steps.pod-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: ${{ steps.pod-cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

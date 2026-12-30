@@ -119,41 +119,80 @@ final class SignedSession: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         try authorize(app)
-        app.buttons["Read topology record"].tap()
+        let read = app.buttons["Read topology record"]
         let choose = app.buttons["Choose document photo"]
-        guard choose.waitForExistence(timeout: 150) else {
-            return XCTFail("No document action after topology lookup")
-        }
-        let cancel = app.buttons["Cancel"].firstMatch
-        // Both taps reauthorize the execution before presenting the system sheet.
-        // Wait for an actionable control or a definite failure. Never repeat a tap.
-        func openPicker(_ phase: String) -> Bool {
-            choose.tap()
-            let errors = ["Document preview unavailable", "Could not open photo", "Camera permission denied"]
-            let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-                (cancel.exists && cancel.isHittable) || errors.contains { app.staticTexts[$0].exists }
-            }, object: nil)
-            let result = XCTWaiter.wait(for: [ready], timeout: 150)
-            if result == .completed && cancel.exists && cancel.isHittable { return true }
-            let message = errors.first { app.staticTexts[$0].exists } ?? "No hittable Cancel button"
+        func fail(_ phase: String, _ message: String) {
             let receipt = XCTAttachment(screenshot: app.screenshot())
             receipt.name = "picker-ios-\(phase)-failure"
             receipt.lifetime = .keepAlways
             self.add(receipt)
-            XCTFail("Photo picker \(phase) failed: \(message), action enabled: \(choose.isEnabled)")
-            return false
+            XCTFail("Photo picker \(phase): \(message)")
         }
-        guard openPicker("initial") else { return }
-        cancel.tap()
-        XCTAssertTrue(app.staticTexts["Selection cancelled"].waitForExistence(timeout: 30))
-        // UIKit may still be dismissing the sheet when the callback fires.
+        guard read.waitForExistence(timeout: 30), read.isEnabled else {
+            return fail("lookup", "Topology control unavailable")
+        }
+        read.tap()
+        let lookup = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            choose.exists || app.staticTexts["Request failed"].exists
+        }, object: nil)
+        guard XCTWaiter.wait(for: [lookup], timeout: 150) == .completed, choose.exists else {
+            return fail("lookup", app.staticTexts["Request failed"].exists
+                ? "Topology request failed" : "No document action after topology lookup")
+        }
+
+        // During sheet animation XCTest can see Cancel with no usable activation
+        // point. Resolve a unique button from two stable, on-screen snapshots.
+        func cancelFrame(in root: XCUIElementSnapshot) -> CGRect? {
+            var remaining = root.children
+            var matches = [CGRect]()
+            while let item = remaining.popLast() {
+                if item.elementType == .button && (item.label == "Cancel" || item.identifier == "Cancel")
+                    && item.isEnabled && item.frame.width >= 12 && item.frame.height >= 12
+                    && root.frame.contains(item.frame) {
+                    matches.append(item.frame)
+                }
+                remaining.append(contentsOf: item.children)
+            }
+            return matches.count == 1 ? matches[0] : nil
+        }
+        func openPicker(_ phase: String) -> CGRect? {
+            choose.tap()
+            let errors = ["Document preview unavailable", "Could not open photo", "Camera permission denied"]
+            var previous: CGRect?
+            var stable: CGRect?
+            var problem: String?
+            let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                problem = errors.first { app.staticTexts[$0].exists }
+                if problem != nil { return true }
+                guard let root = try? app.snapshot(), let frame = cancelFrame(in: root) else {
+                    previous = nil
+                    return false
+                }
+                if previous == frame { stable = frame }
+                previous = frame
+                return stable != nil
+            }, object: nil)
+            guard XCTWaiter.wait(for: [ready], timeout: 150) == .completed,
+                  problem == nil, let frame = stable else {
+                fail(phase, problem ?? "No stable Cancel button")
+                return nil
+            }
+            return frame
+        }
+        guard let cancel = openPicker("initial") else { return }
+        let bounds = app.frame
+        app.coordinate(withNormalizedOffset: CGVector(dx: (cancel.midX - bounds.minX) / bounds.width,
+                                                       dy: (cancel.midY - bounds.minY) / bounds.height)).tap()
+        guard app.staticTexts["Selection cancelled"].waitForExistence(timeout: 30) else {
+            return fail("cancel", "Missing cancellation confirmation")
+        }
         let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            !cancel.exists && choose.exists && choose.isEnabled && choose.isHittable
+            !app.buttons["Cancel"].firstMatch.exists && choose.exists && choose.isEnabled
         }, object: nil)
         guard XCTWaiter.wait(for: [dismissed], timeout: 30) == .completed else {
-            return XCTFail("The first picker did not dismiss cleanly")
+            return fail("dismiss", "The first picker did not dismiss cleanly")
         }
-        guard openPicker("reopen") else { return }
+        guard openPicker("reopen") != nil else { return }
         // The system sheet also contains an image in its privacy banner. Its
         // square photo tiles are separate accessibility elements in the grid.
         // The system picker updates its hierarchy as it loads thumbnails.
@@ -177,8 +216,9 @@ final class SignedSession: XCTestCase {
             }
             return tile != nil
         }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [gridReady], timeout: 30), .completed)
-        let photo = try XCTUnwrap(tile)
+        guard XCTWaiter.wait(for: [gridReady], timeout: 30) == .completed, let photo = tile else {
+            return fail("grid", "No visible photo tile")
+        }
         let screen = app.frame
         app.coordinate(withNormalizedOffset: CGVector(dx: (photo.midX - screen.minX) / screen.width,
                                                        dy: (photo.midY - screen.minY) / screen.height)).tap()
