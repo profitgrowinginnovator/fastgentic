@@ -10,6 +10,7 @@ on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
     paths:
+      - '.github/workflows/hosted-mobile.yml'
       - 'scripts/pr14/hosted/**'
       - 'scripts/pr14/recovery-regression.py'
       - 'scripts/pr14/demo.py'
@@ -32,6 +33,8 @@ jobs:
     timeout-minutes: 5
     outputs:
       matrix: ${{ steps.select.outputs.matrix }}
+      fixture-key: ${{ steps.inputs.outputs.key }}
+      fixture-hit: ${{ steps.portable.outputs.cache-hit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -51,12 +54,37 @@ jobs:
             *) exit 1 ;;
           esac
           echo "matrix={\"include\":[$platforms]}" >> "$GITHUB_OUTPUT"
+      # The compressed guest archive is identical on both devices. Never
+      # restore a host binary or test credentials through this portable key.
+      - id: inputs
+        if: (github.event_name == 'workflow_dispatch' && inputs.scope != 'preflight') || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
+        env:
+          DIGEST: ${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'crates/**', 'components/**', 'schemas/**', 'docs/demos/*.schema.json', 'wit/**', 'spikes/p3/**', 'examples/invoice/**', 'examples/network/**', 'examples/onboarding/**', 'scripts/*.py', 'scripts/pr12/**', 'scripts/pr14/hosted/backend.py', 'scripts/pr14/hosted/signed-catalogue.mjs', 'sdk/prototypes/rd9/fixtures/**', 'scripts/binstall/v0.1.0.json') }}
+        run: |
+          [[ "$DIGEST" =~ ^[a-f0-9]{64}$ ]] || exit 1
+          echo "key=mobile-guests-v4-macos-arm64-$DIGEST" >> "$GITHUB_OUTPUT"
+      - name: Restore portable guest archive before scheduling macOS
+        id: portable
+        if: steps.inputs.outputs.key != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: target/mobile-fixtures.tgz
+          enableCrossOsArchive: true
+          key: ${{ steps.inputs.outputs.key }}
+      - name: Share cached guests with native jobs
+        if: steps.portable.outputs.cache-hit == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: mobile-components
+          path: target/mobile-fixtures.tgz
+          if-no-files-found: error
+          retention-days: 3
   fixtures:
     env:
       # Debug sections alone can push the P3 guest past the signed 32 MiB limit.
       CARGO_PROFILE_DEV_DEBUG: "0"
     needs: preflight
-    if: (github.event_name == 'workflow_dispatch' && inputs.scope != 'preflight') || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
+    if: needs.preflight.outputs.fixture-key != '' && needs.preflight.outputs.fixture-hit != 'true'
     # Use the Apple Silicon image already exercised by the iOS job.
     runs-on: macos-26
     timeout-minutes: 60
@@ -64,8 +92,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      # Reuse existing macOS archives on the first portable cache fill.
       - id: components
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ runner.temp }}/mobile-fixtures.tgz
           key: mobile-components-v3-no-debug-${{ runner.arch }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'crates/**', 'components/**', 'schemas/**', 'docs/demos/*.schema.json', 'wit/**', 'spikes/p3/**', 'examples/invoice/**', 'examples/network/**', 'examples/onboarding/**', 'scripts/*.py', 'scripts/pr12/**', 'scripts/pr14/hosted/backend.py', 'scripts/pr14/hosted/signed-catalogue.mjs', 'sdk/prototypes/rd9/fixtures/**', 'scripts/binstall/v0.1.0.json') }}
@@ -91,13 +120,29 @@ jobs:
           node-version: 24
       - if: steps.components.outputs.cache-hit != 'true'
         run: python3 scripts/pr14/hosted/backend.py build "$RUNNER_TEMP/mobile-fixtures.tgz"
+      - name: Stage only the portable archive
+        run: |
+          mkdir -p target
+          cp "$RUNNER_TEMP/mobile-fixtures.tgz" target/mobile-fixtures.tgz
+      - name: Cache portable guests for Linux preflight
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: target/mobile-fixtures.tgz
+          enableCrossOsArchive: true
+          key: ${{ needs.preflight.outputs.fixture-key }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
+          if-no-files-found: error
           name: mobile-components
           path: ${{ runner.temp }}/mobile-fixtures.tgz
           retention-days: 3
   render:
     needs: [preflight, fixtures]
+    if: >-
+      !cancelled() && needs.preflight.result == 'success' &&
+      needs.preflight.outputs.fixture-key != '' &&
+      (needs.fixtures.result == 'success' ||
+       (needs.fixtures.result == 'skipped' && needs.preflight.outputs.fixture-hit == 'true'))
     name: Native render (${{ matrix.platform }})
     strategy:
       fail-fast: false
