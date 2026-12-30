@@ -1466,7 +1466,7 @@ effects. The older 264/343 run lacks per-route totals and remains unexplained.
 ### H9 · Private entry, detail and pending price snapshot
 
 With the same packaged provider, the following additional test passed in
-98.20 s. Workspace formatting and records_catalog Clippy also passed.
+98.43 s. Workspace formatting and records_catalog Clippy also passed.
 
 ```sh
 cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog portfolio::private_entry -- --ignored --nocapture
@@ -1478,7 +1478,9 @@ revision 2 proposed price of £620,000 and seller-only contract request.
 The synthetic local buyer and seller map to their respective test actors
 in acme. Each has a separate finalized snapshot under the same sale ID and
 request ID. Reopening the signed provider, replaying the import and reading
-each snapshot returned the same 19 fields. Neither actor could read the
-other sale and an unassigned actor could not read this sale. The target
+each snapshot returned the same 19 fields. The first run checked a missing second sale. After review the test
+also imported sale-1 for the synthetic firm. The firm successfully read
+that sale after restart. Neither client could read it, and the unassigned
+actor could not read sale-0. The target
 dump was unchanged on replay and all source file bytes matched. No action
 grant was imported. This is archival readback, not live task authorization.

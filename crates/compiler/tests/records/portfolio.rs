@@ -187,7 +187,11 @@ fn projection(source: &std::path::Path, user: &str, query: &str) -> Value {
         .arg(source)
         .args([".parameter init", ".parameter set ?1 local"])
         .arg(format!(".parameter set ?2 {user}"))
-        .arg(".parameter set ?3 'sale-0'")
+        .arg(if user == "firm" {
+            ".parameter set ?3 'sale-1'"
+        } else {
+            ".parameter set ?3 'sale-0'"
+        })
         .arg(query)
         .output()
         .unwrap();
@@ -308,9 +312,32 @@ async fn private_entry_and_price_snapshots() {
         value(invoke(&db, user, &load, request.clone()).await);
         expected.push((user, request, view));
     }
+    // Positive control: sale-1 is present in this same store. Use the
+    // firm's portfolio layout, which has no single-case home assignment.
+    let firm_view = |source: &std::path::Path| {
+        let mut view = projection(source, "firm", detail);
+        let home = projection(source, "firm", entry);
+        assert_eq!(home["layout"], "portfolio");
+        assert_eq!(view["case_id"], "sale-1");
+        for field in ["workspace_title", "layout"] {
+            view[field] = home[field].clone();
+        }
+        view
+    };
+    let firm = firm_view(&sources[0].0);
+    for (file, _) in &sources[1..] {
+        assert_eq!(firm_view(file), firm);
+    }
+    let mut other = firm.clone();
+    other["request_id"] = json!("copy");
+    value(invoke(&db, "firm", &load, other).await);
     drop(db);
     let db = open().await;
     let before = sqlite_snapshot(&dest);
+    assert_eq!(
+        value(invoke(&db, "firm", &read, json!({"id":"sale-1"})).await),
+        firm
+    );
     for (user, request, view) in expected {
         value(invoke(&db, user, &load, request).await);
         assert_eq!(
