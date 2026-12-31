@@ -168,3 +168,33 @@ export function verifyPassage(start, side, bytes) {
     );
   }
 }
+
+export function verifyExecutedPassage(project, start, side, record) {
+  const { evidence } = start;
+  assert.match(evidence.publication, /^[0-9a-f]{64}$/);
+  const directory = evidence.submission ? "incoming" : "publications";
+  const bytes = readFileSync(join(project, directory, evidence.publication));
+  const input = { ...start.input };
+  if (evidence.passage) {
+    const { field, offset, length, sha256 } = evidence.passage;
+    assert.equal(field, "prompt");
+    assert.ok(
+      Number.isSafeInteger(offset) &&
+        offset >= 0 &&
+        Number.isSafeInteger(length) &&
+        length > 0 &&
+        offset + length <= bytes.length,
+    );
+    const selection = bytes.subarray(offset, offset + length);
+    assert.ok(hash(selection) === sha256, "changed excerpt");
+    input.prompt += new TextDecoder("utf-8", { fatal: true }).decode(selection);
+  }
+  assert.ok(
+    record.actor === side + "_service" &&
+      record.route === start.route &&
+      record.contract === start.contract &&
+      record.input_json === JSON.stringify(input),
+    "unexpected finding input",
+  );
+  verifyPassage({ ...start, input }, side, bytes);
+}

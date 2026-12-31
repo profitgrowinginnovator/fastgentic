@@ -5,7 +5,7 @@ import { backup, DatabaseSync } from "node:sqlite";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import assert from "node:assert/strict";
-import { verifyPassage, verifyDelivery } from "./house-auto-delivery.mjs";
+import { verifyExecutedPassage, verifyDelivery } from "./house-auto-delivery.mjs";
 import { verifyReceipt } from "./house-signature-proofs.mjs";
 const [root, remote, variant] = process.argv.slice(2);
 const prepared = variant === "--prepared";
@@ -207,11 +207,7 @@ if (prepared) {
           ).get(matches[0].execution);
           assert.ok(row, "missing completed finding");
           const record = JSON.parse(row.record);
-          assert.ok(record.actor === runner && record.route === start.route &&
-            record.contract === start.contract &&
-            record.input_json === JSON.stringify(start.input), "unexpected finding input");
-          const directory = evidence.submission ? "incoming" : "publications";
-          verifyPassage(start, side, readFileSync(join(project, directory, evidence.publication)));
+          verifyExecutedPassage(project, start, side, record);
           if (evidence.submission) {
             const submission = db
               .prepare(

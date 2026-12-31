@@ -1,3 +1,4 @@
+import { verifyExecutedPassage } from "./house-auto-delivery.mjs";
 import { checkEntry } from "./house-warmup.mjs";
 // Installed synthetic fixture. Only the controller and two submitters log in.
 // No browser, conveyancer session or worker credential is used by this client.
@@ -126,6 +127,35 @@ async function check(buyer, seller, prior = []) {
           jobs.map((j) => [j.actor, j.id]),
           findings.map((j) => [j.actor, j.id]),
         );
+        const project = join(root, "workspace/project");
+        const groups = JSON.parse(readFileSync(join(project, "profile.json")))
+          .continuations.activated;
+        for (const [index, job] of jobs.entries()) {
+          const group = groups.find((g) => g.runner === job.actor);
+          if (!group?.starts.some((s) => s.evidence.passage)) continue;
+          const record = JSON.parse(job.record);
+          const matches = group.starts.filter(
+            ({ key, evidence }) =>
+              createHash("sha256")
+                .update(
+                  JSON.stringify([
+                    record.tenant,
+                    job.actor,
+                    evidence.reader,
+                    key,
+                  ]),
+                )
+                .digest("hex") === findings[index].digest,
+          );
+          assert.equal(matches.length, 1);
+          assert.ok(matches[0].evidence.passage);
+          verifyExecutedPassage(
+            project,
+            matches[0],
+            job.actor.split("_")[0],
+            record,
+          );
+        }
         const fingerprints = jobs.map((job, index) =>
           createHash("sha256")
             .update(JSON.stringify([job, findings[index]]))

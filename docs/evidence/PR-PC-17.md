@@ -2067,3 +2067,46 @@ check-sources passed. The inventory still contains 112 granted SQL
 statements and 21 other retained SQL files. These tests cover recovery
 of the existing installations. They do not establish parity for replacing
 those paths with shared record plans.
+
+### H7 · Runtime passage retrieval on 31 December 2026
+
+The activated service can append a single policy-selected UTF-8 byte range
+to an existing string input. The signed job pins the input field, offset,
+length, passage SHA-256 and whole publication SHA-256. The gateway uses
+the same verified bytes as the evidence check. Incoming submissions
+require a matching receipt from the private reader first. No file grant
+or lookup path reaches the worker. The input limit still applies after
+JSON encoding. The original fixed inputs remain supported.
+
+The [disposable fixture](../../sdk/tests/house-passage-fixture.mjs) selects
+a unique occurrence of each of the six original passages, removes the
+text from the corresponding start input and updates the directory and
+activation grants for the resulting policies before test publication.
+The public demo template remains compatible with the released CLI.
+Run with the locally built candidate runtime and the H18 assisted
+settings, model objects and descriptor.
+
+```sh
+node sdk/tests/house-passage-fixture.mjs "$candidate/app" "$scratch/app"
+export FASTGENTIC_PACKAGE="$scratch/app"
+export FASTGENTIC_RETAINED_RUNTIME="$candidate_runtime"
+cargo test --offline --locked -p fastgentic --bin fastgentic installed_service_pickup_without_browser -- --ignored --nocapture
+```
+
+The local 0.5.6 development executable had SHA-256
+d49c80c2cdeeea5fe64e746f39e42a6726e4ad4e6a36ea25d3cee5d4202a4b90.
+The signed application source remained
+e38db4e92bb36b84813c5d0a66316da012a25f42abf82c4ed3d3dd8ab1fd82eb.
+On macOS arm64 the run passed in 242.74 seconds with Gemma 3. The
+services produced two findings each without participant tabs. Pause
+and restart preserved the executions. On resume, the submitted buyer
+and seller evidence each produced one new finding. The audit matched
+the recorded inputs with the source bytes and found no changes to human
+decisions. Local, loopback and offline cache installations matched.
+
+The CLI suite passed 93 tests with six opt-in tests skipped by default.
+The SDK passed 104. Targeted Clippy and formatting passed. Negative
+unit cases cover changed bytes, invalid bounds, an incomplete UTF-8
+character, a non-string destination and encoded size limits. This test
+does not exercise arbitrary new publications, human escalation on model
+uncertainty or the full 25-step sale without browser coordination.
