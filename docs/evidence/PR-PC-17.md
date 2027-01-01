@@ -2289,3 +2289,51 @@ f3882e3ef4c9a6f75c13cf2ca20a7abc2f2cbf61bdeb8839d93a5992f7e38aca.
 The exception path blocked completion. These runs used synthetic records
 and the local 0.5.7 CLI. The SDK passed 112 tests. The migration inventory
 passed with 30 retirements and 110 remaining SQL files.
+
+### Shared settlement and clearance guards, 1 January 2027
+
+Independent reviewer /root/review accepted six source retirements and the
+prior house recovery decisions at 5624af62. The offline fixture derives
+six provider statements from two JSON plans. It checks the ordered inputs
+and binds the operation to its grant. Existing SQLite views and triggers
+still decide eligibility. This change removes duplicate source statements
+and preserves the original SQL at execution.
+
+Node 24.18.0 passed scripts/check-migration-inventory.mjs including all
+three recovery suites, 114 SDK tests and 13 demo input tests. The package
+audit compared both fresh packages with the same webchat bundle and six
+generated statements in each. The 140 historical files now comprise 36
+retired, 41 used by one or both packages and 63 outside both. Of the 104
+remaining, 83 are statements and 21 are schemas.
+
+The two local packages share web/app.js SHA-256
+`6bd71355cdfb96bbefb4599db3561a155c95e734f2427d54ee42314d3da73a3f`.
+The manual SQL release JSON hashes to
+`79965932128be52e87e3b2ae3f8d44f5f5edb6e927d9f1fabc166f0fa3a13d2c`
+and assisted to
+`7363ec0da5ebad10a78dc3dc12f3ed4690bfe3a0e7236a83f1f015f983582832`.
+
+The installed 0.5.7 prepare_built_portable_package harness passed the
+interactive assisted sale with Gemma 3 in 458.34 seconds. All five tabs
+opened. The reopened snapshot recorded 266 completed executions and
+343 effect receipts. The audit matched each assigned decision once and
+verified the local, loopback and offline package copies. This test still
+uses browser sequencing and a synthetic publisher.
+
+The full manual package passed in 457.92 seconds with 515 completed
+executions and 588 effect receipts. Both document formats, exchange,
+registration, exact decision counts, snapshot reopen and offline cache
+passed. The initial setup rejected an assisted-only deployment setting.
+The successful manual rehearsal omitted that setting. Two initial invokes
+returned HTTP 401 for seller and buyer conveyancer. All five tabs reached
+the case without intervention.
+
+The [route comparison](pc17/guard-routes.tsv) reconciles both columns to
+each log's execution and effect totals. Against the prior 520/593 manual
+retry, document reads fell from 223 to 218. All other 21 manual routes and
+all 32 assisted routes matched. These aggregate counts do not establish
+why the number of document reads varied.
+
+An isolated manual launch of the same package with FASTGENTIC_COMPLETE_SALE=0
+verified all five automatic tabs without an HTTP 401. Entry returned HTTP
+200. This single retry does not identify the cause of the earlier errors.

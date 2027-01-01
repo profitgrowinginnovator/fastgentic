@@ -6,7 +6,7 @@
     "compatibility": "Retain historical data, released artifacts and portfolio detail readers.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "6435656a3699f2cf3868e5487943bd8f3ddcae9c735a30f9aaeb1184357ec38e"
+    "sha256": "fb1c2d5d2f82495e3371f25d43ed9978d97aab4f017fc93b64bc617bb75a2b15"
   },
   {
     "path": "examples/house-buying/portfolio/statements/settlement_receipt.sql",
@@ -15,7 +15,7 @@
     "compatibility": "Retain historical data, released artifacts and portfolio detail readers.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "5e6ec285ed838e03ecb9759fc74de0bafcfb5eca66813539d3d12ab3b2be63b7"
+    "sha256": "7b211568c2884bca7a762920555b13ac0d4fc74a7c78f7297b414d47f719c2cb"
   },
   {
     "path": "examples/house-buying/portfolio/statements/settlement_record.sql",
@@ -24,7 +24,7 @@
     "compatibility": "Retain historical data, released artifacts and portfolio detail readers.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "686627fc9b6a218126169dfccd141d2f594ec8354c3cac103b0159059eca69f0"
+    "sha256": "7d8637743f6cf63dd0260198b940dd24c3fd535e453bf347540898e389f725e8"
   },
   {
     "path": "examples/house-buying/portfolio/statements/matter_detail.sql",
@@ -33,7 +33,7 @@
     "compatibility": "Keep original installations and data intact. Upgrade a copy before selecting current queries.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/portfolio-retirement.md",
-    "sha256": "80eaca1304f99a90dae41a4ffa21495b176bb8d5a3c5a5ec9093e6a10608794a"
+    "sha256": "b78817656c478a1fe8eef5a86a3085dac2c277cd05f09c7ca6233275453bc453"
   },
   {
     "path": "examples/house-buying/portfolio/statements/matter_detail_sale.sql",
@@ -42,7 +42,7 @@
     "compatibility": "Keep original installations and data intact. Upgrade a copy before selecting current queries.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/portfolio-retirement.md",
-    "sha256": "5cb820a407fc8da214fe325af8e726e547832b6395cfe7b2b2ed41e3113e891e"
+    "sha256": "75e738e9cb53f5bf05e6aaec1cfd84b4301f043ec7856e42955275e87c8108a4"
   },
   {
     "path": "examples/house-buying/portfolio/statements/matter_detail_tasks.sql",
@@ -51,7 +51,7 @@
     "compatibility": "Keep original installations and data intact. Upgrade a copy before selecting current queries.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/portfolio-retirement.md",
-    "sha256": "097c09dda77b8b00294e87c71067c246de4e2e51802436a0ff384c6ad4135cce"
+    "sha256": "73ea822fdf3171a037bc78f50175a4b29d4a40c0f42145e82a6e00147ce089fe"
   },
   {
     "path": "examples/house-buying/portal/exchange-set.sql",
@@ -60,7 +60,7 @@
     "compatibility": "Keep original installations and data intact. Upgrade a copy before selecting current queries.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/exchange-retirement.md",
-    "sha256": "cd495b9022957a0693c17fb16b338acf01970a89062dd498cc1318317863d74f"
+    "sha256": "ac31f99e1a44d3e09df4c6ce22a51666b76ea59eae4ab58c60ff54046f2a67a7"
   },
   {
     "path": "examples/house-buying/coordinator/statements/create_case_get.sql",
@@ -268,5 +268,59 @@
     "suite": "seller-recovery",
     "evidence": "docs/cleanup/seller-receipts.md",
     "sha256": "917f8d4f8d2c89ff7688ad1865f0bd2ea4d63ed105495aa379aa9ff2238f30ce"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/settlement_check.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/settlement-review.md",
+    "sha256": "44da9b7b7feafeba62f8a0420a52e7591282bd5e3e6b9c0cd3e43218616bc54b"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/settlement_apply.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/settlement-review.md",
+    "sha256": "77b70aec7fd10729e12ed78d29b275aab6ea039ade128dc0eee84451caa7de3c"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/settlement_result.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/settlement-review.md",
+    "sha256": "9dd76b252bfced28b1924da4e9c7e53776e94e9b7f5ee8a180265f69a566b4b0"
+  },
+  {
+    "path": "examples/house-buying/clearance/statements/clearance_check.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/settlement-review.md",
+    "sha256": "e1c5a30fc83e848c00df2f3c0d76742b954a442641faa3065c3ac821f8b7153f"
+  },
+  {
+    "path": "examples/house-buying/clearance/statements/clearance_apply.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/settlement-review.md",
+    "sha256": "453c2379cdb9ba0823cec712750e2fc4b9f9ac27e6d9577796189c76ef655cb6"
+  },
+  {
+    "path": "examples/house-buying/clearance/statements/clearance_result.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/settlement-review.md",
+    "sha256": "22cee7bcdd4e420a483ab9acb1faac1e90248efd716403ed9cab5983177694f3"
   }
 ]
