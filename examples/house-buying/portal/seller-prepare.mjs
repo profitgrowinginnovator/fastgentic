@@ -1,3 +1,4 @@
+import plans from "../../../sdk/tests/house-record-plan.cjs";
 import {
   configureReadiness,
   installReadiness,
@@ -71,6 +72,7 @@ const stage = mkdtempSync(join(dir, "authoring-"));
 try {
   writeFileSync(join(dir, ".gitignore"), "*\n");
   cpSync(source, stage, { recursive: true });
+  plans.stage(source, stage);
   const app = read(join(stage, "application.json")),
     rec = read(join(stage, "records.json"));
   if (reviewFile === "--federated-inbox") {

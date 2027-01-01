@@ -1,3 +1,4 @@
+import plans from "./house-record-plan.cjs";
 // Synthetic upstream legal clearance and agreed-price delivery. Only the
 // signed funding flow can write a confirmation in this scenario.
 import { attestations } from "./record-attestations.mjs";
@@ -29,7 +30,7 @@ export async function verifySources({
   const firm = new DatabaseSync(join(project, "buyer-records/business.sqlite"));
   const cid = "CASE-01";
   const ready = () =>
-    firm.prepare(read("statements/buyer_readiness_receipt.sql")).get(cid, 2);
+    firm.prepare(plans.lookup(funding,"statements/buyer_readiness_receipt")).get(cid, 2);
   try {
     assert.equal(ready().status, "blocked");
     const deal = db

@@ -1,0 +1,378 @@
+{
+  "version": 1,
+  "operations": {
+    "funding_open": {
+      "select": [
+        {
+          "value": {
+            "exists": {
+              "select": [{"value":1}],
+              "from": {"ref":"funding_due"},
+              "where": [
+                "and",
+                [
+                  "and",
+                  [
+                    "and",
+                    [
+                      "and",
+                      ["and",["and",["=",{"ref":"tenant"},{"param":1}],["=",{"ref":"actor"},{"param":2}]],["=",{"ref":"case_id"},{"param":3}]],
+                      ["=",{"ref":"revision"},{"param":4}]
+                    ],
+                    ["=",{"ref":"source"},{"param":5}]
+                  ],
+                  ["=",{"ref":"amount_pence"},{"param":6}]
+                ],
+                ["=",{"ref":"evidence"},{"param":7}]
+              ]
+            }
+          },
+          "as": "eligible"
+        },
+        {"value":{"param":1},"as":"tenant"},
+        {"value":{"param":2},"as":"actor"}
+      ]
+    },
+    "funding_record": {
+      "insert": "funding_decision",
+      "columns": ["tenant","actor","case_id","revision","source","amount_pence","evidence"],
+      "rows": {
+        "select": [
+          {"value":{"ref":"tenant"}},
+          {"value":{"ref":"actor"}},
+          {"value":{"ref":"case_id"}},
+          {"value":{"ref":"revision"}},
+          {"value":{"ref":"source"}},
+          {"value":{"ref":"amount_pence"}},
+          {"value":{"ref":"evidence"}}
+        ],
+        "from": {"ref":"funding_due"},
+        "where": [
+          "and",
+          [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                ["and",["and",["=",{"ref":"tenant"},{"param":1}],["=",{"ref":"actor"},{"param":2}]],["=",{"ref":"case_id"},{"param":3}]],
+                ["=",{"ref":"revision"},{"param":4}]
+              ],
+              ["=",{"ref":"source"},{"param":5}]
+            ],
+            ["=",{"ref":"amount_pence"},{"param":6}]
+          ],
+          ["=",{"ref":"evidence"},{"param":7}]
+        ]
+      }
+    },
+    "funding_result": {
+      "select": [
+        {"value":["and",["=",{"fn":"changes","args":[]},1],["is not",{"ref":"d.evidence"},null]],"as":"recorded"},
+        {
+          "value": {
+            "branches": [{"when":["is",{"ref":"d.evidence"},null],"then":{"literal":"Verification unavailable"}}],
+            "otherwise": {"literal":"Funding evidence confirmed"}
+          },
+          "as": "decision"
+        },
+        {
+          "value": {
+            "branches": [{"when":["is",{"ref":"d.evidence"},null],"then":{"literal":""}}],
+            "otherwise": {
+              "fn": "printf",
+              "args": [
+                {"literal":"%d of 3 · £%,d.%02d"},
+                {"fn":"count","args":[{"ref":"f.source"}]},
+                ["/",{"fn":"sum","args":[{"ref":"f.amount_pence"}]},100],
+                ["%",{"fn":"sum","args":[{"ref":"f.amount_pence"}]},100]
+              ]
+            }
+          },
+          "as": "balance"
+        }
+      ],
+      "from": {"rows":{"select":[{"value":1}]}},
+      "joins": [
+        {
+          "kind": "left",
+          "source": {"ref":"funding_decision","alias":"d"},
+          "on": [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                [
+                  "and",
+                  [
+                    "and",
+                    ["and",["and",["=",{"fn":"changes","args":[]},1],["=",{"ref":"d.tenant"},{"param":1}]],["=",{"ref":"d.actor"},{"param":2}]],
+                    ["=",{"ref":"d.case_id"},{"param":3}]
+                  ],
+                  ["=",{"ref":"d.revision"},{"param":4}]
+                ],
+                ["=",{"ref":"d.source"},{"param":5}]
+              ],
+              ["=",{"ref":"d.amount_pence"},{"param":6}]
+            ],
+            ["=",{"ref":"d.evidence"},{"param":7}]
+          ]
+        },
+        {
+          "kind": "left",
+          "source": {"ref":"funding_evidence","alias":"f"},
+          "on": [
+            "and",
+            ["and",["=",{"ref":"f.case_id"},{"ref":"d.case_id"}],["=",{"ref":"f.revision"},{"ref":"d.revision"}]],
+            ["is not",{"ref":"f.evidence"},null]
+          ]
+        }
+      ]
+    },
+    "funding_tasks": {
+      "select": [
+        {
+          "value": {
+            "branches": [{"when":["is",{"ref":"a.case_id"},null],"then":{"literal":""}}],
+            "otherwise": {
+              "fn": "json_object",
+              "args": [
+                {"literal":"case_id"},
+                {"ref":"a.case_id"},
+                {"literal":"revision"},
+                {"ref":"a.revision"},
+                {"literal":"source"},
+                {"ref":"a.source"},
+                {"literal":"amount_pence"},
+                {"ref":"a.amount_pence"},
+                {"literal":"evidence"},
+                {"ref":"a.evidence"}
+              ]
+            }
+          },
+          "as": "funding_task"
+        },
+        {
+          "value": {
+            "branches": [{"when":["is",{"ref":"a.case_id"},null],"then":{"literal":""}}],
+            "otherwise": {
+              "fn": "printf",
+              "args": [
+                {"literal":"%s · £%,d.%02d · Revision %d · SHA-256 %s"},
+                {
+                  "match": {"ref":"a.source"},
+                  "branches": [{"when":{"literal":"mortgage"},"then":{"literal":"Mortgage"}},{"when":{"literal":"gift"},"then":{"literal":"Gift"}}],
+                  "otherwise": {"literal":"Savings"}
+                },
+                ["/",{"ref":"a.amount_pence"},100],
+                ["%",{"ref":"a.amount_pence"},100],
+                {"ref":"a.revision"},
+                {"ref":"a.evidence"}
+              ]
+            }
+          },
+          "as": "funding_summary"
+        }
+      ],
+      "from": {"rows":{"select":[{"value":1}]}},
+      "joins": [
+        {
+          "kind": "left",
+          "source": {"ref":"funding_due","alias":"a"},
+          "on": ["and",["and",["=",{"ref":"a.tenant"},{"param":1}],["=",{"ref":"a.actor"},{"param":2}]],["=",{"ref":"a.case_id"},{"param":3}]]
+        }
+      ],
+      "orderBy": [
+        {
+          "match": {"ref":"a.source"},
+          "branches": [{"when":{"literal":"mortgage"},"then":1},{"when":{"literal":"savings"},"then":2}],
+          "otherwise": 3
+        }
+      ],
+      "limit": 1
+    }
+  },
+  "migrations": {
+    "assignments": [
+      {"transaction":"begin"},
+      {
+        "ifMissing": true,
+        "table": "funding_assignment",
+        "fields": [
+          {"name":"tenant","type":"TEXT","rules":[{"required":true}]},
+          {"name":"actor","type":"TEXT","rules":[{"required":true}]},
+          {"name":"submitter","type":"TEXT","rules":[{"required":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"revision","type":"INTEGER","rules":[{"required":true}]},
+          {"name":"source","type":"TEXT","rules":[{"required":true}]},
+          {"name":"amount_pence","type":"INTEGER","rules":[{"required":true},{"check":["between",{"ref":"amount_pence"},0,100000000000]}]},
+          {
+            "name": "evidence",
+            "type": "TEXT",
+            "rules": [
+              {"required":true},
+              {"check":["and",["=",{"fn":"length","args":[{"ref":"evidence"}]},64],["not glob",{"ref":"evidence"},{"literal":"*[^0-9a-f]*"}]]}
+            ]
+          },
+          {"primary":["case_id","revision","source"]},
+          {"unique":["tenant","case_id","revision","evidence"]},
+          {"check":["<>",{"ref":"actor"},{"ref":"submitter"}]},
+          {"foreign":["case_id","revision","source"],"references":"funding_evidence","fields":["case_id","revision","source"]}
+        ],
+        "strict": true
+      },
+      {"removeView":"funding_due"},
+      {
+        "view": "funding_due",
+        "rows": {
+          "select": [{"value":{"ref":"a.*"}}],
+          "from": {"ref":"funding_assignment","alias":"a"},
+          "joins": [
+            {"kind":"inner","source":{"ref":"funding_evidence","alias":"f"},"using":["case_id","revision","source","amount_pence"]},
+            {"kind":"inner","source":{"ref":"offer","alias":"o"},"using":["case_id","revision"]}
+          ],
+          "where": [
+            "and",
+            [
+              "and",
+              ["and",["=",{"ref":"o.status"},{"literal":"accepted"}],["is",{"ref":"f.evidence"},null]],
+              {
+                "not": {
+                  "exists": {
+                    "select": [{"value":1}],
+                    "from": {"ref":"offer","alias":"p"},
+                    "where": ["and",["=",{"ref":"p.case_id"},{"ref":"o.case_id"}],["=",{"ref":"p.status"},{"literal":"proposed"}]]
+                  }
+                }
+              }
+            ],
+            {
+              "group": [
+                "or",
+                ["or",["<>",{"ref":"a.source"},{"literal":"gift"}],["=",{"ref":"a.amount_pence"},0]],
+                {
+                  "exists": {
+                    "select": [{"value":1}],
+                    "from": {"ref":"review_requirement","alias":"q"},
+                    "joins": [
+                      {
+                        "kind": "inner",
+                        "source": {"ref":"review_clearance","alias":"c"},
+                        "on": [
+                          "and",
+                          [
+                            "and",
+                            ["and",["=",{"ref":"c.case_id"},{"ref":"q.case_id"}],["=",{"ref":"c.finding"},{"ref":"q.finding"}]],
+                            ["=",{"ref":"c.version"},{"ref":"q.version"}]
+                          ],
+                          ["=",{"ref":"c.digest"},{"ref":"q.digest"}]
+                        ]
+                      }
+                    ],
+                    "where": [
+                      "and",
+                      [
+                        "and",
+                        [
+                          "and",
+                          [
+                            "and",
+                            ["and",["=",{"ref":"q.case_id"},{"ref":"a.case_id"}],["=",{"ref":"c.offer_revision"},{"ref":"a.revision"}]],
+                            ["=",{"ref":"q.finding"},{"literal":"gifted_deposit"}]
+                          ],
+                          ["=",{"ref":"q.digest"},{"ref":"a.evidence"}]
+                        ],
+                        ["=",{"fn":"length","args":[{"ref":"c.attestation"}]},64]
+                      ],
+                      ["not glob",{"ref":"c.attestation"},{"literal":"*[^0-9a-f]*"}]
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "ifMissing": true,
+        "table": "funding_decision",
+        "fields": [
+          {"name":"tenant","type":"TEXT","rules":[{"required":true}]},
+          {"name":"actor","type":"TEXT","rules":[{"required":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"revision","type":"INTEGER","rules":[{"required":true}]},
+          {"name":"source","type":"TEXT","rules":[{"required":true}]},
+          {"name":"amount_pence","type":"INTEGER","rules":[{"required":true}]},
+          {"name":"evidence","type":"TEXT","rules":[{"required":true}]},
+          {"primary":["case_id","revision","source"]}
+        ],
+        "strict": true
+      },
+      {
+        "ifMissing": true,
+        "trigger": "funding_commit",
+        "timing": "after",
+        "event": "insert",
+        "on": "funding_decision",
+        "actions": [
+          {
+            "update": "funding_evidence",
+            "set": [{"field":"evidence","value":{"ref":"NEW.evidence"}}],
+            "where": [
+              "and",
+              [
+                "and",
+                [
+                  "and",
+                  [
+                    "and",
+                    ["and",["=",{"ref":"case_id"},{"ref":"NEW.case_id"}],["=",{"ref":"revision"},{"ref":"NEW.revision"}]],
+                    ["=",{"ref":"source"},{"ref":"NEW.source"}]
+                  ],
+                  ["=",{"ref":"amount_pence"},{"ref":"NEW.amount_pence"}]
+                ],
+                ["is",{"ref":"evidence"},null]
+              ],
+              {
+                "exists": {
+                  "select": [{"value":1}],
+                  "from": {"ref":"funding_due","alias":"a"},
+                  "where": [
+                    "and",
+                    [
+                      "and",
+                      [
+                        "and",
+                        [
+                          "and",
+                          [
+                            "and",
+                            ["and",["=",{"ref":"a.tenant"},{"ref":"NEW.tenant"}],["=",{"ref":"a.actor"},{"ref":"NEW.actor"}]],
+                            ["=",{"ref":"a.case_id"},{"ref":"NEW.case_id"}]
+                          ],
+                          ["=",{"ref":"a.revision"},{"ref":"NEW.revision"}]
+                        ],
+                        ["=",{"ref":"a.source"},{"ref":"NEW.source"}]
+                      ],
+                      ["=",{"ref":"a.amount_pence"},{"ref":"NEW.amount_pence"}]
+                    ],
+                    ["=",{"ref":"a.evidence"},{"ref":"NEW.evidence"}]
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "select": [
+              {
+                "value": {"branches":[{"when":["<>",{"fn":"changes","args":[]},1],"then":{"raise":"ABORT","message":{"literal":"Stale funding evidence"}}}]}
+              }
+            ]
+          }
+        ]
+      },
+      {"transaction":"commit"}
+    ]
+  }
+}

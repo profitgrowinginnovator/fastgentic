@@ -1,12 +1,15 @@
+import plans from "../../../sdk/tests/house-record-plan.cjs";
 // Exhaustively compare the public indicator to the coordinator exchange command.
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-const sql = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const sql = (name) => name.endsWith(".json")
+  ? readFileSync(new URL(name, import.meta.url), "utf8")
+  : plans.lookup(new URL("./", import.meta.url),name);
 const db = new DatabaseSync(":memory:");
 try {
-  db.exec(sql("../coordinator/schema.sql"));
-  const current = db.prepare(sql("../coordinator/statements/exchange_set.sql"));
+  db.exec(sql("../coordinator/schema"));
+  const current = db.prepare(sql("../coordinator/statements/exchange_set"));
   const evidence = "a".repeat(64);
   for (let mask = 0; mask < 256; mask++) {
     db.exec("SAVEPOINT scenario");

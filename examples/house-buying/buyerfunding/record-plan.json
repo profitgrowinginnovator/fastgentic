@@ -1,0 +1,395 @@
+{
+  "version": 1,
+  "operations": {
+    "buyer_readiness_receipt": {
+      "with": [
+        {
+          "name": "snapshot",
+          "rows": {
+            "select": [
+              {"value":{"ref":"o.case_id"}},
+              {"value":{"ref":"o.revision"}},
+              {"value":{"ref":"o.price_pence"}},
+              {
+                "value": {
+                  "group": {
+                    "select": [{"value":{"fn":"count","args":[{"all":true}]}}],
+                    "from": {"ref":"funding_evidence","alias":"f"},
+                    "where": [
+                      "and",
+                      ["and",["=",{"ref":"f.case_id"},{"ref":"o.case_id"}],["=",{"ref":"f.revision"},{"ref":"o.revision"}]],
+                      ["is not",{"ref":"f.evidence"},null]
+                    ]
+                  }
+                },
+                "as": "verified_sources"
+              },
+              {
+                "value": {
+                  "group": {
+                    "select": [{"value":{"fn":"sum","args":[{"ref":"amount_pence"}]}}],
+                    "from": {"ref":"funding_evidence","alias":"f"},
+                    "where": ["and",["=",{"ref":"f.case_id"},{"ref":"o.case_id"}],["=",{"ref":"f.revision"},{"ref":"o.revision"}]]
+                  }
+                },
+                "as": "funds"
+              },
+              {
+                "value": {
+                  "group": {
+                    "select": [{"value":{"fn":"count","args":[{"all":true}]}}],
+                    "from": {"ref":"review_requirement","alias":"r"},
+                    "where": ["=",{"ref":"r.case_id"},{"ref":"o.case_id"}]
+                  }
+                },
+                "as": "required_reviews"
+              },
+              {
+                "value": {
+                  "group": {
+                    "select": [{"value":{"fn":"count","args":[{"all":true}]}}],
+                    "from": {"ref":"review_clearance","alias":"c"},
+                    "joins": [
+                      {
+                        "kind": "inner",
+                        "source": {"ref":"review_requirement","alias":"r"},
+                        "on": [
+                          "and",
+                          [
+                            "and",
+                            ["and",["=",{"ref":"c.case_id"},{"ref":"r.case_id"}],["=",{"ref":"c.finding"},{"ref":"r.finding"}]],
+                            ["=",{"ref":"c.version"},{"ref":"r.version"}]
+                          ],
+                          ["=",{"ref":"c.digest"},{"ref":"r.digest"}]
+                        ]
+                      }
+                    ],
+                    "where": ["and",["=",{"ref":"c.case_id"},{"ref":"o.case_id"}],["=",{"ref":"c.offer_revision"},{"ref":"o.revision"}]]
+                  }
+                },
+                "as": "cleared_reviews"
+              }
+            ],
+            "from": {"ref":"offer","alias":"o"},
+            "where": ["and",["=",{"ref":"o.case_id"},{"param":1}],["=",{"ref":"o.revision"},{"param":2}]]
+          }
+        }
+      ],
+      "select": [
+        {"value":{"ref":"case_id"}},
+        {"value":{"ref":"revision"}},
+        {"value":{"ref":"price_pence"}},
+        {"value":{"ref":"verified_sources"}},
+        {"value":{"ref":"required_reviews"}},
+        {"value":{"ref":"cleared_reviews"}},
+        {
+          "value": {
+            "branches": [
+              {
+                "when": [
+                  "and",
+                  ["and",["and",["=",{"ref":"verified_sources"},3],["=",{"ref":"funds"},{"ref":"price_pence"}]],[">",{"ref":"required_reviews"},0]],
+                  ["=",{"ref":"required_reviews"},{"ref":"cleared_reviews"}]
+                ],
+                "then": {"literal":"ready"}
+              }
+            ],
+            "otherwise": {"literal":"blocked"}
+          },
+          "as": "status"
+        }
+      ],
+      "from": {"ref":"snapshot"}
+    },
+    "confirm_source_apply": {
+      "insert": "funding_evidence",
+      "rows": {
+        "select": [{"value":{"ref":"case_id"}},{"value":{"ref":"revision"}},{"value":{"param":3}},{"value":{"param":4}},{"value":{"param":5}}],
+        "from": {"ref":"offer"},
+        "where": [
+          "and",
+          [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                ["and",["=",{"ref":"case_id"},{"param":1}],["=",{"ref":"revision"},{"param":2}]],
+                ["in",{"param":3},[{"literal":"mortgage"},{"literal":"savings"},{"literal":"gift"}]]
+              ],
+              ["between",{"param":4},0,{"ref":"price_pence"}]
+            ],
+            ["=",{"fn":"length","args":[{"param":5}]},64]
+          ],
+          ["not glob",{"param":5},{"literal":"*[^0-9a-f]*"}]
+        ]
+      },
+      "conflict": ["case_id","revision","source"],
+      "change": {
+        "set": [{"field":"evidence","value":{"ref":"excluded.evidence"}}],
+        "where": ["and",["is",{"ref":"funding_evidence.evidence"},null],["=",{"ref":"funding_evidence.amount_pence"},{"ref":"excluded.amount_pence"}]]
+      }
+    },
+    "confirm_source_receipt": {
+      "select": [
+        {"value":{"ref":"case_id"}},
+        {"value":{"ref":"revision"}},
+        {"value":{"ref":"source"}},
+        {"value":{"ref":"amount_pence"}},
+        {"value":{"ref":"evidence"}}
+      ],
+      "from": {"ref":"funding_evidence"},
+      "where": [
+        "and",
+        [
+          "and",
+          ["and",["and",["=",{"ref":"case_id"},{"param":1}],["=",{"ref":"revision"},{"param":2}]],["=",{"ref":"source"},{"param":3}]],
+          ["=",{"ref":"amount_pence"},{"param":4}]
+        ],
+        ["=",{"ref":"evidence"},{"param":5}]
+      ]
+    },
+    "propose_offer": {
+      "insert": "offer",
+      "columns": ["case_id","revision","price_pence","status"],
+      "rows": {
+        "select": [{"value":{"ref":"case_id"}},{"value":["+",{"ref":"revision"},1]},{"value":{"param":3}},{"value":{"literal":"proposed"}}],
+        "from": {"ref":"offer"},
+        "where": [
+          "and",
+          [
+            "and",
+            ["and",["and",["=",{"ref":"case_id"},{"param":1}],["=",{"ref":"revision"},{"param":2}]],["=",{"ref":"status"},{"literal":"accepted"}]],
+            ["<>",{"param":3},{"ref":"price_pence"}]
+          ],
+          ["between",{"param":3},1,100000000000]
+        ]
+      },
+      "conflict": ["case_id","revision"]
+    },
+    "read_balance": {
+      "with": [
+        {
+          "name": "funds",
+          "rows": {
+            "select": [
+              {"value":{"ref":"case_id"}},
+              {"value":{"ref":"revision"}},
+              {"value":{"fn":"SUM","args":[{"ref":"amount_pence"}]},"as":"confirmed_pence"}
+            ],
+            "from": {"ref":"funding_evidence"},
+            "where": ["and",["=",{"ref":"case_id"},{"param":1}],["=",{"ref":"revision"},{"param":2}]],
+            "groupBy": [{"ref":"case_id"},{"ref":"revision"}]
+          }
+        }
+      ],
+      "select": [
+        {"value":{"ref":"o.case_id"}},
+        {"value":{"ref":"o.revision"}},
+        {"value":{"ref":"o.price_pence"}},
+        {"value":{"ref":"o.status"}},
+        {"value":{"fn":"COALESCE","args":[{"ref":"f.confirmed_pence"},0]},"as":"confirmed_pence"},
+        {"value":["-",{"ref":"o.price_pence"},{"fn":"COALESCE","args":[{"ref":"f.confirmed_pence"},0]}],"as":"balance_pence"},
+        {
+          "value": {
+            "branches": [
+              {"when":["is",{"ref":"f.case_id"},null],"then":{"literal":"requires_confirmation"}},
+              {"when":["=",{"ref":"f.confirmed_pence"},{"ref":"o.price_pence"}],"then":{"literal":"balanced"}}
+            ],
+            "otherwise": {"literal":"requires_reconciliation"}
+          },
+          "as": "funding_status"
+        }
+      ],
+      "from": {"ref":"offer","as":"o"},
+      "joins": [{"kind":"left","source":{"ref":"funds","as":"f"},"using":["case_id","revision"]}],
+      "where": ["and",["=",{"ref":"o.case_id"},{"param":1}],["=",{"ref":"o.revision"},{"param":2}]]
+    },
+    "read_finding": {
+      "select": [
+        {"value":{"ref":"r.case_id"}},
+        {"value":{"ref":"o.revision"}},
+        {"value":{"ref":"r.finding"}},
+        {"value":{"ref":"r.document"}},
+        {"value":{"ref":"r.version"}},
+        {"value":{"ref":"r.digest"}},
+        {
+          "value": {"branches":[{"when":["is",{"ref":"c.attestation"},null],"then":{"literal":"requires_review"}}],"otherwise":{"literal":"cleared"}},
+          "as": "disposition"
+        }
+      ],
+      "from": {"ref":"review_requirement","alias":"r"},
+      "joins": [
+        {
+          "kind": "inner",
+          "source": {"ref":"offer","alias":"o"},
+          "on": ["and",["=",{"ref":"o.case_id"},{"ref":"r.case_id"}],["=",{"ref":"o.revision"},{"param":2}]]
+        },
+        {
+          "kind": "left",
+          "source": {"ref":"review_clearance","alias":"c"},
+          "on": [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                ["and",["=",{"ref":"c.case_id"},{"ref":"r.case_id"}],["=",{"ref":"c.offer_revision"},{"ref":"o.revision"}]],
+                ["=",{"ref":"c.finding"},{"ref":"r.finding"}]
+              ],
+              ["=",{"ref":"c.version"},{"ref":"r.version"}]
+            ],
+            ["=",{"ref":"c.digest"},{"ref":"r.digest"}]
+          ]
+        }
+      ],
+      "where": ["and",["=",{"ref":"r.case_id"},{"param":1}],["=",{"ref":"r.finding"},{"param":3}]]
+    },
+    "read_proposal": {
+      "select": [{"value":{"ref":"p.case_id"}},{"value":{"ref":"p.revision"}},{"value":{"ref":"p.price_pence"}},{"value":{"ref":"p.status"}}],
+      "from": {"ref":"offer","as":"p"},
+      "joins": [
+        {
+          "kind": "inner",
+          "source": {"ref":"offer","as":"a"},
+          "on": ["and",["=",{"ref":"a.case_id"},{"ref":"p.case_id"}],["=",{"ref":"a.revision"},{"param":2}]]
+        }
+      ],
+      "where": [
+        "and",
+        [
+          "and",
+          [
+            "and",
+            ["and",["=",{"ref":"p.case_id"},{"param":1}],["=",{"ref":"a.status"},{"literal":"accepted"}]],
+            ["=",{"ref":"p.revision"},["+",{"ref":"a.revision"},1]]
+          ],
+          ["=",{"ref":"p.status"},{"literal":"proposed"}]
+        ],
+        ["=",{"ref":"p.price_pence"},{"param":3}]
+      ]
+    }
+  },
+  "migrations": {
+    "schema": [
+      {"transaction":"begin"},
+      {
+        "table": "offer",
+        "fields": [
+          {"name":"offer_id","type":"INTEGER","rules":[{"primary":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"revision","type":"INTEGER","rules":[{"required":true},{"check":[">",{"ref":"revision"},0]}]},
+          {"name":"price_pence","type":"INTEGER","rules":[{"required":true},{"check":["between",{"ref":"price_pence"},1,100000000000]}]},
+          {
+            "name": "status",
+            "type": "TEXT",
+            "rules": [{"required":true},{"check":["in",{"ref":"status"},[{"literal":"accepted"},{"literal":"proposed"}]]}]
+          },
+          {"unique":["case_id","revision"]}
+        ],
+        "strict": true
+      },
+      {"index":"one_accepted_offer","unique":true,"on":"offer","columns":["case_id"],"where":["=",{"ref":"status"},{"literal":"accepted"}]},
+      {
+        "table": "funding_evidence",
+        "fields": [
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"revision","type":"INTEGER","rules":[{"required":true}]},
+          {
+            "name": "source",
+            "type": "TEXT",
+            "rules": [{"required":true},{"check":["in",{"ref":"source"},[{"literal":"mortgage"},{"literal":"savings"},{"literal":"gift"}]]}]
+          },
+          {"name":"amount_pence","type":"INTEGER","rules":[{"required":true},{"check":["between",{"ref":"amount_pence"},0,100000000000]}]},
+          {
+            "name": "evidence",
+            "type": "TEXT",
+            "rules": [{"check":["or",["is",{"ref":"evidence"},null],["=",{"fn":"length","args":[{"ref":"evidence"}]},64]]}]
+          },
+          {"primary":["case_id","revision","source"]},
+          {"foreign":["case_id","revision"],"references":"offer","fields":["case_id","revision"]}
+        ],
+        "strict": true
+      },
+      {
+        "insert": "offer",
+        "columns": ["case_id","revision","price_pence","status"],
+        "values": [[{"literal":"FG-CONV-001"},1,62500000,{"literal":"accepted"}]]
+      },
+      {
+        "insert": "funding_evidence",
+        "columns": ["case_id","revision","source","amount_pence"],
+        "values": [
+          [{"literal":"FG-CONV-001"},1,{"literal":"mortgage"},50000000],
+          [{"literal":"FG-CONV-001"},1,{"literal":"savings"},10000000],
+          [{"literal":"FG-CONV-001"},1,{"literal":"gift"},2500000]
+        ]
+      },
+      {
+        "table": "review_requirement",
+        "fields": [
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"finding","type":"TEXT","rules":[{"required":true}]},
+          {"name":"document","type":"TEXT","rules":[{"required":true}]},
+          {"name":"version","type":"INTEGER","rules":[{"required":true},{"check":[">",{"ref":"version"},0]}]},
+          {"name":"digest","type":"TEXT","rules":[{"required":true},{"check":["=",{"fn":"length","args":[{"ref":"digest"}]},64]}]},
+          {"primary":["case_id","finding"]}
+        ],
+        "strict": true
+      },
+      {
+        "table": "review_clearance",
+        "fields": [
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"offer_revision","type":"INTEGER","rules":[{"required":true}]},
+          {"name":"finding","type":"TEXT","rules":[{"required":true}]},
+          {"name":"version","type":"INTEGER","rules":[{"required":true}]},
+          {"name":"digest","type":"TEXT","rules":[{"required":true}]},
+          {"name":"attestation","type":"TEXT","rules":[{"required":true},{"check":[">",{"fn":"length","args":[{"ref":"attestation"}]},0]}]},
+          {"primary":["case_id","offer_revision","finding"]},
+          {"foreign":["case_id","offer_revision"],"references":"offer","fields":["case_id","revision"]},
+          {"foreign":["case_id","finding"],"references":"review_requirement","fields":["case_id","finding"]}
+        ],
+        "strict": true
+      },
+      {
+        "insert": "review_requirement",
+        "values": [
+          [
+            {"literal":"FG-CONV-001"},
+            {"literal":"covenant_consent"},
+            {"literal":"title-register"},
+            1,
+            {"literal":"94b4a9df477fd08149d1c327c9c3507163e0a64d0d0aff2378ec2f21fbe37de4"}
+          ]
+        ]
+      },
+      {
+        "insert": "review_requirement",
+        "values": [
+          [
+            {"literal":"FG-CONV-001"},
+            {"literal":"missing_certificate"},
+            {"literal":"property-form"},
+            1,
+            {"literal":"d29bb16d4a12f222962ce6a174554165d03062c69c07546488fd9c374efc2955"}
+          ]
+        ]
+      },
+      {
+        "insert": "review_requirement",
+        "values": [
+          [
+            {"literal":"FG-CONV-001"},
+            {"literal":"gifted_deposit"},
+            {"literal":"gift"},
+            1,
+            {"literal":"079e228dc95d9a62826eae7702e80f3562db3257bc766a001f34dc95ada15555"}
+          ]
+        ]
+      },
+      {"version":1},
+      {"transaction":"commit"}
+    ]
+  }
+}

@@ -1,3 +1,4 @@
+import plans from "./house-record-plan.cjs";
 import { verifySources } from "./house-funding.mjs";
 // Isolated synthetic sale. The browser is the only writer of settlement decisions.
 // The upstream test fixture supplies funds and date events between decisions.
@@ -15,14 +16,17 @@ const invitations = JSON.parse(
   readFileSync(join(project, "test-invitations.json")),
 );
 const db = new DatabaseSync(join(project, "sql/business.sqlite"));
-const sql = (name) =>
-  readFileSync(
-    new URL(
-      "../../examples/house-buying/coordinator/statements/" + name + "_set.sql",
-      import.meta.url,
-    ),
-    "utf8",
-  );
+import {compileEvent} from "./record-events.mjs";
+const coordinator=new URL("../../examples/house-buying/coordinator/",import.meta.url);
+const json=name=>JSON.parse(readFileSync(new URL(name+".json",coordinator)));
+function sql(name){
+  const events=json("events");
+  if(!Object.hasOwn(events,name))return plans.lookup(coordinator,"statements/"+name+"_set");
+  const cap=json("records").capabilities[name];
+  const operation=compileEvent(name,cap,json("receipts")[name],events[name]);
+  assert.equal(operation.id,cap.config.statements[0].id);
+  return operation.sql;
+}
 const hash = (s) => createHash("sha256").update(s).digest("hex");
 const cid = "CASE-01";
 // Refuse to inject fixtures unless all four synthetic mandates match.

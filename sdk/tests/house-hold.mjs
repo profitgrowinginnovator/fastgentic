@@ -1,3 +1,4 @@
+import plans from "./house-record-plan.cjs";
 // Synthetic upstream alert inserted while an authenticated exchange task waits.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -115,13 +116,7 @@ try {
       reference,
     ),
   );
-  const hold = readFileSync(
-    new URL(
-      "../../examples/house-buying/coordinator/statements/report_fraud_set.sql",
-      import.meta.url,
-    ),
-    "utf8",
-  );
+  const hold = plans.lookup(new URL("../../examples/house-buying/",import.meta.url),"coordinator/statements/report_fraud_set");
   assert.equal(
     db.prepare(hold).run(cid, 1, hash("synthetic:alert")).changes,
     1,

@@ -31,8 +31,8 @@ separately as authenticated decisions.
 
 Run `node examples/house-buying/clearance/check.mjs` for isolated SQL checks.
 Only that test substitutes receipt rows. See the [browser procedure](../signing/delivery/README.md)
-for the real signing and delivery test. Apply portfolio/settlement-tasks.sql
-before loading the revised matter_detail_price statement. Load schema.sql
+for the real signing and delivery test. Apply the portfolio settlement-tasks migration
+before loading the revised matter_detail_price statement. Load the clearance schema migration
 once after the signing and delivery schemas on a fresh qualification store.
 This schema is not an upgrade of existing live matters.
 

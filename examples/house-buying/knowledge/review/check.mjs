@@ -1,13 +1,16 @@
+import plans from "../../../../sdk/tests/house-record-plan.cjs";
 import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+const read = (name) => name.endsWith(".json")
+  ? readFileSync(new URL(name, import.meta.url), "utf8")
+  : plans.lookup(new URL("./", import.meta.url),name);
 const db = new DatabaseSync(":memory:");
 db.exec("PRAGMA foreign_keys=ON");
 for (const p of [
-  "../../coordinator/schema.sql",
-  "../../portfolio/membership.sql",
-  "grants.sql",
+  "../../coordinator/schema",
+  "../../portfolio/membership",
+  "grants",
 ])
   db.exec(read(p));
 db.exec(`INSERT INTO sale VALUES ('sale','Test','Address',100);
@@ -15,8 +18,8 @@ INSERT INTO matter_assignment(tenant,actor,case_id) VALUES ('firm','reviewer','s
 INSERT INTO research_grant VALUES ('firm','reviewer','sale',1);
 INSERT INTO research_source VALUES ('firm','reviewer','sale',1,'agreement',3,lower(hex(zeroblob(32))));`);
 const config = JSON.parse(read("application.json"));
-const access = db.prepare(read("statements/research_access.sql"));
-const check = db.prepare(read("statements/research_check.sql"));
+const access = db.prepare(read("statements/research_access"));
+const check = db.prepare(read("statements/research_check"));
 for (const [name, stmt] of [
   ["research_access", access],
   ["research_check", check],

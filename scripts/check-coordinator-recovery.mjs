@@ -1,3 +1,4 @@
+import plans from "../sdk/tests/house-record-plan.cjs";
 import { installEvents } from "../sdk/tests/record-events.mjs";
 import { installReceipts, receiptId } from "../sdk/tests/record-receipts.mjs";
 import { createHash } from "node:crypto";
@@ -96,19 +97,19 @@ async function checkCoordinatorRecovery() {
   const first = "a".repeat(64);
   const second = "b".repeat(64);
   const evidence = "c".repeat(64);
-  const statement = (db, name) =>
-    db.prepare(read("coordinator/statements/" + name + ".sql"));
-  const blockers = (db) => statement(db, "case_blockers_get").get(sale);
+  const prepareRecord = (db, name) =>
+    db.prepare(plans.lookup("examples/house-buying/coordinator","statements/"+name));
+  const blockers = (db) => prepareRecord(db, "case_blockers_get").get(sale);
   const original = new DatabaseSync(source);
   try {
-    original.exec(read("coordinator/schema.sql"));
-    statement(original, "create_case_set").run(
+    original.exec(plans.lookup("examples/house-buying/coordinator","schema"));
+    prepareRecord(original, "create_case_set").run(
       sale,
       "Title",
       "Street",
       62500000,
     );
-    statement(original, "instruct_buyer_set").run(
+    prepareRecord(original, "instruct_buyer_set").run(
       sale,
       "sarah",
       first,
@@ -116,7 +117,7 @@ async function checkCoordinatorRecovery() {
       10,
       18,
     );
-    statement(original, "instruct_seller_set").run(
+    prepareRecord(original, "instruct_seller_set").run(
       sale,
       "james",
       second,
@@ -134,14 +135,14 @@ async function checkCoordinatorRecovery() {
     receipt(original, "create_case", sale, "Title", "Street", 62500000);
     const amounts = [50000000, 12700000, 6250000, 200000, 20000000, 42500000];
     assert.equal(
-      statement(original, "reconcile_set").run(sale, 1, ...amounts).changes,
+      prepareRecord(original, "reconcile_set").run(sale, 1, ...amounts).changes,
       1,
     );
     receipt(original, "reconcile", sale, 1, ...amounts);
-    const date = statement(original, "set_date_set");
+    const date = prepareRecord(original, "set_date_set");
     for (const day of [12, 19]) assert.equal(date.run(sale, 1, day).changes, 0);
     assert.equal(date.run(sale, 1, 16).changes, 1);
-    const alert = statement(original, "report_fraud_set");
+    const alert = prepareRecord(original, "report_fraud_set");
     for (const id of [first, second])
       assert.equal(alert.run(sale, 1, id).changes, 1);
     assert.equal(alert.run(sale, 1, second).changes, 0);
@@ -155,7 +156,7 @@ async function checkCoordinatorRecovery() {
   const prior = readFileSync(source);
   const restored = new DatabaseSync(recovery);
   try {
-    const verify = statement(restored, "verify_payee_set");
+    const verify = prepareRecord(restored, "verify_payee_set");
     assert.equal(verify.run(sale, 2, first, evidence).changes, 0);
     assert.equal(verify.run("other", 1, first, evidence).changes, 0);
     restored.exec("BEGIN");
@@ -183,7 +184,7 @@ async function checkCoordinatorRecovery() {
   const reopened = new DatabaseSync(recovery);
   try {
     assert.equal(
-      statement(reopened, "case_status_get").get(sale).stage,
+      prepareRecord(reopened, "case_status_get").get(sale).stage,
       "withdrawn",
     );
     receipt(reopened, "verify_payee", sale, 1, first, evidence);
@@ -203,7 +204,7 @@ async function checkCoordinatorRecovery() {
     ])
       assert.equal(fixed(reopened, name, sale, 1, evidence), undefined);
     assert.equal(
-      statement(reopened, "verify_payee_set").run(sale, 1, second, evidence)
+      prepareRecord(reopened, "verify_payee_set").run(sale, 1, second, evidence)
         .changes,
       0,
     );
@@ -217,7 +218,7 @@ async function checkCoordinatorRecovery() {
       16,
     );
     assert.throws(
-      () => statement(reopened, "receive_proposal").run(sale, 2, 61500000),
+      () => prepareRecord(reopened, "receive_proposal").run(sale, 2, 61500000),
       /offer locked/,
     );
     assert.equal(blockers(reopened).pending_offer, 0);

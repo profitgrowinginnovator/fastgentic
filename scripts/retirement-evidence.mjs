@@ -7,8 +7,17 @@ import { basename } from "node:path";
 
 const digest = (data) => createHash("sha256").update(data).digest("hex");
 const suites = new Map([
-  ["seller-recovery", ["examples/house-buying/sellerfirm/", "scripts/check-seller-recovery.mjs"]],
-  ["coordinator-recovery", ["examples/house-buying/coordinator/", "scripts/check-coordinator-recovery.mjs"]],
+  [
+    "seller-recovery",
+    ["examples/house-buying/sellerfirm/", "scripts/check-seller-recovery.mjs"],
+  ],
+  [
+    "coordinator-recovery",
+    [
+      "examples/house-buying/coordinator/",
+      "scripts/check-coordinator-recovery.mjs",
+    ],
+  ],
   [
     "house-recovery",
     ["examples/house-buying/", "scripts/check-house-migration.mjs"],
@@ -77,14 +86,22 @@ export function verifyRetirements(tracked, removals, reviews) {
     const id = file.slice(0, -4).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     rules.push({
       path,
-      file,
-      uses: new RegExp(
-        "(?:sql:" +
-          id +
-          "(?![\\w-])|(?:query|statement)\\s*\\(\\s*[\"'\\x60]" +
-          id +
-          "[\"'\\x60])",
-      ),
+      file: file === "schema.sql" ? path : file,
+      uses:
+        file === "schema.sql"
+          ? new RegExp(
+              "(?:^|[\"'\\x60/])" +
+                path
+                  .slice("examples/house-buying/".length)
+                  .replaceAll(".", "\\."),
+            )
+          : new RegExp(
+              "(?:sql:" +
+                id +
+                "(?![\\w-])|(?:query|statement)\\s*\\(\\s*[\"'\\x60]" +
+                id +
+                "[\"'\\x60])",
+            ),
     });
   }
   assert.equal(pending.size, 0, "Review does not correspond to a retirement");
@@ -95,6 +112,14 @@ export function verifyRetirements(tracked, removals, reviews) {
     )
       continue;
     const body = readFileSync(caller, "utf8");
+    // This immutable discovery manifest records three original knowledge paths.
+    if (caller === "docs/prototypes/pc15/inventory.json") {
+      assert.equal(
+        digest(body),
+        "06442ac2d26b0c20451a1b134b71e6693b294c75fc9c2e9c945ff76ccaeed075",
+      );
+      continue;
+    }
     for (const { path, file, uses } of rules)
       assert(
         !body.includes(file) && !uses.test(body),

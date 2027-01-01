@@ -1,0 +1,180 @@
+{
+  "version": 1,
+  "operations": {
+    "compare_versions_projection": {
+      "select": [
+        {"value":{"ref":"a.document"}},
+        {"value":{"ref":"a.version"},"as":"original_version"},
+        {"value":{"ref":"b.version"},"as":"reviewed_version"},
+        {"value":{"ref":"a.digest"},"as":"original"},
+        {"value":{"ref":"b.digest"},"as":"reviewed"},
+        {"value":["<>",{"ref":"a.digest"},{"ref":"b.digest"}],"as":"changed"}
+      ],
+      "from": {"ref":"artifact","alias":"a"},
+      "joins": [{"kind":"inner","source":{"ref":"artifact","alias":"b"},"using":["case_id","document"]}],
+      "where": [
+        "and",
+        ["and",["and",["=",{"ref":"a.case_id"},{"param":1}],["=",{"ref":"a.document"},{"param":2}]],["=",{"ref":"a.version"},{"param":3}]],
+        ["=",{"ref":"b.version"},{"param":4}]
+      ]
+    },
+    "raise_set": {
+      "insert": "question",
+      "columns": ["case_id","subject","revision","status","question_text","review_task","deadline"],
+      "rows": {
+        "select": [
+          {"value":{"ref":"case_id"}},
+          {"value":{"param":2}},
+          {"value":1},
+          {"value":{"literal":"open"}},
+          {"value":{"param":3}},
+          {"value":{"param":4}},
+          {"value":{"param":5}}
+        ],
+        "from": {"ref":"assignment"},
+        "where": [
+          "and",
+          [
+            "and",
+            [
+              "and",
+              ["and",["=",{"ref":"case_id"},{"param":1}],["between",{"fn":"length","args":[{"param":2}]},1,80]],
+              ["between",{"fn":"length","args":[{"fn":"trim","args":[{"param":3}]}]},1,512]
+            ],
+            ["between",{"fn":"length","args":[{"param":4}]},1,128]
+          ],
+          [">",{"param":5},0]
+        ]
+      },
+      "conflict": []
+    },
+    "upload_write": {
+      "insert": "artifact",
+      "columns": ["case_id","digest","document","version"],
+      "rows": {
+        "select": [{"value":{"param":1}},{"value":{"param":2}},{"value":{"param":3}},{"value":{"param":4}}],
+        "where": [
+          "and",
+          {
+            "exists": {
+              "select": [{"value":1}],
+              "from": {"ref":"question"},
+              "where": ["and",["and",["=",{"ref":"case_id"},{"param":1}],["=",{"ref":"subject"},{"param":3}]],["=",{"ref":"status"},{"literal":"open"}]]
+            }
+          },
+          [
+            "=",
+            {"param":4},
+            {
+              "group": {
+                "select": [{"value":["+",{"fn":"coalesce","args":[{"fn":"max","args":[{"ref":"version"}]},0]},1]}],
+                "from": {"ref":"artifact"},
+                "where": ["and",["=",{"ref":"case_id"},{"param":1}],["=",{"ref":"document"},{"param":3}]]
+              }
+            }
+          ]
+        ]
+      },
+      "conflict": []
+    }
+  },
+  "migrations": {
+    "schema": [
+      {"transaction":"begin"},
+      {
+        "table": "question",
+        "fields": [
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"subject","type":"TEXT","rules":[{"required":true}]},
+          {"name":"revision","type":"INTEGER","rules":[{"required":true}]},
+          {
+            "name": "status",
+            "type": "TEXT",
+            "rules": [
+              {"required":true},
+              {"check":["in",{"ref":"status"},[{"literal":"open"},{"literal":"answered"},{"literal":"authorised"},{"literal":"closed"}]]}
+            ]
+          },
+          {"name":"question_text","type":"TEXT","rules":[{"required":true}]},
+          {"name":"review_task","type":"TEXT","rules":[{"required":true}]},
+          {"name":"deadline","type":"INTEGER","rules":[{"required":true}]},
+          {"name":"evidence","type":"TEXT","rules":[{"required":true},{"default":{"literal":""}}]},
+          {"name":"reason","type":"TEXT","rules":[{"required":true},{"default":{"literal":""}}]},
+          {"primary":["case_id","subject"]}
+        ],
+        "strict": true
+      },
+      {
+        "table": "artifact",
+        "fields": [
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"digest","type":"TEXT","rules":[{"required":true},{"check":["=",{"fn":"length","args":[{"ref":"digest"}]},64]}]},
+          {"name":"document","type":"TEXT","rules":[{"required":true}]},
+          {"name":"version","type":"INTEGER","rules":[{"required":true},{"check":[">",{"ref":"version"},0]}]},
+          {"primary":["case_id","digest"]},
+          {"unique":["case_id","document","version"]}
+        ],
+        "strict": true
+      },
+      {
+        "table": "enquiry_history",
+        "fields": [
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"subject","type":"TEXT","rules":[{"required":true}]},
+          {"name":"revision","type":"INTEGER","rules":[{"required":true}]},
+          {"name":"status","type":"TEXT","rules":[{"required":true}]},
+          {"name":"evidence","type":"TEXT","rules":[{"required":true}]},
+          {"name":"reason","type":"TEXT","rules":[{"required":true}]},
+          {"primary":["case_id","subject","revision"]}
+        ],
+        "strict": true
+      },
+      {
+        "trigger": "track_enquiry",
+        "timing": "after",
+        "event": "update",
+        "on": "question",
+        "actions": [
+          {
+            "insert": "enquiry_history",
+            "values": [[{"ref":"NEW.case_id"},{"ref":"NEW.subject"},{"ref":"NEW.revision"},{"ref":"NEW.status"},{"ref":"NEW.evidence"},{"ref":"NEW.reason"}]]
+          }
+        ]
+      },
+      {
+        "table": "case_source",
+        "fields": [
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"document","type":"TEXT","rules":[{"required":true}]},
+          {"name":"version","type":"INTEGER","rules":[{"required":true}]},
+          {"name":"digest","type":"TEXT","rules":[{"required":true},{"check":["=",{"fn":"length","args":[{"ref":"digest"}]},64]}]},
+          {"primary":["case_id","document","version"]}
+        ],
+        "strict": true
+      },
+      {
+        "insert": "case_source",
+        "values": [[{"literal":"FG-CONV-001"},{"literal":"search"},1,{"literal":"345b441a95543d6c53899cc7a187f2bce2de7e6d9624f2fa122aa6039d1da977"}]]
+      },
+      {
+        "insert": "case_source",
+        "values": [
+          [
+            {"literal":"FG-CONV-001"},
+            {"literal":"draft-contract"},
+            1,
+            {"literal":"1f17f16f460fcb9d4713e5591352d37ffe3a1b71f961ab7db901d14e4f92c0e8"}
+          ]
+        ]
+      },
+      {
+        "table": "assignment",
+        "fields": [{"name":"case_id","type":"TEXT","rules":[{"primary":true}]},{"name":"sender","type":"TEXT","rules":[{"required":true}]}],
+        "strict": true
+      },
+      {"insert":"assignment","values":[[{"literal":"FG-CONV-001"},{"literal":"buyer-firm"}]]},
+      {"version":1},
+      {"transaction":"commit"}
+    ]
+  }
+}

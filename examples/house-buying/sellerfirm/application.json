@@ -90,7 +90,7 @@
         "invoke:sql",
         "invoke:upload",
         "sql:exact_upload",
-        "sql:upload_write"
+        "sql:plan_e5b1eaa5503a62d9e3c9e95278720b4bc8c7f5c4ad4a169c"
       ],
       "config": {
         "fields": {

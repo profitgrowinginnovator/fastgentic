@@ -3,6 +3,21 @@
 use super::*;
 use std::process::Command;
 
+fn planned_operation(name: &str) -> String {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let result = Command::new("node")
+        .arg(root.join("sdk/tests/house-record-plan.cjs"))
+        .arg(root.join("examples/house-buying/portfolio"))
+        .arg(format!("statements/{name}"))
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "record plan compilation failed for {name}"
+    );
+    String::from_utf8(result.stdout).unwrap()
+}
+
 fn export(path: &std::path::Path) -> Vec<Value> {
     let mut rows = Vec::new();
     let mut cursor = 0;
@@ -16,9 +31,7 @@ fn export(path: &std::path::Path) -> Vec<Value> {
                 ".parameter set ?2 firm",
             ])
             .arg(format!(".parameter set ?3 {cursor}"))
-            .arg(include_str!(
-                "../../../../examples/house-buying/portfolio/statements/matter_page.sql"
-            ))
+            .arg(planned_operation("matter_page"))
             .output()
             .unwrap();
         assert!(result.status.success());
@@ -205,11 +218,8 @@ fn projection(source: &std::path::Path, user: &str, query: &str) -> Value {
 #[ignore = "requires Node 24, sqlite3 and the packaged P3 SQLite provider"]
 async fn private_entry_and_price_snapshots() {
     let (dir, sources) = fixture();
-    let detail = include_str!(
-        "../../../../examples/house-buying/portfolio/statements/matter_detail_price.sql"
-    );
-    let entry =
-        include_str!("../../../../examples/house-buying/portfolio/statements/workspace_entry.sql");
+    let detail = planned_operation("matter_detail_price");
+    let entry = planned_operation("workspace_entry");
     let fields = [
         "case_id",
         "address",
@@ -266,8 +276,8 @@ async fn private_entry_and_price_snapshots() {
     let mut expected = Vec::new();
     for user in ["buyer", "seller"] {
         let snapshot = |source: &std::path::Path| {
-            let mut view = projection(source, user, detail);
-            let home = projection(source, user, entry);
+            let mut view = projection(source, user, &detail);
+            let home = projection(source, user, &entry);
             for field in ["case_id", "address", "stage"] {
                 assert_eq!(view[field], home[field]);
             }
@@ -298,8 +308,8 @@ async fn private_entry_and_price_snapshots() {
     // Positive control: sale-1 is present in this same store. Use the
     // firm's portfolio layout, which has no single-case home assignment.
     let firm_view = |source: &std::path::Path| {
-        let mut view = projection(source, "firm", detail);
-        let home = projection(source, "firm", entry);
+        let mut view = projection(source, "firm", &detail);
+        let home = projection(source, "firm", &entry);
         assert_eq!(home["layout"], "portfolio");
         assert_eq!(view["case_id"], "sale-1");
         for field in ["workspace_title", "layout"] {
@@ -383,9 +393,7 @@ fn reference(source: &std::path::Path, user: &str, edition: i64) -> Value {
         assert_eq!(rows.len(), 1);
         rows.pop().unwrap()
     };
-    let mut asset = query(include_str!(
-        "../../../../examples/house-buying/portfolio/statements/matter_document_asset.sql"
-    ));
+    let mut asset = query(&planned_operation("matter_document_asset"));
     if asset.is_null() {
         return Value::Null;
     }

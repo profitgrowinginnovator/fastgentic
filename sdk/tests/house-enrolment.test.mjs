@@ -1,3 +1,4 @@
+import plans from "./house-record-plan.cjs";
 // The production factory only consumes typed rows. Run historical SQL in
 // memory as an independent reference for the two public sale templates.
 import assert from "node:assert/strict";
@@ -38,7 +39,7 @@ test("fresh enrolment preserves the pending offer without pre-authorizing effect
       "signing/delivery/schema",
       "clearance/schema",
     ]) {
-      db.exec(read("../../examples/house-buying/" + name + ".sql"));
+      db.exec(plans.lookup(new URL("../../examples/house-buying/",import.meta.url),name));
     }
     db.exec("INSERT INTO sale VALUES('CASE-01','Title','Street',63500000)");
     db.exec(
@@ -95,8 +96,8 @@ test("both sale policies use one ordered schema without seeded business data", (
   try {
     db.exec("PRAGMA foreign_keys=ON");
     for (const file of schema) {
-      assert.match(file, /^[a-z][a-z0-9_-]*(?:\/[a-z][a-z0-9_-]*)+\.sql$/);
-      db.exec(read("../../examples/house-buying/" + file));
+      assert.match(file, /^[a-z][a-z0-9_-]*(?:\/[a-z][a-z0-9_-]*)+$/);
+      db.exec(plans.lookup(new URL("../../examples/house-buying/",import.meta.url),file));
     }
     const tables = db
       .prepare("SELECT name FROM sqlite_schema WHERE type='table'")

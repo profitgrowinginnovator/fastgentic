@@ -162,7 +162,7 @@
     "invoke:research_check",
     "invoke:sql",
     "model:compose",
-    "sql:research_check",
+    "sql:plan_80d88f6735926f39f044748f90cb9f5133d501d2eb87beab",
     "tcp:connect:127.0.0.1:49328"
   ],
   "conformance": [

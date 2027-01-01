@@ -95,7 +95,7 @@ module.exports = function enroll({
       const identity = actor + "_receipt";
       if (identities[identity] || !receiptComponent)
         throw Error("Invalid receipt reader");
-      const permission = "sql:document_publication_open";
+      const permission = "sql:plan_fb32284252d4efb81e4bb45d9317897855347075b3338c13";
       identities[identity] = {
         tenant,
         actor: identity,

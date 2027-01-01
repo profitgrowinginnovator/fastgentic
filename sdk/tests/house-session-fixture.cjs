@@ -405,13 +405,13 @@ for (const f of ["app.js", "index.html"])
   put("web/" + f, read(path.join(web, f)), "bytes");
 const statements = require("./house-statements.cjs");
 for (const [name, source] of statements(src, providers.sql.max_grants))
-  put("statements/" + name, Buffer.isBuffer(source) ? source : read(source), "bytes");
+  put("statements/" + name, source, "bytes");
 const db = new DatabaseSync(assets + "/seed.sqlite");
 db.exec("PRAGMA foreign_keys=ON");
 for (const name of require("./fixtures/house-review/schemas.json")) {
-  if (!/^[a-z][a-z0-9_-]*(?:\/[a-z][a-z0-9_-]*)+\.sql$/.test(name))
+  if (!/^[a-z][a-z0-9_-]*(?:\/[a-z][a-z0-9_-]*)+$/.test(name))
     throw Error("Invalid fixture schema path");
-  db.exec(read(src + name).toString());
+  db.exec(require("./house-record-plan.cjs").lookup(src, name));
 }
 if (sample && !automation) {
   const documents = compileDocuments();

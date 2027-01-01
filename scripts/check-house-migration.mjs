@@ -1,3 +1,4 @@
+import plans from "../sdk/tests/house-record-plan.cjs";
 import { installTransitions } from "../sdk/tests/record-transitions.mjs";
 import compileGuard from "../sdk/tests/house-guard.cjs";
 import { createHash } from "node:crypto";
@@ -19,13 +20,18 @@ import { backup, DatabaseSync } from "node:sqlite";
 import { addDateProposals } from "../examples/house-buying/portal/date-records.mjs";
 
 const root = "examples/house-buying/";
-const retired = new Set(JSON.parse(readFileSync("docs/evidence/pc15/migration.json", "utf8")).retired
-  .filter(({ path }) => path.startsWith(root) && path.endsWith(".sql"))
-  .map(({ path }) => path.slice(root.length)));
+const retired = new Set(
+  JSON.parse(readFileSync("docs/evidence/pc15/migration.json", "utf8"))
+    .retired.filter(
+      ({ path }) => path.startsWith(root) && path.endsWith(".sql"),
+    )
+    .map(({ path }) => path.slice(root.length)),
+);
 const checks = [
   "buyerfunding/review/check.mjs",
   "clearance/check.mjs",
   "knowledge/review/check.mjs",
+  "signing/check.mjs",
   "portal/exchange-predicate-check.mjs",
   ...[
     "documents",
@@ -40,9 +46,19 @@ const scratch = mkdtempSync(join(tmpdir(), "house-migration-"));
 const stage = join(scratch, root);
 const read = (path) => readFileSync(join(stage, path), "utf8");
 try {
-  execFileSync(process.execPath, ["--test", "sdk/tests/record-attestations.test.mjs"], { stdio: "inherit", timeout: 30000 });
+  execFileSync(
+    process.execPath,
+    [
+      "--test",
+      "sdk/tests/house-record-plan.test.mjs",
+      "sdk/tests/record-attestations.test.mjs",
+    ],
+    { stdio: "inherit", timeout: 30000 },
+  );
+  const compiler = "sdk/tests/house-record-plan.cjs";
   const plan = "sdk/tests/fixtures/house-review/plan.sql";
   mkdirSync(join(scratch, dirname(plan)), { recursive: true });
+  copyFileSync(compiler, join(scratch, compiler));
   copyFileSync(plan, join(scratch, plan));
   const guard = "sdk/tests/house-guard.cjs";
   copyFileSync(guard, join(scratch, guard));
@@ -56,7 +72,7 @@ try {
     assert(!retired.has(path), "Unexpected retired statement " + path);
     if (
       !checks.includes(path) &&
-      !path.endsWith(".sql") &&
+      !path.endsWith(".pmd") &&
       !path.endsWith(".json")
     )
       continue;
@@ -64,16 +80,34 @@ try {
     mkdirSync(dirname(dest), { recursive: true });
     copyFileSync(file, dest);
   }
-  const history = new Map(readFileSync("docs/evidence/pc07/legacy.tsv", "utf8")
-    .split("\n").map(line => line.split("\t")));
-  for (const [dir, prefix] of [["portfolio","settlement"],["clearance","clearance"]]) {
+  const history = new Map(
+    readFileSync("docs/evidence/pc07/legacy.tsv", "utf8")
+      .split("\n")
+      .map((line) => line.split("\t")),
+  );
+  for (const [dir, prefix] of [
+    ["portfolio", "settlement"],
+    ["clearance", "clearance"],
+  ]) {
     const app = read(dir + "/application.json");
-    for (const { step, name, text } of compileGuard(JSON.parse(read(dir + "/guard.json")))) {
-      const original = root + dir + "/statements/" + prefix + "_" + step + ".sql";
-      assert.equal(createHash("sha256").update(text).digest("hex"), history.get(original), original);
-      assert(app.includes(JSON.stringify("sql:" + name)) && app.includes(JSON.stringify(name)));
+    for (const { step, name, text } of compileGuard(
+      JSON.parse(read(dir + "/guard.json")),
+    )) {
+      const original =
+        root + dir + "/statements/" + prefix + "_" + step + ".sql";
+      assert.equal(
+        createHash("sha256").update(text).digest("hex"),
+        history.get(original),
+        original,
+      );
+      assert(
+        app.includes(JSON.stringify("sql:" + name)) &&
+          app.includes(JSON.stringify(name)),
+      );
     }
   }
+  for (const name of ["sellerfirm", "coordinator"])
+    plans.stage(join(stage, name), join(stage, name));
   for (const check of checks)
     execFileSync(process.execPath, [check], {
       cwd: stage,
@@ -81,10 +115,14 @@ try {
       timeout: 30000,
     });
 
-  execFileSync(process.execPath, ["examples/federation/readiness-lease-check.mjs"], {
-    stdio: "inherit",
-    timeout: 30000,
-  });
+  execFileSync(
+    process.execPath,
+    ["examples/federation/readiness-lease-check.mjs"],
+    {
+      stdio: "inherit",
+      timeout: 30000,
+    },
+  );
   execFileSync(process.execPath, ["scripts/check-portfolio-upgrade.mjs"], {
     stdio: "inherit",
     timeout: 30000,
@@ -93,7 +131,7 @@ try {
   const prepared = new Set();
   const seller = new DatabaseSync(":memory:");
   try {
-    seller.exec(read("sellerfirm/schema.sql"));
+    seller.exec(plans.lookup(stage, "sellerfirm/schema"));
     installTransitions(
       join(stage, "sellerfirm/statements"),
       JSON.parse(read("sellerfirm/records.json")).capabilities,
@@ -101,7 +139,7 @@ try {
       JSON.parse(read("sellerfirm/transitions.json")),
     );
     installReceipts(
-      join(stage,"sellerfirm/statements"),
+      join(stage, "sellerfirm/statements"),
       JSON.parse(read("sellerfirm/records.json")).capabilities,
       JSON.parse(read("sellerfirm/receipts.json")),
     );
@@ -131,12 +169,12 @@ try {
   const database = join(stage, "cursor.sqlite");
   const snapshot = join(scratch, "snapshot.sqlite");
   const db = new DatabaseSync(database);
-  const query = read("portal/assigned_case_get.sql");
+  const query = plans.lookup(stage, "portal/statements/assigned_case_get");
   try {
-    db.exec(read("coordinator/schema.sql"));
-    db.exec(read("portal/case-cursor.sql"));
-    db.exec(read("portal/exchange-ready.sql"));
-    db.prepare(read("coordinator/statements/exchange_set.sql"));
+    db.exec(readFileSync(join(stage, "coordinator", "schema.sql"), "utf8"));
+    db.exec(plans.lookup(stage, "portal/case-cursor"));
+    db.exec(plans.lookup(stage, "portal/exchange-ready"));
+    db.prepare(plans.lookup(stage, "coordinator/statements/exchange_set"));
     const insert = db.prepare("INSERT INTO sale VALUES(?,?,?,?)");
     insert.run("FG-CONV-001", "demo", "assigned", 62500000);
     insert.run("other", "demo", "unassigned", 62500000);

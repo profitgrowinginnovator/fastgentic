@@ -36,7 +36,7 @@ CREATE TRIGGER public_authorities`,
     cap.config.inputs.expires = "integer";
     for (const stmt of cap.config.statements)
       stmt.parameters.push(["expires", "expires"]);
-    const set = sql(route + "_set");
+    const set = sql(cap.config.statements[0].id);
     const original = readFileSync(set, "utf8").trim();
     if (!original.endsWith("ON CONFLICT DO NOTHING"))
       throw Error("Unexpected authority statement");
@@ -54,7 +54,7 @@ CREATE TRIGGER public_authorities`,
         ),
     );
     appendFileSync(
-      sql(route + "_get"),
+      sql(cap.config.statements[1].id),
       ` AND EXISTS(SELECT 1 FROM legal_lease l WHERE l.case_id=?1 AND l.revision=?2 AND l.kind='${route}' AND l.evidence=?3 AND l.expires>=?4 AND ?4>${clock})`,
     );
   }

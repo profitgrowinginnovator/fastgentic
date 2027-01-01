@@ -1,3 +1,4 @@
+import plans from "./house-record-plan.cjs";
 // Synthetic offline test only. Reuse signed releases, never the original data,
 // actor grants, test invitations or private provider directories.
 import { DatabaseSync } from "node:sqlite";
@@ -78,7 +79,7 @@ for (const name of [
   "portfolio/membership",
   "signing/assignments",
 ])
-  db.exec(read(name + ".sql").toString());
+  db.exec(plans.lookup(new URL("../../examples/house-buying/",import.meta.url),name));
 db.exec("INSERT INTO sale VALUES('CASE-01','Fixture','Test address',100)");
 for (const actor of Object.values(actors))
   db.prepare(
@@ -89,7 +90,7 @@ for (const cap of Object.values(app.capabilities))
     assert.match(id, /^(signature|revision)_[a-z]+$/);
     save(
       "sql-statements/" + id + ".sql",
-      read("signing/statements/" + id + ".sql"),
+      plans.lookup(new URL("../../examples/house-buying/signing/",import.meta.url),"statements/"+id),
     );
   }
 const expires_ms = Date.now() + 3540000;

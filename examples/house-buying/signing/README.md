@@ -1,6 +1,6 @@
 # Two-party tracked document review
 
-Install assignments.sql in the case coordinator after membership.sql.
+Install the assignments migration in the case coordinator after the portfolio membership migration.
 The operator provisions an immutable assignment for the original and
 reviewed DOCX or PMD hashes at the accepted offer revision. The signers need
 current matter assignments. A pending offer, exchange, withdrawal,

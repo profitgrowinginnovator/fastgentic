@@ -1,0 +1,474 @@
+{
+  "version": 1,
+  "operations": {
+    "revision_open": {
+      "select": [
+        {"value":{"ref":"tenant"}},
+        {"value":{"ref":"actor"}},
+        {"value":{"ref":"original"}},
+        {"value":{"ref":"reviewed"}},
+        {"value":{"ref":"format"}},
+        {"value":["=",{"ref":"actor"},{"ref":"author"}],"as":"can_upload"},
+        {
+          "value": {
+            "exists": {
+              "select": [{"value":1}],
+              "from": {"ref":"revision_import","alias":"i"},
+              "where": ["and",["=",{"ref":"i.task"},{"ref":"s.task"}],["=",{"ref":"i.digest"},{"ref":"s.reviewed"}]]
+            }
+          },
+          "as": "received"
+        }
+      ],
+      "from": {"ref":"signature_due","alias":"s"},
+      "where": [
+        "and",
+        ["and",["and",["=",{"ref":"tenant"},{"param":1}],["=",{"ref":"actor"},{"param":2}]],["=",{"ref":"case_id"},{"param":3}]],
+        ["=",{"ref":"task"},{"param":4}]
+      ]
+    },
+    "revision_receipt": {
+      "select": [{"value":{"ref":"i.digest"}},{"value":{"ref":"i.byte_count"}}],
+      "from": {"ref":"revision_import","alias":"i"},
+      "joins": [{"kind":"inner","source":{"ref":"signature_due","alias":"s"},"using":["task"]}],
+      "where": [
+        "and",
+        [
+          "and",
+          [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                ["and",["and",["=",{"ref":"tenant"},{"param":1}],["=",{"ref":"actor"},{"param":2}]],["=",{"ref":"actor"},{"ref":"author"}]],
+                ["=",{"ref":"case_id"},{"param":3}]
+              ],
+              ["=",{"ref":"task"},{"param":4}]
+            ],
+            ["=",{"ref":"reviewed"},{"ref":"i.digest"}]
+          ],
+          ["=",{"ref":"i.digest"},{"param":5}]
+        ],
+        ["=",{"ref":"i.byte_count"},{"param":6}]
+      ]
+    },
+    "revision_record": {
+      "insert": "revision_import",
+      "columns": ["task","digest","byte_count"],
+      "rows": {
+        "select": [{"value":{"ref":"task"}},{"value":{"ref":"reviewed"}},{"value":{"param":6}}],
+        "from": {"ref":"signature_due"},
+        "where": [
+          "and",
+          [
+            "and",
+            [
+              "and",
+              ["and",["and",["=",{"ref":"tenant"},{"param":1}],["=",{"ref":"actor"},{"param":2}]],["=",{"ref":"actor"},{"ref":"author"}]],
+              ["=",{"ref":"case_id"},{"param":3}]
+            ],
+            ["=",{"ref":"task"},{"param":4}]
+          ],
+          ["=",{"ref":"reviewed"},{"param":5}]
+        ]
+      },
+      "conflict": ["task"]
+    },
+    "signature_check": {
+      "select": [
+        {"value":["is not",{"ref":"s.task"},null],"as":"eligible"},
+        {"value":{"param":1},"as":"tenant"},
+        {"value":{"param":2},"as":"actor"},
+        {"value":{"fn":"coalesce","args":[{"ref":"s.prior"},{"literal":""}]},"as":"prior"}
+      ],
+      "from": {"rows":{"select":[{"value":1}]}},
+      "joins": [
+        {
+          "kind": "left",
+          "source": {"ref":"signature_due","alias":"s"},
+          "on": [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                [
+                  "and",
+                  ["and",["and",["=",{"ref":"s.tenant"},{"param":1}],["=",{"ref":"s.actor"},{"param":2}]],["=",{"ref":"s.case_id"},{"param":3}]],
+                  ["=",{"ref":"s.task"},{"param":4}]
+                ],
+                ["=",{"ref":"s.subject"},{"param":5}]
+              ],
+              ["=",{"group":["=",{"ref":"s.actor"},{"ref":"s.peer"}]},{"param":6}]
+            ],
+            {
+              "exists": {
+                "select": [{"value":1}],
+                "from": {"ref":"revision_import","alias":"i"},
+                "where": ["and",["=",{"ref":"i.task"},{"ref":"s.task"}],["=",{"ref":"i.digest"},{"ref":"s.reviewed"}]]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "signature_record": {
+      "insert": "signature_receipt",
+      "columns": ["task","actor","proof","digest"],
+      "rows": {
+        "select": [{"value":{"ref":"task"}},{"value":{"ref":"actor"}},{"value":{"param":8}},{"value":{"param":9}}],
+        "from": {"ref":"signature_due","alias":"s"},
+        "where": [
+          "and",
+          [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                [
+                  "and",
+                  ["and",["and",["=",{"ref":"tenant"},{"param":1}],["=",{"ref":"actor"},{"param":2}]],["=",{"ref":"case_id"},{"param":3}]],
+                  ["=",{"ref":"task"},{"param":4}]
+                ],
+                ["=",{"ref":"subject"},{"param":5}]
+              ],
+              ["=",{"group":["=",{"ref":"actor"},{"ref":"peer"}]},{"param":6}]
+            ],
+            ["=",{"ref":"prior"},{"param":7}]
+          ],
+          {
+            "exists": {
+              "select": [{"value":1}],
+              "from": {"ref":"revision_import","alias":"i"},
+              "where": ["and",["=",{"ref":"i.task"},{"ref":"s.task"}],["=",{"ref":"i.digest"},{"ref":"s.reviewed"}]]
+            }
+          }
+        ]
+      }
+    },
+    "signature_result": {
+      "select": [
+        {"value":["=",{"fn":"changes","args":[]},1],"as":"recorded"},
+        {
+          "value": {
+            "branches": [
+              {"when":["<>",{"fn":"changes","args":[]},1],"then":{"literal":"Signing request expired"}},
+              {"when":{"param":1},"then":{"literal":"Countersignature recorded"}}
+            ],
+            "otherwise": {"literal":"Signature recorded"}
+          },
+          "as": "decision"
+        },
+        {
+          "value": [
+            "and",
+            ["and",["=",{"fn":"changes","args":[]},1],{"param":1}],
+            {"exists":{"select":[{"value":1}],"from":{"ref":"signature_dispatch"},"where":["=",{"ref":"task"},{"param":2}]}}
+          ],
+          "as": "dispatch"
+        }
+      ]
+    },
+    "signature_tasks": {
+      "select": [
+        {
+          "value": {
+            "branches": [
+              {
+                "when": ["=",{"ref":"s.actor"},{"ref":"s.author"}],
+                "then": {
+                  "fn": "json_object",
+                  "args": [{"literal":"case_id"},{"param":3},{"literal":"task"},{"ref":"task"},{"literal":"subject"},{"ref":"subject"}]
+                }
+              }
+            ],
+            "otherwise": {"literal":""}
+          },
+          "as": "sign_task"
+        },
+        {
+          "value": {
+            "branches": [
+              {
+                "when": ["=",{"ref":"s.actor"},{"ref":"s.peer"}],
+                "then": {
+                  "fn": "json_object",
+                  "args": [{"literal":"case_id"},{"param":3},{"literal":"task"},{"ref":"task"},{"literal":"subject"},{"ref":"subject"}]
+                }
+              }
+            ],
+            "otherwise": {"literal":""}
+          },
+          "as": "counter_task"
+        },
+        {
+          "value": {
+            "fn": "coalesce",
+            "args": [
+              {
+                "fn": "printf",
+                "args": [
+                  {"literal":"%s · %s · Revision %d · Original %s · Reviewed %s"},
+                  {"fn":"upper","args":[{"ref":"format"}]},
+                  {"ref":"purpose"},
+                  {"ref":"revision"},
+                  {"ref":"original"},
+                  {"ref":"reviewed"}
+                ]
+              },
+              {"literal":""}
+            ]
+          },
+          "as": "summary"
+        },
+        {
+          "value": {
+            "exists": {
+              "select": [{"value":1}],
+              "from": {"ref":"revision_import","alias":"i"},
+              "where": ["and",["=",{"ref":"i.task"},{"ref":"s.task"}],["=",{"ref":"i.digest"},{"ref":"s.reviewed"}]]
+            }
+          },
+          "as": "imported"
+        }
+      ],
+      "from": {"rows":{"select":[{"value":1}]}},
+      "joins": [
+        {
+          "kind": "left",
+          "source": {"ref":"signature_due","alias":"s"},
+          "on": ["and",["and",["=",{"ref":"s.tenant"},{"param":1}],["=",{"ref":"s.actor"},{"param":2}]],["=",{"ref":"s.case_id"},{"param":3}]]
+        }
+      ],
+      "orderBy": [{"ref":"s.expires_ms"},{"ref":"s.task"}],
+      "limit": 1
+    }
+  },
+  "migrations": {
+    "assignments": [
+      {"transaction":"begin"},
+      {
+        "ifMissing": true,
+        "table": "signature_assignment",
+        "fields": [
+          {"name":"task","type":"TEXT","rules":[{"primary":true}]},
+          {"name":"tenant","type":"TEXT","rules":[{"required":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"revision","type":"INTEGER","rules":[{"required":true}]},
+          {"name":"author","type":"TEXT","rules":[{"required":true}]},
+          {"name":"peer","type":"TEXT","rules":[{"required":true}]},
+          {"name":"purpose","type":"TEXT","rules":[{"required":true}]},
+          {"name":"format","type":"TEXT","rules":[{"required":true},{"check":["in",{"ref":"format"},[{"literal":"docx"},{"literal":"pmd"}]]}]},
+          {"name":"original","type":"TEXT","rules":[{"required":true}]},
+          {"name":"reviewed","type":"TEXT","rules":[{"required":true}]},
+          {"name":"expires_ms","type":"INTEGER","rules":[{"required":true}]},
+          {"name":"revoked","type":"INTEGER","rules":[{"required":true},{"default":0},{"check":["in",{"ref":"revoked"},[0,1]]}]},
+          {"check":["and",["<>",{"ref":"author"},{"ref":"peer"}],["<>",{"ref":"original"},{"ref":"reviewed"}]]},
+          {"check":["and",["=",{"fn":"length","args":[{"ref":"original"}]},64],["not glob",{"ref":"original"},{"literal":"*[^a-f0-9]*"}]]},
+          {"check":["and",["=",{"fn":"length","args":[{"ref":"reviewed"}]},64],["not glob",{"ref":"reviewed"},{"literal":"*[^a-f0-9]*"}]]},
+          {"foreign":["case_id","revision"],"references":"offer","fields":["case_id","revision"]}
+        ],
+        "strict": true
+      },
+      {
+        "ifMissing": true,
+        "table": "signature_dispatch",
+        "fields": [{"name":"task","type":"TEXT","rules":[{"primary":true},{"references":"signature_assignment","fields":["task"]}]}],
+        "strict": true
+      },
+      {
+        "ifMissing": true,
+        "trigger": "immutable_signature_assignment",
+        "timing": "before",
+        "event": "update",
+        "on": "signature_assignment",
+        "when": [
+          "or",
+          [
+            "or",
+            [
+              "or",
+              [
+                "or",
+                [
+                  "or",
+                  [
+                    "or",
+                    [
+                      "or",
+                      [
+                        "or",
+                        [
+                          "or",
+                          [
+                            "or",
+                            ["or",["<>",{"ref":"NEW.task"},{"ref":"OLD.task"}],["<>",{"ref":"NEW.tenant"},{"ref":"OLD.tenant"}]],
+                            ["<>",{"ref":"NEW.case_id"},{"ref":"OLD.case_id"}]
+                          ],
+                          ["<>",{"ref":"NEW.revision"},{"ref":"OLD.revision"}]
+                        ],
+                        ["<>",{"ref":"NEW.author"},{"ref":"OLD.author"}]
+                      ],
+                      ["<>",{"ref":"NEW.peer"},{"ref":"OLD.peer"}]
+                    ],
+                    ["<>",{"ref":"NEW.format"},{"ref":"OLD.format"}]
+                  ],
+                  ["<>",{"ref":"NEW.purpose"},{"ref":"OLD.purpose"}]
+                ],
+                ["<>",{"ref":"NEW.original"},{"ref":"OLD.original"}]
+              ],
+              ["<>",{"ref":"NEW.reviewed"},{"ref":"OLD.reviewed"}]
+            ],
+            ["<>",{"ref":"NEW.expires_ms"},{"ref":"OLD.expires_ms"}]
+          ],
+          ["<",{"ref":"NEW.revoked"},{"ref":"OLD.revoked"}]
+        ],
+        "actions": [{"select":[{"value":{"raise":"ABORT","message":{"literal":"Replace the signing assignment"}}}]}]
+      },
+      {
+        "ifMissing": true,
+        "table": "revision_import",
+        "fields": [
+          {"name":"task","type":"TEXT","rules":[{"primary":true},{"references":"signature_assignment","fields":["task"]}]},
+          {
+            "name": "digest",
+            "type": "TEXT",
+            "rules": [
+              {"required":true},
+              {"check":["and",["=",{"fn":"length","args":[{"ref":"digest"}]},64],["not glob",{"ref":"digest"},{"literal":"*[^a-f0-9]*"}]]}
+            ]
+          },
+          {"name":"byte_count","type":"INTEGER","rules":[{"required":true},{"check":["between",{"ref":"byte_count"},1,262144]}]}
+        ],
+        "strict": true
+      },
+      {
+        "ifMissing": true,
+        "table": "signature_receipt",
+        "fields": [
+          {"name":"task","type":"TEXT","rules":[{"required":true},{"references":"signature_assignment","fields":["task"]}]},
+          {"name":"actor","type":"TEXT","rules":[{"required":true}]},
+          {
+            "name": "proof",
+            "type": "TEXT",
+            "rules": [
+              {"required":true},
+              {"check":["and",["between",{"fn":"length","args":[{"ref":"proof"}]},1,4096],{"fn":"json_valid","args":[{"ref":"proof"}]}]}
+            ]
+          },
+          {
+            "name": "digest",
+            "type": "TEXT",
+            "rules": [
+              {"required":true},
+              {"unique":true},
+              {"check":["and",["=",{"fn":"length","args":[{"ref":"digest"}]},64],["not glob",{"ref":"digest"},{"literal":"*[^a-f0-9]*"}]]}
+            ]
+          },
+          {"primary":["task","actor"]}
+        ],
+        "strict": true
+      },
+      {
+        "ifMissing": true,
+        "view": "signature_due",
+        "rows": {
+          "select": [
+            {"value":{"ref":"s.*"}},
+            {"value":{"branches":[{"when":["is",{"ref":"p.task"},null],"then":{"ref":"s.author"}}],"otherwise":{"ref":"s.peer"}},"as":"actor"},
+            {"value":{"fn":"coalesce","args":[{"ref":"p.proof"},{"literal":""}]},"as":"prior"},
+            {
+              "value": {
+                "fn": "json_object",
+                "args": [
+                  {"literal":"task"},
+                  {"ref":"s.task"},
+                  {"literal":"resource"},
+                  {"ref":"s.case_id"},
+                  {"literal":"revision"},
+                  {"ref":"s.revision"},
+                  {"literal":"original"},
+                  {"ref":"s.original"},
+                  {"literal":"reviewed"},
+                  {"ref":"s.reviewed"},
+                  {"literal":"purpose"},
+                  {"ref":"s.purpose"},
+                  {"literal":"format"},
+                  {"ref":"s.format"}
+                ]
+              },
+              "as": "subject"
+            }
+          ],
+          "from": {"ref":"signature_assignment","alias":"s"},
+          "joins": [
+            {"kind":"inner","source":{"ref":"active_deal","alias":"d"},"using":["case_id","revision"]},
+            {
+              "kind": "inner",
+              "source": {"ref":"matter_assignment","alias":"a"},
+              "on": [
+                "and",
+                ["and",["=",{"ref":"a.tenant"},{"ref":"s.tenant"}],["=",{"ref":"a.case_id"},{"ref":"s.case_id"}]],
+                ["=",{"ref":"a.actor"},{"ref":"s.author"}]
+              ]
+            },
+            {
+              "kind": "inner",
+              "source": {"ref":"matter_assignment","alias":"b"},
+              "on": [
+                "and",
+                ["and",["=",{"ref":"b.tenant"},{"ref":"s.tenant"}],["=",{"ref":"b.case_id"},{"ref":"s.case_id"}]],
+                ["=",{"ref":"b.actor"},{"ref":"s.peer"}]
+              ]
+            },
+            {
+              "kind": "left",
+              "source": {"ref":"signature_receipt","alias":"p"},
+              "on": ["and",["=",{"ref":"p.task"},{"ref":"s.task"}],["=",{"ref":"p.actor"},{"ref":"s.author"}]]
+            }
+          ],
+          "where": [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                ["and",["=",{"ref":"s.revoked"},0],[">",{"ref":"s.expires_ms"},["*",{"fn":"unixepoch","args":[{"literal":"subsec"}]},1000]]],
+                {
+                  "not": {
+                    "exists": {
+                      "select": [{"value":1}],
+                      "from": {"ref":"signature_receipt","alias":"r"},
+                      "where": ["and",["=",{"ref":"r.task"},{"ref":"s.task"}],["=",{"ref":"r.actor"},{"ref":"s.peer"}]]
+                    }
+                  }
+                }
+              ],
+              {
+                "not": {
+                  "exists": {
+                    "select": [{"value":1}],
+                    "from": {"ref":"completion_event","alias":"e"},
+                    "where": ["and",["=",{"ref":"e.case_id"},{"ref":"s.case_id"}],["in",{"ref":"e.event"},[{"literal":"exchanged"},{"literal":"withdrawn"}]]]
+                  }
+                }
+              }
+            ],
+            {
+              "not": {
+                "exists": {
+                  "select": [{"value":1}],
+                  "from": {"ref":"payment_hold","alias":"h"},
+                  "where": ["and",["=",{"ref":"h.case_id"},{"ref":"s.case_id"}],["is",{"ref":"h.verification"},null]]
+                }
+              }
+            }
+          ]
+        }
+      },
+      {"transaction":"commit"}
+    ]
+  }
+}

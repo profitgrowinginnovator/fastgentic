@@ -1,3 +1,4 @@
+import plans from "../../sdk/tests/house-record-plan.cjs";
 import { installTransitions } from "../../sdk/tests/record-transitions.mjs";
 import { installEvents } from "../../sdk/tests/record-events.mjs";
 import { installReceipts } from "../../sdk/tests/record-receipts.mjs";
@@ -164,9 +165,9 @@ export async function deployFirm(
   }
   for (const name of ["state", "sql"])
     mkdirSync(join(dir, name), { mode: 0o700 });
-  cpSync(join(source, "statements"), join(dir, "statements"), {
-    recursive: true,
-  });
+  const staged = existsSync(join(source, "schema.sql"));
+  if (staged) cpSync(join(source,"statements"),join(dir,"statements"),{recursive:true});
+  else plans.stage(source,dir);
   const transitionFile = join(source, "transitions.json");
   const receiptFile = join(source, "receipts.json");
   const declarations = filters ?? (existsSync(receiptFile) ? read(receiptFile) : {});
@@ -180,7 +181,7 @@ export async function deployFirm(
   installEvents(join(dir, "statements"), records, declarations, eventPlans);
   const db = new DatabaseSync(join(dir, "sql/business.sqlite"));
   try {
-    db.exec(readFileSync(join(source, "schema.sql"), "utf8"));
+    db.exec(readFileSync(join(staged ? source : dir, "schema.sql"), "utf8"));
   } finally {
     db.close();
   }

@@ -1,8 +1,11 @@
+import plans from "../../../sdk/tests/house-record-plan.cjs";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+const read = (name) => name.endsWith(".json")
+  ? readFileSync(new URL(name, import.meta.url), "utf8")
+  : plans.lookup(new URL("./", import.meta.url),name);
 const db = new DatabaseSync(":memory:");
 db.exec("PRAGMA foreign_keys=ON");
 for (const file of [
@@ -10,17 +13,17 @@ for (const file of [
   "../portfolio/membership",
   "assignments",
 ])
-  db.exec(read(file + ".sql"));
+  db.exec(read(file));
 const app = JSON.parse(read("application.json")),
   queries = {};
 for (const cap of Object.values(app.capabilities)) {
   for (const { id, columns } of cap.config.statements ?? []) {
-    const stmt = db.prepare(read("statements/" + id + ".sql"));
+    const stmt = db.prepare(read("statements/" + id));
     assert.deepEqual(
       stmt.columns().map((c) => c.name),
       columns,
     );
-    queries[id] = stmt;
+    queries[[...plans.load(new URL("./", import.meta.url)).operations].find(([,op])=>op.id===id)[0]] = stmt;
   }
 }
 const {
@@ -136,9 +139,9 @@ assert.equal(result.get(1, "print").dispatch, 0);
 assert.equal(commit(peer, pmdProof, "5"), 0);
 assert.equal(db.prepare("SELECT count(*) AS n FROM signature_due").get().n, 0);
 // Delivery is a separate transaction. No external effects or real signatures in this SQL test.
-db.exec(read("delivery/schema.sql"));
-const pair = db.prepare(read("delivery/statements/delivery_pair.sql"));
-const save = db.prepare(read("delivery/statements/delivery_record.sql"));
+db.exec(read("delivery/schema"));
+const pair = db.prepare(read("delivery/statements/delivery_pair"));
+const save = db.prepare(read("delivery/statements/delivery_record"));
 const scope = [...b, "doc"];
 assert.equal(pair.get(...a, "doc"), undefined);
 assert.equal(pair.get(...b, "unknown"), undefined);

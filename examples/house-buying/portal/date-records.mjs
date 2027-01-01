@@ -1,12 +1,10 @@
+import plans from "../../../sdk/tests/house-record-plan.cjs";
 import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { recordInstaller } from "./record-installer.mjs";
 
 export function addDateProposals(stage, definitions) {
-  const setDate = readFileSync(
-    join(stage, "statements/set_date_set.sql"),
-    "utf8",
-  )
+  const setDate = plans.lookup(new URL("../coordinator/",import.meta.url),"statements/set_date_set")
     .trim()
     .replaceAll("?1", "NEW.case_id")
     .replaceAll("?2", "NEW.revision")

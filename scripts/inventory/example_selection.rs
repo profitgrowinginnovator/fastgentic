@@ -123,7 +123,7 @@ mod tests {
             ["review-desk"]
         );
         for input in [
-            "examples/house-buying/coordinator/schema.sql\0",
+            "examples/house-buying/coordinator/record-plan.json\0",
             "sdk/tests/fixtures/house-review/proposal.json\0",
             "sdk/tests/fixtures/house-review/enrolment.json\0",
         ] {

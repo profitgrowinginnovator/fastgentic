@@ -1,0 +1,2761 @@
+{
+  "version": 1,
+  "operations": {
+    "document_approval_open": {
+      "select": [
+        {"value":{"param":1},"as":"tenant"},
+        {"value":{"param":2},"as":"actor"},
+        {"value":{"fn":"coalesce","args":[{"ref":"approval.pmd_sha256"},{"literal":""}]},"as":"pmd_sha256"},
+        {"value":["is not",{"ref":"approval.pmd_sha256"},null],"as":"eligible"}
+      ],
+      "from": {"rows":{"select":[{"value":1}]}},
+      "joins": [
+        {
+          "kind": "left",
+          "source": {"ref":"matter_document_approval_current","alias":"approval"},
+          "on": [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                [
+                  "and",
+                  ["and",["=",{"ref":"approval.tenant"},{"param":1}],["=",{"ref":"approval.actor"},{"param":2}]],
+                  ["=",{"ref":"approval.case_id"},{"param":3}]
+                ],
+                ["=",{"ref":"approval.document_id"},{"param":4}]
+              ],
+              ["=",{"ref":"approval.revision"},{"param":5}]
+            ],
+            ["is",{"ref":"approval.approved_sha256"},null]
+          ]
+        }
+      ]
+    },
+    "document_approval_receipt": {
+      "select": [{"value":{"literal":"Approval recorded"},"as":"decision"}],
+      "from": {"ref":"matter_document_approval_current"},
+      "where": [
+        "and",
+        [
+          "and",
+          [
+            "and",
+            [
+              "and",
+              ["and",["and",["=",{"ref":"tenant"},{"param":1}],["=",{"ref":"actor"},{"param":2}]],["=",{"ref":"case_id"},{"param":3}]],
+              ["=",{"ref":"document_id"},{"param":4}]
+            ],
+            ["=",{"ref":"revision"},{"param":5}]
+          ],
+          ["=",{"ref":"pmd_sha256"},{"param":6}]
+        ],
+        ["=",{"ref":"approved_sha256"},{"param":6}]
+      ]
+    },
+    "document_approval_record": {
+      "update": "matter_document_approval",
+      "set": [{"field":"approved_sha256","value":{"param":6}}],
+      "where": [
+        "and",
+        [
+          "and",
+          [
+            "and",
+            [
+              "and",
+              ["and",["and",["=",{"ref":"tenant"},{"param":1}],["=",{"ref":"actor"},{"param":2}]],["=",{"ref":"case_id"},{"param":3}]],
+              ["=",{"ref":"document_id"},{"param":4}]
+            ],
+            ["=",{"ref":"revision"},{"param":5}]
+          ],
+          ["is",{"ref":"approved_sha256"},null]
+        ],
+        {
+          "exists": {
+            "select": [{"value":1}],
+            "from": {"ref":"matter_document_approval_current","alias":"current"},
+            "where": [
+              "and",
+              [
+                "and",
+                [
+                  "and",
+                  [
+                    "and",
+                    ["and",["=",{"ref":"current.tenant"},{"param":1}],["=",{"ref":"current.actor"},{"param":2}]],
+                    ["=",{"ref":"current.case_id"},{"param":3}]
+                  ],
+                  ["=",{"ref":"current.document_id"},{"param":4}]
+                ],
+                ["=",{"ref":"current.revision"},{"param":5}]
+              ],
+              ["=",{"ref":"current.pmd_sha256"},{"param":6}]
+            ]
+          }
+        }
+      ]
+    },
+    "document_publication_open": {
+      "select": [
+        {"value":{"param":1},"as":"tenant"},
+        {"value":{"param":2},"as":"actor"},
+        {
+          "value": {
+            "fn": "coalesce",
+            "args": [
+              {
+                "group": {
+                  "select": [{"value":{"ref":"submission.byte_count"}}],
+                  "from": {"ref":"matter_publication_authority","alias":"authority"},
+                  "joins": [
+                    {"kind":"inner","source":{"ref":"matter_assignment","alias":"assignment"},"using":["tenant","actor","case_id"]},
+                    {
+                      "kind": "inner",
+                      "source": {"ref":"matter_document_submission","alias":"submission"},
+                      "on": ["and",["=",{"ref":"submission.tenant"},{"ref":"authority.tenant"}],["=",{"ref":"submission.case_id"},{"ref":"authority.case_id"}]]
+                    }
+                  ],
+                  "where": [
+                    "and",
+                    [
+                      "and",
+                      [
+                        "and",
+                        [
+                          "and",
+                          ["and",["=",{"ref":"authority.tenant"},{"param":1}],["=",{"ref":"authority.actor"},{"param":2}]],
+                          ["=",{"ref":"authority.case_id"},{"param":3}]
+                        ],
+                        ["=",{"ref":"submission.actor"},{"param":4}]
+                      ],
+                      ["=",{"ref":"submission.request_id"},{"param":5}]
+                    ],
+                    ["=",{"ref":"submission.pmd_sha256"},{"param":6}]
+                  ]
+                }
+              },
+              0
+            ]
+          },
+          "as": "byte_count"
+        }
+      ]
+    },
+    "document_publication_receipt": {
+      "select": [{"value":{"ref":"receipt.document_id"}},{"value":{"ref":"receipt.revision"}},{"value":{"ref":"receipt.pmd_sha256"}}],
+      "from": {"ref":"matter_publication_receipt","alias":"receipt"},
+      "joins": [
+        {"kind":"inner","source":{"ref":"matter_publication_authority","alias":"authority"},"using":["tenant","actor","case_id"]},
+        {"kind":"inner","source":{"ref":"matter_assignment","alias":"assignment"},"using":["tenant","actor","case_id"]},
+        {
+          "kind": "inner",
+          "source": {"ref":"matter_document_grant","alias":"access"},
+          "using": ["tenant","actor","case_id","document_id","revision"]
+        }
+      ],
+      "where": [
+        "and",
+        [
+          "and",
+          [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                [
+                  "and",
+                  ["and",["=",{"ref":"receipt.tenant"},{"param":1}],["=",{"ref":"receipt.actor"},{"param":2}]],
+                  ["=",{"ref":"receipt.submitter"},{"param":3}]
+                ],
+                ["=",{"ref":"receipt.case_id"},{"param":4}]
+              ],
+              ["=",{"ref":"receipt.request_id"},{"param":5}]
+            ],
+            ["=",{"ref":"receipt.document_id"},{"param":6}]
+          ],
+          ["=",{"ref":"receipt.revision"},{"param":7}]
+        ],
+        ["=",{"ref":"receipt.pmd_sha256"},{"param":8}]
+      ]
+    },
+    "document_publication_record": {
+      "insert": "matter_publication_write",
+      "columns": ["tenant","actor","submitter","case_id","request_id","document_id","revision","pmd_sha256","title","body","artifacts"],
+      "values": [
+        [{"param":1},{"param":2},{"param":3},{"param":4},{"param":5},{"param":6},{"param":7},{"param":8},{"param":9},{"param":10},{"param":11}]
+      ]
+    },
+    "document_review_open": {
+      "select": [{"value":{"ref":"tenant"}},{"value":{"ref":"actor"}},{"value":{"ref":"pmd_sha256"}}],
+      "from": {"ref":"matter_document_review_current"},
+      "where": [
+        "and",
+        [
+          "and",
+          [
+            "and",
+            ["and",["and",["=",{"ref":"tenant"},{"param":1}],["=",{"ref":"actor"},{"param":2}]],["=",{"ref":"case_id"},{"param":3}]],
+            ["=",{"ref":"document_id"},{"param":4}]
+          ],
+          ["=",{"ref":"revision"},{"param":5}]
+        ],
+        ["=",{"ref":"reviewed"},0]
+      ]
+    },
+    "document_review_receipt": {
+      "select": [{"value":{"literal":"Review recorded"},"as":"decision"}],
+      "from": {"ref":"matter_document_review_current"},
+      "where": [
+        "and",
+        [
+          "and",
+          [
+            "and",
+            [
+              "and",
+              ["and",["and",["=",{"ref":"tenant"},{"param":1}],["=",{"ref":"actor"},{"param":2}]],["=",{"ref":"case_id"},{"param":3}]],
+              ["=",{"ref":"document_id"},{"param":4}]
+            ],
+            ["=",{"ref":"revision"},{"param":5}]
+          ],
+          ["=",{"ref":"pmd_sha256"},{"param":6}]
+        ],
+        ["=",{"ref":"reviewed"},1]
+      ]
+    },
+    "document_review_record": {
+      "update": "matter_document_review",
+      "set": [{"field":"reviewed","value":1}],
+      "where": [
+        "and",
+        [
+          "and",
+          [
+            "and",
+            ["and",["and",["=",{"ref":"tenant"},{"param":1}],["=",{"ref":"actor"},{"param":2}]],["=",{"ref":"case_id"},{"param":3}]],
+            ["=",{"ref":"document_id"},{"param":4}]
+          ],
+          ["=",{"ref":"revision"},{"param":5}]
+        ],
+        {
+          "exists": {
+            "select": [{"value":1}],
+            "from": {"ref":"matter_document_review_current","alias":"current"},
+            "where": [
+              "and",
+              [
+                "and",
+                [
+                  "and",
+                  [
+                    "and",
+                    ["and",["=",{"ref":"current.tenant"},{"param":1}],["=",{"ref":"current.actor"},{"param":2}]],
+                    ["=",{"ref":"current.case_id"},{"param":3}]
+                  ],
+                  ["=",{"ref":"current.document_id"},{"param":4}]
+                ],
+                ["=",{"ref":"current.revision"},{"param":5}]
+              ],
+              ["=",{"ref":"current.pmd_sha256"},{"param":6}]
+            ]
+          }
+        }
+      ]
+    },
+    "document_submission_open": {
+      "select": [{"value":{"ref":"request.tenant"}},{"value":{"ref":"request.actor"}}],
+      "from": {"ref":"matter_document_request","alias":"request"},
+      "joins": [{"kind":"inner","source":{"ref":"matter_assignment","alias":"assignment"},"using":["tenant","actor","case_id"]}],
+      "where": [
+        "and",
+        [
+          "and",
+          [
+            "and",
+            ["and",["=",{"ref":"request.tenant"},{"param":1}],["=",{"ref":"request.actor"},{"param":2}]],
+            ["=",{"ref":"request.case_id"},{"param":3}]
+          ],
+          ["=",{"ref":"request.request_id"},{"param":4}]
+        ],
+        ["=",{"ref":"request.is_open"},1]
+      ]
+    },
+    "document_submission_receipt": {
+      "select": [{"value":{"ref":"receipt.pmd_sha256"}},{"value":{"ref":"receipt.byte_count"}}],
+      "from": {"ref":"matter_document_submission","alias":"receipt"},
+      "joins": [{"kind":"inner","source":{"ref":"matter_assignment","alias":"assignment"},"using":["tenant","actor","case_id"]}],
+      "where": [
+        "and",
+        [
+          "and",
+          [
+            "and",
+            [
+              "and",
+              ["and",["=",{"ref":"receipt.tenant"},{"param":1}],["=",{"ref":"receipt.actor"},{"param":2}]],
+              ["=",{"ref":"receipt.case_id"},{"param":3}]
+            ],
+            ["=",{"ref":"receipt.request_id"},{"param":4}]
+          ],
+          ["=",{"ref":"receipt.pmd_sha256"},{"param":5}]
+        ],
+        ["=",{"ref":"receipt.byte_count"},{"param":6}]
+      ]
+    },
+    "document_submission_record": {
+      "insert": "matter_document_submission",
+      "columns": ["tenant","actor","case_id","request_id","pmd_sha256","byte_count"],
+      "rows": {
+        "select": [
+          {"value":{"ref":"request.tenant"}},
+          {"value":{"ref":"request.actor"}},
+          {"value":{"ref":"request.case_id"}},
+          {"value":{"ref":"request.request_id"}},
+          {"value":{"param":5}},
+          {"value":{"param":6}}
+        ],
+        "from": {"ref":"matter_document_request","alias":"request"},
+        "joins": [{"kind":"inner","source":{"ref":"matter_assignment","alias":"assignment"},"using":["tenant","actor","case_id"]}],
+        "where": [
+          "and",
+          [
+            "and",
+            [
+              "and",
+              ["and",["=",{"ref":"request.tenant"},{"param":1}],["=",{"ref":"request.actor"},{"param":2}]],
+              ["=",{"ref":"request.case_id"},{"param":3}]
+            ],
+            ["=",{"ref":"request.request_id"},{"param":4}]
+          ],
+          ["=",{"ref":"request.is_open"},1]
+        ]
+      },
+      "conflict": ["tenant","actor","case_id","request_id","pmd_sha256"]
+    },
+    "matter_detail_price": {
+      "select": [
+        {"value":{"ref":"matter.case_id"}},
+        {"value":{"ref":"matter.address"}},
+        {"value":{"ref":"matter.stage"}},
+        {
+          "value": {"fn":"printf","args":[{"literal":"£%,d.%02d"},["/",{"ref":"accepted.price_pence"},100],["%",{"ref":"accepted.price_pence"},100]]},
+          "as": "accepted_price"
+        },
+        {
+          "value": {
+            "match": {"ref":"matter.stage"},
+            "branches": [{"when":{"literal":"Withdrawn"},"then":{"literal":"Stopped"}},{"when":{"literal":"Before exchange"},"then":{"literal":"Current"}}],
+            "otherwise": {"literal":"Reached"}
+          },
+          "as": "legal_checks"
+        },
+        {
+          "value": {
+            "match": {"ref":"matter.stage"},
+            "branches": [
+              {"when":{"literal":"Withdrawn"},"then":{"literal":"Stopped"}},
+              {"when":{"literal":"Before exchange"},"then":{"literal":"Upcoming"}},
+              {"when":{"literal":"Exchanged"},"then":{"literal":"Current"}}
+            ],
+            "otherwise": {"literal":"Reached"}
+          },
+          "as": "exchange"
+        },
+        {
+          "value": {
+            "match": {"ref":"matter.stage"},
+            "branches": [
+              {"when":{"literal":"Withdrawn"},"then":{"literal":"Stopped"}},
+              {"when":{"literal":"Completed"},"then":{"literal":"Reached"}},
+              {"when":{"literal":"Registered"},"then":{"literal":"Reached"}}
+            ],
+            "otherwise": {"literal":"Upcoming"}
+          },
+          "as": "completion"
+        },
+        {
+          "value": {
+            "fn": "json_object",
+            "args": [
+              {"literal":"milestones"},
+              {
+                "fn": "json_array",
+                "args": [
+                  {"fn":"json_object","args":[{"literal":"id"},{"literal":"offer"},{"literal":"label"},{"literal":"Offer agreed"}]},
+                  {"fn":"json_object","args":[{"literal":"id"},{"literal":"legal"},{"literal":"label"},{"literal":"Legal checks"}]},
+                  {"fn":"json_object","args":[{"literal":"id"},{"literal":"exchange"},{"literal":"label"},{"literal":"Exchange"}]},
+                  {"fn":"json_object","args":[{"literal":"id"},{"literal":"completion"},{"literal":"label"},{"literal":"Completion"}]},
+                  {"fn":"json_object","args":[{"literal":"id"},{"literal":"registration"},{"literal":"label"},{"literal":"Registration"}]}
+                ]
+              },
+              {"literal":"exceptions"},
+              {
+                "fn": "json_array",
+                "args": [{"fn":"json_object","args":[{"literal":"id"},{"literal":"withdrawn"},{"literal":"label"},{"literal":"The sale has been withdrawn."}]}]
+              },
+              {"literal":"current"},
+              {
+                "match": {"ref":"matter.stage"},
+                "branches": [
+                  {"when":{"literal":"Withdrawn"},"then":{"literal":"withdrawn"}},
+                  {"when":{"literal":"Before exchange"},"then":{"literal":"legal"}},
+                  {"when":{"literal":"Exchanged"},"then":{"literal":"exchange"}},
+                  {"when":{"literal":"Completed"},"then":{"literal":"completion"}},
+                  {"when":{"literal":"Registered"},"then":{"literal":"registration"}}
+                ]
+              }
+            ]
+          },
+          "as": "timeline"
+        },
+        {
+          "value": {
+            "branches": [
+              {"when":["=",{"ref":"matter.stage"},{"literal":"Registered"}],"then":{"literal":"Simulated registration has been recorded."}},
+              {"when":["=",{"ref":"matter.stage"},{"literal":"Withdrawn"}],"then":{"literal":"The sale has been withdrawn."}},
+              {
+                "when": {
+                  "exists": {
+                    "select": [{"value":1}],
+                    "from": {"ref":"payment_hold","alias":"h"},
+                    "where": [
+                      "and",
+                      ["and",["=",{"ref":"h.case_id"},{"ref":"matter.case_id"}],["=",{"ref":"h.revision"},{"ref":"accepted.revision"}]],
+                      ["is",{"ref":"h.verification"},null]
+                    ]
+                  }
+                },
+                "then": {"literal":"Payment checks are on hold. Contact your conveyancer before proceeding."}
+              },
+              {
+                "when": {
+                  "exists": {
+                    "select": [{"value":1}],
+                    "from": {"ref":"completion_event","alias":"e"},
+                    "where": [
+                      "and",
+                      ["and",["=",{"ref":"e.case_id"},{"ref":"matter.case_id"}],["=",{"ref":"e.revision"},{"ref":"accepted.revision"}]],
+                      ["=",{"ref":"e.event"},{"literal":"legal_escalation"}]
+                    ]
+                  }
+                },
+                "then": {"literal":"Legal review is required before completion."}
+              },
+              {
+                "when": {
+                  "exists": {
+                    "select": [{"value":1}],
+                    "from": {"ref":"offer","alias":"o"},
+                    "where": ["and",["=",{"ref":"o.case_id"},{"ref":"matter.case_id"}],["=",{"ref":"o.status"},{"literal":"proposed"}]]
+                  }
+                },
+                "then": {"literal":"A revised offer is awaiting a decision. Exchange is paused."}
+              },
+              {"when":["is not",{"ref":"notice.body"},null],"then":{"ref":"notice.body"}},
+              {"when":["=",{"ref":"matter.stage"},{"literal":"Completed"}],"then":{"literal":"The sale has completed. Registration is outstanding."}},
+              {"when":["is",{"ref":"entry.perspective"},null],"then":{"literal":"Review the current stage and shared case records."}},
+              {
+                "when": ["=",{"ref":"matter.stage"},{"literal":"Exchanged"}],
+                "then": {"literal":"Contracts have exchanged. Look for completion updates from your conveyancer."}
+              },
+              {
+                "when": {
+                  "not": {
+                    "exists": {
+                      "select": [{"value":1}],
+                      "from": {"ref":"participant","alias":"p"},
+                      "where": ["and",["=",{"ref":"p.case_id"},{"ref":"matter.case_id"}],["=",{"ref":"p.role"},{"ref":"entry.perspective"}]]
+                    }
+                  }
+                },
+                "then": {"literal":"Your conveyancer’s instruction has yet to be recorded."}
+              }
+            ],
+            "otherwise": {"literal":"Legal checks are in progress. Review shared documents and look for updates from your conveyancer."}
+          },
+          "as": "next_step"
+        },
+        {
+          "value": {
+            "fn": "coalesce",
+            "args": [
+              {
+                "group": {
+                  "select": [{"value":{"ref":"request.request_id"}}],
+                  "from": {"ref":"matter_document_request","alias":"request"},
+                  "where": [
+                    "and",
+                    [
+                      "and",
+                      [
+                        "and",
+                        ["and",["=",{"ref":"request.tenant"},{"ref":"assignment.tenant"}],["=",{"ref":"request.actor"},{"ref":"assignment.actor"}]],
+                        ["=",{"ref":"request.case_id"},{"ref":"assignment.case_id"}]
+                      ],
+                      ["=",{"ref":"request.is_open"},1]
+                    ],
+                    {
+                      "not": {
+                        "exists": {
+                          "select": [{"value":1}],
+                          "from": {"ref":"matter_document_submission","alias":"submission"},
+                          "where": [
+                            "and",
+                            [
+                              "and",
+                              ["and",["=",{"ref":"submission.tenant"},{"ref":"request.tenant"}],["=",{"ref":"submission.actor"},{"ref":"request.actor"}]],
+                              ["=",{"ref":"submission.case_id"},{"ref":"request.case_id"}]
+                            ],
+                            ["=",{"ref":"submission.request_id"},{"ref":"request.request_id"}]
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "orderBy": [{"ref":"request.request_id"}],
+                  "limit": 1
+                }
+              },
+              {"literal":""}
+            ]
+          },
+          "as": "submission_request"
+        },
+        {
+          "value": {
+            "fn": "coalesce",
+            "args": [
+              {
+                "group": {
+                  "select": [
+                    {
+                      "value": {
+                        "fn": "json_object",
+                        "args": [
+                          {"literal":"case_id"},
+                          {"ref":"job.case_id"},
+                          {"literal":"submitter"},
+                          {"ref":"job.submitter"},
+                          {"literal":"request_id"},
+                          {"ref":"job.request_id"},
+                          {"literal":"pmd_sha256"},
+                          {"ref":"job.pmd_sha256"},
+                          {"literal":"document_id"},
+                          {"ref":"job.document_id"},
+                          {"literal":"revision"},
+                          {"ref":"job.revision"},
+                          {"literal":"title"},
+                          {"ref":"job.title"}
+                        ]
+                      }
+                    }
+                  ],
+                  "from": {"ref":"matter_publication_job","alias":"job"},
+                  "joins": [{"kind":"inner","source":{"ref":"matter_publication_authority","alias":"authority"},"using":["tenant","actor","case_id"]}],
+                  "where": [
+                    "and",
+                    [
+                      "and",
+                      [
+                        "and",
+                        ["and",["=",{"ref":"job.tenant"},{"ref":"assignment.tenant"}],["=",{"ref":"job.actor"},{"ref":"assignment.actor"}]],
+                        ["=",{"ref":"job.case_id"},{"ref":"assignment.case_id"}]
+                      ],
+                      [
+                        "=",
+                        {"ref":"job.revision"},
+                        {
+                          "group": {
+                            "select": [{"value":["+",{"fn":"coalesce","args":[{"fn":"max","args":[{"ref":"document.revision"}]},0]},1]}],
+                            "from": {"ref":"matter_document","alias":"document"},
+                            "where": ["and",["=",{"ref":"document.case_id"},{"ref":"job.case_id"}],["=",{"ref":"document.document_id"},{"ref":"job.document_id"}]]
+                          }
+                        }
+                      ]
+                    ],
+                    {
+                      "not": {
+                        "exists": {
+                          "select": [{"value":1}],
+                          "from": {"ref":"matter_publication_receipt","alias":"receipt"},
+                          "where": [
+                            "and",
+                            [
+                              "and",
+                              [
+                                "and",
+                                ["and",["=",{"ref":"receipt.tenant"},{"ref":"job.tenant"}],["=",{"ref":"receipt.case_id"},{"ref":"job.case_id"}]],
+                                ["=",{"ref":"receipt.submitter"},{"ref":"job.submitter"}]
+                              ],
+                              ["=",{"ref":"receipt.request_id"},{"ref":"job.request_id"}]
+                            ],
+                            ["=",{"ref":"receipt.pmd_sha256"},{"ref":"job.pmd_sha256"}]
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "orderBy": [{"ref":"job.document_id"},{"ref":"job.revision"}],
+                  "limit": 1
+                }
+              },
+              {"literal":""}
+            ]
+          },
+          "as": "publication_task"
+        },
+        {"value":{"fn":"coalesce","args":[{"ref":"tasks.exchange_task"},{"literal":""}]},"as":"exchange_task"},
+        {"value":{"fn":"coalesce","args":[{"ref":"tasks.complete_task"},{"literal":""}]},"as":"complete_task"},
+        {"value":{"fn":"coalesce","args":[{"ref":"tasks.release_keys_task"},{"literal":""}]},"as":"release_keys_task"},
+        {"value":{"fn":"coalesce","args":[{"ref":"tasks.register_task"},{"literal":""}]},"as":"register_task"},
+        {
+          "value": {
+            "branches": [{"when":["is",{"ref":"review.case_id"},null],"then":{"literal":""}}],
+            "otherwise": {
+              "fn": "json_object",
+              "args": [
+                {"literal":"case_id"},
+                {"ref":"review.case_id"},
+                {"literal":"revision"},
+                {"ref":"review.revision"},
+                {"literal":"price_pence"},
+                {"ref":"review.price_pence"}
+              ]
+            }
+          },
+          "as": "price_task"
+        },
+        {
+          "value": {
+            "branches": [
+              {"when":["is",{"ref":"proposal.case_id"},null],"then":{"literal":"No pending changes"}},
+              {"when":["is",{"ref":"review.case_id"},null],"then":{"literal":"Waiting for a decision"}}
+            ],
+            "otherwise": {
+              "fn": "printf",
+              "args": [
+                {"literal":"Revised offer · £%,d.%02d · Revision %d"},
+                ["/",{"ref":"review.price_pence"},100],
+                ["%",{"ref":"review.price_pence"},100],
+                {"ref":"review.revision"}
+              ]
+            }
+          },
+          "as": "price_summary"
+        }
+      ],
+      "from": {"ref":"matter_assignment","as":"assignment"},
+      "joins": [
+        {"kind":"inner","source":{"ref":"portfolio_matter","as":"matter"},"on":["=",{"ref":"matter.case_id"},{"ref":"assignment.case_id"}]},
+        {
+          "kind": "inner",
+          "source": {"ref":"offer","as":"accepted"},
+          "on": ["and",["=",{"ref":"accepted.case_id"},{"ref":"matter.case_id"}],["=",{"ref":"accepted.status"},{"literal":"accepted"}]]
+        },
+        {
+          "kind": "left",
+          "source": {"ref":"matter_notice","alias":"notice"},
+          "on": [
+            "and",
+            ["and",["=",{"ref":"notice.tenant"},{"ref":"assignment.tenant"}],["=",{"ref":"notice.case_id"},{"ref":"matter.case_id"}]],
+            ["=",{"ref":"notice.revision"},{"ref":"accepted.revision"}]
+          ]
+        },
+        {
+          "kind": "left",
+          "source": {"ref":"offer","alias":"proposal"},
+          "on": ["and",["=",{"ref":"proposal.case_id"},{"ref":"matter.case_id"}],["=",{"ref":"proposal.status"},{"literal":"proposed"}]]
+        },
+        {
+          "kind": "left",
+          "source": {"ref":"matter_price_review","alias":"review"},
+          "on": [
+            "and",
+            ["and",["=",{"ref":"review.tenant"},{"ref":"assignment.tenant"}],["=",{"ref":"review.actor"},{"ref":"assignment.actor"}]],
+            ["=",{"ref":"review.case_id"},{"ref":"matter.case_id"}]
+          ]
+        },
+        {
+          "kind": "left",
+          "source": {"ref":"matter_workspace_entry","alias":"entry"},
+          "on": [
+            "and",
+            ["and",["=",{"ref":"entry.tenant"},{"ref":"assignment.tenant"}],["=",{"ref":"entry.actor"},{"ref":"assignment.actor"}]],
+            ["=",{"ref":"entry.case_id"},{"ref":"assignment.case_id"}]
+          ]
+        },
+        {
+          "kind": "left",
+          "source": {
+            "rows": {
+              "select": [
+                {"value":{"ref":"tenant"}},
+                {"value":{"ref":"actor"}},
+                {"value":{"ref":"case_id"}},
+                {
+                  "value": {
+                    "fn": "max",
+                    "args": [
+                      {
+                        "branches": [
+                          {
+                            "when": ["=",{"ref":"event"},{"literal":"exchanged"}],
+                            "then": {
+                              "fn": "json_object",
+                              "args": [{"literal":"case_id"},{"ref":"case_id"},{"literal":"revision"},{"ref":"revision"},{"literal":"evidence"},{"ref":"evidence"}]
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "as": "exchange_task"
+                },
+                {
+                  "value": {
+                    "fn": "max",
+                    "args": [
+                      {
+                        "branches": [
+                          {
+                            "when": ["=",{"ref":"event"},{"literal":"completed"}],
+                            "then": {
+                              "fn": "json_object",
+                              "args": [{"literal":"case_id"},{"ref":"case_id"},{"literal":"revision"},{"ref":"revision"},{"literal":"evidence"},{"ref":"evidence"}]
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "as": "complete_task"
+                },
+                {
+                  "value": {
+                    "fn": "max",
+                    "args": [
+                      {
+                        "branches": [
+                          {
+                            "when": ["=",{"ref":"event"},{"literal":"keys_released"}],
+                            "then": {
+                              "fn": "json_object",
+                              "args": [{"literal":"case_id"},{"ref":"case_id"},{"literal":"revision"},{"ref":"revision"},{"literal":"evidence"},{"ref":"evidence"}]
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "as": "release_keys_task"
+                },
+                {
+                  "value": {
+                    "fn": "max",
+                    "args": [
+                      {
+                        "branches": [
+                          {
+                            "when": ["=",{"ref":"event"},{"literal":"registered"}],
+                            "then": {
+                              "fn": "json_object",
+                              "args": [{"literal":"case_id"},{"ref":"case_id"},{"literal":"revision"},{"ref":"revision"},{"literal":"evidence"},{"ref":"evidence"}]
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "as": "register_task"
+                }
+              ],
+              "from": {"ref":"matter_ready"},
+              "where": ["and",["and",["=",{"ref":"tenant"},{"param":1}],["=",{"ref":"actor"},{"param":2}]],["=",{"ref":"case_id"},{"param":3}]],
+              "groupBy": [{"ref":"tenant"},{"ref":"actor"},{"ref":"case_id"}]
+            },
+            "alias": "tasks"
+          },
+          "on": [
+            "and",
+            ["and",["=",{"ref":"tasks.tenant"},{"ref":"assignment.tenant"}],["=",{"ref":"tasks.actor"},{"ref":"assignment.actor"}]],
+            ["=",{"ref":"tasks.case_id"},{"ref":"assignment.case_id"}]
+          ]
+        }
+      ],
+      "where": [
+        "and",
+        ["and",["=",{"ref":"assignment.tenant"},{"param":1}],["=",{"ref":"assignment.actor"},{"param":2}]],
+        ["=",{"ref":"assignment.case_id"},{"param":3}]
+      ]
+    },
+    "matter_document": {
+      "select": [
+        {"value":{"ref":"d.title"}},
+        {"value":{"ref":"d.pmd_sha256"}},
+        {
+          "value": {
+            "group": {
+              "select": [{"value":{"fn":"count","args":[{"all":true}]}}],
+              "from": {"ref":"matter_document_asset","alias":"asset"},
+              "where": [
+                "and",
+                [
+                  "and",
+                  ["and",["=",{"ref":"asset.case_id"},{"ref":"d.case_id"}],["=",{"ref":"asset.document_id"},{"ref":"d.document_id"}]],
+                  ["=",{"ref":"asset.revision"},{"ref":"d.revision"}]
+                ],
+                ["=",{"ref":"asset.format"},{"literal":"page"}]
+              ]
+            }
+          },
+          "as": "page_count"
+        },
+        {
+          "value": {
+            "exists": {
+              "select": [{"value":1}],
+              "from": {"ref":"matter_document_review_current","alias":"review"},
+              "where": [
+                "and",
+                [
+                  "and",
+                  [
+                    "and",
+                    [
+                      "and",
+                      ["and",["=",{"ref":"review.tenant"},{"ref":"a.tenant"}],["=",{"ref":"review.actor"},{"ref":"a.actor"}]],
+                      ["=",{"ref":"review.case_id"},{"ref":"d.case_id"}]
+                    ],
+                    ["=",{"ref":"review.document_id"},{"ref":"d.document_id"}]
+                  ],
+                  ["=",{"ref":"review.revision"},{"ref":"d.revision"}]
+                ],
+                ["=",{"ref":"review.reviewed"},0]
+              ]
+            }
+          },
+          "as": "review_due"
+        },
+        {
+          "value": {
+            "exists": {
+              "select": [{"value":1}],
+              "from": {"ref":"matter_document_approval","alias":"approval"},
+              "joins": [
+                {
+                  "kind": "inner",
+                  "source": {"ref":"matter_publication_receipt","alias":"publication"},
+                  "using": ["tenant","case_id","document_id","revision"]
+                }
+              ],
+              "where": [
+                "and",
+                [
+                  "and",
+                  [
+                    "and",
+                    [
+                      "and",
+                      [
+                        "and",
+                        [
+                          "and",
+                          [
+                            "and",
+                            ["and",["=",{"ref":"approval.tenant"},{"ref":"a.tenant"}],["=",{"ref":"approval.actor"},{"ref":"a.actor"}]],
+                            ["=",{"ref":"approval.case_id"},{"ref":"d.case_id"}]
+                          ],
+                          ["=",{"ref":"approval.document_id"},{"ref":"d.document_id"}]
+                        ],
+                        ["=",{"ref":"approval.revision"},{"ref":"d.revision"}]
+                      ],
+                      ["is",{"ref":"approval.approved_sha256"},null]
+                    ],
+                    ["not in",{"ref":"approval.actor"},[{"ref":"publication.actor"},{"ref":"publication.submitter"}]]
+                  ],
+                  ["=",{"ref":"d.pmd_sha256"},{"ref":"publication.pmd_sha256"}]
+                ],
+                {
+                  "not": {
+                    "exists": {
+                      "select": [{"value":1}],
+                      "from": {"ref":"matter_document","alias":"newer"},
+                      "where": [
+                        "and",
+                        ["and",["=",{"ref":"newer.case_id"},{"ref":"d.case_id"}],["=",{"ref":"newer.document_id"},{"ref":"d.document_id"}]],
+                        [">",{"ref":"newer.revision"},{"ref":"d.revision"}]
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "as": "approval_due"
+        }
+      ],
+      "from": {"ref":"matter_assignment","alias":"a"},
+      "joins": [
+        {
+          "kind": "inner",
+          "source": {"ref":"matter_document_grant","alias":"g"},
+          "on": [
+            "and",
+            ["and",["=",{"ref":"g.tenant"},{"ref":"a.tenant"}],["=",{"ref":"g.actor"},{"ref":"a.actor"}]],
+            ["=",{"ref":"g.case_id"},{"ref":"a.case_id"}]
+          ]
+        },
+        {
+          "kind": "inner",
+          "source": {"ref":"matter_document","alias":"d"},
+          "on": [
+            "and",
+            ["and",["=",{"ref":"d.case_id"},{"ref":"g.case_id"}],["=",{"ref":"d.document_id"},{"ref":"g.document_id"}]],
+            ["=",{"ref":"d.revision"},{"ref":"g.revision"}]
+          ]
+        }
+      ],
+      "where": [
+        "and",
+        [
+          "and",
+          ["and",["and",["=",{"ref":"a.tenant"},{"param":1}],["=",{"ref":"a.actor"},{"param":2}]],["=",{"ref":"a.case_id"},{"param":3}]],
+          ["=",{"ref":"g.document_id"},{"param":4}]
+        ],
+        ["=",{"ref":"g.revision"},{"param":5}]
+      ]
+    },
+    "matter_document_asset": {
+      "select": [
+        {"value":{"ref":"asset.digest"}},
+        {"value":{"ref":"asset.bytes"}},
+        {
+          "value": {
+            "match": {"ref":"asset.format"},
+            "branches": [
+              {"when":{"literal":"page"},"then":{"literal":"image/svg+xml"}},
+              {"when":{"literal":"pdf"},"then":{"literal":"application/pdf"}},
+              {"when":{"literal":"html"},"then":{"literal":"text/html"}}
+            ],
+            "otherwise": {"literal":"text/plain"}
+          },
+          "as": "media_type"
+        }
+      ],
+      "from": {"ref":"matter_assignment","alias":"assignment"},
+      "joins": [
+        {
+          "kind": "inner",
+          "source": {"ref":"matter_document_grant","alias":"grant_record"},
+          "on": [
+            "and",
+            ["and",["=",{"ref":"grant_record.tenant"},{"ref":"assignment.tenant"}],["=",{"ref":"grant_record.actor"},{"ref":"assignment.actor"}]],
+            ["=",{"ref":"grant_record.case_id"},{"ref":"assignment.case_id"}]
+          ]
+        },
+        {
+          "kind": "inner",
+          "source": {"ref":"matter_document","alias":"document"},
+          "on": [
+            "and",
+            [
+              "and",
+              ["=",{"ref":"document.case_id"},{"ref":"grant_record.case_id"}],
+              ["=",{"ref":"document.document_id"},{"ref":"grant_record.document_id"}]
+            ],
+            ["=",{"ref":"document.revision"},{"ref":"grant_record.revision"}]
+          ]
+        },
+        {
+          "kind": "inner",
+          "source": {"ref":"matter_document_asset","alias":"asset"},
+          "on": [
+            "and",
+            ["and",["=",{"ref":"asset.case_id"},{"ref":"document.case_id"}],["=",{"ref":"asset.document_id"},{"ref":"document.document_id"}]],
+            ["=",{"ref":"asset.revision"},{"ref":"document.revision"}]
+          ]
+        }
+      ],
+      "where": [
+        "and",
+        [
+          "and",
+          [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                [
+                  "and",
+                  ["and",["=",{"ref":"assignment.tenant"},{"param":1}],["=",{"ref":"assignment.actor"},{"param":2}]],
+                  ["=",{"ref":"assignment.case_id"},{"param":3}]
+                ],
+                ["=",{"ref":"asset.document_id"},{"param":4}]
+              ],
+              ["=",{"ref":"asset.revision"},{"param":5}]
+            ],
+            ["=",{"ref":"asset.format"},{"param":6}]
+          ],
+          ["=",{"ref":"asset.page"},{"param":7}]
+        ],
+        {"group":["or",["<>",{"ref":"asset.format"},{"literal":"pmd"}],["=",{"ref":"asset.digest"},{"ref":"document.pmd_sha256"}]]}
+      ]
+    },
+    "matter_documents": {
+      "with": [
+        {
+          "name": "page",
+          "rows": {
+            "select": [{"value":{"ref":"d.document_id"}},{"value":{"ref":"d.revision"}},{"value":{"ref":"d.title"}},{"value":{"ref":"d.id"},"as":"cursor"}],
+            "from": {"ref":"matter_assignment","alias":"a"},
+            "joins": [
+              {
+                "kind": "inner",
+                "source": {"ref":"matter_document_grant","alias":"g"},
+                "on": [
+                  "and",
+                  ["and",["=",{"ref":"g.tenant"},{"ref":"a.tenant"}],["=",{"ref":"g.actor"},{"ref":"a.actor"}]],
+                  ["=",{"ref":"g.case_id"},{"ref":"a.case_id"}]
+                ]
+              },
+              {
+                "kind": "inner",
+                "source": {"ref":"matter_document","alias":"d"},
+                "on": [
+                  "and",
+                  ["and",["=",{"ref":"d.case_id"},{"ref":"g.case_id"}],["=",{"ref":"d.document_id"},{"ref":"g.document_id"}]],
+                  ["=",{"ref":"d.revision"},{"ref":"g.revision"}]
+                ]
+              }
+            ],
+            "where": [
+              "and",
+              ["and",["and",["=",{"ref":"a.tenant"},{"param":1}],["=",{"ref":"a.actor"},{"param":2}]],["=",{"ref":"a.case_id"},{"param":3}]],
+              [">",{"ref":"d.id"},{"param":4}]
+            ],
+            "orderBy": [{"ref":"d.id"}],
+            "limit": 9
+          }
+        },
+        {"name":"visible","rows":{"select":[{"value":{"all":true}}],"from":{"ref":"page"},"orderBy":[{"ref":"cursor"}],"limit":8}}
+      ],
+      "select": [
+        {
+          "value": {
+            "group": {
+              "select": [
+                {
+                  "value": {
+                    "fn": "json_group_array",
+                    "args": [
+                      {
+                        "fn": "json_object",
+                        "args": [{"literal":"document_id"},{"ref":"document_id"},{"literal":"revision"},{"ref":"revision"},{"literal":"title"},{"ref":"title"}]
+                      }
+                    ]
+                  }
+                }
+              ],
+              "from": {"ref":"visible"}
+            }
+          },
+          "as": "documents"
+        },
+        {
+          "value": {
+            "branches": [
+              {
+                "when": [">",{"group":{"select":[{"value":{"fn":"count","args":[{"all":true}]}}],"from":{"ref":"page"}}},8],
+                "then": {"group":{"select":[{"value":{"fn":"max","args":[{"ref":"cursor"}]}}],"from":{"ref":"visible"}}}
+              }
+            ],
+            "otherwise": 0
+          },
+          "as": "next"
+        }
+      ]
+    },
+    "matter_page": {
+      "select": [
+        {"value":{"ref":"assignment.id"}},
+        {"value":{"ref":"matter.case_id"}},
+        {"value":{"ref":"matter.address"}},
+        {"value":{"ref":"matter.stage"}}
+      ],
+      "from": {"ref":"matter_assignment","as":"assignment"},
+      "joins": [{"kind":"inner","source":{"ref":"portfolio_matter","as":"matter"},"on":["=",{"ref":"matter.case_id"},{"ref":"assignment.case_id"}]}],
+      "where": [
+        "and",
+        ["and",["=",{"ref":"assignment.tenant"},{"param":1}],["=",{"ref":"assignment.actor"},{"param":2}]],
+        [">",{"ref":"assignment.id"},{"param":3}]
+      ],
+      "orderBy": [{"ref":"assignment.id"}],
+      "limit": 26
+    },
+    "price_open": {
+      "select": [
+        {"value":["is not",{"ref":"r.case_id"},null],"as":"eligible"},
+        {"value":{"param":1},"as":"tenant"},
+        {"value":{"param":2},"as":"actor"},
+        {"value":{"fn":"coalesce","args":[{"ref":"r.perspective"},{"literal":""}]},"as":"perspective"}
+      ],
+      "from": {"rows":{"select":[{"value":1}]}},
+      "joins": [
+        {
+          "kind": "left",
+          "source": {"ref":"matter_price_review","alias":"r"},
+          "on": [
+            "and",
+            [
+              "and",
+              ["and",["and",["=",{"ref":"r.tenant"},{"param":1}],["=",{"ref":"r.actor"},{"param":2}]],["=",{"ref":"r.case_id"},{"param":3}]],
+              ["=",{"ref":"r.revision"},{"param":4}]
+            ],
+            ["=",{"ref":"r.price_pence"},{"param":5}]
+          ]
+        }
+      ]
+    },
+    "price_receipt": {
+      "select": [
+        {"value":["and",["=",{"fn":"changes","args":[]},1],["is not",{"ref":"p.status"},null]],"as":"recorded"},
+        {
+          "value": {
+            "branches": [
+              {"when":["=",{"ref":"v.decision"},{"literal":"decline_price"}],"then":{"literal":"Revised offer declined"}},
+              {"when":["=",{"ref":"p.status"},{"literal":"accepted"}],"then":{"literal":"Both parties accepted"}},
+              {"when":["=",{"ref":"v.decision"},{"literal":"accept_price"}],"then":{"literal":"Acceptance recorded"}}
+            ],
+            "otherwise": {"literal":"Decision unavailable"}
+          },
+          "as": "result"
+        },
+        {
+          "value": {
+            "branches": [{"when":["is",{"ref":"v.revision"},null],"then":{"literal":""}}],
+            "otherwise": {"fn":"printf","args":[{"literal":"£%,d.%02d"},["/",{"ref":"v.price_pence"},100],["%",{"ref":"v.price_pence"},100]]}
+          },
+          "as": "amount"
+        }
+      ],
+      "from": {"rows":{"select":[{"value":1}]}},
+      "joins": [
+        {
+          "kind": "left",
+          "source": {"ref":"matter_offer_decision","alias":"v"},
+          "on": [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                [
+                  "and",
+                  [
+                    "and",
+                    ["and",["and",["=",{"fn":"changes","args":[]},1],["=",{"ref":"v.tenant"},{"param":1}]],["=",{"ref":"v.actor"},{"param":2}]],
+                    ["=",{"ref":"v.case_id"},{"param":3}]
+                  ],
+                  ["=",{"ref":"v.revision"},{"param":4}]
+                ],
+                ["=",{"ref":"v.price_pence"},{"param":5}]
+              ],
+              ["=",{"ref":"v.perspective"},{"param":6}]
+            ],
+            ["=",{"ref":"v.decision"},{"param":7}]
+          ]
+        },
+        {
+          "kind": "left",
+          "source": {"ref":"offer","alias":"p"},
+          "on": [
+            "and",
+            ["and",["=",{"ref":"p.case_id"},{"ref":"v.case_id"}],["=",{"ref":"p.revision"},{"ref":"v.revision"}]],
+            ["=",{"ref":"p.price_pence"},{"ref":"v.price_pence"}]
+          ]
+        }
+      ]
+    },
+    "price_record": {
+      "insert": "matter_offer_decision",
+      "columns": ["tenant","actor","case_id","revision","price_pence","perspective","decision"],
+      "rows": {
+        "select": [
+          {"value":{"ref":"tenant"}},
+          {"value":{"ref":"actor"}},
+          {"value":{"ref":"case_id"}},
+          {"value":{"ref":"revision"}},
+          {"value":{"ref":"price_pence"}},
+          {"value":{"ref":"perspective"}},
+          {"value":{"param":7}}
+        ],
+        "from": {"ref":"matter_price_review"},
+        "where": [
+          "and",
+          [
+            "and",
+            [
+              "and",
+              ["and",["and",["=",{"ref":"tenant"},{"param":1}],["=",{"ref":"actor"},{"param":2}]],["=",{"ref":"case_id"},{"param":3}]],
+              ["=",{"ref":"revision"},{"param":4}]
+            ],
+            ["=",{"ref":"price_pence"},{"param":5}]
+          ],
+          ["=",{"ref":"perspective"},{"param":6}]
+        ]
+      }
+    },
+    "workspace_entry": {
+      "select": [
+        {"value":{"fn":"coalesce","args":[{"ref":"e.case_id"},{"literal":""}]},"as":"case_id"},
+        {"value":{"fn":"coalesce","args":[{"ref":"m.address"},{"literal":""}]},"as":"address"},
+        {"value":{"fn":"coalesce","args":[{"ref":"m.stage"},{"literal":""}]},"as":"stage"},
+        {
+          "value": {"branches":[{"when":["is",{"ref":"e.case_id"},null],"then":{"literal":"portfolio"}}],"otherwise":{"literal":"single"}},
+          "as": "layout"
+        },
+        {
+          "value": {
+            "match": {"ref":"e.perspective"},
+            "branches": [{"when":{"literal":"buyer"},"then":{"literal":"Your purchase"}},{"when":{"literal":"seller"},"then":{"literal":"Your sale"}}],
+            "otherwise": {"literal":""}
+          },
+          "as": "workspace_title"
+        }
+      ],
+      "from": {"rows":{"select":[{"value":{"param":1},"as":"tenant"},{"value":{"param":2},"as":"actor"}]},"alias":"identity"},
+      "joins": [
+        {
+          "kind": "left",
+          "source": {
+            "rows": {
+              "select": [
+                {"value":{"ref":"entry.tenant"}},
+                {"value":{"ref":"entry.actor"}},
+                {"value":{"ref":"entry.case_id"}},
+                {"value":{"ref":"entry.perspective"}}
+              ],
+              "from": {"ref":"matter_workspace_entry","alias":"entry"},
+              "joins": [{"kind":"inner","source":{"ref":"matter_assignment","alias":"assigned"},"using":["tenant","actor","case_id"]}]
+            },
+            "alias": "e"
+          },
+          "on": ["and",["=",{"ref":"e.tenant"},{"ref":"identity.tenant"}],["=",{"ref":"e.actor"},{"ref":"identity.actor"}]]
+        },
+        {"kind":"left","source":{"ref":"portfolio_matter","alias":"m"},"on":["=",{"ref":"m.case_id"},{"ref":"e.case_id"}]}
+      ]
+    }
+  },
+  "migrations": {
+    "document-approvals": [
+      {"transaction":"begin"},
+      {
+        "ifMissing": true,
+        "table": "matter_document_approval",
+        "fields": [
+          {"name":"tenant","type":"TEXT","rules":[{"required":true}]},
+          {"name":"actor","type":"TEXT","rules":[{"required":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"document_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"revision","type":"INTEGER","rules":[{"required":true}]},
+          {
+            "name": "approved_sha256",
+            "type": "TEXT",
+            "rules": [
+              {
+                "check": [
+                  "or",
+                  ["is",{"ref":"approved_sha256"},null],
+                  {
+                    "group": ["and",["=",{"fn":"length","args":[{"ref":"approved_sha256"}]},64],["not glob",{"ref":"approved_sha256"},{"literal":"*[^0-9a-f]*"}]]
+                  }
+                ]
+              }
+            ]
+          },
+          {"primary":["tenant","actor","case_id","document_id","revision"]},
+          {
+            "foreign": ["tenant","actor","case_id","document_id","revision"],
+            "references": "matter_document_grant",
+            "fields": ["tenant","actor","case_id","document_id","revision"],
+            "cascade": true
+          },
+          {
+            "foreign": ["case_id","document_id","revision"],
+            "references": "matter_publication_receipt",
+            "fields": ["case_id","document_id","revision"],
+            "cascade": true
+          }
+        ],
+        "strict": true
+      },
+      {
+        "ifMissing": true,
+        "view": "matter_document_approval_current",
+        "rows": {
+          "select": [{"value":{"ref":"approval.*"}},{"value":{"ref":"publication.pmd_sha256"}}],
+          "from": {"ref":"matter_document_approval","alias":"approval"},
+          "joins": [
+            {"kind":"inner","source":{"ref":"matter_assignment","alias":"assignment"},"using":["tenant","actor","case_id"]},
+            {
+              "kind": "inner",
+              "source": {"ref":"matter_document_grant","alias":"access"},
+              "using": ["tenant","actor","case_id","document_id","revision"]
+            },
+            {
+              "kind": "inner",
+              "source": {"ref":"matter_publication_receipt","alias":"publication"},
+              "using": ["tenant","case_id","document_id","revision"]
+            },
+            {"kind":"inner","source":{"ref":"matter_document","alias":"document"},"using":["case_id","document_id","revision"]}
+          ],
+          "where": [
+            "and",
+            [
+              "and",
+              ["and",["<>",{"ref":"approval.actor"},{"ref":"publication.actor"}],["<>",{"ref":"approval.actor"},{"ref":"publication.submitter"}]],
+              ["=",{"ref":"publication.pmd_sha256"},{"ref":"document.pmd_sha256"}]
+            ],
+            {
+              "not": {
+                "exists": {
+                  "select": [{"value":1}],
+                  "from": {"ref":"matter_document","alias":"newer"},
+                  "where": [
+                    "and",
+                    ["and",["=",{"ref":"newer.case_id"},{"ref":"document.case_id"}],["=",{"ref":"newer.document_id"},{"ref":"document.document_id"}]],
+                    [">",{"ref":"newer.revision"},{"ref":"document.revision"}]
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      {"transaction":"commit"}
+    ],
+    "document-assets": [
+      {"transaction":"begin"},
+      {
+        "ifMissing": true,
+        "table": "matter_document_asset",
+        "fields": [
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"document_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"revision","type":"INTEGER","rules":[{"required":true}]},
+          {
+            "name": "format",
+            "type": "TEXT",
+            "rules": [{"required":true},{"check":["in",{"ref":"format"},[{"literal":"pmd"},{"literal":"pdf"},{"literal":"html"},{"literal":"page"}]]}]
+          },
+          {
+            "name": "page",
+            "type": "INTEGER",
+            "rules": [
+              {"required":true},
+              {
+                "check": [
+                  "or",
+                  {"group":["and",["=",{"ref":"format"},{"literal":"page"}],["between",{"ref":"page"},1,24]]},
+                  {"group":["and",["<>",{"ref":"format"},{"literal":"page"}],["=",{"ref":"page"},0]]}
+                ]
+              }
+            ]
+          },
+          {
+            "name": "digest",
+            "type": "TEXT",
+            "rules": [
+              {"required":true},
+              {"check":["and",["=",{"fn":"length","args":[{"ref":"digest"}]},64],["not glob",{"ref":"digest"},{"literal":"*[^0-9a-f]*"}]]}
+            ]
+          },
+          {"name":"bytes","type":"INTEGER","rules":[{"required":true},{"check":["between",{"ref":"bytes"},1,4194304]}]},
+          {"primary":["case_id","document_id","revision","format","page"]},
+          {
+            "foreign": ["case_id","document_id","revision"],
+            "references": "matter_document",
+            "fields": ["case_id","document_id","revision"],
+            "cascade": true
+          }
+        ],
+        "strict": true
+      },
+      {
+        "ifMissing": true,
+        "trigger": "matter_document_asset_immutable",
+        "timing": "before",
+        "event": "update",
+        "on": "matter_document_asset",
+        "actions": [{"select":[{"value":{"raise":"ABORT","message":{"literal":"Create a new publication revision"}}}]}]
+      },
+      {
+        "ifMissing": true,
+        "trigger": "matter_document_asset_no_replace",
+        "timing": "before",
+        "event": "insert",
+        "on": "matter_document_asset",
+        "when": {
+          "exists": {
+            "select": [{"value":1}],
+            "from": {"ref":"matter_document_asset"},
+            "where": [
+              "and",
+              [
+                "and",
+                [
+                  "and",
+                  ["and",["=",{"ref":"case_id"},{"ref":"NEW.case_id"}],["=",{"ref":"document_id"},{"ref":"NEW.document_id"}]],
+                  ["=",{"ref":"revision"},{"ref":"NEW.revision"}]
+                ],
+                ["=",{"ref":"format"},{"ref":"NEW.format"}]
+              ],
+              ["=",{"ref":"page"},{"ref":"NEW.page"}]
+            ]
+          }
+        },
+        "actions": [{"select":[{"value":{"raise":"ABORT","message":{"literal":"Publication asset already exists"}}}]}]
+      },
+      {"transaction":"commit"}
+    ],
+    "document-publications": [
+      {"transaction":"begin"},
+      {
+        "ifMissing": true,
+        "table": "matter_publication_authority",
+        "fields": [
+          {"name":"tenant","type":"TEXT","rules":[{"required":true}]},
+          {"name":"actor","type":"TEXT","rules":[{"required":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"primary":["tenant","actor","case_id"]},
+          {"foreign":["tenant","actor","case_id"],"references":"matter_assignment","fields":["tenant","actor","case_id"],"cascade":true}
+        ],
+        "strict": true
+      },
+      {
+        "ifMissing": true,
+        "table": "matter_publication_job",
+        "fields": [
+          {"name":"tenant","type":"TEXT","rules":[{"required":true}]},
+          {"name":"actor","type":"TEXT","rules":[{"required":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"submitter","type":"TEXT","rules":[{"required":true}]},
+          {"name":"request_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"pmd_sha256","type":"TEXT","rules":[{"required":true}]},
+          {
+            "name": "document_id",
+            "type": "TEXT",
+            "rules": [
+              {"required":true},
+              {
+                "check": [
+                  "and",
+                  ["between",{"fn":"length","args":[{"ref":"document_id"}]},1,96],
+                  ["not glob",{"ref":"document_id"},{"literal":"*[^a-zA-Z0-9_-]*"}]
+                ]
+              }
+            ]
+          },
+          {"name":"revision","type":"INTEGER","rules":[{"required":true},{"check":["between",{"ref":"revision"},1,9007199254740991]}]},
+          {
+            "name": "title",
+            "type": "TEXT",
+            "rules": [{"required":true},{"check":["between",{"fn":"length","args":[{"cast":"BLOB","value":{"ref":"title"}}]},1,120]}]
+          },
+          {"primary":["tenant","actor","case_id","document_id","revision"]},
+          {
+            "foreign": ["tenant","actor","case_id"],
+            "references": "matter_publication_authority",
+            "fields": ["tenant","actor","case_id"],
+            "cascade": true
+          },
+          {
+            "foreign": ["tenant","submitter","case_id","request_id","pmd_sha256"],
+            "references": "matter_document_submission",
+            "fields": ["tenant","actor","case_id","request_id","pmd_sha256"],
+            "cascade": true
+          }
+        ],
+        "strict": true
+      },
+      {
+        "ifMissing": true,
+        "table": "matter_publication_receipt",
+        "fields": [
+          {"name":"tenant","type":"TEXT","rules":[{"required":true}]},
+          {"name":"actor","type":"TEXT","rules":[{"required":true}]},
+          {"name":"submitter","type":"TEXT","rules":[{"required":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"request_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"document_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"revision","type":"INTEGER","rules":[{"required":true}]},
+          {"name":"pmd_sha256","type":"TEXT","rules":[{"required":true}]},
+          {"name":"manifest","type":"TEXT","rules":[{"required":true}]},
+          {"primary":["case_id","document_id","revision"]},
+          {"unique":["tenant","submitter","case_id","request_id","pmd_sha256"]},
+          {
+            "foreign": ["case_id","document_id","revision"],
+            "references": "matter_document",
+            "fields": ["case_id","document_id","revision"],
+            "cascade": true
+          }
+        ],
+        "strict": true
+      },
+      {
+        "ifMissing": true,
+        "view": "matter_publication_write",
+        "rows": {
+          "select": [
+            {"value":{"ref":"tenant"}},
+            {"value":{"ref":"actor"}},
+            {"value":{"ref":"submitter"}},
+            {"value":{"ref":"case_id"}},
+            {"value":{"ref":"request_id"}},
+            {"value":{"ref":"document_id"}},
+            {"value":{"ref":"revision"}},
+            {"value":{"ref":"pmd_sha256"}},
+            {"value":null,"as":"title"},
+            {"value":null,"as":"body"},
+            {"value":null,"as":"artifacts"}
+          ],
+          "from": {"ref":"matter_publication_receipt"},
+          "where": 0
+        }
+      },
+      {
+        "ifMissing": true,
+        "trigger": "matter_publication_commit",
+        "timing": "instead",
+        "event": "insert",
+        "on": "matter_publication_write",
+        "actions": [
+          {
+            "select": [
+              {
+                "value": {
+                  "branches": [
+                    {
+                      "when": {
+                        "not": {
+                          "exists": {
+                            "select": [{"value":1}],
+                            "from": {"ref":"matter_publication_authority","alias":"authority"},
+                            "joins": [
+                              {"kind":"inner","source":{"ref":"matter_assignment","alias":"assignment"},"using":["tenant","actor","case_id"]},
+                              {
+                                "kind": "inner",
+                                "source": {"ref":"matter_document_submission","alias":"submission"},
+                                "on": ["and",["=",{"ref":"submission.tenant"},{"ref":"authority.tenant"}],["=",{"ref":"submission.case_id"},{"ref":"authority.case_id"}]]
+                              }
+                            ],
+                            "where": [
+                              "and",
+                              [
+                                "and",
+                                [
+                                  "and",
+                                  [
+                                    "and",
+                                    ["and",["=",{"ref":"authority.tenant"},{"ref":"NEW.tenant"}],["=",{"ref":"authority.actor"},{"ref":"NEW.actor"}]],
+                                    ["=",{"ref":"authority.case_id"},{"ref":"NEW.case_id"}]
+                                  ],
+                                  ["=",{"ref":"submission.actor"},{"ref":"NEW.submitter"}]
+                                ],
+                                ["=",{"ref":"submission.request_id"},{"ref":"NEW.request_id"}]
+                              ],
+                              ["=",{"ref":"submission.pmd_sha256"},{"ref":"NEW.pmd_sha256"}]
+                            ]
+                          }
+                        }
+                      },
+                      "then": {"raise":"ABORT","message":{"literal":"Publication authority or submission unavailable"}}
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "select": [
+              {
+                "value": {
+                  "branches": [
+                    {
+                      "when": {
+                        "exists": {
+                          "select": [{"value":1}],
+                          "from": {"ref":"matter_publication_receipt","alias":"receipt"},
+                          "joins": [{"kind":"inner","source":{"ref":"matter_document","alias":"document"},"using":["case_id","document_id","revision"]}],
+                          "where": [
+                            "and",
+                            [
+                              "and",
+                              [
+                                "and",
+                                [
+                                  "and",
+                                  [
+                                    "and",
+                                    [
+                                      "and",
+                                      [
+                                        "and",
+                                        [
+                                          "and",
+                                          [
+                                            "and",
+                                            ["and",["=",{"ref":"receipt.tenant"},{"ref":"NEW.tenant"}],["=",{"ref":"receipt.actor"},{"ref":"NEW.actor"}]],
+                                            ["=",{"ref":"receipt.submitter"},{"ref":"NEW.submitter"}]
+                                          ],
+                                          ["=",{"ref":"receipt.case_id"},{"ref":"NEW.case_id"}]
+                                        ],
+                                        ["=",{"ref":"receipt.request_id"},{"ref":"NEW.request_id"}]
+                                      ],
+                                      ["=",{"ref":"receipt.document_id"},{"ref":"NEW.document_id"}]
+                                    ],
+                                    ["=",{"ref":"receipt.revision"},{"ref":"NEW.revision"}]
+                                  ],
+                                  ["=",{"ref":"receipt.pmd_sha256"},{"ref":"NEW.pmd_sha256"}]
+                                ],
+                                ["=",{"ref":"receipt.manifest"},{"ref":"NEW.artifacts"}]
+                              ],
+                              ["=",{"ref":"document.title"},{"ref":"NEW.title"}]
+                            ],
+                            ["=",{"ref":"document.body"},{"ref":"NEW.body"}]
+                          ]
+                        }
+                      },
+                      "then": {"raise":"IGNORE"}
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "select": [
+              {
+                "value": {
+                  "branches": [
+                    {
+                      "when": [
+                        "is not",
+                        {"ref":"NEW.revision"},
+                        {
+                          "group": {
+                            "select": [{"value":["+",{"fn":"coalesce","args":[{"fn":"max","args":[{"ref":"revision"}]},0]},1]}],
+                            "from": {"ref":"matter_document"},
+                            "where": ["and",["=",{"ref":"case_id"},{"ref":"NEW.case_id"}],["=",{"ref":"document_id"},{"ref":"NEW.document_id"}]]
+                          }
+                        }
+                      ],
+                      "then": {"raise":"ABORT","message":{"literal":"Invalid publication revision"}}
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "select": [
+              {
+                "value": {
+                  "branches": [
+                    {
+                      "when": [
+                        "or",
+                        ["not between",{"fn":"coalesce","args":[{"fn":"length","args":[{"cast":"BLOB","value":{"ref":"NEW.artifacts"}}]},0]},1,8192],
+                        ["is not",{"fn":"json_valid","args":[{"ref":"NEW.artifacts"}]},1]
+                      ],
+                      "then": {"raise":"ABORT","message":{"literal":"Invalid rendition manifest"}}
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "select": [
+              {
+                "value": {
+                  "branches": [
+                    {
+                      "when": [
+                        "or",
+                        ["is not",{"fn":"json_type","args":[{"ref":"NEW.artifacts"}]},{"literal":"array"}],
+                        ["not between",{"fn":"json_array_length","args":[{"ref":"NEW.artifacts"}]},4,27]
+                      ],
+                      "then": {"raise":"ABORT","message":{"literal":"Invalid rendition manifest"}}
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "insert": "matter_document",
+            "columns": ["case_id","document_id","revision","title","pmd_sha256","body"],
+            "values": [
+              [
+                {"ref":"NEW.case_id"},
+                {"ref":"NEW.document_id"},
+                {"ref":"NEW.revision"},
+                {"ref":"NEW.title"},
+                {"ref":"NEW.pmd_sha256"},
+                {"ref":"NEW.body"}
+              ]
+            ]
+          },
+          {
+            "insert": "matter_document_asset",
+            "columns": ["case_id","document_id","revision","format","page","digest","bytes"],
+            "rows": {
+              "select": [
+                {"value":{"ref":"NEW.case_id"}},
+                {"value":{"ref":"NEW.document_id"}},
+                {"value":{"ref":"NEW.revision"}},
+                {"value":{"fn":"json_extract","args":[{"ref":"value"},{"literal":"$.format"}]}},
+                {"value":{"fn":"json_extract","args":[{"ref":"value"},{"literal":"$.page"}]}},
+                {"value":{"fn":"json_extract","args":[{"ref":"value"},{"literal":"$.digest"}]}},
+                {"value":{"fn":"json_extract","args":[{"ref":"value"},{"literal":"$.bytes"}]}}
+              ],
+              "from": {"fn":"json_each","args":[{"ref":"NEW.artifacts"}]}
+            }
+          },
+          {
+            "select": [
+              {
+                "value": {
+                  "branches": [
+                    {
+                      "when": [
+                        "or",
+                        [
+                          "or",
+                          [
+                            "or",
+                            {
+                              "not": {
+                                "exists": {
+                                  "select": [{"value":1}],
+                                  "from": {"ref":"matter_document_asset","alias":"asset"},
+                                  "joins": [
+                                    {
+                                      "kind": "inner",
+                                      "source": {"ref":"matter_document_submission","alias":"submission"},
+                                      "on": [
+                                        "and",
+                                        [
+                                          "and",
+                                          [
+                                            "and",
+                                            [
+                                              "and",
+                                              ["and",["=",{"ref":"submission.tenant"},{"ref":"NEW.tenant"}],["=",{"ref":"submission.actor"},{"ref":"NEW.submitter"}]],
+                                              ["=",{"ref":"submission.case_id"},{"ref":"asset.case_id"}]
+                                            ],
+                                            ["=",{"ref":"submission.request_id"},{"ref":"NEW.request_id"}]
+                                          ],
+                                          ["=",{"ref":"submission.pmd_sha256"},{"ref":"asset.digest"}]
+                                        ],
+                                        ["=",{"ref":"submission.byte_count"},{"ref":"asset.bytes"}]
+                                      ]
+                                    }
+                                  ],
+                                  "where": [
+                                    "and",
+                                    [
+                                      "and",
+                                      [
+                                        "and",
+                                        ["and",["=",{"ref":"asset.case_id"},{"ref":"NEW.case_id"}],["=",{"ref":"asset.document_id"},{"ref":"NEW.document_id"}]],
+                                        ["=",{"ref":"asset.revision"},{"ref":"NEW.revision"}]
+                                      ],
+                                      ["=",{"ref":"asset.format"},{"literal":"pmd"}]
+                                    ],
+                                    ["=",{"ref":"asset.digest"},{"ref":"NEW.pmd_sha256"}]
+                                  ]
+                                }
+                              }
+                            },
+                            {
+                              "not": {
+                                "exists": {
+                                  "select": [{"value":1}],
+                                  "from": {"ref":"matter_document_asset"},
+                                  "where": [
+                                    "and",
+                                    [
+                                      "and",
+                                      ["and",["=",{"ref":"case_id"},{"ref":"NEW.case_id"}],["=",{"ref":"document_id"},{"ref":"NEW.document_id"}]],
+                                      ["=",{"ref":"revision"},{"ref":"NEW.revision"}]
+                                    ],
+                                    ["=",{"ref":"format"},{"literal":"pdf"}]
+                                  ]
+                                }
+                              }
+                            }
+                          ],
+                          {
+                            "not": {
+                              "exists": {
+                                "select": [{"value":1}],
+                                "from": {"ref":"matter_document_asset"},
+                                "where": [
+                                  "and",
+                                  [
+                                    "and",
+                                    ["and",["=",{"ref":"case_id"},{"ref":"NEW.case_id"}],["=",{"ref":"document_id"},{"ref":"NEW.document_id"}]],
+                                    ["=",{"ref":"revision"},{"ref":"NEW.revision"}]
+                                  ],
+                                  ["=",{"ref":"format"},{"literal":"html"}]
+                                ]
+                              }
+                            }
+                          }
+                        ],
+                        {
+                          "not": {
+                            "exists": {
+                              "select": [{"value":{"fn":"count","args":[{"all":true}]}}],
+                              "from": {"ref":"matter_document_asset"},
+                              "where": [
+                                "and",
+                                [
+                                  "and",
+                                  ["and",["=",{"ref":"case_id"},{"ref":"NEW.case_id"}],["=",{"ref":"document_id"},{"ref":"NEW.document_id"}]],
+                                  ["=",{"ref":"revision"},{"ref":"NEW.revision"}]
+                                ],
+                                ["=",{"ref":"format"},{"literal":"page"}]
+                              ],
+                              "having": ["and",["=",{"fn":"count","args":[{"all":true}]},{"fn":"max","args":[{"ref":"page"}]}],[">",{"fn":"count","args":[{"all":true}]},0]]
+                            }
+                          }
+                        }
+                      ],
+                      "then": {"raise":"ABORT","message":{"literal":"Incomplete or mismatched renditions"}}
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "insert": "matter_document_grant",
+            "columns": ["tenant","actor","case_id","document_id","revision"],
+            "values": [[{"ref":"NEW.tenant"},{"ref":"NEW.actor"},{"ref":"NEW.case_id"},{"ref":"NEW.document_id"},{"ref":"NEW.revision"}]]
+          },
+          {
+            "insert": "matter_publication_receipt",
+            "values": [
+              [
+                {"ref":"NEW.tenant"},
+                {"ref":"NEW.actor"},
+                {"ref":"NEW.submitter"},
+                {"ref":"NEW.case_id"},
+                {"ref":"NEW.request_id"},
+                {"ref":"NEW.document_id"},
+                {"ref":"NEW.revision"},
+                {"ref":"NEW.pmd_sha256"},
+                {"ref":"NEW.artifacts"}
+              ]
+            ]
+          }
+        ]
+      },
+      {"transaction":"commit"}
+    ],
+    "document-reviews": [
+      {"transaction":"begin"},
+      {
+        "ifMissing": true,
+        "table": "matter_document_review",
+        "fields": [
+          {"name":"tenant","type":"TEXT","rules":[{"required":true}]},
+          {"name":"actor","type":"TEXT","rules":[{"required":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"document_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"revision","type":"INTEGER","rules":[{"required":true}]},
+          {"name":"reviewed","type":"INTEGER","rules":[{"required":true},{"default":0},{"check":["in",{"ref":"reviewed"},[0,1]]}]},
+          {"primary":["tenant","actor","case_id","document_id","revision"]},
+          {
+            "foreign": ["tenant","actor","case_id","document_id","revision"],
+            "references": "matter_document_grant",
+            "fields": ["tenant","actor","case_id","document_id","revision"],
+            "cascade": true
+          }
+        ],
+        "strict": true
+      },
+      {
+        "ifMissing": true,
+        "view": "matter_document_review_current",
+        "rows": {
+          "select": [{"value":{"ref":"review.*"}},{"value":{"ref":"doc.pmd_sha256"}}],
+          "from": {"ref":"matter_document_review","alias":"review"},
+          "joins": [
+            {"kind":"inner","source":{"ref":"matter_assignment","alias":"assignment"},"using":["tenant","actor","case_id"]},
+            {
+              "kind": "inner",
+              "source": {"ref":"matter_document_grant","alias":"access"},
+              "using": ["tenant","actor","case_id","document_id","revision"]
+            },
+            {"kind":"inner","source":{"ref":"matter_document","alias":"doc"},"using":["case_id","document_id","revision"]}
+          ],
+          "where": {
+            "not": {
+              "exists": {
+                "select": [{"value":1}],
+                "from": {"ref":"matter_document","alias":"newer"},
+                "where": [
+                  "and",
+                  ["and",["=",{"ref":"newer.case_id"},{"ref":"doc.case_id"}],["=",{"ref":"newer.document_id"},{"ref":"doc.document_id"}]],
+                  [">",{"ref":"newer.revision"},{"ref":"doc.revision"}]
+                ]
+              }
+            }
+          }
+        }
+      },
+      {"transaction":"commit"}
+    ],
+    "document-submissions": [
+      {"transaction":"begin"},
+      {
+        "ifMissing": true,
+        "table": "matter_document_request",
+        "fields": [
+          {"name":"tenant","type":"TEXT","rules":[{"required":true}]},
+          {"name":"actor","type":"TEXT","rules":[{"required":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {
+            "name": "request_id",
+            "type": "TEXT",
+            "rules": [{"required":true},{"check":["between",{"fn":"length","args":[{"ref":"request_id"}]},1,128]}]
+          },
+          {"name":"is_open","type":"INTEGER","rules":[{"required":true},{"default":1},{"check":["in",{"ref":"is_open"},[0,1]]}]},
+          {"primary":["tenant","actor","case_id","request_id"]},
+          {"foreign":["tenant","actor","case_id"],"references":"matter_assignment","fields":["tenant","actor","case_id"],"cascade":true}
+        ],
+        "strict": true
+      },
+      {
+        "ifMissing": true,
+        "table": "matter_document_submission",
+        "fields": [
+          {"name":"tenant","type":"TEXT","rules":[{"required":true}]},
+          {"name":"actor","type":"TEXT","rules":[{"required":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"request_id","type":"TEXT","rules":[{"required":true}]},
+          {
+            "name": "pmd_sha256",
+            "type": "TEXT",
+            "rules": [
+              {"required":true},
+              {"check":["and",["=",{"fn":"length","args":[{"ref":"pmd_sha256"}]},64],["not glob",{"ref":"pmd_sha256"},{"literal":"*[^0-9a-f]*"}]]}
+            ]
+          },
+          {"name":"byte_count","type":"INTEGER","rules":[{"required":true},{"check":["between",{"ref":"byte_count"},1,262144]}]},
+          {"primary":["tenant","actor","case_id","request_id","pmd_sha256"]},
+          {
+            "foreign": ["tenant","actor","case_id","request_id"],
+            "references": "matter_document_request",
+            "fields": ["tenant","actor","case_id","request_id"],
+            "cascade": true
+          }
+        ],
+        "strict": true
+      },
+      {"transaction":"commit"}
+    ],
+    "documents": [
+      {"transaction":"begin"},
+      {
+        "ifMissing": true,
+        "table": "matter_document",
+        "fields": [
+          {"name":"id","type":"INTEGER","rules":[{"primary":true,"sequence":true},{"check":["between",{"ref":"id"},1,9007199254740991]}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true},{"references":"sale","fields":["case_id"],"cascade":true}]},
+          {
+            "name": "document_id",
+            "type": "TEXT",
+            "rules": [
+              {"required":true},
+              {
+                "check": [
+                  "and",
+                  ["between",{"fn":"length","args":[{"ref":"document_id"}]},1,96],
+                  ["not glob",{"ref":"document_id"},{"literal":"*[^a-zA-Z0-9_-]*"}]
+                ]
+              }
+            ]
+          },
+          {"name":"revision","type":"INTEGER","rules":[{"required":true},{"check":["between",{"ref":"revision"},1,9007199254740991]}]},
+          {
+            "name": "title",
+            "type": "TEXT",
+            "rules": [{"required":true},{"check":["between",{"fn":"length","args":[{"cast":"BLOB","value":{"ref":"title"}}]},1,120]}]
+          },
+          {
+            "name": "pmd_sha256",
+            "type": "TEXT",
+            "rules": [
+              {"required":true},
+              {"check":["and",["=",{"fn":"length","args":[{"ref":"pmd_sha256"}]},64],["not glob",{"ref":"pmd_sha256"},{"literal":"*[^0-9a-f]*"}]]}
+            ]
+          },
+          {
+            "name": "body",
+            "type": "TEXT",
+            "rules": [{"required":true},{"check":["between",{"fn":"length","args":[{"cast":"BLOB","value":{"ref":"body"}}]},1,4096]}]
+          },
+          {"unique":["case_id","document_id","revision"]}
+        ],
+        "strict": true
+      },
+      {
+        "ifMissing": true,
+        "table": "matter_document_grant",
+        "fields": [
+          {"name":"tenant","type":"TEXT","rules":[{"required":true}]},
+          {"name":"actor","type":"TEXT","rules":[{"required":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"document_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"revision","type":"INTEGER","rules":[{"required":true}]},
+          {"primary":["tenant","actor","case_id","document_id","revision"]},
+          {"foreign":["tenant","actor","case_id"],"references":"matter_assignment","fields":["tenant","actor","case_id"],"cascade":true},
+          {
+            "foreign": ["case_id","document_id","revision"],
+            "references": "matter_document",
+            "fields": ["case_id","document_id","revision"],
+            "cascade": true
+          }
+        ],
+        "strict": true
+      },
+      {
+        "ifMissing": true,
+        "trigger": "matter_document_revision_immutable",
+        "timing": "before",
+        "event": "update",
+        "on": "matter_document",
+        "actions": [{"select":[{"value":{"raise":"ABORT","message":{"literal":"Create a new document revision"}}}]}]
+      },
+      {
+        "ifMissing": true,
+        "trigger": "matter_document_revision_no_replace",
+        "timing": "before",
+        "event": "insert",
+        "on": "matter_document",
+        "when": {
+          "exists": {
+            "select": [{"value":1}],
+            "from": {"ref":"matter_document"},
+            "where": [
+              "or",
+              ["=",{"ref":"id"},{"ref":"NEW.id"}],
+              {
+                "group": [
+                  "and",
+                  ["and",["=",{"ref":"case_id"},{"ref":"NEW.case_id"}],["=",{"ref":"document_id"},{"ref":"NEW.document_id"}]],
+                  ["=",{"ref":"revision"},{"ref":"NEW.revision"}]
+                ]
+              }
+            ]
+          }
+        },
+        "actions": [{"select":[{"value":{"raise":"ABORT","message":{"literal":"Document revision already exists"}}}]}]
+      },
+      {"transaction":"commit"}
+    ],
+    "membership": [
+      {"transaction":"begin"},
+      {
+        "ifMissing": true,
+        "table": "matter_assignment",
+        "fields": [
+          {"name":"id","type":"INTEGER","rules":[{"primary":true,"sequence":true},{"check":["between",{"ref":"id"},1,9007199254740991]}]},
+          {"name":"tenant","type":"TEXT","rules":[{"required":true},{"check":["between",{"fn":"length","args":[{"ref":"tenant"}]},1,128]}]},
+          {"name":"actor","type":"TEXT","rules":[{"required":true},{"check":["between",{"fn":"length","args":[{"ref":"actor"}]},1,128]}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true},{"references":"sale","fields":["case_id"],"cascade":true}]},
+          {"unique":["tenant","actor","case_id"]}
+        ],
+        "strict": true
+      },
+      {"ifMissing":true,"index":"matter_assignment_page","on":"matter_assignment","columns":["tenant","actor","id"]},
+      {
+        "ifMissing": true,
+        "view": "portfolio_matter",
+        "rows": {
+          "select": [
+            {"value":{"ref":"sale.case_id"}},
+            {"value":{"ref":"sale.address"}},
+            {
+              "value": {
+                "branches": [
+                  {
+                    "when": {
+                      "exists": {
+                        "select": [{"value":1}],
+                        "from": {"ref":"completion_event"},
+                        "where": ["and",["=",{"ref":"case_id"},{"ref":"sale.case_id"}],["=",{"ref":"event"},{"literal":"registered"}]]
+                      }
+                    },
+                    "then": {"literal":"Registered"}
+                  },
+                  {
+                    "when": {
+                      "exists": {
+                        "select": [{"value":1}],
+                        "from": {"ref":"completion_event"},
+                        "where": ["and",["=",{"ref":"case_id"},{"ref":"sale.case_id"}],["=",{"ref":"event"},{"literal":"withdrawn"}]]
+                      }
+                    },
+                    "then": {"literal":"Withdrawn"}
+                  },
+                  {
+                    "when": {
+                      "exists": {
+                        "select": [{"value":1}],
+                        "from": {"ref":"completion_event"},
+                        "where": ["and",["=",{"ref":"case_id"},{"ref":"sale.case_id"}],["=",{"ref":"event"},{"literal":"completed"}]]
+                      }
+                    },
+                    "then": {"literal":"Completed"}
+                  },
+                  {
+                    "when": {
+                      "exists": {
+                        "select": [{"value":1}],
+                        "from": {"ref":"completion_event"},
+                        "where": ["and",["=",{"ref":"case_id"},{"ref":"sale.case_id"}],["=",{"ref":"event"},{"literal":"exchanged"}]]
+                      }
+                    },
+                    "then": {"literal":"Exchanged"}
+                  }
+                ],
+                "otherwise": {"literal":"Before exchange"}
+              },
+              "as": "stage"
+            }
+          ],
+          "from": {"ref":"sale"}
+        }
+      },
+      {"transaction":"commit"}
+    ],
+    "offer-decisions": [
+      {"transaction":"begin"},
+      {
+        "ifMissing": true,
+        "table": "matter_offer_decision",
+        "fields": [
+          {"name":"tenant","type":"TEXT","rules":[{"required":true}]},
+          {"name":"actor","type":"TEXT","rules":[{"required":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"revision","type":"INTEGER","rules":[{"required":true}]},
+          {"name":"price_pence","type":"INTEGER","rules":[{"required":true}]},
+          {
+            "name": "perspective",
+            "type": "TEXT",
+            "rules": [{"required":true},{"check":["in",{"ref":"perspective"},[{"literal":"buyer"},{"literal":"seller"}]]}]
+          },
+          {
+            "name": "decision",
+            "type": "TEXT",
+            "rules": [{"required":true},{"check":["in",{"ref":"decision"},[{"literal":"accept_price"},{"literal":"decline_price"}]]}]
+          },
+          {"primary":["case_id","revision","perspective"]},
+          {"unique":["case_id","revision","actor"]},
+          {"foreign":["case_id","revision"],"references":"offer","fields":["case_id","revision"]}
+        ],
+        "strict": true
+      },
+      {
+        "ifMissing": true,
+        "view": "matter_price_review",
+        "rows": {
+          "select": [
+            {"value":{"ref":"e.tenant"}},
+            {"value":{"ref":"e.actor"}},
+            {"value":{"ref":"e.perspective"}},
+            {"value":{"ref":"p.case_id"}},
+            {"value":{"ref":"p.revision"}},
+            {"value":{"ref":"p.price_pence"}}
+          ],
+          "from": {"ref":"matter_workspace_entry","alias":"e"},
+          "joins": [
+            {"kind":"inner","source":{"ref":"matter_assignment","alias":"a"},"using":["tenant","actor","case_id"]},
+            {
+              "kind": "inner",
+              "source": {"ref":"participant","alias":"i"},
+              "on": [
+                "and",
+                ["and",["=",{"ref":"i.case_id"},{"ref":"e.case_id"}],["=",{"ref":"i.actor"},{"ref":"e.actor"}]],
+                ["=",{"ref":"i.role"},{"ref":"e.perspective"}]
+              ]
+            },
+            {
+              "kind": "inner",
+              "source": {"ref":"offer","alias":"p"},
+              "on": ["and",["=",{"ref":"p.case_id"},{"ref":"e.case_id"}],["=",{"ref":"p.status"},{"literal":"proposed"}]]
+            },
+            {
+              "kind": "inner",
+              "source": {"ref":"offer","alias":"previous"},
+              "on": ["and",["=",{"ref":"previous.case_id"},{"ref":"p.case_id"}],["=",{"ref":"previous.status"},{"literal":"accepted"}]]
+            }
+          ],
+          "where": [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                [
+                  "and",
+                  ["and",[">",{"ref":"p.revision"},{"ref":"previous.revision"}],["<>",{"ref":"p.price_pence"},{"ref":"previous.price_pence"}]],
+                  {
+                    "not": {
+                      "exists": {
+                        "select": [{"value":1}],
+                        "from": {"ref":"completion_event","alias":"ce"},
+                        "where": ["and",["=",{"ref":"ce.case_id"},{"ref":"p.case_id"}],["in",{"ref":"ce.event"},[{"literal":"exchanged"},{"literal":"withdrawn"}]]]
+                      }
+                    }
+                  }
+                ],
+                {
+                  "not": {
+                    "exists": {
+                      "select": [{"value":1}],
+                      "from": {"ref":"payment_hold","alias":"h"},
+                      "where": ["and",["=",{"ref":"h.case_id"},{"ref":"p.case_id"}],["is",{"ref":"h.verification"},null]]
+                    }
+                  }
+                }
+              ],
+              {
+                "not": {
+                  "exists": {
+                    "select": [{"value":1}],
+                    "from": {"ref":"matter_offer_decision","alias":"prior"},
+                    "where": [
+                      "and",
+                      ["and",["=",{"ref":"prior.case_id"},{"ref":"p.case_id"}],["=",{"ref":"prior.revision"},{"ref":"p.revision"}]],
+                      {
+                        "not": {
+                          "exists": {
+                            "select": [{"value":1}],
+                            "from": {"ref":"matter_workspace_entry","alias":"current"},
+                            "joins": [
+                              {"kind":"inner","source":{"ref":"matter_assignment","alias":"active"},"using":["tenant","actor","case_id"]},
+                              {
+                                "kind": "inner",
+                                "source": {"ref":"participant","alias":"party"},
+                                "on": [
+                                  "and",
+                                  ["and",["=",{"ref":"party.case_id"},{"ref":"current.case_id"}],["=",{"ref":"party.actor"},{"ref":"current.actor"}]],
+                                  ["=",{"ref":"party.role"},{"ref":"current.perspective"}]
+                                ]
+                              }
+                            ],
+                            "where": [
+                              "and",
+                              [
+                                "and",
+                                ["and",["=",{"ref":"current.tenant"},{"ref":"prior.tenant"}],["=",{"ref":"current.actor"},{"ref":"prior.actor"}]],
+                                ["=",{"ref":"current.case_id"},{"ref":"prior.case_id"}]
+                              ],
+                              ["=",{"ref":"current.perspective"},{"ref":"prior.perspective"}]
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ],
+            {
+              "not": {
+                "exists": {
+                  "select": [{"value":1}],
+                  "from": {"ref":"matter_offer_decision","alias":"v"},
+                  "where": [
+                    "and",
+                    ["and",["=",{"ref":"v.case_id"},{"ref":"p.case_id"}],["=",{"ref":"v.revision"},{"ref":"p.revision"}]],
+                    {
+                      "group": [
+                        "or",
+                        [
+                          "or",
+                          ["or",["=",{"ref":"v.perspective"},{"ref":"e.perspective"}],["=",{"ref":"v.actor"},{"ref":"e.actor"}]],
+                          ["<>",{"ref":"v.tenant"},{"ref":"e.tenant"}]
+                        ],
+                        ["<>",{"ref":"v.price_pence"},{"ref":"p.price_pence"}]
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ifMissing": true,
+        "trigger": "matter_offer_gate",
+        "timing": "before",
+        "event": "insert",
+        "on": "matter_offer_decision",
+        "actions": [
+          {
+            "select": [
+              {
+                "value": {
+                  "branches": [
+                    {
+                      "when": {
+                        "not": {
+                          "exists": {
+                            "select": [{"value":1}],
+                            "from": {"ref":"matter_price_review","alias":"r"},
+                            "where": [
+                              "and",
+                              [
+                                "and",
+                                [
+                                  "and",
+                                  [
+                                    "and",
+                                    ["and",["=",{"ref":"r.tenant"},{"ref":"NEW.tenant"}],["=",{"ref":"r.actor"},{"ref":"NEW.actor"}]],
+                                    ["=",{"ref":"r.case_id"},{"ref":"NEW.case_id"}]
+                                  ],
+                                  ["=",{"ref":"r.perspective"},{"ref":"NEW.perspective"}]
+                                ],
+                                ["=",{"ref":"r.revision"},{"ref":"NEW.revision"}]
+                              ],
+                              ["=",{"ref":"r.price_pence"},{"ref":"NEW.price_pence"}]
+                            ]
+                          }
+                        }
+                      },
+                      "then": {"raise":"ABORT","message":{"literal":"Offer or participant changed"}}
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ifMissing": true,
+        "trigger": "matter_offer_decline",
+        "timing": "after",
+        "event": "insert",
+        "on": "matter_offer_decision",
+        "when": ["=",{"ref":"NEW.decision"},{"literal":"decline_price"}],
+        "actions": [
+          {
+            "update": "offer",
+            "set": [{"field":"status","value":{"literal":"superseded"}}],
+            "where": [
+              "and",
+              ["and",["=",{"ref":"case_id"},{"ref":"NEW.case_id"}],["=",{"ref":"revision"},{"ref":"NEW.revision"}]],
+              ["=",{"ref":"status"},{"literal":"proposed"}]
+            ]
+          },
+          {
+            "insert": "case_event",
+            "values": [[{"ref":"NEW.case_id"},{"ref":"NEW.revision"},{"literal":"offer_declined"},{"ref":"NEW.price_pence"}]]
+          }
+        ]
+      },
+      {
+        "ifMissing": true,
+        "trigger": "matter_offer_agree",
+        "timing": "after",
+        "event": "insert",
+        "on": "matter_offer_decision",
+        "when": [
+          "and",
+          ["=",{"ref":"NEW.decision"},{"literal":"accept_price"}],
+          [
+            "=",
+            {
+              "group": {
+                "select": [{"value":{"fn":"count","args":[{"all":true}]}}],
+                "from": {"ref":"matter_offer_decision","alias":"v"},
+                "joins": [
+                  {"kind":"inner","source":{"ref":"matter_workspace_entry","alias":"e"},"using":["tenant","actor","case_id","perspective"]},
+                  {"kind":"inner","source":{"ref":"matter_assignment","alias":"a"},"using":["tenant","actor","case_id"]},
+                  {
+                    "kind": "inner",
+                    "source": {"ref":"participant","alias":"i"},
+                    "on": [
+                      "and",
+                      ["and",["=",{"ref":"i.case_id"},{"ref":"v.case_id"}],["=",{"ref":"i.role"},{"ref":"v.perspective"}]],
+                      ["=",{"ref":"i.actor"},{"ref":"v.actor"}]
+                    ]
+                  }
+                ],
+                "where": [
+                  "and",
+                  [
+                    "and",
+                    [
+                      "and",
+                      ["and",["=",{"ref":"v.tenant"},{"ref":"NEW.tenant"}],["=",{"ref":"v.case_id"},{"ref":"NEW.case_id"}]],
+                      ["=",{"ref":"v.revision"},{"ref":"NEW.revision"}]
+                    ],
+                    ["=",{"ref":"v.price_pence"},{"ref":"NEW.price_pence"}]
+                  ],
+                  ["=",{"ref":"v.decision"},{"literal":"accept_price"}]
+                ]
+              }
+            },
+            2
+          ]
+        ],
+        "actions": [
+          {
+            "update": "offer",
+            "set": [{"field":"status","value":{"literal":"superseded"}}],
+            "where": ["and",["=",{"ref":"case_id"},{"ref":"NEW.case_id"}],["=",{"ref":"status"},{"literal":"accepted"}]]
+          },
+          {
+            "update": "offer",
+            "set": [{"field":"status","value":{"literal":"accepted"}}],
+            "where": [
+              "and",
+              ["and",["=",{"ref":"case_id"},{"ref":"NEW.case_id"}],["=",{"ref":"revision"},{"ref":"NEW.revision"}]],
+              ["=",{"ref":"status"},{"literal":"proposed"}]
+            ]
+          }
+        ]
+      },
+      {"transaction":"commit"}
+    ],
+    "settlement-tasks": [
+      {"transaction":"begin"},
+      {
+        "ifMissing": true,
+        "table": "matter_mandate",
+        "fields": [
+          {"name":"tenant","type":"TEXT","rules":[{"required":true}]},
+          {"name":"actor","type":"TEXT","rules":[{"required":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"revision","type":"INTEGER","rules":[{"required":true}]},
+          {
+            "name": "event",
+            "type": "TEXT",
+            "rules": [
+              {"required":true},
+              {"check":["in",{"ref":"event"},[{"literal":"exchanged"},{"literal":"completed"},{"literal":"keys_released"},{"literal":"registered"}]]}
+            ]
+          },
+          {
+            "name": "evidence",
+            "type": "TEXT",
+            "rules": [
+              {"required":true},
+              {"unique":true},
+              {"check":["and",["=",{"fn":"length","args":[{"ref":"evidence"}]},64],["not glob",{"ref":"evidence"},{"literal":"*[^0-9a-f]*"}]]}
+            ]
+          },
+          {"primary":["case_id","revision","event"]},
+          {"foreign":["tenant","actor","case_id"],"references":"matter_assignment","fields":["tenant","actor","case_id"],"cascade":true},
+          {"foreign":["case_id","revision"],"references":"offer","fields":["case_id","revision"]}
+        ],
+        "strict": true
+      },
+      {
+        "ifMissing": true,
+        "table": "matter_decision",
+        "fields": [
+          {"name":"tenant","type":"TEXT","rules":[{"required":true}]},
+          {"name":"actor","type":"TEXT","rules":[{"required":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"revision","type":"INTEGER","rules":[{"required":true}]},
+          {"name":"event","type":"TEXT","rules":[{"required":true}]},
+          {"name":"evidence","type":"TEXT","rules":[{"required":true},{"unique":true}]},
+          {"primary":["case_id","revision","event"]}
+        ],
+        "strict": true
+      },
+      {
+        "ifMissing": true,
+        "view": "matter_ready",
+        "rows": {
+          "select": [
+            {"value":{"ref":"m.tenant"}},
+            {"value":{"ref":"m.actor"}},
+            {"value":{"ref":"m.case_id"}},
+            {"value":{"ref":"m.revision"}},
+            {"value":{"ref":"m.event"}},
+            {"value":{"ref":"m.evidence"}}
+          ],
+          "from": {"ref":"matter_mandate","alias":"m"},
+          "joins": [
+            {"kind":"inner","source":{"ref":"matter_assignment","alias":"a"},"using":["tenant","actor","case_id"]},
+            {"kind":"inner","source":{"ref":"active_deal","alias":"d"},"using":["case_id","revision"]}
+          ],
+          "where": [
+            "and",
+            [
+              "and",
+              {
+                "not": {
+                  "exists": {
+                    "select": [{"value":1}],
+                    "from": {"ref":"completion_event","alias":"e"},
+                    "where": [
+                      "and",
+                      ["and",["=",{"ref":"e.case_id"},{"ref":"m.case_id"}],["=",{"ref":"e.revision"},{"ref":"m.revision"}]],
+                      ["in",{"ref":"e.event"},[{"ref":"m.event"},{"literal":"legal_escalation"}]]
+                    ]
+                  }
+                }
+              },
+              {
+                "not": {
+                  "exists": {
+                    "select": [{"value":1}],
+                    "from": {"ref":"payment_hold","alias":"h"},
+                    "where": [
+                      "and",
+                      ["and",["=",{"ref":"h.case_id"},{"ref":"m.case_id"}],["=",{"ref":"h.revision"},{"ref":"m.revision"}]],
+                      ["is",{"ref":"h.verification"},null]
+                    ]
+                  }
+                }
+              }
+            ],
+            {
+              "branches": [
+                {
+                  "when": ["in",{"ref":"m.event"},[{"literal":"keys_released"},{"literal":"registered"}]],
+                  "then": {
+                    "exists": {
+                      "select": [{"value":1}],
+                      "from": {"ref":"completion_event","alias":"e"},
+                      "where": [
+                        "and",
+                        ["and",["=",{"ref":"e.case_id"},{"ref":"m.case_id"}],["=",{"ref":"e.revision"},{"ref":"m.revision"}]],
+                        ["=",{"ref":"e.event"},{"literal":"completed"}]
+                      ]
+                    }
+                  }
+                }
+              ],
+              "otherwise": [
+                "and",
+                [
+                  "and",
+                  [
+                    "and",
+                    {
+                      "exists": {
+                        "select": [{"value":1}],
+                        "from": {"ref":"settlement","alias":"s"},
+                        "where": [
+                          "and",
+                          [
+                            "and",
+                            [
+                              "and",
+                              ["and",["=",{"ref":"s.case_id"},{"ref":"m.case_id"}],["=",{"ref":"s.revision"},{"ref":"m.revision"}]],
+                              ["=",["+",{"ref":"s.lender"},{"ref":"s.buyer"}],["+",{"ref":"d.price_pence"},{"ref":"s.fees"}]]
+                            ],
+                            ["<=",{"ref":"s.deposit"},["-",{"ref":"s.buyer"},{"ref":"s.fees"}]]
+                          ],
+                          ["=",["+",{"ref":"s.redemption"},{"ref":"s.proceeds"}],{"ref":"d.price_pence"}]
+                        ]
+                      }
+                    },
+                    [
+                      "=",
+                      {
+                        "group": {
+                          "select": [{"value":{"fn":"count","args":[{"all":true}]}}],
+                          "from": {"ref":"shared_fact","alias":"f"},
+                          "where": [
+                            "and",
+                            ["and",["=",{"ref":"f.case_id"},{"ref":"m.case_id"}],["=",{"ref":"f.revision"},{"ref":"m.revision"}]],
+                            ["in",{"ref":"f.kind"},[{"literal":"buyer_legal"},{"literal":"seller_legal"}]]
+                          ]
+                        }
+                      },
+                      2
+                    ]
+                  ],
+                  {
+                    "exists": {
+                      "select": [{"value":1}],
+                      "from": {"ref":"completion_calendar","alias":"c"},
+                      "where": [
+                        "and",
+                        [
+                          "and",
+                          ["and",["=",{"ref":"c.case_id"},{"ref":"m.case_id"}],["=",{"ref":"c.revision"},{"ref":"m.revision"}]],
+                          [
+                            "=",
+                            {
+                              "group": {
+                                "select": [{"value":{"fn":"count","args":[{"all":true}]}}],
+                                "from": {"ref":"participant","alias":"p"},
+                                "where": ["and",["=",{"ref":"p.case_id"},{"ref":"m.case_id"}],["between",{"ref":"c.due_day"},{"ref":"p.earliest"},{"ref":"p.latest"}]]
+                              }
+                            },
+                            2
+                          ]
+                        ],
+                        {"group":["or",["=",{"ref":"m.event"},{"literal":"exchanged"}],["=",{"ref":"c.reached"},1]]}
+                      ]
+                    }
+                  }
+                ],
+                {
+                  "group": [
+                    "or",
+                    ["=",{"ref":"m.event"},{"literal":"exchanged"}],
+                    {
+                      "group": [
+                        "and",
+                        {
+                          "exists": {
+                            "select": [{"value":1}],
+                            "from": {"ref":"completion_event","alias":"e"},
+                            "where": [
+                              "and",
+                              ["and",["=",{"ref":"e.case_id"},{"ref":"m.case_id"}],["=",{"ref":"e.revision"},{"ref":"m.revision"}]],
+                              ["=",{"ref":"e.event"},{"literal":"exchanged"}]
+                            ]
+                          }
+                        },
+                        {
+                          "exists": {
+                            "select": [{"value":1}],
+                            "from": {"ref":"shared_fact","alias":"f"},
+                            "where": [
+                              "and",
+                              ["and",["=",{"ref":"f.case_id"},{"ref":"m.case_id"}],["=",{"ref":"f.revision"},{"ref":"m.revision"}]],
+                              ["=",{"ref":"f.kind"},{"literal":"confirmed_funds"}]
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "ifMissing": true,
+        "trigger": "matter_decision_gate",
+        "timing": "before",
+        "event": "insert",
+        "on": "matter_decision",
+        "actions": [
+          {
+            "select": [
+              {
+                "value": {
+                  "branches": [
+                    {
+                      "when": {
+                        "not": {
+                          "exists": {
+                            "select": [{"value":1}],
+                            "from": {"ref":"matter_ready","alias":"r"},
+                            "where": [
+                              "and",
+                              [
+                                "and",
+                                [
+                                  "and",
+                                  [
+                                    "and",
+                                    ["and",["=",{"ref":"r.tenant"},{"ref":"NEW.tenant"}],["=",{"ref":"r.actor"},{"ref":"NEW.actor"}]],
+                                    ["=",{"ref":"r.case_id"},{"ref":"NEW.case_id"}]
+                                  ],
+                                  ["=",{"ref":"r.revision"},{"ref":"NEW.revision"}]
+                                ],
+                                ["=",{"ref":"r.event"},{"ref":"NEW.event"}]
+                              ],
+                              ["=",{"ref":"r.evidence"},{"ref":"NEW.evidence"}]
+                            ]
+                          }
+                        }
+                      },
+                      "then": {"raise":"ABORT","message":{"literal":"Settlement authority or readiness changed"}}
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ifMissing": true,
+        "trigger": "matter_decision_commit",
+        "timing": "after",
+        "event": "insert",
+        "on": "matter_decision",
+        "actions": [
+          {
+            "insert": "completion_event",
+            "columns": ["case_id","revision","event","evidence"],
+            "values": [[{"ref":"NEW.case_id"},{"ref":"NEW.revision"},{"ref":"NEW.event"},{"ref":"NEW.evidence"}]]
+          }
+        ]
+      },
+      {
+        "ifMissing": true,
+        "table": "matter_notice",
+        "fields": [
+          {"name":"tenant","type":"TEXT","rules":[{"required":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"revision","type":"INTEGER","rules":[{"required":true}]},
+          {"name":"body","type":"TEXT","rules":[{"required":true}]},
+          {"primary":["tenant","case_id","revision"]},
+          {"foreign":["case_id","revision"],"references":"offer","fields":["case_id","revision"]}
+        ],
+        "strict": true
+      },
+      {"transaction":"commit"}
+    ],
+    "workspace-entry": [
+      {"transaction":"begin"},
+      {
+        "ifMissing": true,
+        "table": "matter_workspace_entry",
+        "fields": [
+          {"name":"tenant","type":"TEXT","rules":[{"required":true}]},
+          {"name":"actor","type":"TEXT","rules":[{"required":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {
+            "name": "perspective",
+            "type": "TEXT",
+            "rules": [{"required":true},{"check":["in",{"ref":"perspective"},[{"literal":"buyer"},{"literal":"seller"}]]}]
+          },
+          {"primary":["tenant","actor"]},
+          {"foreign":["tenant","actor","case_id"],"references":"matter_assignment","fields":["tenant","actor","case_id"],"cascade":true}
+        ],
+        "strict": true
+      },
+      {"transaction":"commit"}
+    ]
+  }
+}

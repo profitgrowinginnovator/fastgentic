@@ -1,12 +1,15 @@
+import plans from "../../../../sdk/tests/house-record-plan.cjs";
 import { attestations } from "../../../../sdk/tests/record-attestations.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const read = (name) => name.endsWith(".json")
+  ? readFileSync(new URL(name, import.meta.url), "utf8")
+  : plans.lookup(new URL("./", import.meta.url),name);
 const db = new DatabaseSync(":memory:");
 db.exec("PRAGMA foreign_keys=ON");
-db.exec(read("../schema.sql"));
-db.exec(read("assignments.sql"));
+db.exec(read("../schema"));
+db.exec(read("assignments"));
 const app = JSON.parse(read("application.json"));
 const statements = {};
 for (const cap of Object.values(app.capabilities)) {
@@ -14,13 +17,13 @@ for (const cap of Object.values(app.capabilities)) {
   assert.equal(cap.config.provider_route, "funding_store");
   assert(cap.permissions.includes("invoke:funding_store"));
   for (const { id, columns } of cap.config.statements) {
-    const stmt = db.prepare(read("statements/" + id + ".sql"));
+    const stmt = db.prepare(read("statements/" + id));
     if (columns.length)
       assert.deepEqual(
         stmt.columns().map((x) => x.name),
         columns,
       );
-    statements[id] = stmt;
+    statements[[...plans.load(new URL("./", import.meta.url)).operations].find(([,op])=>op.id===id)[0]] = stmt;
   }
 }
 const cid = "FG-CONV-001",

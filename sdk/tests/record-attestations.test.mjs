@@ -1,10 +1,11 @@
+import plans from "./house-record-plan.cjs";
 import { specialistWrite } from "./house-funding.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import {
   readFileSync,
-  copyFileSync,
+  writeFileSync,
   mkdtempSync,
   mkdirSync,
   rmSync,
@@ -31,7 +32,7 @@ test("historical attestation pairs retain independent authority with scoped supp
     plan = load("attestations.json");
   const statements = join(dir, "statements");
   mkdirSync(statements);
-  copyFileSync(new URL("schema.sql", root), join(dir, "schema.sql"));
+  writeFileSync(join(dir, "schema.sql"),plans.lookup(root,"schema"));
   const history = new Map(
     readFileSync(
       new URL("../../docs/evidence/pc07/legacy.tsv", import.meta.url),

@@ -31,7 +31,7 @@
    "permissions": [
     "fs:sql",
     "invoke:sql",
-    "sql:matter_page"
+    "sql:plan_64b7a17697ec6953e47b99378a593156d4ea95ff4c7ea969"
    ],
    "config": {
     "schema_version": 1,
@@ -67,7 +67,7 @@
     "statements": [
      {
       "entity": "assignment",
-      "id": "matter_page",
+      "id": "plan_64b7a17697ec6953e47b99378a593156d4ea95ff4c7ea969",
       "mode": "read",
       "parameters": [
        [
@@ -103,7 +103,7 @@
    "permissions": [
     "fs:sql",
     "invoke:sql",
-    "sql:matter_detail_price"
+    "sql:plan_8680471bab84c351f7df92f5a160fa4638b743f588a84f98"
    ],
    "config": {
     "schema_version": 1,
@@ -178,7 +178,7 @@
     "statements": [
      {
       "entity": "assignment",
-      "id": "matter_detail_price",
+      "id": "plan_8680471bab84c351f7df92f5a160fa4638b743f588a84f98",
       "mode": "read",
       "parameters": [
        [
@@ -222,7 +222,7 @@
    "permissions": [
     "fs:sql",
     "invoke:sql",
-    "sql:matter_documents"
+    "sql:plan_75159b48ce826e3b4f61ceb77f58ab0d1a6831d3d18adfb4"
    ],
    "config": {
     "schema_version": 1,
@@ -255,7 +255,7 @@
     "statements": [
      {
       "entity": "document",
-      "id": "matter_documents",
+      "id": "plan_75159b48ce826e3b4f61ceb77f58ab0d1a6831d3d18adfb4",
       "mode": "read",
       "parameters": [
        [
@@ -288,7 +288,7 @@
    "permissions": [
     "fs:sql",
     "invoke:sql",
-    "sql:matter_document"
+    "sql:plan_39a688460e388a9696d5b620e86b89dd6b0218a44c830354"
    ],
    "config": {
     "schema_version": 1,
@@ -332,7 +332,7 @@
     "statements": [
      {
       "entity": "document",
-      "id": "matter_document",
+      "id": "plan_39a688460e388a9696d5b620e86b89dd6b0218a44c830354",
       "mode": "read",
       "parameters": [
        [
@@ -372,7 +372,7 @@
    "permissions": [
     "fs:sql",
     "invoke:sql",
-    "sql:workspace_entry"
+    "sql:plan_61cd0616443676fb68018a5a6c3f8b07789380f863c33357"
    ],
    "config": {
     "schema_version": 1,
@@ -409,7 +409,7 @@
     "statements": [
      {
       "entity": "workspace",
-      "id": "workspace_entry",
+      "id": "plan_61cd0616443676fb68018a5a6c3f8b07789380f863c33357",
       "mode": "read",
       "parameters": [
        [
@@ -437,7 +437,7 @@
    "permissions": [
     "fs:sql",
     "invoke:sql",
-    "sql:matter_document_asset"
+    "sql:plan_b362fb3d3c46f4430ba6b79ffc4642407fddda4640234e1f"
    ],
    "config": {
     "schema_version": 1,
@@ -479,7 +479,7 @@
     "statements": [
      {
       "entity": "document",
-      "id": "matter_document_asset",
+      "id": "plan_b362fb3d3c46f4430ba6b79ffc4642407fddda4640234e1f",
       "mode": "read",
       "parameters": [
        [
@@ -525,7 +525,7 @@
    "permissions": [
     "fs:sql",
     "invoke:sql",
-    "sql:document_approval_open"
+    "sql:plan_0a0673075ed8b75f239e347d9c880b139a7304ec78725f26"
    ],
    "config": {
     "schema_version": 1,
@@ -563,7 +563,7 @@
     },
     "statements": [
      {
-      "id": "document_approval_open",
+      "id": "plan_0a0673075ed8b75f239e347d9c880b139a7304ec78725f26",
       "entity": "approval",
       "mode": "read",
       "parameters": [
@@ -603,8 +603,8 @@
    "permissions": [
     "fs:sql",
     "invoke:sql",
-    "sql:document_approval_record",
-    "sql:document_approval_receipt"
+    "sql:plan_96e1fa06682aca20799ab6d10ee245de274d04ac9583b750",
+    "sql:plan_9e4f9bdbaa5a2610c01a1e0928a6ea530ea412b694bdddba"
    ],
    "config": {
     "schema_version": 1,
@@ -639,7 +639,7 @@
     },
     "statements": [
      {
-      "id": "document_approval_record",
+      "id": "plan_96e1fa06682aca20799ab6d10ee245de274d04ac9583b750",
       "entity": "approval",
       "mode": "write",
       "parameters": [
@@ -671,7 +671,7 @@
       "columns": []
      },
      {
-      "id": "document_approval_receipt",
+      "id": "plan_9e4f9bdbaa5a2610c01a1e0928a6ea530ea412b694bdddba",
       "entity": "approval",
       "mode": "read",
       "parameters": [
@@ -714,9 +714,9 @@
     "invoke:approval_record",
     "fs:sql",
     "invoke:sql",
-    "sql:document_approval_open",
-    "sql:document_approval_record",
-    "sql:document_approval_receipt"
+    "sql:plan_0a0673075ed8b75f239e347d9c880b139a7304ec78725f26",
+    "sql:plan_96e1fa06682aca20799ab6d10ee245de274d04ac9583b750",
+    "sql:plan_9e4f9bdbaa5a2610c01a1e0928a6ea530ea412b694bdddba"
    ],
    "config": {
     "fields": {
@@ -801,7 +801,7 @@
    "permissions": [
     "fs:sql",
     "invoke:sql",
-    "sql:document_review_open"
+    "sql:plan_b831816b69be2cd9a4561d5b2d8aaa14bb4e4cb3112c31f2"
    ],
    "config": {
     "schema_version": 1,
@@ -836,7 +836,7 @@
     },
     "statements": [
      {
-      "id": "document_review_open",
+      "id": "plan_b831816b69be2cd9a4561d5b2d8aaa14bb4e4cb3112c31f2",
       "entity": "review",
       "mode": "read",
       "parameters": [
@@ -875,8 +875,8 @@
    "permissions": [
     "fs:sql",
     "invoke:sql",
-    "sql:document_review_record",
-    "sql:document_review_receipt"
+    "sql:plan_60c0dd0de0774cd51bfa40b29f880364513fac0a16fbbc2c",
+    "sql:plan_f4f8c4d0cb9a7c19b26c3763c0aa3cc2b1314849b909cc4f"
    ],
    "config": {
     "schema_version": 1,
@@ -911,7 +911,7 @@
     },
     "statements": [
      {
-      "id": "document_review_record",
+      "id": "plan_60c0dd0de0774cd51bfa40b29f880364513fac0a16fbbc2c",
       "entity": "review",
       "mode": "write",
       "parameters": [
@@ -943,7 +943,7 @@
       "columns": []
      },
      {
-      "id": "document_review_receipt",
+      "id": "plan_f4f8c4d0cb9a7c19b26c3763c0aa3cc2b1314849b909cc4f",
       "entity": "review",
       "mode": "read",
       "parameters": [
@@ -984,8 +984,8 @@
    "permissions": [
     "fs:sql",
     "invoke:sql",
-    "sql:document_publication_record",
-    "sql:document_publication_receipt"
+    "sql:plan_a0c85f9ee727f4a9bdad6f594a36c3d72a01c9fa3381d81f",
+    "sql:plan_bf1db88a683e4beb2b489c59d7ef8f250debcf8f9377f4ad"
    ],
    "config": {
     "schema_version": 1,
@@ -1033,7 +1033,7 @@
     },
     "statements": [
      {
-      "id": "document_publication_record",
+      "id": "plan_a0c85f9ee727f4a9bdad6f594a36c3d72a01c9fa3381d81f",
       "entity": "publication",
       "mode": "write",
       "parameters": [
@@ -1085,7 +1085,7 @@
       "columns": []
      },
      {
-      "id": "document_publication_receipt",
+      "id": "plan_bf1db88a683e4beb2b489c59d7ef8f250debcf8f9377f4ad",
       "entity": "publication",
       "mode": "read",
       "parameters": [
@@ -1136,7 +1136,7 @@
    "permissions": [
     "fs:sql",
     "invoke:sql",
-    "sql:document_submission_open"
+    "sql:plan_e94cbc78452efed659632939a7b70c6878a4283dd5d417a7"
    ],
    "config": {
     "schema_version": 1,
@@ -1166,7 +1166,7 @@
     },
     "statements": [
      {
-      "id": "document_submission_open",
+      "id": "plan_e94cbc78452efed659632939a7b70c6878a4283dd5d417a7",
       "entity": "submission",
       "mode": "read",
       "parameters": [
@@ -1200,8 +1200,8 @@
    "permissions": [
     "fs:sql",
     "invoke:sql",
-    "sql:document_submission_record",
-    "sql:document_submission_receipt"
+    "sql:plan_0be82ab0b1bf9af7f00cfee3f39120d890654f7a88990f88",
+    "sql:plan_10289fd36069d17d3a616172a1502191bc92a81f5388f718"
    ],
    "config": {
     "schema_version": 1,
@@ -1237,7 +1237,7 @@
     },
     "statements": [
      {
-      "id": "document_submission_record",
+      "id": "plan_0be82ab0b1bf9af7f00cfee3f39120d890654f7a88990f88",
       "entity": "submission",
       "mode": "write",
       "parameters": [
@@ -1269,7 +1269,7 @@
       "columns": []
      },
      {
-      "id": "document_submission_receipt",
+      "id": "plan_10289fd36069d17d3a616172a1502191bc92a81f5388f718",
       "entity": "submission",
       "mode": "read",
       "parameters": [
@@ -1313,9 +1313,9 @@
     "invoke:review_record",
     "fs:sql",
     "invoke:sql",
-    "sql:document_review_open",
-    "sql:document_review_record",
-    "sql:document_review_receipt"
+    "sql:plan_b831816b69be2cd9a4561d5b2d8aaa14bb4e4cb3112c31f2",
+    "sql:plan_60c0dd0de0774cd51bfa40b29f880364513fac0a16fbbc2c",
+    "sql:plan_f4f8c4d0cb9a7c19b26c3763c0aa3cc2b1314849b909cc4f"
    ],
    "config": {
     "fields": {
@@ -1387,7 +1387,7 @@
    "permissions": [
     "fs:sql",
     "invoke:sql",
-    "sql:document_publication_open"
+    "sql:plan_fb32284252d4efb81e4bb45d9317897855347075b3338c13"
    ],
    "config": {
     "schema_version": 1,
@@ -1424,7 +1424,7 @@
     },
     "statements": [
      {
-      "id": "document_publication_open",
+      "id": "plan_fb32284252d4efb81e4bb45d9317897855347075b3338c13",
       "entity": "publication",
       "mode": "read",
       "parameters": [
@@ -1472,9 +1472,9 @@
     "fs:pmd-output",
     "fs:sql",
     "invoke:sql",
-    "sql:document_publication_open",
-    "sql:document_publication_record",
-    "sql:document_publication_receipt"
+    "sql:plan_fb32284252d4efb81e4bb45d9317897855347075b3338c13",
+    "sql:plan_a0c85f9ee727f4a9bdad6f594a36c3d72a01c9fa3381d81f",
+    "sql:plan_bf1db88a683e4beb2b489c59d7ef8f250debcf8f9377f4ad"
    ],
    "config": {
     "fields": {
@@ -2224,7 +2224,7 @@
    "permissions": [
     "fs:sql",
     "invoke:sql",
-    "sql:price_open"
+    "sql:plan_08b3b21cfe67cae5bf4125a4fbb70310027122997898948a"
    ],
    "config": {
     "schema_version": 1,
@@ -2263,7 +2263,7 @@
     },
     "statements": [
      {
-      "id": "price_open",
+      "id": "plan_08b3b21cfe67cae5bf4125a4fbb70310027122997898948a",
       "entity": "proposal",
       "mode": "read",
       "parameters": [
@@ -2303,8 +2303,8 @@
    "permissions": [
     "fs:sql",
     "invoke:sql",
-    "sql:price_record",
-    "sql:price_receipt"
+    "sql:plan_158db42a76a417a4db6d6ac7c3c0700f6bc0f98dac89077d",
+    "sql:plan_c3b547f7881ba29afe87f0f73c061cb6a81ae92a95c58ec1"
    ],
    "config": {
     "schema_version": 1,
@@ -2347,7 +2347,7 @@
     },
     "statements": [
      {
-      "id": "price_record",
+      "id": "plan_158db42a76a417a4db6d6ac7c3c0700f6bc0f98dac89077d",
       "entity": "proposal",
       "mode": "write",
       "parameters": [
@@ -2383,7 +2383,7 @@
       "columns": []
      },
      {
-      "id": "price_receipt",
+      "id": "plan_c3b547f7881ba29afe87f0f73c061cb6a81ae92a95c58ec1",
       "entity": "proposal",
       "mode": "read",
       "parameters": [
@@ -2432,9 +2432,9 @@
     "invoke:price_record",
     "fs:sql",
     "invoke:sql",
-    "sql:price_open",
-    "sql:price_record",
-    "sql:price_receipt"
+    "sql:plan_08b3b21cfe67cae5bf4125a4fbb70310027122997898948a",
+    "sql:plan_158db42a76a417a4db6d6ac7c3c0700f6bc0f98dac89077d",
+    "sql:plan_c3b547f7881ba29afe87f0f73c061cb6a81ae92a95c58ec1"
    ],
    "config": {
     "fields": {

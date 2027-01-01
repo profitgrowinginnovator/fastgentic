@@ -43,8 +43,13 @@ for (const row of ledger) {
   const [path, prior, , kind] = row.split("\t");
   const removal = retired.get(path);
   if (removal) {
-    if (kind === "statement") {
+    if (kind === "statement" || kind === "schema") {
       assert.ok(path.endsWith(".sql"), path);
+      if (removal.input !== undefined) {
+        assert.equal(removal.input,known.get(path)?.hash ?? prior,path);
+        assert(removal.replacement.includes("docs/evidence/pc17/record-plans.tsv"),path);
+        known.delete(path);
+      } else assert.equal(kind,"statement");
       retiredStatements.add(path);
     } else assert.equal(kind, "embedded SQL or driver");
     assert.equal(removal.base, prior);

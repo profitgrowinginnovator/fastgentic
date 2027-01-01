@@ -1,3 +1,4 @@
+import plans from "./house-record-plan.cjs";
 // SQL regression using a disposable copy of the factory's synthetic seed.
 // Never open or change an installed session or an execution journal.
 import assert from "node:assert/strict";
@@ -20,13 +21,7 @@ try {
         (r) => r.revision,
       );
     const apply = db.prepare(
-      readFileSync(
-        new URL(
-          "../../examples/house-buying/portfolio/statements/price_record.sql",
-          import.meta.url,
-        ),
-        "utf8",
-      ),
+      plans.lookup(new URL("../../examples/house-buying/",import.meta.url),"portfolio/statements/price_record"),
     );
     const decide = (
       actor,

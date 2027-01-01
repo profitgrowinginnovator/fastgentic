@@ -1,3 +1,4 @@
+import plans from "../sdk/tests/house-record-plan.cjs";
 // Synthetic, offline compatibility test. Never accept an operator database.
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
@@ -10,14 +11,7 @@ const retained = process.argv.includes("--retain-synthetic")
   ? mkdtempSync("target/portfolio-upgrade-")
   : null;
 
-const sql = (name) =>
-  readFileSync(
-    new URL(
-      "../examples/house-buying/portfolio/" + name + ".sql",
-      import.meta.url,
-    ),
-    "utf8",
-  );
+const sql = name => plans.lookup(new URL("../examples/house-buying/portfolio/",import.meta.url),name);
 const base = [
   "../coordinator/schema",
   "membership",

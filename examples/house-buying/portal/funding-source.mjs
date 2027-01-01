@@ -1,3 +1,4 @@
+import plans from "../../../sdk/tests/house-record-plan.cjs";
 // Provision the allowed fixture digests and the private funding provider’s read-only SQL statements.
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -44,12 +45,12 @@ INSERT INTO funding_source_document VALUES ${rows.join(",")};
   AND (o.status='accepted' OR EXISTS(SELECT 1 FROM funding_agreement a WHERE a.case_id=d.case_id AND a.revision=d.revision AND a.price_pence=d.price_pence))
   AND NOT EXISTS(SELECT 1 FROM funding_agreement newer WHERE newer.case_id=d.case_id AND newer.revision>d.revision))`;
   writeFileSync(
-    join(stage, "statements/confirm_source_apply.sql"),
+    join(stage,  "statements", plans.load(new URL("../buyerfunding/",import.meta.url)).operations.get("confirm_source_apply").id+".sql"),
     `INSERT INTO funding_evidence(case_id,revision,source,amount_pence,evidence) SELECT ?1,?2,?3,?4,?5 WHERE ${check}
   ON CONFLICT(case_id,revision,source) DO UPDATE SET evidence=excluded.evidence WHERE funding_evidence.amount_pence=excluded.amount_pence AND funding_evidence.evidence IS NULL`,
   );
   writeFileSync(
-    join(stage, "statements/confirm_source_receipt.sql"),
+    join(stage,  "statements", plans.load(new URL("../buyerfunding/",import.meta.url)).operations.get("confirm_source_receipt").id+".sql"),
     `SELECT case_id,revision,source,amount_pence,evidence FROM funding_evidence WHERE case_id=?1 AND revision=?2 AND source=?3 AND amount_pence=?4 AND evidence=?5 AND ${check}`,
   );
 }

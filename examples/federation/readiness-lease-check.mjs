@@ -1,3 +1,4 @@
+import plans from "../../sdk/tests/house-record-plan.cjs";
 // Exercise the production SQL statements with a synthetic clock-independent ledger.
 import assert from "node:assert/strict";
 import {
@@ -17,20 +18,12 @@ const src = new URL("../house-buying/coordinator/", import.meta.url),
 const stage = mkdtempSync(join(tmpdir(), "fastgentic-readiness-lease-")),
   db = new DatabaseSync(":memory:");
 try {
-  mkdirSync(join(stage, "statements"));
-  for (const role of ["buyer", "seller"])
-    for (const end of ["set", "get"]) {
-      const name = role + "_legal_" + end + ".sql";
-      cpSync(
-        new URL("statements/" + name, src),
-        join(stage, "statements", name),
-      );
-    }
+  plans.stage(src,stage);
   const defs = JSON.parse(readFileSync(new URL("records.json", src)));
   writeFileSync(
     join(stage, "schema.sql"),
-    readFileSync(new URL("schema.sql", src), "utf8") +
-      readFileSync(new URL("exchange-ready.sql", portal), "utf8"),
+    plans.lookup(src,"schema") +
+      plans.lookup(portal,"exchange-ready"),
   );
   installLegalLeases(stage, defs);
   db.exec(readFileSync(join(stage, "schema.sql"), "utf8"));
@@ -50,7 +43,7 @@ try {
   function legal(role, end, expiry) {
     const stmt = db.prepare(
       readFileSync(
-        join(stage, "statements", role + "_legal_" + end + ".sql"),
+        join(stage, "statements", defs.capabilities[role+"_legal"].config.statements[end==="set"?0:1].id+".sql"),
         "utf8",
       ),
     );
@@ -60,7 +53,7 @@ try {
   const ready = () => db.prepare("SELECT count(*) AS n FROM exchange_ready WHERE case_id='case' AND revision=2").get().n;
   const exchange = () =>
     db
-      .prepare(readFileSync(new URL("statements/exchange_set.sql", src), "utf8"))
+      .prepare(plans.lookup(src,"statements/exchange_set"))
       .run({ 1: "case", 2: 2, 3: digest }).changes;
   assert.equal(ready(), 0);
   assert.equal(exchange(), 0);

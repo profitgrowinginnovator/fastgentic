@@ -1,20 +1,23 @@
+import plans from "../../../sdk/tests/house-record-plan.cjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
-const source = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const source = (name) => name.endsWith(".json")
+  ? readFileSync(new URL(name, import.meta.url), "utf8")
+  : plans.lookup(new URL("./", import.meta.url),name);
 const db = new DatabaseSync(":memory:");
 try {
   db.exec("PRAGMA foreign_keys=ON");
-  db.exec(source("../coordinator/schema.sql"));
-  db.exec(source("./membership.sql"));
-  db.exec(source("./documents.sql"));
-  db.exec(source("./documents.sql"));
-  db.exec(source("./document-assets.sql"));
-  db.exec(source("./document-reviews.sql"));
-  db.exec(source("./document-submissions.sql"));
-  db.exec(source("./document-publications.sql"));
-  db.exec(source("./document-approvals.sql"));
+  db.exec(source("../coordinator/schema"));
+  db.exec(source("./membership"));
+  db.exec(source("./documents"));
+  db.exec(source("./documents"));
+  db.exec(source("./document-assets"));
+  db.exec(source("./document-reviews"));
+  db.exec(source("./document-submissions"));
+  db.exec(source("./document-publications"));
+  db.exec(source("./document-approvals"));
   db.prepare("INSERT INTO sale VALUES (?, ?, ?, ?)").run(
     "case-1",
     "Sample title",
@@ -43,7 +46,7 @@ try {
   asset.run(1, "page", 1, "b".repeat(64), 40);
   asset.run(1, "pmd", 0, "a".repeat(64), 120);
   asset.run(2, "pmd", 0, "b".repeat(64), 120);
-  const lookup = db.prepare(source("./statements/matter_document_asset.sql"));
+  const lookup = db.prepare(source("./statements/matter_document_asset"));
   const page = lookup.get(
     "local",
     "reviewer",
@@ -71,8 +74,8 @@ try {
     () => asset.run(1, "page", 1, "c".repeat(64), 50),
     /already exists/,
   );
-  const browse = db.prepare(source("./statements/matter_documents.sql"));
-  const read = db.prepare(source("./statements/matter_document.sql"));
+  const browse = db.prepare(source("./statements/matter_documents"));
+  const read = db.prepare(source("./statements/matter_document"));
   const first = browse.get("local", "reviewer", "case-1", 0);
   const last = browse.get("local", "reviewer", "case-1", first.next);
   assert.deepEqual(

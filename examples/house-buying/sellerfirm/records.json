@@ -6,7 +6,7 @@
         "fs:sql",
         "invoke:sql",
         "sql:exact_upload",
-        "sql:upload_write"
+        "sql:plan_e5b1eaa5503a62d9e3c9e95278720b4bc8c7f5c4ad4a169c"
       ],
       "config": {
         "schema_version": 1,
@@ -43,7 +43,7 @@
         "statements": [
           {
             "entity": "artifact",
-            "id": "upload_write",
+            "id": "plan_e5b1eaa5503a62d9e3c9e95278720b4bc8c7f5c4ad4a169c",
             "mode": "write",
             "columns": [],
             "parameters": [
@@ -787,7 +787,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:compare_versions_projection"
+        "sql:plan_1bb9b468221c890f8da73e3cbf7cd360622ddbdb97c59b99"
       ],
       "config": {
         "schema_version": 1,
@@ -831,7 +831,7 @@
         "statements": [
           {
             "entity": "artifact",
-            "id": "compare_versions_projection",
+            "id": "plan_1bb9b468221c890f8da73e3cbf7cd360622ddbdb97c59b99",
             "mode": "read",
             "columns": [
               "document",
@@ -868,7 +868,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:raise_set",
+        "sql:plan_48b048dffe063672eef98af427b6b4b4ac4ddeb50bb657ed",
         "sql:view_48c10daba591c475542d61c98164c3fdc28fb3f841adf345"
       ],
       "config": {
@@ -912,7 +912,7 @@
         },
         "statements": [
           {
-            "id": "raise_set",
+            "id": "plan_48b048dffe063672eef98af427b6b4b4ac4ddeb50bb657ed",
             "entity": "question",
             "mode": "write",
             "parameters": [

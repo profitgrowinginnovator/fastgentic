@@ -1,3 +1,4 @@
+import plans from "../sdk/tests/house-record-plan.cjs";
 import { installTransitions } from "../sdk/tests/record-transitions.mjs";
 // Synthetic seller records only. Preserve every historical receipt on replay.
 import assert from "node:assert/strict";
@@ -39,7 +40,7 @@ try {
   assert.equal(statements.size, 9);
   const get = (name, db, ...args) =>
     db.prepare(statements.get(receiptId(name, filters[name]))).get(...args);
-  db.exec(read("schema.sql"));
+  db.exec(plans.lookup(root,"schema"));
   for (const name of ["upload", ...Object.keys(filters)]) {
     const id = receiptId(name, filters[name]);
     const source = readFileSync(join(scratch, id + ".sql"), "utf8");
@@ -63,7 +64,7 @@ try {
     subject = "certificate",
     digest = "b".repeat(64);
   const write = (name, ...args) =>
-    db.prepare(read("statements/" + name + ".sql")).run(...args).changes;
+    db.prepare(plans.lookup(root,"statements/"+name)).run(...args).changes;
   for (const name of ["search_source", "draft_source"]) {
     assert.equal(
       get(name, db, sale).document,

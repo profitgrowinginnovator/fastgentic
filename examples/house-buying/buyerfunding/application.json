@@ -8,7 +8,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:read_balance"
+        "sql:plan_e82f749a9c08d1e995e785143fe8bd8a2091b7a04b75ddf0"
       ],
       "config": {
         "schema_version": 1,
@@ -52,7 +52,7 @@
         },
         "statements": [
           {
-            "id": "read_balance",
+            "id": "plan_e82f749a9c08d1e995e785143fe8bd8a2091b7a04b75ddf0",
             "entity": "offer",
             "mode": "read",
             "parameters": [
@@ -83,8 +83,8 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:propose_offer",
-        "sql:read_proposal"
+        "sql:plan_fc7c2ddfbb47968e56aba517438a76b998f686c1ffa80776",
+        "sql:plan_9bc055ef1c5faa9a314c436f495b523ab5862e5809c0ac75"
       ],
       "config": {
         "schema_version": 1,
@@ -120,7 +120,7 @@
         },
         "statements": [
           {
-            "id": "propose_offer",
+            "id": "plan_fc7c2ddfbb47968e56aba517438a76b998f686c1ffa80776",
             "entity": "offer",
             "mode": "write",
             "parameters": [
@@ -140,7 +140,7 @@
             "columns": []
           },
           {
-            "id": "read_proposal",
+            "id": "plan_9bc055ef1c5faa9a314c436f495b523ab5862e5809c0ac75",
             "entity": "offer",
             "mode": "read",
             "parameters": [
@@ -172,7 +172,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:read_finding"
+        "sql:plan_562300cfbe2a741750ecdb3e0d7af33d4dd666bc6dfca681"
       ],
       "config": {
         "schema_version": 1,
@@ -216,7 +216,7 @@
         },
         "statements": [
           {
-            "id": "read_finding",
+            "id": "plan_562300cfbe2a741750ecdb3e0d7af33d4dd666bc6dfca681",
             "entity": "requirement",
             "mode": "read",
             "parameters": [
@@ -374,8 +374,8 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:confirm_source_apply",
-        "sql:confirm_source_receipt"
+        "sql:plan_7f304ebb3cf0e323877dbf7396a981864b75a382545d2aeb",
+        "sql:plan_ec46ffd596bfdfd7167d7f330dbab0fa7b83af1752cd8236"
       ],
       "config": {
         "schema_version": 1,
@@ -415,7 +415,7 @@
         },
         "statements": [
           {
-            "id": "confirm_source_apply",
+            "id": "plan_7f304ebb3cf0e323877dbf7396a981864b75a382545d2aeb",
             "entity": "funding_evidence",
             "mode": "write",
             "parameters": [
@@ -443,7 +443,7 @@
             "columns": []
           },
           {
-            "id": "confirm_source_receipt",
+            "id": "plan_ec46ffd596bfdfd7167d7f330dbab0fa7b83af1752cd8236",
             "entity": "funding_evidence",
             "mode": "read",
             "parameters": [
@@ -484,7 +484,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:buyer_readiness_receipt"
+        "sql:plan_febeaf2d37074aac13708fe70e6ec4e59e23d4b33c02b589"
       ],
       "config": {
         "schema_version": 1,
@@ -527,7 +527,7 @@
         },
         "statements": [
           {
-            "id": "buyer_readiness_receipt",
+            "id": "plan_febeaf2d37074aac13708fe70e6ec4e59e23d4b33c02b589",
             "entity": "offer",
             "mode": "read",
             "parameters": [

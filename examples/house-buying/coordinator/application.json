@@ -56,10 +56,10 @@
         "invoke:check_offer",
         "invoke:commit_offer",
         "invoke:sql",
-        "sql:accept",
-        "sql:accepted",
-        "sql:require_proposal",
-        "sql:supersede"
+        "sql:plan_989325681d5fc5e9c6152fdc84accd81ccddabd3d73383aa",
+        "sql:plan_fc31bebd616478ca81bc784bdd75bd90730cb8ed8538674d",
+        "sql:plan_7274db7edaca5450183ebe01c803e6547af90489c07698d6",
+        "sql:plan_919b25ff0672499b83580e82f809eeb296976c1a465e5415"
       ],
       "config": {
         "fields": {
@@ -155,7 +155,7 @@
         "fs:sql",
         "invoke:case_status",
         "invoke:sql",
-        "sql:case_status_get"
+        "sql:plan_81299199fd3264b1f695f979efa1da6de4e319a0624ae504"
       ],
       "config": {
         "fields": {

@@ -86,10 +86,13 @@
       "path": "examples/house-buying/portfolio/statements/matter_detail.sql",
       "base": "64760769b22aca06283030346586f6bb24d9eff6a45f626608cf49eca93bde4b",
       "replacement": [
-        "examples/house-buying/portfolio/statements/matter_detail_price.sql",
+        "examples/house-buying/portfolio/record-plan.json",
         "examples/house-buying/portfolio/workspace-entry-check.mjs",
         "scripts/check-portfolio-upgrade.mjs",
-        "docs/cleanup/portfolio-views.json"
+        "docs/cleanup/portfolio-views.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv"
       ],
       "reason": "No signed grant. The current detail reader covers the historical fields after upgrade. Preserve the original installed artifacts and databases for rollback."
     },
@@ -97,10 +100,13 @@
       "path": "examples/house-buying/portfolio/statements/matter_detail_sale.sql",
       "base": "091df23b6cffe4d803fef4b96d2db1e4a18c7f92c56362a422e11fd3a6c1f40d",
       "replacement": [
-        "examples/house-buying/portfolio/statements/matter_detail_price.sql",
+        "examples/house-buying/portfolio/record-plan.json",
         "examples/house-buying/portfolio/settlement-check.mjs",
         "scripts/check-portfolio-upgrade.mjs",
-        "docs/cleanup/portfolio-views.json"
+        "docs/cleanup/portfolio-views.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv"
       ],
       "reason": "No signed grant. The current detail reader covers the historical fields after upgrade. Preserve the original installed artifacts and databases for rollback."
     },
@@ -108,10 +114,13 @@
       "path": "examples/house-buying/portfolio/statements/matter_detail_tasks.sql",
       "base": "bd42634c36eb667afc8ea0a91915f1fa516153a2fdbb06650df0dac5b1d56307",
       "replacement": [
-        "examples/house-buying/portfolio/statements/matter_detail_price.sql",
+        "examples/house-buying/portfolio/record-plan.json",
         "examples/house-buying/portfolio/document-publication-check.mjs",
         "scripts/check-portfolio-upgrade.mjs",
-        "docs/cleanup/portfolio-views.json"
+        "docs/cleanup/portfolio-views.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv"
       ],
       "reason": "No signed grant. The current detail reader covers the historical fields after upgrade. Preserve the original installed artifacts and databases for rollback."
     },
@@ -119,13 +128,15 @@
       "path": "examples/house-buying/portal/exchange-set.sql",
       "base": "9f1813df3f4a632da5ad81fcaef83b10c991e3c101b09a41062257fa5aa1159c",
       "replacement": [
-        "examples/house-buying/coordinator/schema.sql",
-        "examples/house-buying/coordinator/statements/exchange_set.sql",
-        "examples/house-buying/portal/exchange-ready.sql",
+        "examples/house-buying/coordinator/record-plan.json",
+        "examples/house-buying/portal/record-plan.json",
         "examples/federation/readiness-lease-check.mjs",
         "examples/federation/readiness-lease.mjs",
         "examples/house-buying/portal/exchange-predicate-check.mjs",
-        "examples/house-buying/portal/case-workspace.mjs"
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv"
       ],
       "reason": "Use one coordinator exchange rule for the workspace and command, with both current legal leases required in federation."
     },
@@ -728,6 +739,1508 @@
         "sdk/tests/house-funding.mjs"
       ],
       "reason": "Generate complementary review operations from one partition definition for synthetic funding sessions and bind private evidence guards to the final provider permissions."
+    },
+    {
+      "path": "examples/house-buying/buyerfunding/review/assignments.sql",
+      "base": "36c767d2da3849e4ef4935b29c3f8fa3ea6b7139ad6c6e8261ba67dc39bd3cd9",
+      "input": "36c767d2da3849e4ef4935b29c3f8fa3ea6b7139ad6c6e8261ba67dc39bd3cd9",
+      "replacement": [
+        "examples/house-buying/buyerfunding/review/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/buyerfunding/firm.mjs",
+        "examples/house-buying/buyerfunding/review/check.mjs",
+        "examples/house-buying/buyerfunding/review/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/buyerfunding/review/statements/funding_open.sql",
+      "base": "ee756d6f8f2987f4899c761f0c1b5fde8c6b40f4eee13e3396be71a776c73d2d",
+      "input": "ee756d6f8f2987f4899c761f0c1b5fde8c6b40f4eee13e3396be71a776c73d2d",
+      "replacement": [
+        "examples/house-buying/buyerfunding/review/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/buyerfunding/firm.mjs",
+        "examples/house-buying/buyerfunding/review/check.mjs",
+        "examples/house-buying/buyerfunding/review/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/buyerfunding/review/statements/funding_record.sql",
+      "base": "e601fe33fa31b8c6cc6abc0607892282107ae45385fc14bd2012fd1b8e20d2aa",
+      "input": "e601fe33fa31b8c6cc6abc0607892282107ae45385fc14bd2012fd1b8e20d2aa",
+      "replacement": [
+        "examples/house-buying/buyerfunding/review/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/buyerfunding/firm.mjs",
+        "examples/house-buying/buyerfunding/review/check.mjs",
+        "examples/house-buying/buyerfunding/review/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/buyerfunding/review/statements/funding_result.sql",
+      "base": "21315a302055eb0cdb91aafeb3d07a2c0b8639cb31aea3548afd785c175bb683",
+      "input": "21315a302055eb0cdb91aafeb3d07a2c0b8639cb31aea3548afd785c175bb683",
+      "replacement": [
+        "examples/house-buying/buyerfunding/review/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/buyerfunding/firm.mjs",
+        "examples/house-buying/buyerfunding/review/check.mjs",
+        "examples/house-buying/buyerfunding/review/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/buyerfunding/review/statements/funding_tasks.sql",
+      "base": "e185d8ea428c1fb29744296a1edaa1bbc75f0320acfb949fa034692501d6b938",
+      "input": "e185d8ea428c1fb29744296a1edaa1bbc75f0320acfb949fa034692501d6b938",
+      "replacement": [
+        "examples/house-buying/buyerfunding/review/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/buyerfunding/firm.mjs",
+        "examples/house-buying/buyerfunding/review/check.mjs",
+        "examples/house-buying/buyerfunding/review/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/buyerfunding/schema.sql",
+      "base": "3a50035ada86342dbf17e66a90f9047fba8b7f4ee5849e96a8097ca1a291ff7f",
+      "input": "3a50035ada86342dbf17e66a90f9047fba8b7f4ee5849e96a8097ca1a291ff7f",
+      "replacement": [
+        "examples/house-buying/buyerfunding/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/buyerfunding/firm.mjs",
+        "examples/house-buying/buyerfunding/review/check.mjs",
+        "examples/house-buying/buyerfunding/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/buyerfunding/statements/buyer_readiness_receipt.sql",
+      "base": "b2bf23589eca6931720bedb055096b08b191865f4340dcd9b0fe223b1225b1ee",
+      "input": "b2bf23589eca6931720bedb055096b08b191865f4340dcd9b0fe223b1225b1ee",
+      "replacement": [
+        "examples/house-buying/buyerfunding/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/buyerfunding/firm.mjs",
+        "examples/house-buying/buyerfunding/review/check.mjs",
+        "examples/house-buying/buyerfunding/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/buyerfunding/statements/confirm_source_apply.sql",
+      "base": "74304dae03447d96b1de35ad279c7c285be88aa53dd1e7b32f581e941af12266",
+      "input": "74304dae03447d96b1de35ad279c7c285be88aa53dd1e7b32f581e941af12266",
+      "replacement": [
+        "examples/house-buying/buyerfunding/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/buyerfunding/firm.mjs",
+        "examples/house-buying/buyerfunding/review/check.mjs",
+        "examples/house-buying/buyerfunding/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/buyerfunding/statements/confirm_source_receipt.sql",
+      "base": "812fda42b74556d03b3fc49ac54bb79974f04f31dcb5434487a54d0dc1d38692",
+      "input": "812fda42b74556d03b3fc49ac54bb79974f04f31dcb5434487a54d0dc1d38692",
+      "replacement": [
+        "examples/house-buying/buyerfunding/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/buyerfunding/firm.mjs",
+        "examples/house-buying/buyerfunding/review/check.mjs",
+        "examples/house-buying/buyerfunding/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/buyerfunding/statements/propose_offer.sql",
+      "base": "76a7ab7b12db7ef8d02844abfd4fd7575f38b0d676e2d0aae7c12dd9d8a2bf68",
+      "input": "76a7ab7b12db7ef8d02844abfd4fd7575f38b0d676e2d0aae7c12dd9d8a2bf68",
+      "replacement": [
+        "examples/house-buying/buyerfunding/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/buyerfunding/firm.mjs",
+        "examples/house-buying/buyerfunding/review/check.mjs",
+        "examples/house-buying/buyerfunding/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/buyerfunding/statements/read_balance.sql",
+      "base": "d41e1caf7c3116ef74bf606a546a8f085add55f44726311c31bfbda6200bcd26",
+      "input": "d41e1caf7c3116ef74bf606a546a8f085add55f44726311c31bfbda6200bcd26",
+      "replacement": [
+        "examples/house-buying/buyerfunding/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/buyerfunding/firm.mjs",
+        "examples/house-buying/buyerfunding/review/check.mjs",
+        "examples/house-buying/buyerfunding/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/buyerfunding/statements/read_finding.sql",
+      "base": "ccb91726210270f5b8f02e1b5a9dc2bf0cc9497175df3da5a23bb33586f6845b",
+      "input": "ccb91726210270f5b8f02e1b5a9dc2bf0cc9497175df3da5a23bb33586f6845b",
+      "replacement": [
+        "examples/house-buying/buyerfunding/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/buyerfunding/firm.mjs",
+        "examples/house-buying/buyerfunding/review/check.mjs",
+        "examples/house-buying/buyerfunding/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/buyerfunding/statements/read_proposal.sql",
+      "base": "b98034e37198beefdd3911f2a35098ea7c636d7f08f5e45f84a19797ee6c97bf",
+      "input": "b98034e37198beefdd3911f2a35098ea7c636d7f08f5e45f84a19797ee6c97bf",
+      "replacement": [
+        "examples/house-buying/buyerfunding/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/buyerfunding/firm.mjs",
+        "examples/house-buying/buyerfunding/review/check.mjs",
+        "examples/house-buying/buyerfunding/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/clearance/schema.sql",
+      "base": "5a440a59d0e034310fe0405386300bf763fe632381478a1b168f7b1a1bcc9b9f",
+      "input": "5a440a59d0e034310fe0405386300bf763fe632381478a1b168f7b1a1bcc9b9f",
+      "replacement": [
+        "examples/house-buying/clearance/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/clearance/check.mjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/clearance/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/clearance/statements/clearance_tasks.sql",
+      "base": "e6cb702bfbc05374784e2aa48140b1928770dadcf070077b467866d5cd761d4e",
+      "input": "e6cb702bfbc05374784e2aa48140b1928770dadcf070077b467866d5cd761d4e",
+      "replacement": [
+        "examples/house-buying/clearance/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/clearance/check.mjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/clearance/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/schema.sql",
+      "base": "6994dd4de47020b35c2d71858b831c6466341f67b7a533c244c8a245d2833ff5",
+      "input": "6172c12ec9a890fbb47f8e90fccc07375d254de8383fa3eef6ea01a392fd6388",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/accept.sql",
+      "base": "98841aa5cfda8411f463fe17715a3069301f7b8333643ad70da2f48b0f830d17",
+      "input": "98841aa5cfda8411f463fe17715a3069301f7b8333643ad70da2f48b0f830d17",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/accepted.sql",
+      "base": "0c7e61e6ed3cee3a249a39c880b50ca2219c22462c908bcfb2e272a9ea63f3f4",
+      "input": "0c7e61e6ed3cee3a249a39c880b50ca2219c22462c908bcfb2e272a9ea63f3f4",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/buyer_legal_get.sql",
+      "base": "10ee6d8fe9ac46cc39a9d3fc15f486975ce6b9be90618acb1cf6423712cd35ba",
+      "input": "10ee6d8fe9ac46cc39a9d3fc15f486975ce6b9be90618acb1cf6423712cd35ba",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/buyer_legal_set.sql",
+      "base": "451da72fa1e865d4133c565b8e6039eb8fb02b7e533947b15a6ac11d9fff2ecd",
+      "input": "451da72fa1e865d4133c565b8e6039eb8fb02b7e533947b15a6ac11d9fff2ecd",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/case_blockers_get.sql",
+      "base": "0daaf52719e3bb0bdd8fa52574d92d098328df7f4afd8c5482dc8d600600b902",
+      "input": "0daaf52719e3bb0bdd8fa52574d92d098328df7f4afd8c5482dc8d600600b902",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/case_status_get.sql",
+      "base": "b60195c2d24467a47b98e4ed41ad30dc4f096e5d9c134d02588634048bef3cb2",
+      "input": "b60195c2d24467a47b98e4ed41ad30dc4f096e5d9c134d02588634048bef3cb2",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/create_case_set.sql",
+      "base": "4f85c4d7f72f1bc168ea9929471c9879ae3537cecbe8b75bece3bd51a5551e5f",
+      "input": "4f85c4d7f72f1bc168ea9929471c9879ae3537cecbe8b75bece3bd51a5551e5f",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/date_reached_get.sql",
+      "base": "a81628866076d23fb8f8d745b142e9b4b1a20226082a54b52b289bb29d226a71",
+      "input": "a81628866076d23fb8f8d745b142e9b4b1a20226082a54b52b289bb29d226a71",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/date_reached_set.sql",
+      "base": "7e976eb27552ba71942c6b5e1ef1e2ab430e70f3319031af932fca8eaadffd47",
+      "input": "7e976eb27552ba71942c6b5e1ef1e2ab430e70f3319031af932fca8eaadffd47",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/exchange_set.sql",
+      "base": "2ca5b7990fc92dcccb5c9c20a6733b653223b067e3826a70bbc794228cda8dca",
+      "input": "9f1813df3f4a632da5ad81fcaef83b10c991e3c101b09a41062257fa5aa1159c",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/instruct_buyer_set.sql",
+      "base": "359e6bbe15bd88f9effe0d679a7941de062b48c648f1bad278e7fd03b24febd1",
+      "input": "359e6bbe15bd88f9effe0d679a7941de062b48c648f1bad278e7fd03b24febd1",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/instruct_seller_set.sql",
+      "base": "f5ba630377f9c1248023fc017560ea489e5c022be62a4cefc21278d7bcda568c",
+      "input": "f5ba630377f9c1248023fc017560ea489e5c022be62a4cefc21278d7bcda568c",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/receive_proposal.sql",
+      "base": "d43df3c0a13c452e3200ca59ab0e5eff42366a63eb8f2e2af5ded0402027af66",
+      "input": "d43df3c0a13c452e3200ca59ab0e5eff42366a63eb8f2e2af5ded0402027af66",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/reconcile_set.sql",
+      "base": "a97e38b018c3ab84a56ec75a6911206bd98d774f309ff3ab4ad8d1558404f0e0",
+      "input": "a97e38b018c3ab84a56ec75a6911206bd98d774f309ff3ab4ad8d1558404f0e0",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/report_fraud_set.sql",
+      "base": "48cae3ffc81fdc7301e20f5f449cbc68c6e45276b47cc4b1b2f6a619e156b855",
+      "input": "48cae3ffc81fdc7301e20f5f449cbc68c6e45276b47cc4b1b2f6a619e156b855",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/require_proposal.sql",
+      "base": "e4c61089c81c24433af2c03d9f24126b10206f4a21a8ba872e220a7514999870",
+      "input": "e4c61089c81c24433af2c03d9f24126b10206f4a21a8ba872e220a7514999870",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/seller_legal_get.sql",
+      "base": "448407b835bbdedf611775ea9baf4b88cfea593e3fc28c23cea7b2fcc86e712a",
+      "input": "448407b835bbdedf611775ea9baf4b88cfea593e3fc28c23cea7b2fcc86e712a",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/seller_legal_set.sql",
+      "base": "abb0d3de7d78d3772fe5f1e8124b040818b0663a259a9bf9bb5d275b62d33fba",
+      "input": "abb0d3de7d78d3772fe5f1e8124b040818b0663a259a9bf9bb5d275b62d33fba",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/set_date_set.sql",
+      "base": "2ab2a9b8fda8accfdcdd140665b2e5b7737868b195129e917fe4da69de0b76be",
+      "input": "2ab2a9b8fda8accfdcdd140665b2e5b7737868b195129e917fe4da69de0b76be",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/supersede.sql",
+      "base": "7584999351fd028c26161fa0ef40a41d4d35ff861a622a33df42a511f3751399",
+      "input": "7584999351fd028c26161fa0ef40a41d4d35ff861a622a33df42a511f3751399",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/verify_payee_set.sql",
+      "base": "8597a1089b16bfc9c02835569cce980e277a8a6a6e51865ba64cfff3ba12bf3c",
+      "input": "8597a1089b16bfc9c02835569cce980e277a8a6a6e51865ba64cfff3ba12bf3c",
+      "replacement": [
+        "examples/house-buying/coordinator/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-coordinator-recovery.mjs",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/knowledge/review/grants.sql",
+      "base": "624560557c6fc68b3f7e7ff6b00ca9dacefa44b3c928aff423d4e68fd2211ad5",
+      "input": "283363eed67f8eefc8baaf507dcc2cda7a1a250425cf56ed1cfcf440543cbf4e",
+      "replacement": [
+        "examples/house-buying/knowledge/review/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/knowledge/review/check.mjs",
+        "examples/house-buying/knowledge/review/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/knowledge/review/statements/research_access.sql",
+      "base": "2f93fd58d88849dfe864cba95fd4e998660191670be76eda515c3c3a11457182",
+      "input": "f20fb0ae20a0e60cfbb7b37a9f2870a7050778df9f143ebf9d70880fda622dd4",
+      "replacement": [
+        "examples/house-buying/knowledge/review/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/knowledge/review/check.mjs",
+        "examples/house-buying/knowledge/review/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/knowledge/review/statements/research_check.sql",
+      "base": "97569f0b2a0eb8dbd5e7abea0e7bfa809384c0dd4b2c608181f9373c4a0f17cb",
+      "input": "f4a3d6e5c7b838aea63744305fcd79e34c67c5280917b204a5f0cdc37035394d",
+      "replacement": [
+        "examples/house-buying/knowledge/review/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/knowledge/review/check.mjs",
+        "examples/house-buying/knowledge/review/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portal/assigned_case_get.sql",
+      "base": "1a45d3b30e3bb8d1a7ee50fa981fa275ce5ce42756f5ca0d49b0d3620d6d32ac",
+      "input": "1a45d3b30e3bb8d1a7ee50fa981fa275ce5ce42756f5ca0d49b0d3620d6d32ac",
+      "replacement": [
+        "examples/house-buying/portal/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "examples/federation/readiness-lease-check.mjs"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portal/case-cursor.sql",
+      "base": "707268dbd626902afd3a548b39163c8447e740a5c7a50e28413638c5c577b44a",
+      "input": "707268dbd626902afd3a548b39163c8447e740a5c7a50e28413638c5c577b44a",
+      "replacement": [
+        "examples/house-buying/portal/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "examples/federation/readiness-lease-check.mjs"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portal/exchange-ready.sql",
+      "base": "cf1a4f86ccd339d46b0b7388ea1d2191d57e8f21aa92cd5b4dcca07183f789fd",
+      "input": "833757829e335f7c9f5721173212f97299e02707ae4635e7ce55a48be1ac49a9",
+      "replacement": [
+        "examples/house-buying/portal/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/portal/case-workspace.mjs",
+        "examples/federation/readiness-lease-check.mjs"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/document-approvals.sql",
+      "base": "857cd69f08548cdfcaa82bbdfbc2f3f6148ce7b031f62408efd55324912ca8f3",
+      "input": "857cd69f08548cdfcaa82bbdfbc2f3f6148ce7b031f62408efd55324912ca8f3",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/document-assets.sql",
+      "base": "2f86eb895461140b539d31d9468c0cceca1862df9dea9de74786caa07661c3b8",
+      "input": "2f86eb895461140b539d31d9468c0cceca1862df9dea9de74786caa07661c3b8",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/document-publications.sql",
+      "base": "73eef739651b8ddf370eb05e0ec3dd7ed933dfc02a0233b212cafd261e261d99",
+      "input": "73eef739651b8ddf370eb05e0ec3dd7ed933dfc02a0233b212cafd261e261d99",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/document-reviews.sql",
+      "base": "e45bb9d4c36ea6a377e8042384ed9d7866d3430783d39fe4d7a6154895c85226",
+      "input": "e45bb9d4c36ea6a377e8042384ed9d7866d3430783d39fe4d7a6154895c85226",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/document-submissions.sql",
+      "base": "8782411f3cbd48a3a2975de3891a37e05630d995d7cead94f33b6141d3589412",
+      "input": "8782411f3cbd48a3a2975de3891a37e05630d995d7cead94f33b6141d3589412",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/documents.sql",
+      "base": "699c8e17d12728b7333f7c5ae09757d19fff8c7d995186e822c5cd74266a61fd",
+      "input": "699c8e17d12728b7333f7c5ae09757d19fff8c7d995186e822c5cd74266a61fd",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/membership.sql",
+      "base": "510f833e1f06cc65f9a6011f4b8bd8af97700d5e804cd3297fa3056d7e4c6006",
+      "input": "510f833e1f06cc65f9a6011f4b8bd8af97700d5e804cd3297fa3056d7e4c6006",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/offer-decisions.sql",
+      "base": "f2ed8fc094625b5bb1bdfbfe50654439f2aa2722212ef7bc8eb550c5f4d124bb",
+      "input": "f2ed8fc094625b5bb1bdfbfe50654439f2aa2722212ef7bc8eb550c5f4d124bb",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/settlement-tasks.sql",
+      "base": "62fbb7f0362d81ef955d467a0456b3b902d33ba168526814056ac31b92581555",
+      "input": "62fbb7f0362d81ef955d467a0456b3b902d33ba168526814056ac31b92581555",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/document_approval_open.sql",
+      "base": "2cd4d0b98783c8a9eb9f5bcf099af6532fb169867f68732a59275c834649fc3a",
+      "input": "2cd4d0b98783c8a9eb9f5bcf099af6532fb169867f68732a59275c834649fc3a",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/document_approval_receipt.sql",
+      "base": "8369d648bf0465284d9f5a84d9e0441514777356cd4535dbb5a78980208c3de6",
+      "input": "8369d648bf0465284d9f5a84d9e0441514777356cd4535dbb5a78980208c3de6",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/document_approval_record.sql",
+      "base": "8de7abe513e5e87c45afc2d50766683953615e189dee0cb32b3a9b5bea4a1cea",
+      "input": "8de7abe513e5e87c45afc2d50766683953615e189dee0cb32b3a9b5bea4a1cea",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/document_publication_open.sql",
+      "base": "7fb588c3d257fd29aba29b8b9197636e7f28aaba6031cc09d551cb49c82e275c",
+      "input": "7fb588c3d257fd29aba29b8b9197636e7f28aaba6031cc09d551cb49c82e275c",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/document_publication_receipt.sql",
+      "base": "e207f6c0494bb6c1bbe3fd950947132e8fe1a340fb50b347f5b838a984d89ec7",
+      "input": "e207f6c0494bb6c1bbe3fd950947132e8fe1a340fb50b347f5b838a984d89ec7",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/document_publication_record.sql",
+      "base": "02b235c4b51ce1e90bda81f8d2b051009df1424097c9c11cca80208d9f48c532",
+      "input": "02b235c4b51ce1e90bda81f8d2b051009df1424097c9c11cca80208d9f48c532",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/document_review_open.sql",
+      "base": "e49d85b7939820e0e1afc665d41b3205878cdee8591c85e9e4bde5600a723986",
+      "input": "e49d85b7939820e0e1afc665d41b3205878cdee8591c85e9e4bde5600a723986",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/document_review_receipt.sql",
+      "base": "766bb2381843b0532476faa701c04aa74ba7f8b0d279e59c7352519b2a1fb19d",
+      "input": "766bb2381843b0532476faa701c04aa74ba7f8b0d279e59c7352519b2a1fb19d",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/document_review_record.sql",
+      "base": "ea5dff837acb92871859a95812a12af1b486cc56494085ec0ce002c47b32d2d5",
+      "input": "ea5dff837acb92871859a95812a12af1b486cc56494085ec0ce002c47b32d2d5",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/document_submission_open.sql",
+      "base": "19b06bf130324b6f7fb0a42249c2975d4c11af657f4dd72325608897269a11f0",
+      "input": "19b06bf130324b6f7fb0a42249c2975d4c11af657f4dd72325608897269a11f0",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/document_submission_receipt.sql",
+      "base": "c55dec3126537c5a6a508b81728257076a74b31e6de2a78f4ab4bfa38dc7e7fb",
+      "input": "c55dec3126537c5a6a508b81728257076a74b31e6de2a78f4ab4bfa38dc7e7fb",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/document_submission_record.sql",
+      "base": "f47fb46afc251bde8b712d56ff6408ee9f691637a71b997a8c8dd7563f51a752",
+      "input": "f47fb46afc251bde8b712d56ff6408ee9f691637a71b997a8c8dd7563f51a752",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/matter_detail_price.sql",
+      "base": "bddb7215a65e79c9e35676e5407e3ff2416c12fd6cae737984b68ba10efb22da",
+      "input": "bddb7215a65e79c9e35676e5407e3ff2416c12fd6cae737984b68ba10efb22da",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/matter_document.sql",
+      "base": "aa7920fb7507b2deeeb498583230213bddbb3576398ca2f6ef6a5bc90c5264b2",
+      "input": "aa7920fb7507b2deeeb498583230213bddbb3576398ca2f6ef6a5bc90c5264b2",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/matter_document_asset.sql",
+      "base": "ded12d71af5143656d929bdb0b101a83dc0a69811b4b732690b9f0c1a2261161",
+      "input": "ded12d71af5143656d929bdb0b101a83dc0a69811b4b732690b9f0c1a2261161",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/matter_documents.sql",
+      "base": "deebf4a4d35cdf18fecc7474f59675db674e5f17baf92dec47fc78783bf68e91",
+      "input": "deebf4a4d35cdf18fecc7474f59675db674e5f17baf92dec47fc78783bf68e91",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/matter_page.sql",
+      "base": "4e20f4dbcc32c603e4212bd8ad3ac961a8cf480094ecb1afad8c54bda9a31de2",
+      "input": "4e20f4dbcc32c603e4212bd8ad3ac961a8cf480094ecb1afad8c54bda9a31de2",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/price_open.sql",
+      "base": "bb2f3cdcb3a3fae3e11df124617f78b5a4f50b05b5a91257c2acd2a26a6d24a5",
+      "input": "bb2f3cdcb3a3fae3e11df124617f78b5a4f50b05b5a91257c2acd2a26a6d24a5",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/price_receipt.sql",
+      "base": "b2def3d03746bf3a60b2ac7e34c292d24695ee15d1f82a253269450009cc37d7",
+      "input": "b2def3d03746bf3a60b2ac7e34c292d24695ee15d1f82a253269450009cc37d7",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/price_record.sql",
+      "base": "dbb5126f0519b3a5bf72fedef02fe1e687e940be8468ac790a84c0816396f24f",
+      "input": "dbb5126f0519b3a5bf72fedef02fe1e687e940be8468ac790a84c0816396f24f",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/workspace_entry.sql",
+      "base": "9fc0a88d4ccd1ee9eedca43a80198841f249c191219d6d5367ff3d67b032245f",
+      "input": "9fc0a88d4ccd1ee9eedca43a80198841f249c191219d6d5367ff3d67b032245f",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/workspace-entry.sql",
+      "base": "ce3c00fd5128b1953ab341b7052348ab9bc33dc93b3c8d4fd87c7aaccbdf337d",
+      "input": "ce3c00fd5128b1953ab341b7052348ab9bc33dc93b3c8d4fd87c7aaccbdf337d",
+      "replacement": [
+        "examples/house-buying/portfolio/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "scripts/check-portfolio-upgrade.mjs",
+        "crates/compiler/tests/records/portfolio.rs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/portfolio/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/sellerfirm/schema.sql",
+      "base": "3c532554b3ff29ebe9e89e8d71f88f314b4f7b3d4e1496f8a747a5991ae9be2d",
+      "input": "3c532554b3ff29ebe9e89e8d71f88f314b4f7b3d4e1496f8a747a5991ae9be2d",
+      "replacement": [
+        "examples/house-buying/sellerfirm/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-seller-recovery.mjs",
+        "examples/house-buying/sellerfirm/records.json",
+        "examples/house-buying/sellerfirm/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/sellerfirm/statements/compare_versions_projection.sql",
+      "base": "7fbbaa5c2795687e239cb1f04fdc3751ff54088afa6942182b7eba99296a7a33",
+      "input": "7fbbaa5c2795687e239cb1f04fdc3751ff54088afa6942182b7eba99296a7a33",
+      "replacement": [
+        "examples/house-buying/sellerfirm/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-seller-recovery.mjs",
+        "examples/house-buying/sellerfirm/records.json",
+        "examples/house-buying/sellerfirm/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/sellerfirm/statements/raise_set.sql",
+      "base": "1a360afa8900faa9c5571b97274866f49ac48c9062b41d4cd7f6b5d24ded0f5f",
+      "input": "1a360afa8900faa9c5571b97274866f49ac48c9062b41d4cd7f6b5d24ded0f5f",
+      "replacement": [
+        "examples/house-buying/sellerfirm/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-seller-recovery.mjs",
+        "examples/house-buying/sellerfirm/records.json",
+        "examples/house-buying/sellerfirm/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/sellerfirm/statements/upload_write.sql",
+      "base": "1520bb360628d99252dc92f5d98856573462bc459bde066bfbd294e16d45d5f1",
+      "input": "1520bb360628d99252dc92f5d98856573462bc459bde066bfbd294e16d45d5f1",
+      "replacement": [
+        "examples/house-buying/sellerfirm/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "examples/house-buying/deploy.mjs",
+        "scripts/check-seller-recovery.mjs",
+        "examples/house-buying/sellerfirm/records.json",
+        "examples/house-buying/sellerfirm/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/signing/assignments.sql",
+      "base": "a5350e6beb9e096fee6a065c9cdb9dd9275cf9fc94efc9d14a1b6895b895626b",
+      "input": "a5350e6beb9e096fee6a065c9cdb9dd9275cf9fc94efc9d14a1b6895b895626b",
+      "replacement": [
+        "examples/house-buying/signing/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "sdk/tests/house-signing-fixture.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/signing/check.mjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/signing/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/signing/delivery/schema.sql",
+      "base": "41a2d22eb6b1d745974b8aeb9defde55e861783c3159afadb75f65c2e77a4535",
+      "input": "41a2d22eb6b1d745974b8aeb9defde55e861783c3159afadb75f65c2e77a4535",
+      "replacement": [
+        "examples/house-buying/signing/delivery/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "sdk/tests/house-signing-fixture.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/signing/check.mjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/signing/delivery/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/signing/delivery/statements/delivery_pair.sql",
+      "base": "1362ee9f9414bb973a21dfc077539d24ce07f2fdac0a661d2e5e64bdcfcb92d7",
+      "input": "1362ee9f9414bb973a21dfc077539d24ce07f2fdac0a661d2e5e64bdcfcb92d7",
+      "replacement": [
+        "examples/house-buying/signing/delivery/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "sdk/tests/house-signing-fixture.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/signing/check.mjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/signing/delivery/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/signing/delivery/statements/delivery_record.sql",
+      "base": "539309fafae627e8a758a9ac06c980b0f56fc25a8d1b1e2f684f1748d15c5878",
+      "input": "539309fafae627e8a758a9ac06c980b0f56fc25a8d1b1e2f684f1748d15c5878",
+      "replacement": [
+        "examples/house-buying/signing/delivery/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "sdk/tests/house-signing-fixture.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/signing/check.mjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/signing/delivery/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/signing/delivery/statements/delivery_result.sql",
+      "base": "f124eb80d1e0558e540ca2cbabcb84fad9d35078e95a6a53b3e506f5e96674c4",
+      "input": "f124eb80d1e0558e540ca2cbabcb84fad9d35078e95a6a53b3e506f5e96674c4",
+      "replacement": [
+        "examples/house-buying/signing/delivery/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "sdk/tests/house-signing-fixture.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/signing/check.mjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/signing/delivery/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/signing/statements/revision_open.sql",
+      "base": "a9ccc1a29ce913f7d3e6241c0a22593161426184f180d2d252eebc6712f5db2c",
+      "input": "a9ccc1a29ce913f7d3e6241c0a22593161426184f180d2d252eebc6712f5db2c",
+      "replacement": [
+        "examples/house-buying/signing/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "sdk/tests/house-signing-fixture.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/signing/check.mjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/signing/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/signing/statements/revision_receipt.sql",
+      "base": "b9f2b61290a8103f821af0e6ef21469a8de4ad25d33bc3352a41b66fd597970a",
+      "input": "b9f2b61290a8103f821af0e6ef21469a8de4ad25d33bc3352a41b66fd597970a",
+      "replacement": [
+        "examples/house-buying/signing/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "sdk/tests/house-signing-fixture.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/signing/check.mjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/signing/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/signing/statements/revision_record.sql",
+      "base": "b7ab5e80b21aa7ec147446e43cbbb254d4c37652c6ca6bf35b7ebc405771c9a3",
+      "input": "b7ab5e80b21aa7ec147446e43cbbb254d4c37652c6ca6bf35b7ebc405771c9a3",
+      "replacement": [
+        "examples/house-buying/signing/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "sdk/tests/house-signing-fixture.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/signing/check.mjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/signing/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/signing/statements/signature_check.sql",
+      "base": "34f3038e32ec8ab502eef6d1d13a46488b2946b741db5712361b1a55d3cc0c73",
+      "input": "34f3038e32ec8ab502eef6d1d13a46488b2946b741db5712361b1a55d3cc0c73",
+      "replacement": [
+        "examples/house-buying/signing/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "sdk/tests/house-signing-fixture.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/signing/check.mjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/signing/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/signing/statements/signature_record.sql",
+      "base": "44f6ea42c8f879a801a492051f4c997459d6a4ccca8701cf58b5b864336406bc",
+      "input": "44f6ea42c8f879a801a492051f4c997459d6a4ccca8701cf58b5b864336406bc",
+      "replacement": [
+        "examples/house-buying/signing/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "sdk/tests/house-signing-fixture.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/signing/check.mjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/signing/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/signing/statements/signature_result.sql",
+      "base": "4b326b4315181ed9c0b4cf5eec60a58b92d31c630e17c6784bf79defd4329075",
+      "input": "4b326b4315181ed9c0b4cf5eec60a58b92d31c630e17c6784bf79defd4329075",
+      "replacement": [
+        "examples/house-buying/signing/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "sdk/tests/house-signing-fixture.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/signing/check.mjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/signing/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/signing/statements/signature_tasks.sql",
+      "base": "03f5c7e895a019cf3723f44538d2bb738f80cd27cacba68d8b889fe7e40d85e7",
+      "input": "03f5c7e895a019cf3723f44538d2bb738f80cd27cacba68d8b889fe7e40d85e7",
+      "replacement": [
+        "examples/house-buying/signing/record-plan.json",
+        "sdk/tests/house-record-plan.cjs",
+        "sdk/tests/house-record-plan.test.mjs",
+        "docs/evidence/pc17/record-plans.tsv",
+        "sdk/tests/house-signing-fixture.mjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "examples/house-buying/signing/check.mjs",
+        "sdk/tests/house-statements.cjs",
+        "examples/house-buying/signing/application.json"
+      ],
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     }
   ],
   "extraSql": [
@@ -806,16 +2319,28 @@
       "reason": "Version 0.5.4 adds a test-only isolated PostgreSQL store and image rehearsal on Apple Silicon. The production SQL contract is unchanged."
     },
     {
-      "path": "examples/house-buying/portal/case-workspace.mjs",
-      "base": "bf18a593578d4f11784c4c8e95d4d581744d2eb9e18970893177bc3bf6c134a6",
-      "hash": "908cc5c8caf6ab7ceca2260bd38e37387b57a9db7e4c1569dee7d52613dac646",
-      "reason": "Use one coordinator exchange rule for the workspace and command, with both current legal leases required in federation."
-    },
-    {
       "path": "examples/house-buying/coordinator/session.mjs",
       "base": "416b9e60a75edb76fd568f5a94670383e48c27f43aad9e7c485fea562651013e",
       "hash": "ab2e2e86cd87639310c4771eb83d4d64c5388bfb4dae6acde72d4bc81c89b3e7",
       "reason": "Compile correlated append prerequisites and receipt filters from declarations bound to signed statement grants for fresh synthetic sessions."
+    },
+    {
+      "path": "examples/house-buying/knowledge/review/check.mjs",
+      "base": "b55fe112e6c24cfaac0b614e97003d43b1813b26b248d6b26d76a31f77588b0c",
+      "hash": "c4f50a5893474b5433c73d0457c3740f5199e02df43a2bd8319282d7ad1526e5",
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portal/case-workspace.mjs",
+      "base": "bf18a593578d4f11784c4c8e95d4d581744d2eb9e18970893177bc3bf6c134a6",
+      "hash": "9f6c83a2c9a2abc7a41609217c0cc48a32d4ad6664e39a60fca3bb4d2f3c5461",
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portal/seller-prepare.mjs",
+      "base": "b0873123f652a365a4a4bd6e54134ad205e7f1c26861420ec0375e793b8ee453",
+      "hash": "e44884466121627f90ef3cefb3030f5ab93b1a8e2a76a3481c702ff5650d5db8",
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     }
   ],
   "compatibilityReaders": [
@@ -838,18 +2363,6 @@
       "reason": "PC-16 signed topology reads scoped device records by node. Disposable grants provision the fixture. Field confirmation denial and authorized replay remain covered."
     },
     {
-      "path": "examples/house-buying/portfolio/workspace-entry-check.mjs",
-      "prior": "c721f266f30e6916fa503dae4e031af607de166486600d41cbc444d09e704541",
-      "hash": "810b158b506f7966d1fb74db8e4c72abadb0fd80b348a13d099a406bcdb5fa66",
-      "reason": "PC-17 uses the granted detail projection after upgrading historical copies. No retired statement is loaded."
-    },
-    {
-      "path": "examples/house-buying/portfolio/document-publication-check.mjs",
-      "prior": "7dd47753e92fdce7799aaeb37053f1bd6ad4be116ddd6aca5ea035113073b735",
-      "hash": "1b42c9d8d825b1e12afd7d5d2d1d2bf8ba202152acd767102cf9197d623657ef",
-      "reason": "PC-17 uses the granted detail projection after upgrading historical copies. No retired statement is loaded."
-    },
-    {
       "path": "examples/explorer/fixture.mjs",
       "prior": "13b3e33a00d88030e6c780cb72d91c008f3e7ecf5f69396962a366dc1ff94e33",
       "hash": "a74951bc43059471ba31fc41a81a8e1b4b98516d88b1ca20c259a4c31e20be42",
@@ -868,30 +2381,6 @@
       "hash": "13457c57e7ee3332a345510f9ab34faad1eeda19502c70159446b5e1b1843bf5"
     },
     {
-      "path": "examples/federation/readiness-lease-check.mjs",
-      "prior": "9e86313772b9f735feaec26df93d25ecaeb7af0836c378f11de84d1e1571f1ac",
-      "hash": "5b1bafe058ae14f58c6c61644cb63315a3f91b4fbaf0b0eae44913edaf13c00a",
-      "reason": "Use one coordinator exchange rule for the workspace and command, with both current legal leases required in federation."
-    },
-    {
-      "path": "examples/federation/readiness-lease.mjs",
-      "prior": "01547b56cda07bbd25b636baa2cc4e4095a1a9cc6f634e918a8c377a82519445",
-      "hash": "6017041d5722d5aac835972426de881aa148e1551af9b4c53d2e8185b8123baf",
-      "reason": "Use one coordinator exchange rule for the workspace and command, with both current legal leases required in federation."
-    },
-    {
-      "path": "examples/house-buying/portal/exchange-predicate-check.mjs",
-      "prior": "fa549037be68ff41b6358454c109606317487d217ae9561a8d629a8e18c3c124",
-      "hash": "413781ded2e8e6195f3ac85c887dad63199b38872db43539cf6a56164b281c0d",
-      "reason": "Use one coordinator exchange rule for the workspace and command, with both current legal leases required in federation."
-    },
-    {
-      "path": "examples/house-buying/deploy.mjs",
-      "prior": "67d01bdbb550dc233f7ef0d7ad4bf3501ec8c7abe37c6dfff9d051f1c90a5e27",
-      "hash": "8194518076516d9655d5e2d42fe2bf98662170b7450810a4afe22c0d37ad4b3a",
-      "reason": "Compile correlated append prerequisites and receipt filters from declarations bound to signed statement grants for fresh synthetic sessions. Compile evidence-backed changes from signed record grants, matching receipt filters and the transition plan in fresh synthetic sessions."
-    },
-    {
       "path": "examples/house-buying/coordinator/check.mjs",
       "prior": "735f93b3b17fb609f7fbb80b94a04bfe6a5e3d7a02f9b36447ef43447441e6a1",
       "hash": "71291367e9afb24f9608af3873d5a12f38381a8b197bc1a75f450afc419e7b4a",
@@ -904,40 +2393,112 @@
       "hash": "fc6c1a732096f75fd9e96ad361590b23c36ea54bcf7923e632c7e21ca8e7c44e"
     },
     {
-      "path": "examples/house-buying/portfolio/settlement-check.mjs",
-      "prior": "bce47a0453443ab133b96c294e804d5af3b71c4850e3ec9344f534920a632a0d",
-      "hash": "109d32eef63ed76bfd639b1af607fd5f926c5b2525680aa868da58fae211c059",
-      "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
-    },
-    {
-      "path": "examples/house-buying/clearance/check.mjs",
-      "prior": "fce2f5cc4c6b538382b8ed5fb0cab733547058a68eb222e50b8f8338fe3faefa",
-      "hash": "8738a794a631a9609d9839826579b060676dead329e6c7c69365bd56303daf2f",
-      "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
-    },
-    {
-      "path": "examples/house-buying/portfolio/offer-decisions-check.mjs",
-      "prior": "61af67252f58dfcf753b2e348c92628f2e7c26f957a614a6649f898a986416ff",
-      "reason": "Check declared result columns for generated guards and retained reads.",
-      "hash": "a63aea9c4c81698a1559515c85acc63b4c51246699e2272589223cc4d50793a7"
-    },
-    {
-      "path": "examples/house-buying/buyerfunding/firm.mjs",
-      "prior": "dbaf9c7b7a8fa05d86550fe992168cb05c64eb86f724b96f6dd63d37b3c0fa8c",
-      "hash": "868f43fda7180cc8712ac97f9cd518fdbb5b56e8eff3b0b63a4af843f3d2b4b3",
-      "reason": "Generate complementary review operations from one partition definition for synthetic funding sessions and bind private evidence guards to the final provider permissions."
-    },
-    {
       "path": "examples/house-buying/portal/review-support.mjs",
       "prior": "dd4329b11b84cdbae73f70f7f6efa0853ac636f57acb3f183dc9c27315e06903",
       "hash": "80fdf3e039a8727a9113ce8b3aa0b8039dded069c4fbb73d4964b4f2a3c95a3f",
       "reason": "Generate complementary review operations from one partition definition for synthetic funding sessions and bind private evidence guards to the final provider permissions."
     },
     {
+      "path": "examples/federation/coordinator-intake-check.mjs",
+      "prior": "951898a3dead0f560794f03c2a22ce5506249727e5a83f3e98227bf767d91f4e",
+      "hash": "7a031e37eafee0d396f6f960ce7e2e185950a812068a915761f4fd4b5e218dca",
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/federation/readiness-lease-check.mjs",
+      "prior": "9e86313772b9f735feaec26df93d25ecaeb7af0836c378f11de84d1e1571f1ac",
+      "hash": "2663b28da019ebe6f44aa99da7b607900c46abfb2232517637bd2eef388860de",
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/federation/readiness-lease.mjs",
+      "prior": "01547b56cda07bbd25b636baa2cc4e4095a1a9cc6f634e918a8c377a82519445",
+      "hash": "b4291d0210bd2d65b6703c5b257a23ba95afeeb6ea26d0e95713e7f14d958dfa",
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/buyerfunding/firm.mjs",
+      "prior": "dbaf9c7b7a8fa05d86550fe992168cb05c64eb86f724b96f6dd63d37b3c0fa8c",
+      "hash": "43f66d118e303177ee17b3fc917b701f18f6ed088053be01b02bbab682cfc25c",
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
       "path": "examples/house-buying/buyerfunding/review/check.mjs",
       "prior": "51629f6453f3ee9c83659160dae37841a52e986ebf0037f420c7bd0686961aa2",
-      "hash": "40edb031e3c202b5d2889162f425ad4ae1c2824d9a262b1e5d8fc1419d137c23",
-      "reason": "Check gift clearance with the generated specialist operation."
+      "hash": "e1b401b9b94a4cdfd8215aba00bdf3f5e7a8e2cb2787389fb38fb8e0740cf363",
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/clearance/check.mjs",
+      "prior": "fce2f5cc4c6b538382b8ed5fb0cab733547058a68eb222e50b8f8338fe3faefa",
+      "hash": "09553879f350f05f7df32896cf7ed66689a47e6a19121655ae1be00a09fce71c",
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/deploy.mjs",
+      "prior": "67d01bdbb550dc233f7ef0d7ad4bf3501ec8c7abe37c6dfff9d051f1c90a5e27",
+      "hash": "ddc62bd6b48673480731d611cf2c9839ce2ec32f6c856a01308cbf1ca738d921",
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portal/date-records.mjs",
+      "prior": "df873f346254676ffc5edda96d5ac977133179234b2f8cab05442b18be6b23e6",
+      "hash": "c292c538b95b43f11ab817b5e6d7e8b0e643c8f924922f891b43a73c054fc48a",
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portal/exchange-predicate-check.mjs",
+      "prior": "fa549037be68ff41b6358454c109606317487d217ae9561a8d629a8e18c3c124",
+      "hash": "e266552078fff17625ac21eba0c30b6bb1124975bfd2fde2e85334c6d1ffda6e",
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portal/funding-source.mjs",
+      "prior": "3b864dcd837059cd6d371fe289768142dd6886501dd40c99e378b1c16e446f43",
+      "hash": "38dfe0fa80e0bd201f3e046c1152e608d0dc7d06d78ecfd4bc257d63e5e1ffb2",
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/document-publication-check.mjs",
+      "prior": "7dd47753e92fdce7799aaeb37053f1bd6ad4be116ddd6aca5ea035113073b735",
+      "hash": "7a09a10a798b8fc703c9c5f5fdf0ce6068051baa0e01a84a785222924b3d3d37",
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/document-review-check.mjs",
+      "prior": "f7ffc2ff7db17e86ff41dffaab9792f846368c55a8a3b9bfcb3df2f40fb2559a",
+      "hash": "2934d45f5cc82ae84d4504ea704e0ced231f2326aaa9d2332dfec5c3db5da2ee",
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/documents-check.mjs",
+      "prior": "fba1b9b9d6176460089af4b600149e44330c1dfe4961167baeca177ac6f0c758",
+      "hash": "4cbb812537bba8cccf895c5dabe0b042a5f0b2b0b30144391d54dc46514e46de",
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/offer-decisions-check.mjs",
+      "prior": "61af67252f58dfcf753b2e348c92628f2e7c26f957a614a6649f898a986416ff",
+      "hash": "75544d7db489c79ce8679123cacc48f0f517b973f94033aaabbab532d2ff98f6",
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/settlement-check.mjs",
+      "prior": "bce47a0453443ab133b96c294e804d5af3b71c4850e3ec9344f534920a632a0d",
+      "hash": "0ebd9b807611480a8e6b9a421574402eb3f8e910d8c7ea83ef919d4e34b7f2c0",
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/portfolio/workspace-entry-check.mjs",
+      "prior": "c721f266f30e6916fa503dae4e031af607de166486600d41cbc444d09e704541",
+      "hash": "f373eb12ef8876c58b939bb775482bd5fbaeea64d1c0fe6843473d2900e33a30",
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
+    },
+    {
+      "path": "examples/house-buying/signing/check.mjs",
+      "prior": "510161c9d8296330d3137a71fc0222b690bbc7f439f352c219924de1a570a319",
+      "hash": "e4dfc7a3e895c2aed2e5f547976a23ec866b8241fd5ffba4f3447743204f5aa9",
+      "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     }
   ],
   "compatibilityFixtures": [

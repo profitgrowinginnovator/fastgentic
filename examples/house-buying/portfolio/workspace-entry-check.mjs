@@ -1,23 +1,26 @@
+import plans from "../../../sdk/tests/house-record-plan.cjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
-const source = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const source = (name) => name.endsWith(".json")
+  ? readFileSync(new URL(name, import.meta.url), "utf8")
+  : plans.lookup(new URL("./", import.meta.url),name);
 const db = new DatabaseSync(":memory:");
 try {
   db.exec("PRAGMA foreign_keys=ON");
-  db.exec(source("../coordinator/schema.sql"));
-  db.exec(source("./membership.sql"));
-  db.exec(source("./workspace-entry.sql"));
-  db.exec(source("./document-submissions.sql"));
-  db.exec(source("./documents.sql"));
-  db.exec(source("./document-assets.sql"));
-  db.exec(source("./document-publications.sql"));
-  db.exec(source("./document-reviews.sql"));
-  db.exec(source("./document-approvals.sql"));
-  db.exec(source("./settlement-tasks.sql"));
-  db.exec(source("./offer-decisions.sql"));
-  db.exec(source("./workspace-entry.sql"));
+  db.exec(source("../coordinator/schema"));
+  db.exec(source("./membership"));
+  db.exec(source("./workspace-entry"));
+  db.exec(source("./document-submissions"));
+  db.exec(source("./documents"));
+  db.exec(source("./document-assets"));
+  db.exec(source("./document-publications"));
+  db.exec(source("./document-reviews"));
+  db.exec(source("./document-approvals"));
+  db.exec(source("./settlement-tasks"));
+  db.exec(source("./offer-decisions"));
+  db.exec(source("./workspace-entry"));
   db.prepare("INSERT INTO sale VALUES (?, ?, ?, ?)").run(
     "sample",
     "Example title",
@@ -38,9 +41,9 @@ try {
   register.run("buyer", "buyer");
   register.run("seller", "seller");
   assert.throws(() => register.run("missing", "seller"), /FOREIGN KEY/);
-  const entry = db.prepare(source("./statements/workspace_entry.sql"));
+  const entry = db.prepare(source("./statements/workspace_entry"));
   const detail = db.prepare(
-    source("./statements/matter_detail_price.sql"),
+    source("./statements/matter_detail_price"),
   );
   assert.equal(entry.get("local", "buyer").workspace_title, "Your purchase");
   assert.equal(entry.get("local", "buyer").case_id, "sample");
@@ -62,7 +65,7 @@ try {
   assert.equal(detail.get("local", "seller", "sample").submission_request, "contract");
   assert.equal(detail.get("local", "buyer", "sample").submission_request, "");
   assert.equal(detail.get("other", "buyer", "sample").submission_request, "");
-  db.prepare(source("./statements/document_submission_record.sql")).run(
+  db.prepare(source("./statements/document_submission_record")).run(
     "local", "seller", "sample", "contract", "a".repeat(64), 1024,
   );
   assert.equal(detail.get("local", "seller", "sample").submission_request, "");

@@ -1,3 +1,4 @@
+import plans from "./house-record-plan.cjs";
 // Read-only comparison of two locally built synthetic packages. Do not inspect
 // live stores. Historical grants alone do not establish installed use.
 import assert from "node:assert/strict";
@@ -20,8 +21,8 @@ const expected = new DatabaseSync(":memory:");
 try {
   assert.equal(new Set(schemas).size, schemas.length);
   for (const file of schemas) {
-    assert.match(file, /^[a-z][a-z0-9_-]*(?:\/[a-z][a-z0-9_-]*)+\.sql$/);
-    expected.exec(readFileSync(join(root, file), "utf8"));
+    assert.match(file, /^[a-z][a-z0-9_-]*(?:\/[a-z][a-z0-9_-]*)+$/);
+    expected.exec(plans.lookup(root, file));
   }
   const inspect = (dir) => {
     const project = join(dir, "templates/project");
@@ -34,10 +35,7 @@ try {
     for (const [name, source] of files) {
       const file = join(project, "statements", name);
       assert(
-        lstatSync(file).isFile() &&
-          readFileSync(file).equals(
-            Buffer.isBuffer(source) ? source : readFileSync(source),
-          ),
+        lstatSync(file).isFile() && readFileSync(file).equals(source),
         name,
       );
     }
@@ -56,12 +54,15 @@ try {
     } finally {
       seed.close();
     }
-    assert.equal([...files.values()].filter(Buffer.isBuffer).length, 6);
-    return new Set(
-      [...files.values()]
-        .filter((file) => !Buffer.isBuffer(file))
-        .map((path) => relative(root, path).split(sep).join("/")),
+    assert.equal(
+      [...files.values()].filter(Buffer.isBuffer).length,
+      files.size,
     );
+    assert.equal(
+      [...files.keys()].filter((name) => name.startsWith("guard_")).length,
+      6,
+    );
+    return new Set(files.keys());
   };
   const a = inspect(manual),
     b = inspect(assisted);
@@ -93,7 +94,11 @@ try {
   assert.deepEqual([...a.difference(b)], []);
   assert.deepEqual(
     [...b.difference(a)],
-    ["portfolio/statements/document_publication_open.sql"],
+    [
+      plans
+        .load(join(root, "portfolio"))
+        .operations.get("document_publication_open").id + ".sql",
+    ],
   );
   const retired = new Set(
     json("docs/evidence/pc15/migration.json").retired.map((r) => r.path),
@@ -104,24 +109,24 @@ try {
     .map((line) => line.split("\t")[0])
     .filter((path) => path.startsWith(root + "/") && path.endsWith(".sql"));
   assert.equal(history.length, 140);
-  const used = new Set(
-    [...schemas, ...a, ...b].map((name) => root + "/" + name),
-  );
-  assert(
-    [...used].every((name) => history.includes(name) && !retired.has(name)),
-  );
+  assert.equal(a.size, 32);
+  assert.equal(b.size, 33);
+  const names = new Map();
+  for (const dir of ["portfolio", "signing", "signing/delivery", "clearance"])
+    for (const [name, { id }] of plans.load(join(root, dir)).operations)
+      names.set(dir + "/statements/" + name, id + ".sql");
   console.log("path\tmanual and assisted package status");
   for (const path of history.sort()) {
     const name = relative(root, path).split(sep).join("/");
-    const status = retired.has(path)
-      ? "retired"
-      : schemas.includes(name)
-        ? "both schemas"
-        : a.has(name)
-          ? "both statements"
-          : b.has(name)
-            ? "assisted statement"
-            : "outside both packages";
+    assert(retired.has(path), path);
+    const op = name.slice(0, -4);
+    const status = schemas.includes(op)
+      ? "retired; migration in both"
+      : a.has(names.get(op))
+        ? "retired; plan in both"
+        : b.has(names.get(op))
+          ? "retired; assisted plan"
+          : "retired";
     console.log(path + "\t" + status);
   }
 } finally {

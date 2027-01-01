@@ -15,7 +15,7 @@
       "permissions": [
         "invoke:sql",
         "fs:sql",
-        "sql:clearance_tasks"
+        "sql:plan_6c323a1b51d0f29e16660259a2808a150cec7a6f16d8f1bd"
       ],
       "config": {
         "schema_version": 1,
@@ -55,7 +55,7 @@
         },
         "statements": [
           {
-            "id": "clearance_tasks",
+            "id": "plan_6c323a1b51d0f29e16660259a2808a150cec7a6f16d8f1bd",
             "entity": "assignment",
             "mode": "read",
             "parameters": [

@@ -26,7 +26,7 @@
         "invoke:research_check",
         "invoke:sql",
         "model:compose",
-        "sql:research_check",
+        "sql:plan_80d88f6735926f39f044748f90cb9f5133d501d2eb87beab",
         "tcp:connect:127.0.0.1:49328"
       ],
       "config": {
@@ -47,7 +47,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:research_access"
+        "sql:plan_6cd2f2fa819cfa5c483e4263b8f80d61bf2a5323828792bf"
       ],
       "config": {
         "schema_version": 1,
@@ -81,7 +81,7 @@
         },
         "statements": [
           {
-            "id": "research_access",
+            "id": "plan_6cd2f2fa819cfa5c483e4263b8f80d61bf2a5323828792bf",
             "entity": "grant",
             "mode": "read",
             "parameters": [
@@ -112,7 +112,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:research_check"
+        "sql:plan_80d88f6735926f39f044748f90cb9f5133d501d2eb87beab"
       ],
       "config": {
         "schema_version": 1,
@@ -144,7 +144,7 @@
         },
         "statements": [
           {
-            "id": "research_check",
+            "id": "plan_80d88f6735926f39f044748f90cb9f5133d501d2eb87beab",
             "entity": "grant",
             "mode": "read",
             "parameters": [
@@ -188,7 +188,7 @@
         "invoke:research_check",
         "invoke:sql",
         "model:compose",
-        "sql:research_check",
+        "sql:plan_80d88f6735926f39f044748f90cb9f5133d501d2eb87beab",
         "tcp:connect:127.0.0.1:49328"
       ],
       "config": {
