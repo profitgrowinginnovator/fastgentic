@@ -1,0 +1,21 @@
+# Coordinator receipt reads
+
+Fresh compatibility sessions use the ordered parameter and column lists
+from the signed record definition to materialize exact equality queries.
+Only an explicitly granted exact read is eligible. Existing signed
+installations retain the old grants, statements and data together.
+
+- examples/house-buying/coordinator/statements/create_case_get.sql
+- examples/house-buying/coordinator/statements/reconcile_get.sql
+- examples/house-buying/coordinator/statements/report_fraud_get.sql
+- examples/house-buying/coordinator/statements/set_date_get.sql
+- examples/house-buying/coordinator/statements/verify_payee_get.sql
+
+Run `node scripts/check-coordinator-recovery.mjs` to compare every generated
+byte with the historical ledger. The test applies the original writes,
+rejects mismatches on each field and verifies the surviving date and payee
+verification after rollback and restoration. The independent review is
+assigned to /root/review. The installer is limited to synthetic fixtures.
+Neither installed sale package included these five historical reads.
+`node --test sdk/tests/record-receipts.test.mjs` exercises the same
+generator on unrelated warehouse stock and rejects malformed declarations.

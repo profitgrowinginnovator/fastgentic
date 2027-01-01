@@ -1,3 +1,5 @@
+import { installReceipts } from "../sdk/tests/record-receipts.mjs";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,6 +18,37 @@ try {
 // Exercise historical coordinator statements against a fresh synthetic case.
 // The recovered copy must keep each independent hold and the agreed date.
 async function checkCoordinatorRecovery() {
+  const receipts = installReceipts(
+    scratch,
+    JSON.parse(read("coordinator/records.json")).capabilities,
+  );
+  assert.equal(receipts.size, 5);
+  const ledger = new Map(
+    readFileSync("docs/evidence/pc07/legacy.tsv", "utf8")
+      .trimEnd()
+      .split("\n")
+      .map((row) => row.split("\t")),
+  );
+  for (const [id, sql] of receipts) {
+    const path =
+      "examples/house-buying/coordinator/statements/" +
+      id.slice(6) +
+      "_get.sql";
+    assert.equal(
+      createHash("sha256").update(sql).digest("hex"),
+      ledger.get(path),
+    );
+    assert.equal(readFileSync(join(scratch, id + ".sql"), "utf8"), sql);
+  }
+  const receipt = (db, name, ...values) => {
+    const query = db.prepare(receipts.get("exact_" + name));
+    assert.deepEqual(Object.values(query.get(...values)), values);
+    for (let i = 0; i < values.length; i++) {
+      const changed = [...values];
+      changed[i] += typeof changed[i] === "number" ? 1 : "!";
+      assert.equal(query.get(...changed), undefined);
+    }
+  };
   const source = join(scratch, "coordinator.sqlite");
   const recovery = join(scratch, "coordinator-recovery.sqlite");
   const sale = "sale";
@@ -51,6 +84,13 @@ async function checkCoordinatorRecovery() {
       20,
     );
     assert.equal(blockers(original).missing_instructions, 0);
+    receipt(original, "create_case", sale, "Title", "Street", 62500000);
+    const amounts = [50000000, 12700000, 6250000, 200000, 20000000, 42500000];
+    assert.equal(
+      statement(original, "reconcile_set").run(sale, 1, ...amounts).changes,
+      1,
+    );
+    receipt(original, "reconcile", sale, 1, ...amounts);
     const date = statement(original, "set_date_set");
     for (const day of [12, 19]) assert.equal(date.run(sale, 1, day).changes, 0);
     assert.equal(date.run(sale, 1, 16).changes, 1);
@@ -59,6 +99,8 @@ async function checkCoordinatorRecovery() {
       assert.equal(alert.run(sale, 1, id).changes, 1);
     assert.equal(alert.run(sale, 1, second).changes, 0);
     assert.equal(blockers(original).unresolved_alerts, 2);
+    receipt(original, "set_date", sale, 1, 16);
+    receipt(original, "report_fraud", sale, 1, first);
     await backup(original, recovery);
   } finally {
     original.close();
@@ -72,7 +114,14 @@ async function checkCoordinatorRecovery() {
     restored.exec("BEGIN");
     assert.equal(verify.run(sale, 1, first, evidence).changes, 1);
     assert.equal(blockers(restored).unresolved_alerts, 1);
+    receipt(restored, "verify_payee", sale, 1, first, evidence);
     restored.exec("ROLLBACK");
+    assert.equal(
+      restored
+        .prepare(receipts.get("exact_verify_payee"))
+        .get(sale, 1, first, evidence),
+      undefined,
+    );
     assert.equal(blockers(restored).unresolved_alerts, 2);
     assert.equal(verify.run(sale, 1, first, evidence).changes, 1);
     assert.equal(verify.run(sale, 1, first, second).changes, 0);
@@ -89,6 +138,8 @@ async function checkCoordinatorRecovery() {
       statement(reopened, "case_status_get").get(sale).stage,
       "withdrawn",
     );
+    receipt(reopened, "verify_payee", sale, 1, first, evidence);
+    receipt(reopened, "set_date", sale, 1, 16);
     assert.equal(blockers(reopened).stopped, 1);
     assert.equal(
       statement(reopened, "verify_payee_set").run(sale, 1, second, evidence)

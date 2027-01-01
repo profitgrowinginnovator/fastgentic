@@ -107,6 +107,61 @@
         "examples/house-buying/portal/case-workspace.mjs"
       ],
       "reason": "Use one coordinator exchange rule for the workspace and command, with both current legal leases required in federation."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/create_case_get.sql",
+      "base": "2c54d8ef47a1290e8bfcba51c6e502d7be6eaef39a1daa6ea58c5f391dc2ab4f",
+      "replacement": [
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs"
+      ],
+      "reason": "Derive exact read receipts from the declared record fields and ordered input bindings in fresh synthetic compatibility sessions."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/reconcile_get.sql",
+      "base": "2b59ab58c0cd6fd57943c47fe5484e01db9483187f8f7b5b55383ad11e5eaccd",
+      "replacement": [
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs"
+      ],
+      "reason": "Derive exact read receipts from the declared record fields and ordered input bindings in fresh synthetic compatibility sessions."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/report_fraud_get.sql",
+      "base": "4fa856af9a4ddfbf563ad4cbfcfb6b1c50179c91c4b6516c4ef0a4685d6adb4d",
+      "replacement": [
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs"
+      ],
+      "reason": "Derive exact read receipts from the declared record fields and ordered input bindings in fresh synthetic compatibility sessions."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/set_date_get.sql",
+      "base": "0a7b9263763df3e61d88a70d3750f7a60d98fbd215888b6d886294303e920a9e",
+      "replacement": [
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs"
+      ],
+      "reason": "Derive exact read receipts from the declared record fields and ordered input bindings in fresh synthetic compatibility sessions."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/verify_payee_get.sql",
+      "base": "ca1f9deb6b65819bd390c7b93dc02611145b5e5d8223118f8e01abdbbeaae0b9",
+      "replacement": [
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs"
+      ],
+      "reason": "Derive exact read receipts from the declared record fields and ordered input bindings in fresh synthetic compatibility sessions."
     }
   ],
   "extraSql": [
@@ -263,6 +318,12 @@
       "prior": "fa549037be68ff41b6358454c109606317487d217ae9561a8d629a8e18c3c124",
       "hash": "413781ded2e8e6195f3ac85c887dad63199b38872db43539cf6a56164b281c0d",
       "reason": "Use one coordinator exchange rule for the workspace and command, with both current legal leases required in federation."
+    },
+    {
+      "path": "examples/house-buying/deploy.mjs",
+      "prior": "67d01bdbb550dc233f7ef0d7ad4bf3501ec8c7abe37c6dfff9d051f1c90a5e27",
+      "hash": "53a0360f244b9e2ff5034050bf59f0a6594080a25c459f775d548e4da58a5fff",
+      "reason": "Derive exact read receipts from the declared record fields and ordered input bindings in fresh synthetic compatibility sessions."
     }
   ],
   "compatibilityFixtures": [

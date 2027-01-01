@@ -1,3 +1,4 @@
+import { installReceipts } from "../../sdk/tests/record-receipts.mjs";
 import {
   cpSync,
   copyFileSync,
@@ -150,6 +151,7 @@ export async function deployFirm(
   cpSync(join(source, "statements"), join(dir, "statements"), {
     recursive: true,
   });
+  installReceipts(join(dir, "statements"), records);
   const db = new DatabaseSync(join(dir, "sql/business.sqlite"));
   try {
     db.exec(readFileSync(join(source, "schema.sql"), "utf8"));

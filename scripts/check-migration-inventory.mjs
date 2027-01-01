@@ -225,13 +225,9 @@ if (process.argv.includes("--statement-callers")) {
 console.log("PC-17 statements with local SQL grants", statements.filter((p) => bindings.has(p)).length);
 
 const suites = verifyRetirements(tracked, current.retired, JSON.parse(read("docs/cleanup/retirement-reviews.json")));
+suites.add("scripts/check-coordinator-recovery.mjs");
 for (const runner of suites)
-  execFileSync(process.execPath, [runner], { stdio: "inherit", timeout: 180000 });
-
-execFileSync(process.execPath, ["scripts/check-coordinator-recovery.mjs"], {
-  stdio: "inherit",
-  timeout: 30000,
-});
+  execFileSync(process.execPath, [runner], { stdio: "inherit", timeout: runner === "scripts/check-coordinator-recovery.mjs" ? 30000 : 180000 });
 
 // Reconcile the original house ledger without maintaining a second copy.
 // Historical discovery roots are evidence, not proof of a current caller.

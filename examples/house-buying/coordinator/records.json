@@ -524,7 +524,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:reconcile_get",
+        "sql:exact_reconcile",
         "sql:reconcile_set"
       ],
       "config": {
@@ -618,7 +618,7 @@
           },
           {
             "entity": "settlement",
-            "id": "reconcile_get",
+            "id": "exact_reconcile",
             "mode": "read",
             "columns": [
               "case_id",
@@ -937,7 +937,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:report_fraud_get",
+        "sql:exact_report_fraud",
         "sql:report_fraud_set"
       ],
       "config": {
@@ -991,7 +991,7 @@
           },
           {
             "entity": "payment_hold",
-            "id": "report_fraud_get",
+            "id": "exact_report_fraud",
             "mode": "read",
             "columns": [
               "case_id",
@@ -1021,7 +1021,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:verify_payee_get",
+        "sql:exact_verify_payee",
         "sql:verify_payee_set"
       ],
       "config": {
@@ -1083,7 +1083,7 @@
           },
           {
             "entity": "payment_hold",
-            "id": "verify_payee_get",
+            "id": "exact_verify_payee",
             "mode": "read",
             "columns": [
               "case_id",
@@ -1382,7 +1382,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:set_date_get",
+        "sql:exact_set_date",
         "sql:set_date_set"
       ],
       "config": {
@@ -1436,7 +1436,7 @@
           },
           {
             "entity": "completion_calendar",
-            "id": "set_date_get",
+            "id": "exact_set_date",
             "mode": "read",
             "columns": [
               "case_id",
@@ -1551,7 +1551,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:create_case_get",
+        "sql:exact_create_case",
         "sql:create_case_set"
       ],
       "config": {
@@ -1613,7 +1613,7 @@
           },
           {
             "entity": "sale",
-            "id": "create_case_get",
+            "id": "exact_create_case",
             "mode": "read",
             "columns": [
               "case_id",

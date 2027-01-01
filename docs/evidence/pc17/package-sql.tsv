@@ -32,7 +32,7 @@ examples/house-buying/coordinator/statements/complete_get.sql	outside both packa
 examples/house-buying/coordinator/statements/complete_set.sql	outside both packages
 examples/house-buying/coordinator/statements/confirm_funds_get.sql	outside both packages
 examples/house-buying/coordinator/statements/confirm_funds_set.sql	outside both packages
-examples/house-buying/coordinator/statements/create_case_get.sql	outside both packages
+examples/house-buying/coordinator/statements/create_case_get.sql	retired
 examples/house-buying/coordinator/statements/create_case_set.sql	outside both packages
 examples/house-buying/coordinator/statements/date_reached_get.sql	outside both packages
 examples/house-buying/coordinator/statements/date_reached_set.sql	outside both packages
@@ -45,21 +45,21 @@ examples/house-buying/coordinator/statements/instruct_buyer_set.sql	outside both
 examples/house-buying/coordinator/statements/instruct_seller_get.sql	outside both packages
 examples/house-buying/coordinator/statements/instruct_seller_set.sql	outside both packages
 examples/house-buying/coordinator/statements/receive_proposal.sql	outside both packages
-examples/house-buying/coordinator/statements/reconcile_get.sql	outside both packages
+examples/house-buying/coordinator/statements/reconcile_get.sql	retired
 examples/house-buying/coordinator/statements/reconcile_set.sql	outside both packages
 examples/house-buying/coordinator/statements/register_get.sql	outside both packages
 examples/house-buying/coordinator/statements/register_set.sql	outside both packages
 examples/house-buying/coordinator/statements/release_keys_get.sql	outside both packages
 examples/house-buying/coordinator/statements/release_keys_set.sql	outside both packages
-examples/house-buying/coordinator/statements/report_fraud_get.sql	outside both packages
+examples/house-buying/coordinator/statements/report_fraud_get.sql	retired
 examples/house-buying/coordinator/statements/report_fraud_set.sql	outside both packages
 examples/house-buying/coordinator/statements/require_proposal.sql	outside both packages
 examples/house-buying/coordinator/statements/seller_legal_get.sql	outside both packages
 examples/house-buying/coordinator/statements/seller_legal_set.sql	outside both packages
-examples/house-buying/coordinator/statements/set_date_get.sql	outside both packages
+examples/house-buying/coordinator/statements/set_date_get.sql	retired
 examples/house-buying/coordinator/statements/set_date_set.sql	outside both packages
 examples/house-buying/coordinator/statements/supersede.sql	outside both packages
-examples/house-buying/coordinator/statements/verify_payee_get.sql	outside both packages
+examples/house-buying/coordinator/statements/verify_payee_get.sql	retired
 examples/house-buying/coordinator/statements/verify_payee_set.sql	outside both packages
 examples/house-buying/coordinator/statements/withdraw_get.sql	outside both packages
 examples/house-buying/coordinator/statements/withdraw_set.sql	outside both packages
