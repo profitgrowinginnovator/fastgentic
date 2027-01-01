@@ -2110,3 +2110,53 @@ unit cases cover changed bytes, invalid bounds, an incomplete UTF-8
 character, a non-string destination and encoded size limits. This test
 does not exercise arbitrary new publications, human escalation on model
 uncertainty or the full 25-step sale without browser coordination.
+
+### H7 · Standard assisted factory · 1 January 2027
+
+Commit 806a7739 replaces the separate passage converter with enrollment in
+the standard assisted factory. The builder verifies each document digest
+and requires a unique occurrence of the requested passage. The prompt
+prefix and byte range are bound before the activation and directory
+grants are calculated. The recipe declares the new requirement and
+qualification rejects older runtimes. Previous signed packages retain
+their existing inputs.
+
+The standard webchat builder used the local provider set and the
+installed compiler tools. The isolated harness used the locally built
+0.5.7 development CLI and disposable signing keys on macOS arm64. It
+verified 2,030 files, all five participants, the four human instructions,
+six executed passages, both signatures and transport receipts, simulated
+registration, restart, and offline cache preparation. Gemma 3 ran locally.
+The run took 539.73 seconds including preparation and restart. It recorded
+266 completed executions and 343 effects with receipts. The earlier
+attempt selected the CLI executable instead of its test harness and
+exited at argument parsing. No published installation was changed.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Local CLI | 18f64a2fba88df7418f495b7735586314222402e71ad5e5c10993677c17181fc |
+| Application | e38db4e92bb36b84813c5d0a66316da012a25f42abf82c4ed3d3dd8ab1fd82eb |
+| Shared webchat | bc4580585c632012571a395b354bc1c77a4dd081d7ab0273464416f74a193056 |
+
+Use the installed sale environment above with the candidate CLI, the
+standard assisted descriptor and the matching local tools and providers.
+
+```sh
+node scripts/demos/webchat.mjs "$scratch/build" "$scratch/app" "$FASTGENTIC_RETAINED_RUNTIME" examples/house-buying-assisted/demo.json
+export FASTGENTIC_PACKAGE="$scratch/app"
+export FASTGENTIC_COMPLETE_SALE=1 FASTGENTIC_TEST_INTERACTIVE=1 FASTGENTIC_LOCAL_BROWSER=1
+cargo test --offline --locked -p fastgentic --bin fastgentic prepare_built_portable_package -- --ignored --nocapture
+```
+
+The CLI suite passed 93 tests with six ignored by default. Distribution
+passed 62 with thirteen ignored. SDK passed 105 and the focused Node suite
+passed 31. Targeted Clippy with warnings denied and documentation checks
+passed. Independent review found no code blockers. Distribution
+check-sources rejected the Cargo manifest and lockfile version change.
+The six platform builds must be qualified before packaging a release.
+The owner requested no pushes during local completion.
+
+The signed application and webchat hashes are unchanged. The browser
+still orders the synthetic client steps. The package SQL inventory is
+unchanged. These results establish exact retrieval for enrolled documents
+and do not establish handling of unseen conflicting submissions.
