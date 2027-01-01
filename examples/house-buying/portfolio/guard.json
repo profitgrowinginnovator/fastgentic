@@ -1,0 +1,30 @@
+{
+  "source": "matter_ready",
+  "target": "matter_decision",
+  "fields": [
+    "tenant",
+    "actor",
+    "case_id",
+    "revision",
+    "event",
+    "evidence"
+  ],
+  "labels": [
+    [
+      "exchanged",
+      "Contracts exchanged"
+    ],
+    [
+      "completed",
+      "Sale completed"
+    ],
+    [
+      "keys_released",
+      "Keys released"
+    ],
+    [
+      "registered",
+      "Simulated registration recorded"
+    ]
+  ]
+}

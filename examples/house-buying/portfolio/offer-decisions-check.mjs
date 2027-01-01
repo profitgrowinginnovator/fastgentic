@@ -1,3 +1,4 @@
+import guard from "../../../sdk/tests/house-guard.cjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -24,7 +25,10 @@ try {
  INSERT INTO matter_assignment(tenant,actor,case_id) VALUES('local','b','sale'),('local','s','sale'),('local','other','sale');
  INSERT INTO matter_workspace_entry VALUES ('local','b','sale','buyer'),('local','s','sale','seller'),('local','other','sale','buyer');
  INSERT INTO participant VALUES ('sale','buyer','b','b','b',1,5),('sale','seller','s','s','s',1,10);`);
-  const query = (name) => db.prepare(read("statements/" + name));
+  const generated = new Map(guard(JSON.parse(
+    readFileSync(new URL("guard.json", import.meta.url), "utf8"),
+  )).map(({ name, text }) => [name, text]));
+  const query = (name) => db.prepare(generated.get(name) ?? read("statements/" + name));
   const app = JSON.parse(
     readFileSync(new URL("application.json", import.meta.url), "utf8"),
   );

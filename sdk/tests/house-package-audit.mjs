@@ -35,7 +35,9 @@ try {
       const file = join(project, "statements", name);
       assert(
         lstatSync(file).isFile() &&
-          readFileSync(file).equals(readFileSync(source)),
+          readFileSync(file).equals(
+            Buffer.isBuffer(source) ? source : readFileSync(source),
+          ),
         name,
       );
     }
@@ -54,10 +56,11 @@ try {
     } finally {
       seed.close();
     }
+    assert.equal([...files.values()].filter(Buffer.isBuffer).length, 6);
     return new Set(
-      [...files.values()].map((path) =>
-        relative(root, path).split(sep).join("/"),
-      ),
+      [...files.values()]
+        .filter((file) => !Buffer.isBuffer(file))
+        .map((path) => relative(root, path).split(sep).join("/")),
     );
   };
   const a = inspect(manual),

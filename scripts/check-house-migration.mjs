@@ -1,3 +1,5 @@
+import compileGuard from "../sdk/tests/house-guard.cjs";
+import { createHash } from "node:crypto";
 import { installReceipts } from "../sdk/tests/record-receipts.mjs";
 // Test only. Exercise historical readers without retired SQL files.
 // Nothing in this scratch tree is signed, installed or used by a running demo.
@@ -40,6 +42,8 @@ try {
   const plan = "sdk/tests/fixtures/house-review/plan.sql";
   mkdirSync(join(scratch, dirname(plan)), { recursive: true });
   copyFileSync(plan, join(scratch, plan));
+  const guard = "sdk/tests/house-guard.cjs";
+  copyFileSync(guard, join(scratch, guard));
   const tracked = execFileSync("git", ["ls-files", "-z", "--", root], {
     encoding: "utf8",
   });
@@ -55,6 +59,16 @@ try {
     const dest = join(stage, path);
     mkdirSync(dirname(dest), { recursive: true });
     copyFileSync(file, dest);
+  }
+  const history = new Map(readFileSync("docs/evidence/pc07/legacy.tsv", "utf8")
+    .split("\n").map(line => line.split("\t")));
+  for (const [dir, prefix] of [["portfolio","settlement"],["clearance","clearance"]]) {
+    const app = read(dir + "/application.json");
+    for (const { step, name, text } of compileGuard(JSON.parse(read(dir + "/guard.json")))) {
+      const original = root + dir + "/statements/" + prefix + "_" + step + ".sql";
+      assert.equal(createHash("sha256").update(text).digest("hex"), history.get(original), original);
+      assert(app.includes(JSON.stringify("sql:" + name)) && app.includes(JSON.stringify(name)));
+    }
   }
   for (const check of checks)
     execFileSync(process.execPath, [check], {

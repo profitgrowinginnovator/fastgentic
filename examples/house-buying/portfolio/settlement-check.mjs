@@ -5,6 +5,9 @@ import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+import guard from "../../../sdk/tests/house-guard.cjs";
+const operations = guard(JSON.parse(readFileSync(new URL("guard.json", import.meta.url), "utf8")));
+const decision = (step) => db.prepare(operations.find((op) => op.step === step).text);
 const db = new DatabaseSync(":memory:");
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 try {
@@ -26,9 +29,9 @@ try {
   const query = (name) => db.prepare(read("statements/" + name + ".sql"));
   const issue = db.prepare("INSERT INTO matter_mandate VALUES (?,?,?,?,?,?)");
   const detail = query("matter_detail_price");
-  const open = query("settlement_check");
-  const commit = query("settlement_apply");
-  const receipt = query("settlement_result");
+  const open = decision("check");
+  const commit = decision("apply");
+  const receipt = decision("result");
   const view = (actor) => detail.get("local", actor, "sale");
   const actions = JSON.parse(read("workspace.json")).detail.tasks;
   const app = JSON.parse(read("application.json"));

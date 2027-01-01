@@ -88,7 +88,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:clearance_check"
+        "sql:guard_check_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc"
       ],
       "config": {
         "schema_version": 1,
@@ -125,7 +125,7 @@
         },
         "statements": [
           {
-            "id": "clearance_check",
+            "id": "guard_check_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
             "entity": "mandate",
             "mode": "read",
             "parameters": [
@@ -168,8 +168,8 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:clearance_apply",
-        "sql:clearance_result"
+        "sql:guard_apply_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
+        "sql:guard_result_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc"
       ],
       "config": {
         "schema_version": 1,
@@ -207,7 +207,7 @@
         },
         "statements": [
           {
-            "id": "clearance_apply",
+            "id": "guard_apply_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
             "entity": "mandate",
             "mode": "write",
             "parameters": [
@@ -239,7 +239,7 @@
             "columns": []
           },
           {
-            "id": "clearance_result",
+            "id": "guard_result_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
             "entity": "mandate",
             "mode": "read",
             "parameters": [
@@ -283,9 +283,9 @@
         "invoke:clearance_record",
         "fs:sql",
         "invoke:sql",
-        "sql:clearance_check",
-        "sql:clearance_apply",
-        "sql:clearance_result"
+        "sql:guard_check_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
+        "sql:guard_apply_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
+        "sql:guard_result_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc"
       ],
       "config": {
         "fields": {
@@ -391,9 +391,9 @@
         "invoke:clearance_record",
         "fs:sql",
         "invoke:sql",
-        "sql:clearance_check",
-        "sql:clearance_apply",
-        "sql:clearance_result"
+        "sql:guard_check_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
+        "sql:guard_apply_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
+        "sql:guard_result_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc"
       ],
       "config": {
         "fields": {
@@ -499,9 +499,9 @@
         "invoke:clearance_record",
         "fs:sql",
         "invoke:sql",
-        "sql:clearance_check",
-        "sql:clearance_apply",
-        "sql:clearance_result"
+        "sql:guard_check_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
+        "sql:guard_apply_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
+        "sql:guard_result_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc"
       ],
       "config": {
         "fields": {
@@ -607,9 +607,9 @@
         "invoke:clearance_record",
         "fs:sql",
         "invoke:sql",
-        "sql:clearance_check",
-        "sql:clearance_apply",
-        "sql:clearance_result"
+        "sql:guard_check_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
+        "sql:guard_apply_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
+        "sql:guard_result_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc"
       ],
       "config": {
         "fields": {

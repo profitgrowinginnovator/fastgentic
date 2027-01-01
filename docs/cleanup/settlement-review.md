@@ -21,3 +21,18 @@ after the settlement test switched to the current detail reader.
 The four audited decisions, revocation and replay passed in
 scripts/check-house-migration.mjs. The historical schema cases now
 run through [portfolio recovery](portfolio-retirement.md).
+
+### Guarded operations
+
+The offline fixture compiles each six-field decision from guard.json.
+The signed grant binds the source, destination, ordered fields and labels.
+The former eligibility views and database triggers remain dependencies.
+Keep historical grants in existing sessions. Run scripts/check-house-migration.mjs
+for original byte hashes, stale decisions, revocation and replay.
+
+- examples/house-buying/portfolio/statements/settlement_check.sql
+- examples/house-buying/portfolio/statements/settlement_apply.sql
+- examples/house-buying/portfolio/statements/settlement_result.sql
+- examples/house-buying/clearance/statements/clearance_check.sql
+- examples/house-buying/clearance/statements/clearance_apply.sql
+- examples/house-buying/clearance/statements/clearance_result.sql

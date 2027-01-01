@@ -1,0 +1,30 @@
+{
+  "source": "clearance_ready",
+  "target": "clearance_decision",
+  "fields": [
+    "tenant",
+    "actor",
+    "case_id",
+    "revision",
+    "event",
+    "evidence"
+  ],
+  "labels": [
+    [
+      "respond",
+      "Evidence response sent"
+    ],
+    [
+      "clear",
+      "Evidence approved"
+    ],
+    [
+      "consent",
+      "Exchange authorised"
+    ],
+    [
+      "funds",
+      "Simulated funds confirmed"
+    ]
+  ]
+}

@@ -17,9 +17,9 @@ examples/house-buying/buyerfunding/statements/read_balance.sql	outside both pack
 examples/house-buying/buyerfunding/statements/read_finding.sql	outside both packages
 examples/house-buying/buyerfunding/statements/read_proposal.sql	outside both packages
 examples/house-buying/clearance/schema.sql	both schemas
-examples/house-buying/clearance/statements/clearance_apply.sql	both statements
-examples/house-buying/clearance/statements/clearance_check.sql	both statements
-examples/house-buying/clearance/statements/clearance_result.sql	both statements
+examples/house-buying/clearance/statements/clearance_apply.sql	retired
+examples/house-buying/clearance/statements/clearance_check.sql	retired
+examples/house-buying/clearance/statements/clearance_result.sql	retired
 examples/house-buying/clearance/statements/clearance_tasks.sql	both statements
 examples/house-buying/coordinator/schema.sql	both schemas
 examples/house-buying/coordinator/statements/accept.sql	outside both packages
@@ -102,12 +102,12 @@ examples/house-buying/portfolio/statements/matter_page.sql	both statements
 examples/house-buying/portfolio/statements/price_open.sql	both statements
 examples/house-buying/portfolio/statements/price_receipt.sql	both statements
 examples/house-buying/portfolio/statements/price_record.sql	both statements
-examples/house-buying/portfolio/statements/settlement_apply.sql	both statements
-examples/house-buying/portfolio/statements/settlement_check.sql	both statements
+examples/house-buying/portfolio/statements/settlement_apply.sql	retired
+examples/house-buying/portfolio/statements/settlement_check.sql	retired
 examples/house-buying/portfolio/statements/settlement_open.sql	retired
 examples/house-buying/portfolio/statements/settlement_receipt.sql	retired
 examples/house-buying/portfolio/statements/settlement_record.sql	retired
-examples/house-buying/portfolio/statements/settlement_result.sql	both statements
+examples/house-buying/portfolio/statements/settlement_result.sql	retired
 examples/house-buying/portfolio/statements/workspace_entry.sql	both statements
 examples/house-buying/portfolio/workspace-entry.sql	both schemas
 examples/house-buying/sellerfirm/schema.sql	outside both packages

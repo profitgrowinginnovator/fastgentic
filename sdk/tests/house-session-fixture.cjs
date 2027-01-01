@@ -405,7 +405,7 @@ for (const f of ["app.js", "index.html"])
   put("web/" + f, read(path.join(web, f)), "bytes");
 const statements = require("./house-statements.cjs");
 for (const [name, source] of statements(src, providers.sql.max_grants))
-  put("statements/" + name, read(source), "bytes");
+  put("statements/" + name, Buffer.isBuffer(source) ? source : read(source), "bytes");
 const db = new DatabaseSync(assets + "/seed.sqlite");
 db.exec("PRAGMA foreign_keys=ON");
 for (const name of require("./fixtures/house-review/schemas.json")) {

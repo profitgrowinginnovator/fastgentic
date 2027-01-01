@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
   "id": "house-buying",
-  "version": "0.5.4",
-  "launch_sha256": "058cb6b21996515dee0b4356aad36742b7256893b728abdfcff856610722d97a",
+  "version": "0.5.5",
+  "launch_sha256": "c21b71d79cb99b97d222749e824d25a506259525a72d449518aa562caaf913d0",
   "application": {
     "source": "./application.wasm",
     "sha256": "publication"

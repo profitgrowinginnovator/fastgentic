@@ -5,6 +5,17 @@ const path = require("node:path");
 
 module.exports = function statements(root, grants) {
   const directories = ["portfolio", "signing", "signing/delivery", "clearance"];
+  const generated = new Map();
+  for (const dir of directories) {
+    const file = path.join(root, dir, "guard.json");
+    if (!fs.lstatSync(file, { throwIfNoEntry: false })?.isFile()) continue;
+    for (const { name, text } of require("./house-guard.cjs")(
+      JSON.parse(fs.readFileSync(file, "utf8")),
+    )) {
+      if (generated.has(name + ".sql")) throw Error("Duplicate guard");
+      generated.set(name + ".sql", Buffer.from(text));
+    }
+  }
   const files = new Map();
   for (const grant of grants) {
     if (grant === "fs:sql") continue;
@@ -13,7 +24,10 @@ module.exports = function statements(root, grants) {
     const name = grant.slice(4) + ".sql";
     const matches = directories
       .map((dir) => path.join(root, dir, "statements", name))
-      .filter((file) => fs.lstatSync(file, { throwIfNoEntry: false })?.isFile());
+      .filter((file) =>
+        fs.lstatSync(file, { throwIfNoEntry: false })?.isFile(),
+      );
+    if (generated.has(name)) matches.push(generated.get(name));
     if (matches.length !== 1 || files.has(name))
       throw Error("Expected one source and one grant for " + name);
     files.set(name, matches[0]);

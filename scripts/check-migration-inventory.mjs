@@ -191,7 +191,7 @@ console.log(
 );
 
 // Match exact grants in the same authoring directory. Capability names
-// alone are ambiguous: settlement_open grants sql:settlement_check.
+// alone are ambiguous: operation names can differ from provider grants.
 const bindings = new Map();
 for (const path of tracked) {
   if (!path.startsWith("examples/house-buying/") || !path.endsWith(".json"))

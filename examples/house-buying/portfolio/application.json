@@ -1599,7 +1599,7 @@
    "permissions": [
     "fs:sql",
     "invoke:sql",
-    "sql:settlement_check"
+    "sql:guard_check_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b"
    ],
    "config": {
     "schema_version": 1,
@@ -1636,7 +1636,7 @@
     },
     "statements": [
      {
-      "id": "settlement_check",
+      "id": "guard_check_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
       "entity": "mandate",
       "mode": "read",
       "parameters": [
@@ -1679,8 +1679,8 @@
    "permissions": [
     "fs:sql",
     "invoke:sql",
-    "sql:settlement_apply",
-    "sql:settlement_result"
+    "sql:guard_apply_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
+    "sql:guard_result_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b"
    ],
    "config": {
     "schema_version": 1,
@@ -1718,7 +1718,7 @@
     },
     "statements": [
      {
-      "id": "settlement_apply",
+      "id": "guard_apply_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
       "entity": "mandate",
       "mode": "write",
       "parameters": [
@@ -1750,7 +1750,7 @@
       "columns": []
      },
      {
-      "id": "settlement_result",
+      "id": "guard_result_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
       "entity": "mandate",
       "mode": "read",
       "parameters": [
@@ -1794,9 +1794,9 @@
     "invoke:settlement_record",
     "fs:sql",
     "invoke:sql",
-    "sql:settlement_check",
-    "sql:settlement_apply",
-    "sql:settlement_result"
+    "sql:guard_check_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
+    "sql:guard_apply_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
+    "sql:guard_result_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b"
    ],
    "config": {
     "fields": {
@@ -1902,9 +1902,9 @@
     "invoke:settlement_record",
     "fs:sql",
     "invoke:sql",
-    "sql:settlement_check",
-    "sql:settlement_apply",
-    "sql:settlement_result"
+    "sql:guard_check_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
+    "sql:guard_apply_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
+    "sql:guard_result_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b"
    ],
    "config": {
     "fields": {
@@ -2010,9 +2010,9 @@
     "invoke:settlement_record",
     "fs:sql",
     "invoke:sql",
-    "sql:settlement_check",
-    "sql:settlement_apply",
-    "sql:settlement_result"
+    "sql:guard_check_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
+    "sql:guard_apply_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
+    "sql:guard_result_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b"
    ],
    "config": {
     "fields": {
@@ -2118,9 +2118,9 @@
     "invoke:settlement_record",
     "fs:sql",
     "invoke:sql",
-    "sql:settlement_check",
-    "sql:settlement_apply",
-    "sql:settlement_result"
+    "sql:guard_check_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
+    "sql:guard_apply_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
+    "sql:guard_result_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b"
    ],
    "config": {
     "fields": {

@@ -259,7 +259,7 @@ Never run this test against live or retained customer data.
 Apply `offer-decisions.sql` in addition to the preceding migrations.
 The new detail query is `matter_detail_price`. Keep the original signed packages and databases
 for pinned releases. Upgrade a private copy before enabling the current reader. Register the three price statements and
-`settlement_check`, `settlement_apply`, `settlement_result` with the
+the three generated statements from `guard.json` with the
 appropriate provider and application permissions. The internal settlement
 routes keep their names. A compatible environment needs the new grants
 provisioned before activation.

@@ -28,28 +28,49 @@
       "path": "examples/house-buying/portfolio/statements/settlement_open.sql",
       "base": "24ef9f5dd4e03af63929d02335ddcb14d69afba84ada94087b840cc621e5fad9",
       "replacement": [
-        "examples/house-buying/portfolio/statements/settlement_check.sql",
-        "examples/house-buying/portfolio/settlement-check.mjs"
+        "examples/house-buying/portfolio/guard.json",
+        "examples/house-buying/portfolio/application.json",
+        "examples/house-buying/portfolio/settlement-check.mjs",
+        "sdk/tests/house-guard.cjs",
+        "sdk/tests/house-guard.test.mjs",
+        "sdk/tests/house-statements.cjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/house-package-audit.mjs"
       ],
-      "reason": "No signed SQL grant. The portfolio uses settlement_check and the provider package includes only explicitly granted statements."
+      "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
     },
     {
       "path": "examples/house-buying/portfolio/statements/settlement_receipt.sql",
       "base": "9e71e855f4610e5467ccb05522fced73250a7b217cf399da2063704e6db8e47e",
       "replacement": [
-        "examples/house-buying/portfolio/statements/settlement_result.sql",
-        "examples/house-buying/portfolio/settlement-check.mjs"
+        "examples/house-buying/portfolio/guard.json",
+        "examples/house-buying/portfolio/application.json",
+        "examples/house-buying/portfolio/settlement-check.mjs",
+        "sdk/tests/house-guard.cjs",
+        "sdk/tests/house-guard.test.mjs",
+        "sdk/tests/house-statements.cjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/house-package-audit.mjs"
       ],
-      "reason": "No signed SQL grant. The portfolio uses settlement_result and the provider package includes only explicitly granted statements."
+      "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
     },
     {
       "path": "examples/house-buying/portfolio/statements/settlement_record.sql",
       "base": "d6564b4e7e018f6393a11debb8572dc83434ea455b2d5676f5642a35d9aec932",
       "replacement": [
-        "examples/house-buying/portfolio/statements/settlement_apply.sql",
-        "examples/house-buying/portfolio/settlement-check.mjs"
+        "examples/house-buying/portfolio/guard.json",
+        "examples/house-buying/portfolio/application.json",
+        "examples/house-buying/portfolio/settlement-check.mjs",
+        "sdk/tests/house-guard.cjs",
+        "sdk/tests/house-guard.test.mjs",
+        "sdk/tests/house-statements.cjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/house-package-audit.mjs"
       ],
-      "reason": "No signed SQL grant. The portfolio uses settlement_apply and the provider package includes only explicitly granted statements."
+      "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
     },
     {
       "path": "scripts/demos/network.mjs",
@@ -405,6 +426,102 @@
         "sdk/tests/record-receipts.test.mjs"
       ],
       "reason": "Generate scoped seller receipt queries from signed projection grants and retain original snapshots in existing sessions."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/settlement_check.sql",
+      "base": "f2d43c3ac74936fc3f88319d55e21329c6f0c14095196cecfa77018116d7df94",
+      "replacement": [
+        "examples/house-buying/portfolio/guard.json",
+        "examples/house-buying/portfolio/application.json",
+        "examples/house-buying/portfolio/settlement-check.mjs",
+        "sdk/tests/house-guard.cjs",
+        "sdk/tests/house-guard.test.mjs",
+        "sdk/tests/house-statements.cjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/house-package-audit.mjs"
+      ],
+      "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/settlement_apply.sql",
+      "base": "ffe54fea10ed7d54868bdab32a73add1157982dcc20c4330b276d922cc998566",
+      "replacement": [
+        "examples/house-buying/portfolio/guard.json",
+        "examples/house-buying/portfolio/application.json",
+        "examples/house-buying/portfolio/settlement-check.mjs",
+        "sdk/tests/house-guard.cjs",
+        "sdk/tests/house-guard.test.mjs",
+        "sdk/tests/house-statements.cjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/house-package-audit.mjs"
+      ],
+      "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
+    },
+    {
+      "path": "examples/house-buying/portfolio/statements/settlement_result.sql",
+      "base": "03d40380a5c1174df7c164b8a39ba59fc4c5293a25b38e0a5aecdd5ae71e49b1",
+      "replacement": [
+        "examples/house-buying/portfolio/guard.json",
+        "examples/house-buying/portfolio/application.json",
+        "examples/house-buying/portfolio/settlement-check.mjs",
+        "sdk/tests/house-guard.cjs",
+        "sdk/tests/house-guard.test.mjs",
+        "sdk/tests/house-statements.cjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/house-package-audit.mjs"
+      ],
+      "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
+    },
+    {
+      "path": "examples/house-buying/clearance/statements/clearance_check.sql",
+      "base": "6f310e42e1b230b98b3667b6d3c1ffe8bb629409cd55bb74a8f6ffae48058dd5",
+      "replacement": [
+        "examples/house-buying/clearance/guard.json",
+        "examples/house-buying/clearance/application.json",
+        "examples/house-buying/clearance/check.mjs",
+        "sdk/tests/house-guard.cjs",
+        "sdk/tests/house-guard.test.mjs",
+        "sdk/tests/house-statements.cjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/house-package-audit.mjs"
+      ],
+      "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
+    },
+    {
+      "path": "examples/house-buying/clearance/statements/clearance_apply.sql",
+      "base": "0339ab9be62ec92f30626f0aaa671dd50bc422d678b11b836a8efc85e9773ccc",
+      "replacement": [
+        "examples/house-buying/clearance/guard.json",
+        "examples/house-buying/clearance/application.json",
+        "examples/house-buying/clearance/check.mjs",
+        "sdk/tests/house-guard.cjs",
+        "sdk/tests/house-guard.test.mjs",
+        "sdk/tests/house-statements.cjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/house-package-audit.mjs"
+      ],
+      "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
+    },
+    {
+      "path": "examples/house-buying/clearance/statements/clearance_result.sql",
+      "base": "54256af261f8a393ba6490c90f68b840f6f44fc5f577399949fcda744a91ac4f",
+      "replacement": [
+        "examples/house-buying/clearance/guard.json",
+        "examples/house-buying/clearance/application.json",
+        "examples/house-buying/clearance/check.mjs",
+        "sdk/tests/house-guard.cjs",
+        "sdk/tests/house-guard.test.mjs",
+        "sdk/tests/house-statements.cjs",
+        "sdk/tests/house-session-fixture.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/house-package-audit.mjs"
+      ],
+      "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
     }
   ],
   "extraSql": [
@@ -527,12 +644,6 @@
       "reason": "PC-17 uses the granted detail projection after upgrading historical copies. No retired statement is loaded."
     },
     {
-      "path": "examples/house-buying/portfolio/settlement-check.mjs",
-      "prior": "bce47a0453443ab133b96c294e804d5af3b71c4850e3ec9344f534920a632a0d",
-      "hash": "49050ca3f3529d9d737b7224d8b49244aa619ab2168b8461176af89459aa9e60",
-      "reason": "PC-17 uses the granted detail projection after upgrading historical copies. No retired statement is loaded."
-    },
-    {
       "path": "examples/explorer/fixture.mjs",
       "prior": "13b3e33a00d88030e6c780cb72d91c008f3e7ecf5f69396962a366dc1ff94e33",
       "hash": "a74951bc43059471ba31fc41a81a8e1b4b98516d88b1ca20c259a4c31e20be42",
@@ -585,6 +696,24 @@
       "prior": "34c62bdedaed61b0fd29002e8fc376ef4dcfb54791a67cb530f4534ebf4f6ec4",
       "reason": "Compare the exact pending execution before and after denied delivery in the assigned synthetic tenant.",
       "hash": "fc6c1a732096f75fd9e96ad361590b23c36ea54bcf7923e632c7e21ca8e7c44e"
+    },
+    {
+      "path": "examples/house-buying/portfolio/settlement-check.mjs",
+      "prior": "bce47a0453443ab133b96c294e804d5af3b71c4850e3ec9344f534920a632a0d",
+      "hash": "109d32eef63ed76bfd639b1af607fd5f926c5b2525680aa868da58fae211c059",
+      "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
+    },
+    {
+      "path": "examples/house-buying/clearance/check.mjs",
+      "prior": "fce2f5cc4c6b538382b8ed5fb0cab733547058a68eb222e50b8f8338fe3faefa",
+      "hash": "8738a794a631a9609d9839826579b060676dead329e6c7c69365bd56303daf2f",
+      "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
+    },
+    {
+      "path": "examples/house-buying/portfolio/offer-decisions-check.mjs",
+      "prior": "61af67252f58dfcf753b2e348c92628f2e7c26f957a614a6649f898a986416ff",
+      "reason": "Check declared result columns for generated guards and retained reads.",
+      "hash": "a63aea9c4c81698a1559515c85acc63b4c51246699e2272589223cc4d50793a7"
     }
   ],
   "compatibilityFixtures": [

@@ -2,6 +2,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import guard from "../../../sdk/tests/house-guard.cjs";
+const operations = guard(JSON.parse(readFileSync(new URL("guard.json", import.meta.url), "utf8")));
+const decision = (step) => db.prepare(operations.find((op) => op.step === step).text);
 const db = new DatabaseSync(":memory:");
 const sql = (name) =>
   readFileSync(new URL(name + ".sql", import.meta.url), "utf8");
@@ -72,7 +75,7 @@ function decide(actor, event, table = "clearance") {
       ["apply"],
       ["result", "recorded"],
     ]) {
-      const stmt = db.prepare(sql("statements/clearance_" + name));
+      const stmt = decision(name);
       if (field) assert.equal(stmt.get(args)[field], 1);
       else assert.equal(stmt.run(args).changes, 1);
     }
