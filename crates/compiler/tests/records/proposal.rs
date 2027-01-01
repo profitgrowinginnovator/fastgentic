@@ -3,12 +3,11 @@
 use super::*;
 
 fn legacy(path: &std::path::Path) -> (Value, Value) {
-    let base = root().join("examples/house-buying/coordinator");
-    let sql = |name: &str| fs::read_to_string(base.join(format!("statements/{name}.sql"))).unwrap();
+    let sql = |name: &str| planned_record("coordinator", &format!("statements/{name}"));
     let mut cmd = Command::new("sqlite3");
     cmd.args(["-batch", "-bail", "-json"])
         .arg(path)
-        .arg(fs::read_to_string(base.join("schema.sql")).unwrap());
+        .arg(planned_record("coordinator", "schema"));
     let mut apply = |name: &str, params: &[&str]| {
         cmd.arg(".parameter clear");
         for (i, param) in params.iter().enumerate() {

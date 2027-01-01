@@ -4,11 +4,15 @@ use super::*;
 use std::process::Command;
 
 fn planned_operation(name: &str) -> String {
+    planned_record("portfolio", &format!("statements/{name}"))
+}
+
+fn planned_record(profile: &str, name: &str) -> String {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let result = Command::new("node")
         .arg(root.join("sdk/tests/house-record-plan.cjs"))
-        .arg(root.join("examples/house-buying/portfolio"))
-        .arg(format!("statements/{name}"))
+        .arg(root.join("examples/house-buying").join(profile))
+        .arg(name)
         .output()
         .unwrap();
     assert!(
