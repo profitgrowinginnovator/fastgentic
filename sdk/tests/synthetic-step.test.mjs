@@ -182,3 +182,53 @@ test("interactive routes cannot silently automate a person or loop after an effe
     );
   }
 });
+
+test("both firms require complete findings without undeclared conflicts", async () => {
+  const { readFileSync } = await import("node:fs");
+  const read = (name) =>
+    JSON.parse(
+      readFileSync(
+        new URL(
+          `../../examples/house-buying-assisted/${name}.json`,
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
+  const plan = read("simulation");
+  const { capabilities } = read("review");
+  const checks = plan.steps.filter((item) => item.findings);
+  assert.equal(checks.length, 2);
+  for (const { findings } of checks) {
+    const { expected } = findings;
+    assert.deepEqual(
+      Object.keys(capabilities[findings.capability].config.outputs).sort(),
+      Object.keys(expected).sort(),
+    );
+    const { document, ...rest } = expected;
+    const { client, run, effects } = fixture();
+    const verify = (output, contract = findings) => {
+      client.invoke = async () => ({
+        status: "completed",
+        output_json: JSON.stringify(output),
+      });
+      return run({ actor: "operator", findings: contract });
+    };
+    await verify({ ...rest, document: document + "\n" });
+    for (const output of [
+      rest,
+      { ...expected, conflict: "YES" },
+      { ...rest, document: "UNKNOWN" },
+      { ...rest, document: "", terms: "NO" },
+      null,
+      [],
+    ]) {
+      await assert.rejects(verify(output), /Unverified/);
+    }
+    await assert.rejects(
+      verify({}, { ...findings, expected: {} }),
+      /Unverified/,
+    );
+    assert.deepEqual(effects, []);
+  }
+});

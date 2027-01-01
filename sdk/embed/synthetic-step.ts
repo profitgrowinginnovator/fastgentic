@@ -160,10 +160,24 @@ export async function runStep(
   const wait = () => new Promise<void>((resolve) => setTimeout(resolve, 2000));
   if (step.findings) {
     const { expected } = step.findings;
+    const required = Object.entries(expected);
+    check(
+      required.length > 0 &&
+        required.every(([, v]) => typeof v === "string" && v.trim()),
+    );
     for (let n = 0; n < 120; n++) {
+      signal.throwIfAborted();
       const values = await read(step.findings, step.findings.input ?? {});
+      signal.throwIfAborted();
+      check(
+        values &&
+          typeof values === "object" &&
+          !Array.isArray(values) &&
+          Object.keys(values).length === required.length,
+      );
       let pending = false;
-      for (const [field, expectedValue] of Object.entries(expected)) {
+      for (const [field, expectedValue] of required) {
+        check(Object.hasOwn(values, field));
         if (values[field] === "") pending = true;
         else
           check([expectedValue, expectedValue + "\n"].includes(values[field]));
