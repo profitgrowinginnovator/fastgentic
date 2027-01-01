@@ -2160,3 +2160,27 @@ The signed application and webchat hashes are unchanged. The browser
 still orders the synthetic client steps. The package SQL inventory is
 unchanged. These results establish exact retrieval for enrolled documents
 and do not establish handling of unseen conflicting submissions.
+
+### H4 and H7 · Reconcile the restarted sale · 1 January 2027
+
+Rebuilt the standard assisted package at d0a85ace with the H7 procedure
+above. The application WASM digest remained
+`e38db4e92bb36b84813c5d0a66316da012a25f42abf82c4ed3d3dd8ab1fd82eb`.
+The webchat changed. It now requires every declared finding and rejects
+unexpected fields, empty contracts and conflicting answers. The fixture
+checks the expected keys against both firms' application outputs.
+
+The 0.5.7 local installed test ran for 324.30 seconds and passed. The
+five participants completed the sale with four client instructions,
+three completed intake jobs per firm, six matching private findings,
+266 completed executions and 343 effect receipts. Local, loopback and
+offline cached packages matched. The test observer at 2389903d checks
+the complete intake journal against the receipts after restart. A separate
+SQLite fixture rejected an extra execution, duplicate receipt, wrong
+tenant, incorrect worker and failed execution. All 107 SDK tests passed
+with Node 24.18.0, as did `node scripts/check-migration-inventory.mjs`.
+Independent review found no blockers in either change.
+
+The negative response cases are SDK fixtures. This evidence does not
+establish a durable human handoff for an unseen submission or retirement
+of browser sequencing and historical SQL. No public delivery was run.
