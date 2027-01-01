@@ -2184,3 +2184,36 @@ Independent review found no blockers in either change.
 The negative response cases are SDK fixtures. This evidence does not
 establish a durable human handoff for an unseen submission or retirement
 of browser sequencing and historical SQL. No public delivery was run.
+
+### H7 · Assigned review after contradictory inference
+
+Local assisted 0.5.10, debug CLI 0.5.7 and the installed Gemma model ran
+the H7 procedure with application SHA-256
+`c0e8300206004ca90ef529bd16f897df47067b4f0b572ac13835526c1762efff`.
+The regular interactive run passed in 348.14 seconds with four client
+instructions, 266 completed executions and 343 receipts. All 108 SDK tests
+passed. Fixture tests cover six field mappings across the two firms and
+stable request keys on retry. The existing review flow checks the current
+document assignment and revision. No new permission or action was added.
+
+For the negative test, retain the H7 environment and installed test harness
+in BIN057. Use only disposable signing material and a fresh package copy.
+
+```sh
+fixture="$(mktemp -d)"
+node sdk/tests/house-conflict.mjs "$FASTGENTIC_PACKAGE" "$fixture/app"
+FASTGENTIC_PACKAGE="$fixture/app" FASTGENTIC_COMPLETE_SALE=0 FASTGENTIC_TEST_CONFLICT=1 "$BIN057" prepare_built_portable_package --ignored --nocapture
+```
+
+The first fixture changed a question without updating the policy and was
+rejected during activation. The corrected test binds the new question to
+the worker policy, directory and instruction grants before test signing.
+Profile SHA-256 was
+`93c1a1f1f15aadc05de353f02914cda20609d83bdea6dc24caff9605643193a2`.
+The installed test passed in 340.50 seconds. Five tabs opened, the buyer
+firm received exactly one pending inspect_uncertain review for lender
+revision 1, and the same journal row survived a gateway restart unchanged.
+The review stayed unanswered and no completion event occurred. Local,
+loopback and offline packages matched. This uses a contrary question on
+the enrolled document. It does not exercise independent operator input,
+unseen submissions or browser-independent orchestration.

@@ -374,3 +374,6 @@ module.exports.resolveRequests = function (policy, sample) {
 };
 
 module.exports.passageInput = passageInput;
+
+// Disposable enrollment tests must use the same canonical policy digest.
+module.exports.pin = pin;

@@ -1,5 +1,6 @@
 // Disposable installed demo only. A contrary question is enrolled before
 // test signing. No response interception, business writes or decision clicks.
+import enrollment from "./house-activation-fixture.cjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
@@ -35,8 +36,43 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     start.input.prompt,
     /^Does the stated buyer contribution include an allowance for fees\?\n/,
   );
+  const { pin } = enrollment;
+  const directory = profile.workforce_directory;
+  const worker = directory.activation.workers.find(
+    (w) => w.actor === "buyer_service",
+  );
+  const job = profile.continuations.activated.find(
+    (g) => g.runner === worker.actor,
+  );
+  assert.equal(worker.policy, pin(job));
+  const original = pin(directory);
+  const instruction = pin(["local", directory.activation]);
   start.input.prompt =
     question + start.input.prompt.slice(start.input.prompt.indexOf("\n"));
+  worker.policy = pin(job);
+  const update = (scope) => {
+    const [prefix, action, digest] = scope.split(":");
+    if (prefix !== "workforce") return scope;
+    if (action === "initialize") {
+      assert.equal(digest, original);
+      return "workforce:initialize:" + pin(directory);
+    }
+    if (!["activate", "watch", "observe"].includes(action)) return scope;
+    assert.equal(digest, instruction);
+    return "workforce:" + action + ":" + pin(["local", directory.activation]);
+  };
+  const deployment = join(destination, "templates/project/deployment.json");
+  const data = JSON.parse(readFileSync(deployment));
+  for (const identity of Object.values(data.identities))
+    identity.scopes = identity.scopes.map(update);
+  const provider = join(
+    destination,
+    "templates/project/releases/workforce.json",
+  );
+  const release = JSON.parse(readFileSync(provider));
+  release.manifest.max_grants = release.manifest.max_grants.map(update).sort();
+  writeFileSync(deployment, JSON.stringify(data));
+  writeFileSync(provider, JSON.stringify(release));
   writeFileSync(file, JSON.stringify(profile));
 }
 

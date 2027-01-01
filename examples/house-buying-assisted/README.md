@@ -24,7 +24,10 @@ and synthetic participants handle test signatures, evidence, exchange,
 simulated funds, key release and registration. No real consent, funds or
 registration are involved.
 
-If a check fails, inspect the current case before taking further action.
+A conflicting document or submission finding stops the sale and requests
+a manual review from the assigned conveyancer. A conflicting terms finding
+uses revision 2 of the memorandum. The simulation leaves the review unanswered.
+Inspect the current case before taking further action.
 Closing a tab interrupts coordination. The signed records survive a restart,
 but the browser will not replay an interrupted sale. Use a fresh session for
 a new demonstration. Use **house-buying** for the manual walkthrough.
