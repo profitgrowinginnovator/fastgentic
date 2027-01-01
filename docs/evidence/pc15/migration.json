@@ -679,7 +679,8 @@
         "examples/house-buying/portal/review-support.mjs",
         "sdk/tests/record-attestations.mjs",
         "sdk/tests/record-attestations.test.mjs",
-        "examples/house-buying/buyerfunding/review/check.mjs"
+        "examples/house-buying/buyerfunding/review/check.mjs",
+        "sdk/tests/house-funding.mjs"
       ],
       "reason": "Generate complementary review operations from one partition definition for synthetic funding sessions and bind private evidence guards to the final provider permissions."
     },
@@ -693,7 +694,8 @@
         "examples/house-buying/portal/review-support.mjs",
         "sdk/tests/record-attestations.mjs",
         "sdk/tests/record-attestations.test.mjs",
-        "examples/house-buying/buyerfunding/review/check.mjs"
+        "examples/house-buying/buyerfunding/review/check.mjs",
+        "sdk/tests/house-funding.mjs"
       ],
       "reason": "Generate complementary review operations from one partition definition for synthetic funding sessions and bind private evidence guards to the final provider permissions."
     },
@@ -707,7 +709,8 @@
         "examples/house-buying/portal/review-support.mjs",
         "sdk/tests/record-attestations.mjs",
         "sdk/tests/record-attestations.test.mjs",
-        "examples/house-buying/buyerfunding/review/check.mjs"
+        "examples/house-buying/buyerfunding/review/check.mjs",
+        "sdk/tests/house-funding.mjs"
       ],
       "reason": "Generate complementary review operations from one partition definition for synthetic funding sessions and bind private evidence guards to the final provider permissions."
     },
@@ -721,7 +724,8 @@
         "examples/house-buying/portal/review-support.mjs",
         "sdk/tests/record-attestations.mjs",
         "sdk/tests/record-attestations.test.mjs",
-        "examples/house-buying/buyerfunding/review/check.mjs"
+        "examples/house-buying/buyerfunding/review/check.mjs",
+        "sdk/tests/house-funding.mjs"
       ],
       "reason": "Generate complementary review operations from one partition definition for synthetic funding sessions and bind private evidence guards to the final provider permissions."
     }

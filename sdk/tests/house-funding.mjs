@@ -1,10 +1,22 @@
 // Synthetic upstream legal clearance and agreed-price delivery. Only the
 // signed funding flow can write a confirmation in this scenario.
+import { attestations } from "./record-attestations.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
+const funding = new URL("../../examples/house-buying/buyerfunding/", import.meta.url);
+const read = (file) => readFileSync(new URL(file, funding), "utf8");
+
+export function specialistWrite(db) {
+  const plan = JSON.parse(read("attestations.json"));
+  const app = JSON.parse(read("application.json"));
+  const [write] = attestations(app.capabilities, plan).get(plan.include);
+  assert.equal(app.capabilities[plan.include].config.statements[0].id, write.id);
+  return db.prepare(write.sql);
+}
+
 export async function verifySources({
   browser,
   project,
@@ -16,19 +28,8 @@ export async function verifySources({
   const hash = (value) => createHash("sha256").update(value).digest("hex");
   const firm = new DatabaseSync(join(project, "buyer-records/business.sqlite"));
   const cid = "CASE-01";
-  const statement = (name) =>
-    firm.prepare(
-      readFileSync(
-        new URL(
-          "../../examples/house-buying/buyerfunding/statements/" +
-            name +
-            ".sql",
-          import.meta.url,
-        ),
-        "utf8",
-      ),
-    );
-  const ready = () => statement("buyer_readiness_receipt").get(cid, 2);
+  const ready = () =>
+    firm.prepare(read("statements/buyer_readiness_receipt.sql")).get(cid, 2);
   try {
     assert.equal(ready().status, "blocked");
     const deal = db
@@ -63,7 +64,7 @@ export async function verifySources({
       if (source === "gift") {
         assert.equal(ready().status, "blocked");
         assert.equal(
-          statement("clear_gift_apply").run(
+          specialistWrite(firm).run(
             cid,
             2,
             "gifted_deposit",

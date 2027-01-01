@@ -1,3 +1,4 @@
+import { specialistWrite } from "./house-funding.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
@@ -54,6 +55,22 @@ test("historical attestation pairs retain independent authority with scoped supp
   installReviewSupport(dir, app);
   db.exec(readFileSync(join(dir, "schema.sql"), "utf8"));
   db.exec("CREATE TABLE funding_agreement(case_id,revision,price_pence)");
+  const gift = db
+    .prepare("SELECT * FROM review_requirement WHERE finding=?")
+    .get(plan.partition);
+  db.exec("BEGIN");
+  assert.equal(
+    specialistWrite(db).run(
+      gift.case_id,
+      1,
+      gift.finding,
+      gift.version,
+      gift.digest,
+      "a".repeat(64),
+    ).changes,
+    1,
+  );
+  db.exec("ROLLBACK");
   const commands = (name) =>
     app.capabilities[name].config.statements.map(({ id }) => {
       assert(app.capabilities[name].permissions.includes("sql:" + id));
