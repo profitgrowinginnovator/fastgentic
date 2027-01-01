@@ -15,7 +15,7 @@ Run `node scripts/check-coordinator-recovery.mjs` to compare every generated
 byte with the historical ledger. The test applies the original writes,
 rejects mismatches on each field and verifies the surviving date and payee
 verification after rollback and restoration. The independent review is
-assigned to /root/review. The installer is limited to synthetic fixtures.
+approved by /root/review at 5f5d901b. The installer is limited to synthetic fixtures.
 Neither installed sale package included these five historical reads.
 `node --test sdk/tests/record-receipts.test.mjs` exercises the same
 generator on unrelated warehouse stock and rejects malformed declarations.

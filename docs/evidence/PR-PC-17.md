@@ -2217,3 +2217,30 @@ The review stayed unanswered and no completion event occurred. Local,
 loopback and offline packages matched. This uses a contrary question on
 the enrolled document. It does not exercise independent operator input,
 unseen submissions or browser-independent orchestration.
+
+### H12–H14 · Exact record receipts in historical compatibility sessions
+
+Independent review at 5f5d901b cleared the [five receipt retirements](../cleanup/coordinator-receipts.md).
+The new plans produce the same bytes for case creation, reconciliation,
+date, fraud report and payee verification as the original ledger. The
+installer creates them exclusively in a new synthetic session. Existing
+signed installations retain their original files and grants.
+
+On Node 24.18.0, `node scripts/check-migration-inventory.mjs` passed
+including both recovery suites. `cd sdk && npm test` passed 110 tests.
+The original manual comparison package failed frontend equality because
+it predated the handoff change. Rebuilding it with the same SDK and rerunning
+`node sdk/tests/house-package-audit.mjs "$MANUAL_PACKAGE" "$ASSISTED_PACKAGE"`
+confirmed the same installed statement sets. The [inventory](pc17/package-sql.tsv)
+now has 12 retired sources, 47 used by at least one installed package and
+81 outside both packages. Of the 128 retained sources, 107 have local SQL grants.
+
+For an isolated compile check, initialized a clean project with the local
+0.5.7 CLI and copied the coordinator application and records into it. Used
+the retained registry with permissions collected by capability kind from
+those two definitions, as in the compatibility installer. Validation and
+build passed. Inspection verified the signed coordinator component
+`fcd651dc1521761681335be43b1fd8cac44aad38993f24678c3cdfb07ca0d14e`.
+The readback and rollback tests exercise SQLite directly. The old PR-15
+deployment registry was unavailable here, so the historical full federation
+launcher was not rerun. Browser sequencing remains in the assisted sale.
