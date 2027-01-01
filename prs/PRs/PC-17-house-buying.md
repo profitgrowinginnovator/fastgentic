@@ -14,6 +14,8 @@ The [external customer and operator checks](PC-20-cutover.md#house-buying-custom
 moved to PC-20. Local acceptance remains open. The
 [package inventory](../../docs/evidence/pc17/package-sql.tsv) separates
 installed SQL from compatibility and historical callers.
+The [SQL source retirement](../../docs/evidence/PR-PC-17.md#sql-source-retirement)
+covers all 140 transferred files. Generated SQLite still runs in the provider.
 
 ## Mandatory integrated performance qualification
 

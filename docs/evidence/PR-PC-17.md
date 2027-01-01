@@ -2365,3 +2365,53 @@ was not repeated for this fixture change. Of 90 remaining SQL files,
 69 are statements and 21 are schemas. The package audit still identifies
 41 in the two local packages and 49 outside both. Existing signed sessions
 retain their original statements.
+
+## SQL source retirement
+
+The [package inventory](pc17/package-sql.tsv) now accounts for all 140
+house-buying SQL files. Of the final 90, ten JSON plans supply 70 operations
+and 20 migrations. Both installed packages use 14 migrations and 26 operations
+from this group. Assisted mode uses one further operation. The other 49
+sources served separate profiles or compatibility checks.
+
+At b6c8665b the independent reviewer approved refreshing the retirement
+hashes. Two staging paths now verify the original permission and bind
+the replacement permission to the final operation bytes. An ignored Rust
+test exposed a remaining dynamic file lookup in the pending proposal
+oracle. It now compiles the coordinator schema and six operations from the
+same plan. Existing signed installations and live records remain untouched.
+Generated SQLite, embedded setup and recovery queries, and historical
+artifacts are outside the count of retired source files.
+
+Local checks used Node 24.18.0 and Cargo 1.97.0. The SDK passed 122 tests
+and the demo input suite passed 13. The three record plan tests also
+passed against a git archive of d09eb6b0 using the
+[direct comparison procedure](../cleanup/house-record-plans.md).
+The migration inventory with --house-dispositions --statement-callers
+reported 140 retired, zero active and zero remaining source statement
+grants. The package audit reproduced the checked-in TSV byte for byte.
+
+The local 0.5.7 CLI ran both synthetic five-participant sales in Chrome.
+Manual produced 521 completed executions and 594 effect receipts.
+Assisted produced 266 and 343 respectively in 601.19 seconds.
+Both installed packages used the same web client. SHA-256 digests follow.
+
+| Component | SHA-256 |
+| --- | --- |
+| CLI | `18f64a2fba88df7418f495b7735586314222402e71ad5e5c10993677c17181fc` |
+| Shared app.js | `6bd71355cdfb96bbefb4599db3561a155c95e734f2427d54ee42314d3da73a3f` |
+| Manual sql.json | `7c001237dbf67e07438f3218401e543c5dfb26db36aa32fa17c73dd6a6ad29a3` |
+| Assisted sql.json | `da8e0542e3cc8355f790157dfdc23231fef0c1c365843f6d6192c3a332e71ef7` |
+
+The manual run finished in 887.69 seconds. Both verified offline reuse.
+The signed settlement check reached registration with two fraud holds
+and one key release. The seller check closed both evidence requests in
+nine enquiry transitions. Buyer funding verified clear_gift and clear_finding.
+
+The ignored records_catalog portfolio tests using packaged P3 SQLite
+passed six of seven in 1324.05 seconds before the oracle correction.
+The failed migrate_pending_proposal case then passed separately in
+340.11 seconds. The other six were not repeated. Cargo formatting,
+Clippy for the compiler records_catalog target with warnings denied,
+and scripts/check-native-boundary.py passed. These local checks do
+not cover hosted release qualification or the parked performance gate.
