@@ -1,3 +1,4 @@
+import { installTransitions } from "../sdk/tests/record-transitions.mjs";
 import compileGuard from "../sdk/tests/house-guard.cjs";
 import { createHash } from "node:crypto";
 import { installReceipts } from "../sdk/tests/record-receipts.mjs";
@@ -90,6 +91,12 @@ try {
   const seller = new DatabaseSync(":memory:");
   try {
     seller.exec(read("sellerfirm/schema.sql"));
+    installTransitions(
+      join(stage, "sellerfirm/statements"),
+      JSON.parse(read("sellerfirm/records.json")).capabilities,
+      JSON.parse(read("sellerfirm/receipts.json")),
+      JSON.parse(read("sellerfirm/transitions.json")),
+    );
     installReceipts(
       join(stage,"sellerfirm/statements"),
       JSON.parse(read("sellerfirm/records.json")).capabilities,

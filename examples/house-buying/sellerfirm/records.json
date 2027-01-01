@@ -102,7 +102,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:respond_write",
+        "sql:change_4538acf2b31c09d63dce9c6116f11677f60859e25c05a7ea",
         "sql:view_795d36c99d93b4b1c3f412422985aedf2cb4fd2271192cbb"
       ],
       "config": {
@@ -159,7 +159,7 @@
         "statements": [
           {
             "entity": "question",
-            "id": "respond_write",
+            "id": "change_4538acf2b31c09d63dce9c6116f11677f60859e25c05a7ea",
             "mode": "write",
             "columns": [],
             "parameters": [
@@ -228,7 +228,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:authorise_write",
+        "sql:change_d0285902e7ec507a513fe3f684be8b84585cae3d0509b55c",
         "sql:view_fb51775d1a644d371238c2ba7484e0bbbf06bfdaf8bbb66f"
       ],
       "config": {
@@ -285,7 +285,7 @@
         "statements": [
           {
             "entity": "question",
-            "id": "authorise_write",
+            "id": "change_d0285902e7ec507a513fe3f684be8b84585cae3d0509b55c",
             "mode": "write",
             "columns": [],
             "parameters": [
@@ -354,7 +354,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:accept_write",
+        "sql:change_0efc3f21ab4342cbd85a3c6edf2800655991dd4530924e1e",
         "sql:view_b882529c31f895e80c5539aa76b6a28b47a7310608eeec0f"
       ],
       "config": {
@@ -411,7 +411,7 @@
         "statements": [
           {
             "entity": "question",
-            "id": "accept_write",
+            "id": "change_0efc3f21ab4342cbd85a3c6edf2800655991dd4530924e1e",
             "mode": "write",
             "columns": [],
             "parameters": [
@@ -480,7 +480,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:reopen_write",
+        "sql:change_38883d462a9b2d269eb77d7987e0fb07ba08cba17df6c068",
         "sql:view_58879c7b55628a713c041e1233cb6f495d0d478f64f6947e"
       ],
       "config": {
@@ -537,7 +537,7 @@
         "statements": [
           {
             "entity": "question",
-            "id": "reopen_write",
+            "id": "change_38883d462a9b2d269eb77d7987e0fb07ba08cba17df6c068",
             "mode": "write",
             "columns": [],
             "parameters": [

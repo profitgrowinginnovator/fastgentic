@@ -1,3 +1,4 @@
+import { installTransitions } from "../sdk/tests/record-transitions.mjs";
 // Synthetic seller records only. Preserve every historical receipt on replay.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -20,6 +21,20 @@ const history = new Map(
 const scratch = mkdtempSync(join(tmpdir(), "seller-recovery-"));
 const db = new DatabaseSync(":memory:");
 try {
+  const changes = installTransitions(
+    scratch,
+    capabilities,
+    filters,
+    JSON.parse(read("transitions.json")),
+  );
+  assert.equal(changes.size, 4);
+  for (const [name, { id, sql }] of changes) {
+    assert.equal(readFileSync(join(scratch, id + ".sql"), "utf8"), sql);
+    assert.equal(
+      createHash("sha256").update(sql).digest("hex"),
+      history.get(root + "statements/" + name + "_write.sql"),
+    );
+  }
   const statements = installReceipts(scratch, capabilities, filters);
   assert.equal(statements.size, 9);
   const get = (name, db, ...args) =>
@@ -74,7 +89,18 @@ try {
     "accept",
   ].entries()) {
     const args = [sale, subject, index + 1, digest, "decision " + index];
-    const apply = () => write(action + "_write", ...args);
+    const update = db.prepare(changes.get(action).sql);
+    const apply = () => update.run(...args).changes;
+    for (const [field, value] of [
+      [0, "other"],
+      [1, "different"],
+      [2, index],
+      [3, "a".repeat(64)],
+      [4, " "],
+      [4, "x".repeat(513)],
+    ]) {
+      assert.equal(update.run(...args.with(field, value)).changes, 0);
+    }
     assert.equal(get(action, db, ...args), undefined);
     db.exec("BEGIN");
     assert.equal(apply(), 1);

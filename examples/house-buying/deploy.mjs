@@ -1,3 +1,4 @@
+import { installTransitions } from "../../sdk/tests/record-transitions.mjs";
 import { installEvents } from "../../sdk/tests/record-events.mjs";
 import { installReceipts } from "../../sdk/tests/record-receipts.mjs";
 import {
@@ -166,9 +167,16 @@ export async function deployFirm(
   cpSync(join(source, "statements"), join(dir, "statements"), {
     recursive: true,
   });
+  const transitionFile = join(source, "transitions.json");
   const receiptFile = join(source, "receipts.json");
   const declarations = filters ?? (existsSync(receiptFile) ? read(receiptFile) : {});
   installReceipts(join(dir, "statements"), records, declarations);
+  installTransitions(
+    join(dir, "statements"),
+    records,
+    declarations,
+    existsSync(transitionFile) ? read(transitionFile) : { binding: {}, rules: {} },
+  );
   installEvents(join(dir, "statements"), records, declarations, eventPlans);
   const db = new DatabaseSync(join(dir, "sql/business.sqlite"));
   try {

@@ -612,6 +612,62 @@
         "sdk/tests/record-receipts.mjs"
       ],
       "reason": "Compile correlated append prerequisites and receipt filters from declarations bound to signed statement grants for fresh synthetic sessions."
+    },
+    {
+      "path": "examples/house-buying/sellerfirm/statements/accept_write.sql",
+      "base": "4c541ef5ad4794dab5e4b27c2b4b8b24897fbb571ee98e5f1cec97a29e29bd2e",
+      "replacement": [
+        "examples/house-buying/sellerfirm/records.json",
+        "examples/house-buying/sellerfirm/transitions.json",
+        "examples/house-buying/sellerfirm/receipts.json",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-transitions.mjs",
+        "sdk/tests/record-transitions.test.mjs",
+        "sdk/tests/record-receipts.mjs"
+      ],
+      "reason": "Compile evidence-backed changes from signed record grants, matching receipt filters and the transition plan in fresh synthetic sessions."
+    },
+    {
+      "path": "examples/house-buying/sellerfirm/statements/authorise_write.sql",
+      "base": "eafcbe2c5849e63fbb7b6bfc794ae63ada505b54ec0cf3f8fd3a49bd1776593e",
+      "replacement": [
+        "examples/house-buying/sellerfirm/records.json",
+        "examples/house-buying/sellerfirm/transitions.json",
+        "examples/house-buying/sellerfirm/receipts.json",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-transitions.mjs",
+        "sdk/tests/record-transitions.test.mjs",
+        "sdk/tests/record-receipts.mjs"
+      ],
+      "reason": "Compile evidence-backed changes from signed record grants, matching receipt filters and the transition plan in fresh synthetic sessions."
+    },
+    {
+      "path": "examples/house-buying/sellerfirm/statements/reopen_write.sql",
+      "base": "83f107a03a1e6459a530064cadcc44a1be6fee54c60862b654f4c1ca3083e228",
+      "replacement": [
+        "examples/house-buying/sellerfirm/records.json",
+        "examples/house-buying/sellerfirm/transitions.json",
+        "examples/house-buying/sellerfirm/receipts.json",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-transitions.mjs",
+        "sdk/tests/record-transitions.test.mjs",
+        "sdk/tests/record-receipts.mjs"
+      ],
+      "reason": "Compile evidence-backed changes from signed record grants, matching receipt filters and the transition plan in fresh synthetic sessions."
+    },
+    {
+      "path": "examples/house-buying/sellerfirm/statements/respond_write.sql",
+      "base": "88bd2c1bc8f039d0a8bdc7dbfe95bb4936916e1dcd81fe8918dffeb8fb9f96ef",
+      "replacement": [
+        "examples/house-buying/sellerfirm/records.json",
+        "examples/house-buying/sellerfirm/transitions.json",
+        "examples/house-buying/sellerfirm/receipts.json",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-transitions.mjs",
+        "sdk/tests/record-transitions.test.mjs",
+        "sdk/tests/record-receipts.mjs"
+      ],
+      "reason": "Compile evidence-backed changes from signed record grants, matching receipt filters and the transition plan in fresh synthetic sessions."
     }
   ],
   "extraSql": [
@@ -772,8 +828,8 @@
     {
       "path": "examples/house-buying/deploy.mjs",
       "prior": "67d01bdbb550dc233f7ef0d7ad4bf3501ec8c7abe37c6dfff9d051f1c90a5e27",
-      "hash": "b8cbd9a6b0edd2e2e795c0cc1aec9064b502c3baed13302f68c6ef8a9fdacc53",
-      "reason": "Compile correlated append prerequisites and receipt filters from declarations bound to signed statement grants for fresh synthetic sessions."
+      "hash": "8194518076516d9655d5e2d42fe2bf98662170b7450810a4afe22c0d37ad4b3a",
+      "reason": "Compile correlated append prerequisites and receipt filters from declarations bound to signed statement grants for fresh synthetic sessions. Compile evidence-backed changes from signed record grants, matching receipt filters and the transition plan in fresh synthetic sessions."
     },
     {
       "path": "examples/house-buying/coordinator/check.mjs",
