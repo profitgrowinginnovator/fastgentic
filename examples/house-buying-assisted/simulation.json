@@ -86,6 +86,35 @@
           "gift": 2500000,
           "repayable": false,
           "publication": "568fc6f644a3435b2ff26f5f6504b28e7d6b35549525821f62f9a8730255f5d7"
+        },
+        "reviews": {
+          "document": {
+            "application": "matter_portfolio",
+            "capability": "review",
+            "input": {
+              "case_id": "CASE-01",
+              "document_id": "lender",
+              "revision": 1
+            }
+          },
+          "submission": {
+            "application": "matter_portfolio",
+            "capability": "review",
+            "input": {
+              "case_id": "CASE-01",
+              "document_id": "lender",
+              "revision": 1
+            }
+          },
+          "terms": {
+            "application": "matter_portfolio",
+            "capability": "review",
+            "input": {
+              "case_id": "CASE-01",
+              "document_id": "terms",
+              "revision": 2
+            }
+          }
         }
       },
       "id": "step2",
@@ -117,6 +146,35 @@
           "document": "YES",
           "submission": "YES",
           "terms": "YES"
+        },
+        "reviews": {
+          "document": {
+            "application": "matter_portfolio",
+            "capability": "review",
+            "input": {
+              "case_id": "CASE-01",
+              "document_id": "fixtures",
+              "revision": 1
+            }
+          },
+          "submission": {
+            "application": "matter_portfolio",
+            "capability": "review",
+            "input": {
+              "case_id": "CASE-01",
+              "document_id": "fixtures",
+              "revision": 1
+            }
+          },
+          "terms": {
+            "application": "matter_portfolio",
+            "capability": "review",
+            "input": {
+              "case_id": "CASE-01",
+              "document_id": "terms",
+              "revision": 2
+            }
+          }
         }
       },
       "id": "step4",

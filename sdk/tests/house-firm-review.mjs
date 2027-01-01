@@ -172,7 +172,10 @@ try {
     const panel = page.getByRole("region", { name: "Synthetic participants" });
     const captures = process.env.FASTGENTIC_SIMULATION_CAPTURES || out;
     mkdirSync(captures, { recursive: true, mode: 0o700 });
-    if (restored) {
+    if (process.env.FASTGENTIC_TEST_CONFLICT === "1") {
+      const { checkConflict } = await import("./house-conflict.mjs");
+      await checkConflict({ panel, project, restored, out, reviews });
+    } else if (restored) {
       const db = new DatabaseSync(join(project, "sql/business.sqlite"), {
         readOnly: true,
       });

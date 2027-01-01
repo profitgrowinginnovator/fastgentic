@@ -2,7 +2,7 @@
 
 Follow the [assisted sale walkthrough](../../docs/demos/webchat.md#try-the-same-sale-with-two-ai-analysts).
 
-In demo 0.5.9 with CLI 0.5.5, open all five tabs in one browser profile.
+In local demo 0.5.10 with CLI 0.5.7, open all five tabs in one browser profile.
 In the estate agent tab for **18 Willow Avenue**, choose a mode once.
 
 - **Start interactive sale** leaves decisions with the buyer and seller.
@@ -31,7 +31,7 @@ a new demonstration. Use **house-buying** for the manual walkthrough.
 
 ## Run the signed version 2 package
 
-The [descriptor](demo.json) selects a separate signed application. Choose local Ollama explicitly or supply a hosted model and any required credential through the settings document. See [prepare and verify](../../docs/operations/self-describing-demos.md) for offline use and recovery. Use Fastgentic 0.5.5 for the one-click package.
+The [descriptor](demo.json) selects a separate signed application. Choose local Ollama explicitly or supply a hosted model and any required credential through the settings document. See [prepare and verify](../../docs/operations/self-describing-demos.md) for offline use and recovery. The published package may differ from this local candidate.
 
 ```sh
 fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/house-buying-assisted/demo.json

@@ -77,7 +77,7 @@ Repeat the signature checks for the PMD. After the receiver acknowledges both fi
 
 ## Try the same sale with two AI analysts
 
-In demo 0.5.9 with CLI 0.5.5, open all five tabs in one browser profile.
+In local demo 0.5.10 with CLI 0.5.7, open all five tabs in one browser profile.
 In the estate agent tab for **18 Willow Avenue**, choose a mode once.
 
 - **Start interactive sale** leaves decisions with the buyer and seller.

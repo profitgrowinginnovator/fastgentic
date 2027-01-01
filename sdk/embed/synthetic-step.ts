@@ -23,7 +23,11 @@ export type Step = {
   actor: string;
   title: string;
   upload?: { request: string; file: string; digest: string };
-  findings?: Route & { input?: Fields; expected: Record<string, string> };
+  findings?: Route & {
+    input?: Fields;
+    expected: Record<string, string>;
+    reviews?: Record<string, Route & { input: Fields }>;
+  };
   route?: Route;
   input?: Fields;
   task?: string;
@@ -176,11 +180,44 @@ export async function runStep(
           Object.keys(values).length === required.length,
       );
       let pending = false;
+      let conflict: string | undefined;
       for (const [field, expectedValue] of required) {
         check(Object.hasOwn(values, field));
-        if (values[field] === "") pending = true;
-        else
-          check([expectedValue, expectedValue + "\n"].includes(values[field]));
+        const value = values[field];
+        check(typeof value === "string");
+        if (value === "") pending = true;
+        else if (![expectedValue, expectedValue + "\n"].includes(value))
+          conflict ??= field;
+      }
+      if (conflict) {
+        // Open only the assigned review. No action reference is consumed.
+        const reviews = step.findings.reviews;
+        check(reviews && Object.hasOwn(reviews, conflict));
+        const { application, capability, input } = reviews[conflict];
+        check(
+          application === step.findings.application &&
+            input[detail.input] === plan.caseId,
+        );
+        await active();
+        signal.throwIfAborted();
+        const bytes = new TextEncoder().encode(
+          JSON.stringify([actor, application, capability, input]),
+        );
+        const digest = new Uint8Array(
+          await crypto.subtle.digest("SHA-256", bytes),
+        );
+        const idempotencyKey =
+          "review-" +
+          Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
+        const review = await settle(
+          await workspaceRead(
+            client,
+            { application, capability, input, idempotencyKey },
+            signal,
+          ),
+        );
+        check(review.status === "waiting");
+        throw Error("Assigned review pending");
       }
       if (!pending) return;
       await wait();

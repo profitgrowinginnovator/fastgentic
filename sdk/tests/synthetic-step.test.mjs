@@ -232,3 +232,68 @@ test("both firms require complete findings without undeclared conflicts", async 
     assert.deepEqual(effects, []);
   }
 });
+
+test("a conflicting finding opens only the assigned review and never acts on it", async () => {
+  const { readFileSync } = await import("node:fs");
+  const plan = JSON.parse(
+    readFileSync(
+      new URL(
+        "../../examples/house-buying-assisted/simulation.json",
+        import.meta.url,
+      ),
+    ),
+  );
+  const keys = new Set();
+  for (const instruction of plan.steps.filter((s) => s.findings)) {
+    const { actor, findings } = instruction;
+    for (const field of ["document", "submission", "terms"]) {
+      const { client, effects } = fixture();
+      client.identity = async () => actor;
+      const requests = [];
+      client.invoke = async (request) => {
+        if (request.capability === findings.capability)
+          return {
+            status: "completed",
+            output_json: JSON.stringify({
+              ...findings.expected,
+              [field]: "NO",
+            }),
+          };
+        requests.push(request);
+        return { status: "waiting", execution: "pending", revision: 1 };
+      };
+      const attempt = () =>
+        runStep(
+          client,
+          actor,
+          { ...plan, subject: "Depot", steps: [instruction] },
+          0,
+          { ...detail, input: "case_id" },
+          new AbortController().signal,
+        );
+      await assert.rejects(attempt(), /Assigned review pending/);
+      await assert.rejects(attempt(), /Assigned review pending/);
+      assert.equal(requests.length, 2);
+      assert.deepEqual(requests[0], requests[1]);
+      const { idempotencyKey, ...route } = requests[0];
+      assert.match(idempotencyKey, /^review-[a-f0-9]{64}$/);
+      keys.add(idempotencyKey);
+      assert.deepEqual(route, {
+        application: "matter_portfolio",
+        capability: "review",
+        input: {
+          case_id: plan.caseId,
+          document_id:
+            field === "terms"
+              ? "terms"
+              : actor === "buyer_conveyancer"
+                ? "lender"
+                : "fixtures",
+          revision: field === "terms" ? 2 : 1,
+        },
+      });
+      assert.deepEqual(effects, []);
+    }
+  }
+  assert.equal(keys.size, 4);
+});

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "house-buying-assisted",
-  "version": "0.5.9",
+  "version": "0.5.10",
   "description": "Open five tabs for a fictional sale. The buyer and seller make decisions while the estate agent and both firms work automatically. A separate hands-free simulation uses pre-authorised test instructions.",
   "platforms": [
     "portable"
