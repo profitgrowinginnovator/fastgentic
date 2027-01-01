@@ -75,7 +75,7 @@ const put = (p, x, format = "json") => {
 
 const {
   deployment: conf,
-  profile,
+  browser,
   providers,
 } = require("./fixtures/house-review/bindings.json");
 const assisted = variant === "--firm-review";
@@ -91,8 +91,6 @@ const sample = variant
   : undefined;
 if (sample) {
   Object.assign(conf.routes, sample.routes);
-  Object.assign(profile.public, sample.profile);
-  Object.assign(profile.artifact_upload, sample.upload);
   providers.sql.max_grants.push(...sample.sql);
   for (const [actor, scopes] of Object.entries(sample.grants))
     conf.identities[actor].scopes.push(...scopes);
@@ -155,6 +153,7 @@ if (assisted) {
   );
   const overlay = require(reviewPath ?? path.join(dir, "overlay.json"));
   Object.assign(apps[0].app.capabilities, overlay.capabilities);
+  Object.assign(apps[0].app.exports, overlay.exports);
   apps.push({
     app: require(workersPath ?? path.join(dir, "workers.json")),
     wasm: workerWasm,
@@ -177,6 +176,13 @@ if (assisted) {
     put(name + "/config.json", binding);
   }
 }
+const profile = require("./house-workspace-bindings.cjs")(
+  conf,
+  apps.map(({ app }) => app),
+  browser,
+  sample,
+  automation ? require(accessPath) : undefined,
+);
 const proposal = require("./fixtures/house-review/proposal.json");
 const roles = proposal.participants;
 const activeSale = sample?.sales.filter((s) => s.id === proposal.offer.case_id);
@@ -246,7 +252,6 @@ let resolvedPlan;
 if (automation) {
   if (!publish || !assisted) throw Error("Expected signed synthetic factory");
   const enroll = require("./house-activation-fixture.cjs");
-  Object.assign(profile.public, require(accessPath).public);
   for (const [actor, name] of Object.entries(
     require(accessPath).observers ?? {},
   )) {

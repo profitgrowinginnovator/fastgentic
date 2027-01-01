@@ -36,7 +36,11 @@
         "sdk/tests/house-statements.cjs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/fixtures/house-review/bindings.json",
-        "sdk/tests/house-package-audit.mjs"
+        "sdk/tests/house-package-audit.mjs",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
     },
@@ -52,7 +56,11 @@
         "sdk/tests/house-statements.cjs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/fixtures/house-review/bindings.json",
-        "sdk/tests/house-package-audit.mjs"
+        "sdk/tests/house-package-audit.mjs",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
     },
@@ -68,7 +76,11 @@
         "sdk/tests/house-statements.cjs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/fixtures/house-review/bindings.json",
-        "sdk/tests/house-package-audit.mjs"
+        "sdk/tests/house-package-audit.mjs",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
     },
@@ -450,7 +462,11 @@
         "sdk/tests/house-statements.cjs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/fixtures/house-review/bindings.json",
-        "sdk/tests/house-package-audit.mjs"
+        "sdk/tests/house-package-audit.mjs",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
     },
@@ -466,7 +482,11 @@
         "sdk/tests/house-statements.cjs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/fixtures/house-review/bindings.json",
-        "sdk/tests/house-package-audit.mjs"
+        "sdk/tests/house-package-audit.mjs",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
     },
@@ -482,7 +502,11 @@
         "sdk/tests/house-statements.cjs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/fixtures/house-review/bindings.json",
-        "sdk/tests/house-package-audit.mjs"
+        "sdk/tests/house-package-audit.mjs",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
     },
@@ -498,7 +522,11 @@
         "sdk/tests/house-statements.cjs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/fixtures/house-review/bindings.json",
-        "sdk/tests/house-package-audit.mjs"
+        "sdk/tests/house-package-audit.mjs",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
     },
@@ -514,7 +542,11 @@
         "sdk/tests/house-statements.cjs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/fixtures/house-review/bindings.json",
-        "sdk/tests/house-package-audit.mjs"
+        "sdk/tests/house-package-audit.mjs",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
     },
@@ -530,7 +562,11 @@
         "sdk/tests/house-statements.cjs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/fixtures/house-review/bindings.json",
-        "sdk/tests/house-package-audit.mjs"
+        "sdk/tests/house-package-audit.mjs",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
     },
@@ -973,7 +1009,12 @@
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/clearance/check.mjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/clearance/application.json"
+        "examples/house-buying/clearance/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -989,7 +1030,12 @@
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/clearance/check.mjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/clearance/application.json"
+        "examples/house-buying/clearance/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1010,7 +1056,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1031,7 +1082,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1052,7 +1108,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1073,7 +1134,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1094,7 +1160,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1115,7 +1186,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1136,7 +1212,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1157,7 +1238,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1178,7 +1264,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1199,7 +1290,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1220,7 +1316,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1241,7 +1342,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1262,7 +1368,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1283,7 +1394,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1304,7 +1420,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1325,7 +1446,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1346,7 +1472,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1367,7 +1498,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1388,7 +1524,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1409,7 +1550,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1430,7 +1576,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1451,7 +1602,12 @@
         "examples/house-buying/portal/case-workspace.mjs",
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/coordinator/records.json",
-        "examples/house-buying/coordinator/application.json"
+        "examples/house-buying/coordinator/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1552,7 +1708,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1569,7 +1730,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1586,7 +1752,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1603,7 +1774,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1620,7 +1796,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1637,7 +1818,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1654,7 +1840,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1671,7 +1862,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1688,7 +1884,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1705,7 +1906,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1722,7 +1928,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1739,7 +1950,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1756,7 +1972,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1773,7 +1994,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1790,7 +2016,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1807,7 +2038,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1824,7 +2060,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1841,7 +2082,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1858,7 +2104,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1875,7 +2126,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1892,7 +2148,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1909,7 +2170,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1926,7 +2192,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1943,7 +2214,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1960,7 +2236,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1977,7 +2258,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -1994,7 +2280,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -2011,7 +2302,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -2028,7 +2324,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -2045,7 +2346,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -2062,7 +2368,12 @@
         "crates/compiler/tests/records/portfolio.rs",
         "sdk/tests/house-session-fixture.cjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/portfolio/application.json"
+        "examples/house-buying/portfolio/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -2143,7 +2454,12 @@
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/signing/check.mjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/signing/application.json"
+        "examples/house-buying/signing/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -2160,7 +2476,12 @@
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/signing/check.mjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/signing/delivery/application.json"
+        "examples/house-buying/signing/delivery/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -2177,7 +2498,12 @@
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/signing/check.mjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/signing/delivery/application.json"
+        "examples/house-buying/signing/delivery/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -2194,7 +2520,12 @@
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/signing/check.mjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/signing/delivery/application.json"
+        "examples/house-buying/signing/delivery/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -2211,7 +2542,12 @@
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/signing/check.mjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/signing/delivery/application.json"
+        "examples/house-buying/signing/delivery/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -2228,7 +2564,12 @@
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/signing/check.mjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/signing/application.json"
+        "examples/house-buying/signing/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -2245,7 +2586,12 @@
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/signing/check.mjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/signing/application.json"
+        "examples/house-buying/signing/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -2262,7 +2608,12 @@
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/signing/check.mjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/signing/application.json"
+        "examples/house-buying/signing/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -2279,7 +2630,12 @@
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/signing/check.mjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/signing/application.json"
+        "examples/house-buying/signing/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -2296,7 +2652,12 @@
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/signing/check.mjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/signing/application.json"
+        "examples/house-buying/signing/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -2313,7 +2674,12 @@
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/signing/check.mjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/signing/application.json"
+        "examples/house-buying/signing/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     },
@@ -2330,7 +2696,12 @@
         "sdk/tests/house-session-fixture.cjs",
         "examples/house-buying/signing/check.mjs",
         "sdk/tests/house-statements.cjs",
-        "examples/house-buying/signing/application.json"
+        "examples/house-buying/signing/application.json",
+        "sdk/tests/house-workspace-bindings.cjs",
+        "sdk/tests/fixtures/house-review/bindings.json",
+        "sdk/tests/fixtures/house-review/portfolio.json",
+        "sdk/tests/fixtures/house-review/proposal.json",
+        "sdk/tests/house-enrolment.test.mjs"
       ],
       "reason": "Compile typed migration and operation plans before synthetic installation. Keep existing databases, operator bindings and signed artifacts intact."
     }

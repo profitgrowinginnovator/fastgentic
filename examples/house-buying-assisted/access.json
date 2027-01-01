@@ -139,32 +139,26 @@
       "tools": []
     }
   },
-  "public": {
-    "matter_portfolio.buyer_findings": [
-      "buyer_findings",
-      "matter_portfolio.buyer_findings@1"
-    ],
-    "matter_portfolio.seller_findings": [
-      "seller_findings",
-      "matter_portfolio.seller_findings@1"
-    ],
-    "matter_portfolio.funding_instruction": [
-      "funding_instruction",
-      "matter_portfolio.funding_instruction@1"
-    ],
-    "matter_portfolio.fixture_instruction": [
-      "fixture_instruction",
-      "matter_portfolio.fixture_instruction@1"
-    ],
-    "matter_portfolio.fixture_reply": [
-      "fixture_reply",
-      "matter_portfolio.fixture_reply@1"
-    ],
-    "matter_portfolio.fixture_revision": [
-      "fixture_revision",
-      "matter_portfolio.fixture_revision@1"
-    ]
-  },
+  "expose": [
+    {
+      "name": "matter_portfolio.buyer_findings"
+    },
+    {
+      "name": "matter_portfolio.seller_findings"
+    },
+    {
+      "name": "matter_portfolio.funding_instruction"
+    },
+    {
+      "name": "matter_portfolio.fixture_instruction"
+    },
+    {
+      "name": "matter_portfolio.fixture_reply"
+    },
+    {
+      "name": "matter_portfolio.fixture_revision"
+    }
+  ],
   "observers": {
     "buyer_conveyancer": "buyer_findings",
     "seller_conveyancer": "seller_findings"

@@ -24,21 +24,14 @@
       "infrastructure": false
     }
   },
-  "profile": {
-    "matter_portfolio.review": [
-      "review",
-      "matter_portfolio.review@1"
-    ]
-  },
+  "expose": [
+    {
+      "name": "matter_portfolio.review"
+    }
+  ],
   "upload": {
-    "authorize": [
-      "submission_open",
-      "matter_portfolio.submission_open@1"
-    ],
-    "record": [
-      "submission_record",
-      "matter_portfolio.submission_record@1"
-    ]
+    "authorize": "matter_portfolio.submission_open",
+    "record": "matter_portfolio.submission_record"
   },
   "grants": {
     "buyer_conveyancer": [

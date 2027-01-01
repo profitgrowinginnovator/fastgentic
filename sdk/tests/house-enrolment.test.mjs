@@ -39,7 +39,12 @@ test("fresh enrolment preserves the pending offer without pre-authorizing effect
       "signing/delivery/schema",
       "clearance/schema",
     ]) {
-      db.exec(plans.lookup(new URL("../../examples/house-buying/",import.meta.url),name));
+      db.exec(
+        plans.lookup(
+          new URL("../../examples/house-buying/", import.meta.url),
+          name,
+        ),
+      );
     }
     db.exec("INSERT INTO sale VALUES('CASE-01','Title','Street',63500000)");
     db.exec(
@@ -97,7 +102,12 @@ test("both sale policies use one ordered schema without seeded business data", (
     db.exec("PRAGMA foreign_keys=ON");
     for (const file of schema) {
       assert.match(file, /^[a-z][a-z0-9_-]*(?:\/[a-z][a-z0-9_-]*)+$/);
-      db.exec(plans.lookup(new URL("../../examples/house-buying/",import.meta.url),file));
+      db.exec(
+        plans.lookup(
+          new URL("../../examples/house-buying/", import.meta.url),
+          file,
+        ),
+      );
     }
     const tables = db
       .prepare("SELECT name FROM sqlite_schema WHERE type='table'")
@@ -158,4 +168,71 @@ test("the enrolled prompt contains a source reference and no copied evidence", a
       /evidence passage/,
     );
   }
+});
+
+test("workspace generation exposes only opt-in exports and retains extra scope checks", async () => {
+  const { default: bind } = await import("./house-workspace-bindings.cjs");
+  const deployment = {
+    identities: { clerk: { actor: "clerk" } },
+    routes: Object.fromEntries(
+      ["reserve", "confirm", "view", "open", "save"].map((name) => [
+        name,
+        { infrastructure: false },
+      ]),
+    ),
+  };
+  const app = {
+    application_id: "inventory",
+    exports: { reserve: {}, confirm: {} },
+    capabilities: Object.fromEntries(
+      Object.keys(deployment.routes).map((name) => [name, {}]),
+    ),
+  };
+  const browser = {
+    actor: "clerk",
+    expose: [{ name: "inventory.reserve", require: "invoke:confirm" }],
+    documents: {
+      read: "inventory.view",
+      revision: { authorize: "inventory.open", record: "inventory.save" },
+    },
+  };
+  const build = () => bind(deployment, [app], browser);
+  assert.deepEqual(build().public, {
+    "inventory.reserve": ["reserve", "inventory.reserve@1", "invoke:confirm"],
+  });
+  assert.deepEqual(build().artifact_upload.revision.authorize, [
+    "open",
+    "inventory.open@1",
+  ]);
+  assert.throws(() => bind(deployment, [app, app], browser));
+  assert.throws(() => bind(deployment, [app], browser, undefined, browser));
+  for (const invalid of [
+    { name: "inventory.open" },
+    { name: "missing.reserve" },
+    { name: "inventory.unknown" },
+    { name: "inventory.reserve", require: "invoke:unknown" },
+    { name: "inventory.reserve", require: "fs:private" },
+  ])
+    assert.throws(() =>
+      bind(deployment, [app], { ...browser, expose: [invalid] }),
+    );
+  deployment.routes.reserve.infrastructure = true;
+  assert.throws(build);
+});
+
+test("fresh installations derive workspace routes without a prepared profile", () => {
+  const inputs = JSON.parse(read("fixtures/house-review/bindings.json"));
+  const sample = JSON.parse(read("fixtures/house-review/portfolio.json"));
+  assert(!Object.hasOwn(inputs, "profile"));
+  assert(!Object.hasOwn(sample, "profile"));
+  assert.deepEqual(
+    inputs.browser.expose.filter((x) => x.require),
+    [
+      {
+        name: "receipt_delivery.delivery_pair",
+        require: "invoke:accept_delivery",
+      },
+    ],
+  );
+  assert.equal(sample.expose[0].name, "matter_portfolio.review");
 });
