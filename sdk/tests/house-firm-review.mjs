@@ -95,7 +95,9 @@ try {
     simulated && process.env.FASTGENTIC_ACTIVATION_STAGE === "resume";
   const tabs = {};
   const reviews = [];
+  const browserDecisions = [];
   context.on("request", (r) => {
+    if (["/presentation-action","/artifact-upload"].includes(new URL(r.url()).pathname)) browserDecisions.push(r.method());
     if (new URL(r.url()).pathname === "/invoke/matter_portfolio.review")
       reviews.push(r.postDataJSON());
   });
@@ -172,6 +174,33 @@ try {
     const panel = page.getByRole("region", { name: "Synthetic participants" });
     const captures = process.env.FASTGENTIC_SIMULATION_CAPTURES || out;
     mkdirSync(captures, { recursive: true, mode: 0o700 });
+    if (read("profile.json").rehearsal && !restored) {
+      // Try to control the fresh rehearsal with a real, unprivileged
+      // participant session. No credentials or response bodies in logs.
+      const invite = readFileSync(join(root, "credentials/website/buyer"),"utf8").trim();
+      const post = (path,token,data) => fetch(new URL(path,url), {
+        method:"POST",redirect:"error",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+        body:JSON.stringify(data),signal:AbortSignal.timeout(10000)
+      });
+      const login=await post("/local-access-token",invite,{});
+      assert.equal(login.status,200);
+      const {access_token}=await login.json();
+      for(const [request,status] of [
+        [{op:"start",revision:0},403],
+        [{op:"interactive",revision:0},403],
+        [{op:"choose",choice:0,revision:0},403],
+        [{op:"pause",revision:9},409],
+        [{op:"join",actor:"estate_agent"},400],
+        [{op:"join",index:1,receipt:"complete"},400],
+      ]){
+        const response=await post("/rehearsal",access_token,request);
+        assert.equal(response.status,status);
+        await response.body.cancel();
+      }
+      assert.equal((await post("/logout",access_token,{})).status,200);
+      assert.equal((await post("/rehearsal",access_token,{op:"join"})).status,401);
+      console.log("Rejected unauthorised, stale, forged and revoked rehearsal requests");
+    }
     if (process.env.FASTGENTIC_TEST_CONFLICT === "1") {
       const { checkConflict } = await import("./house-conflict.mjs");
       await checkConflict({ panel, project, restored, out, reviews });
@@ -346,7 +375,12 @@ try {
       console.log("Synthetic sale", latest.slice(0, 500));
       assert(latest.includes("Simulation complete"));
       assert(latest.includes("Simulated registration recorded"));
-      assert.equal(reviews.length, read("profile.json").rehearsal ? 0 : 2, "Only legacy tabs dispatch reviews. The sale audit checks both signed executions.");
+      // The separate journal audit requires exactly one signed execution
+      // per assignee, including both reviews.
+      if(read("profile.json").rehearsal) {
+        assert.deepEqual(browserDecisions,[]);
+        assert.equal(reviews.length,0);
+      } else assert.equal(reviews.length,2);
       for (const tab of Object.values(tabs))
         await tab.getByText("Simulation complete", { exact: true }).waitFor();
       await page.addScriptTag({

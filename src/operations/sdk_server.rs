@@ -454,7 +454,10 @@ pub(super) fn demo_migrations(profile: &Value) -> Result<Vec<(&Value, u64)>> {
 pub(super) fn migration_pin(profile: &Value) -> Result<String> {
     let plans = demo_migrations(profile)?;
     Ok(hex::encode(<sha2::Sha256 as sha2::Digest>::digest(
-        serde_json::to_vec(&(plans, profile.get("rehearsal")))?,
+        match profile.get("rehearsal") {
+            Some(plan) => serde_json::to_vec(&("rehearsal-v1", plans, plan))?,
+            None => serde_json::to_vec(&plans)?,
+        },
     )))
 }
 

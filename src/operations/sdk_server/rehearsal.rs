@@ -9,10 +9,16 @@ use std::{
     collections::{BTreeMap, BTreeSet},
 };
 
+#[track_caller]
 fn check(ok: bool) -> Result<()> {
     if ok {
         Ok(())
     } else {
+        #[cfg(debug_assertions)]
+        eprintln!(
+            "Rejected rehearsal check at line {}",
+            std::panic::Location::caller().line()
+        );
         Err("unverified synthetic instruction".into())
     }
 }
@@ -360,7 +366,10 @@ impl Participant<'_> {
             .server
             .dispatch_authenticated(Some(auth), self.actor.into(), path.into(), data, key)
             .await?;
-        check(response.status().is_success())?;
+        if !response.status().is_success() {
+            eprintln!("Rehearsal dispatch returned {}", response.status().as_u16());
+            return Err("rehearsal dispatch rejected".into());
+        }
         Ok(Limited::new(response.into_body(), 2 << 20)
             .collect()
             .await
@@ -481,12 +490,22 @@ impl Participant<'_> {
         let source = binding.get("source").unwrap_or(&self.board.plan["detail"]);
         let task = string(step, "task")?;
         let mut fields = self.read(source, &json!({(key):case})).await?;
-        for _ in 0..20 {
+        // Delivery may still be awaiting the independent receiver. Only
+        // re-read the offered task, never repeat signing or dispatch.
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(150);
+        for _ in 0..50 {
+            if tokio::time::Instant::now() >= deadline {
+                break;
+            }
             if fields[task].as_str().is_some_and(|s| !s.is_empty()) {
                 break;
             }
             tokio::time::sleep(Duration::from_secs(2)).await;
             fields = self.read(source, &json!({(key):case})).await?;
+        }
+        if fields[task].as_str().is_none_or(str::is_empty) {
+            eprintln!("Assigned task did not become available");
+            return Err("missing assigned task".into());
         }
         check(step.get("summary").is_none_or(|v| v == &fields["summary"]))?;
         let input: Value = serde_json::from_str(string(&fields, task)?)?;

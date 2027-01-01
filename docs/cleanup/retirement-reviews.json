@@ -6,7 +6,7 @@
     "compatibility": "Retain historical data, released artifacts and portfolio detail readers.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "544816c695f6389965cb5efbafd9658bbd6d5506a21e2984f5120e89ddf4f918"
+    "sha256": "ed574fae1a5b0c01dc44d140a3f917e3843ab1b0b2194dc6e9df20791465b3bf"
   },
   {
     "path": "examples/house-buying/portfolio/statements/settlement_receipt.sql",
@@ -15,7 +15,7 @@
     "compatibility": "Retain historical data, released artifacts and portfolio detail readers.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "34c5622534e73b36649d52b8ad12357cb78ec6131cb44d2c1dd1192bca258596"
+    "sha256": "32ff3351375215b0742fc5318906c89ef674b898293c6b0f0e27e29138654291"
   },
   {
     "path": "examples/house-buying/portfolio/statements/settlement_record.sql",
@@ -24,7 +24,7 @@
     "compatibility": "Retain historical data, released artifacts and portfolio detail readers.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "10d821ada740a20772371514341c3320540d726a6e2088f5fbace8bd8df1f546"
+    "sha256": "828145045de2c1c7847655d978b7c6a2cbf0b86b0882178d64f4f60d1ac62bde"
   },
   {
     "path": "examples/house-buying/portfolio/statements/matter_detail.sql",
@@ -276,7 +276,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "e929eed4e211b68b5e4057976259b1cbf9a1671ad19f50ad56f49d62dc351c1a"
+    "sha256": "4c133082dbf670ddf0f6d3481640cbc835b0dd1cb885225e940ff9fb229f6119"
   },
   {
     "path": "examples/house-buying/portfolio/statements/settlement_apply.sql",
@@ -285,7 +285,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "63aaf8f3264ec3e992147eaf872776bc6cd9a5f0dfa963ab868efd5f2283e0ec"
+    "sha256": "fd2d144b4baabb65f1bbd2bb78b3da8829ee997c42c2da2dbd148945384fa65e"
   },
   {
     "path": "examples/house-buying/portfolio/statements/settlement_result.sql",
@@ -294,7 +294,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "24bd810c533163f2d02c58514874a9958eae0ecd0e7b7ca749363e9b81828430"
+    "sha256": "b781476d2649943e59bfa6d9aba23687f2a8ab7b9999d59e348aae36a7c1a525"
   },
   {
     "path": "examples/house-buying/clearance/statements/clearance_check.sql",
@@ -303,7 +303,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "090476cfa2fbe41c541ec2d5521dfdb4d409fc0006f054c7b3bbd5cb21af8902"
+    "sha256": "a520103fd111e66e4724abcd242768f238fbdaf4e4b57cf5763b90e0fafdc252"
   },
   {
     "path": "examples/house-buying/clearance/statements/clearance_apply.sql",
@@ -312,7 +312,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "f673ae4efc8f1b7bb76e37cc85017b27d2feed4c3849058be2b67faa75337259"
+    "sha256": "121ce16e596d533de57b63b156c8c641dd02cd67f534786b2187f5ecc5343715"
   },
   {
     "path": "examples/house-buying/clearance/statements/clearance_result.sql",
@@ -321,7 +321,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "78e155819764cc3d08ae9118cfcb39b4a71172bc0705e3146a4f911f010c4dc7"
+    "sha256": "4b7cb84f6cd37fde0a036c0540d5d9f8e902f26ecfd95ce7f4736717193f7651"
   },
   {
     "path": "examples/house-buying/coordinator/statements/complete_set.sql",
@@ -573,7 +573,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "93b032d2683709b3ac1a0fd8b6878c20f121e22df9a58155a9c206aa2860f2b2"
+    "sha256": "b046a63f2fc3c985002e73a3a3fbd13bb0d4bcf3f2aae5aed23864751e9009f3"
   },
   {
     "path": "examples/house-buying/clearance/statements/clearance_tasks.sql",
@@ -582,7 +582,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "29d13b4f18b3b7ddb4bc6b6b79227c352bbf386888472b85a5a28b95c4b7f445"
+    "sha256": "0f063b9a3f05e385ab6a3842ca06198aa6140e085c3ac8c3db56c7b5057b4d08"
   },
   {
     "path": "examples/house-buying/coordinator/schema.sql",
@@ -591,7 +591,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "ba271c86e458a1a80168d1f88885a44bdde85ede1c5dbafe9987caf8b3645169"
+    "sha256": "76bc7f398180d76ee6726a2860d2c543c00eb68ae180a9c6133abb0707ca273d"
   },
   {
     "path": "examples/house-buying/coordinator/statements/accept.sql",
@@ -600,7 +600,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "6d1ca1e188da26e2d5bfcb7650b99d0f8f736eebd066fbbcb10e77e01eae9693"
+    "sha256": "eaaa699201f5bfbc6707a1980844b602fe822e38100021c45f52d4e874547f19"
   },
   {
     "path": "examples/house-buying/coordinator/statements/accepted.sql",
@@ -609,7 +609,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "672dd415b1f5b1a289fc35f25276eda8c66e9eaeede674ec98b608c87e5b072b"
+    "sha256": "cfa235c2f0a6cc0522890fedf06086a17cbe7c355a0f94687e6b369c687e87f9"
   },
   {
     "path": "examples/house-buying/coordinator/statements/buyer_legal_get.sql",
@@ -618,7 +618,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "44a260ce996eea28af7bbcc8173ec765adb3b44af286be12ecaf1cbd133d495a"
+    "sha256": "939eb670147951933aa9a7ddbbd85d6f19e4673063458f34ffd5960a76b01801"
   },
   {
     "path": "examples/house-buying/coordinator/statements/buyer_legal_set.sql",
@@ -627,7 +627,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "05bc024d1426a6e4909b23f8716667b0c1db05f98ecc2714bbeb8c4254f7e99a"
+    "sha256": "dffed70e1fbea5c831f1100cebc4905b8ea803aa1f0378d7f87ea6ba59ca2b02"
   },
   {
     "path": "examples/house-buying/coordinator/statements/case_blockers_get.sql",
@@ -636,7 +636,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "6a9ae36f16df3f0fbb842af51d09cdb72c6e62fcf40852227294a7ba52727ac6"
+    "sha256": "2a5bc160a3c1cc9607f06cfa386404f59ffaf3b9fa44746239045f87ac8e1651"
   },
   {
     "path": "examples/house-buying/coordinator/statements/case_status_get.sql",
@@ -645,7 +645,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "52078271ec9605dd4a3788ee61ebf451d7703f4f253b5886dd707ef8943a3f4c"
+    "sha256": "52b81a6b9ac62612b08d73ea4d8aecbee67b3c664748f17af45b5c2f301256f4"
   },
   {
     "path": "examples/house-buying/coordinator/statements/create_case_set.sql",
@@ -654,7 +654,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "e0c7ae62729ec555cdf33aecff6bf08fd365ce67dbef498e66cc233e6dffc53e"
+    "sha256": "94e5520663125f10e9970c38711ec8a09b6dc5cf48994e4a6fcab7d0c6443780"
   },
   {
     "path": "examples/house-buying/coordinator/statements/date_reached_get.sql",
@@ -663,7 +663,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "2260ac69a5cecc408cd2b14f75ec24321a1f8398a98e88a36558dd63f7f8c509"
+    "sha256": "024567603a653c15495e7838a7e18c7120343cd08bfc21d7d2d39a7cf8e938d0"
   },
   {
     "path": "examples/house-buying/coordinator/statements/date_reached_set.sql",
@@ -672,7 +672,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "1f0c7c2db85dd6c685648e0c8e1eb6219aefa2730409ed7608ecbc3813e0f330"
+    "sha256": "954d9b4b0f721950f70a385777a84dc18e1c3784f9ed1e76face4003f717c264"
   },
   {
     "path": "examples/house-buying/coordinator/statements/exchange_set.sql",
@@ -681,7 +681,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "f5d382598032133c85d29d027dcb614a75c42ab9c442dd65749ce7874c018459"
+    "sha256": "0448c762dce2c95ff90bcafe58eee2ce4c3b54b0ba5cc2172c1403e3ffc00531"
   },
   {
     "path": "examples/house-buying/coordinator/statements/instruct_buyer_set.sql",
@@ -690,7 +690,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "d02a062e0eeaf9b9f779d149ac64c39984793c4de61664323433ffc21bdd2d64"
+    "sha256": "fc4613244aed8d4f8e36b2233ab4453bf5abe5163b98d4d2f0600ccf5241c599"
   },
   {
     "path": "examples/house-buying/coordinator/statements/instruct_seller_set.sql",
@@ -699,7 +699,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "e87c7633f9f623ea5af5377956bcf2dea101173f34e10fc8dd035cac08686f84"
+    "sha256": "325544f398e4628c5463dae6a479d83f9cd1a85449c04abd6126aad511e093ca"
   },
   {
     "path": "examples/house-buying/coordinator/statements/receive_proposal.sql",
@@ -708,7 +708,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "7037f3ef1cf2b675848a513e19b5a3ade17d1d320a3aa41c70147e10c77d7814"
+    "sha256": "e5b5a0f0c7a2fdd14ec6489a7ce9e50c83cf017ac6fa0970946d01bda9aafb79"
   },
   {
     "path": "examples/house-buying/coordinator/statements/reconcile_set.sql",
@@ -717,7 +717,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "29bcc2961c53e10512e9f991ce05a284701d866396aa2bc42f3721559b831f79"
+    "sha256": "178032c395ee0cbe09761cd5924c82d2b1df3c07ca01f8829341ee1ce94ffb92"
   },
   {
     "path": "examples/house-buying/coordinator/statements/report_fraud_set.sql",
@@ -726,7 +726,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "e15150bd964cce708a2b87d91d3ee319d3129a032128e993cd1456dc43ea4b7f"
+    "sha256": "ff44f98031b079c0231d9d93b569df73d388cdef67ed3c8ca3a8949b8078ef54"
   },
   {
     "path": "examples/house-buying/coordinator/statements/require_proposal.sql",
@@ -735,7 +735,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "6801b11ce649c8d8c734ddc0d8a644113a9bffcf8362785a9f84a7d4f4f2e56e"
+    "sha256": "8f05ebf909c20b6f1cfeb74c97c01dae02fdfcfc031f656a306c5216aed990dc"
   },
   {
     "path": "examples/house-buying/coordinator/statements/seller_legal_get.sql",
@@ -744,7 +744,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "645ba8c67ce8e8ef04e2e097e8dda8292488b8ac0556dc1d7285898c69474b93"
+    "sha256": "dc12d612197fd7e2c3c4ce590f99066f26d1b310d0cc2df94293d46c1b303784"
   },
   {
     "path": "examples/house-buying/coordinator/statements/seller_legal_set.sql",
@@ -753,7 +753,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "30c39ebaea6877845c58608e123f7aea5352324d7a74896a2ec7196319227216"
+    "sha256": "653248d6a5b8c97dc87d6275fe64038c3c86c2a683ddd8de095446ff3eeda076"
   },
   {
     "path": "examples/house-buying/coordinator/statements/set_date_set.sql",
@@ -762,7 +762,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "16a2d13b059fa1bd698cd7102f03a5264771e18acd253a84d6fd54511ff0e0dd"
+    "sha256": "68f6a4d146b45e4f80c52521279a8d44d8ed1646f1f5b0c34f9d4d919add9fb8"
   },
   {
     "path": "examples/house-buying/coordinator/statements/supersede.sql",
@@ -771,7 +771,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "3c7aeaa9a2cf785e40927082dea6398fb7137327cf514a2734ea8c8c3239f127"
+    "sha256": "419868fbae1167e60f9d7dc9c40e838c99e68718e4695bde745be13bf5abf4b0"
   },
   {
     "path": "examples/house-buying/coordinator/statements/verify_payee_set.sql",
@@ -780,7 +780,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "a3a770749656b61a35b27b57cdd1be9a094de57bca8139759d235bae6092d0be"
+    "sha256": "54c9e18c5a25d65dde730c1c8bff69443ee90a1bc1a0206e119e4d58fcf9eac5"
   },
   {
     "path": "examples/house-buying/knowledge/review/grants.sql",
@@ -843,7 +843,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "e2bc39c418d65496ae03a379e579b5d4cc2f7bae8fe712d36d5adeae19d1e0d0"
+    "sha256": "f895dacad56cedcddf77c68a12d32a9f4937ae507c7accb65beac89818462cb1"
   },
   {
     "path": "examples/house-buying/portfolio/document-assets.sql",
@@ -852,7 +852,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "9969a61f2b2fca8b54f61983c18ba92ee7e5e1c2038f6dafef3decf6d0b460c9"
+    "sha256": "9f0516927fe20dccf524e41109cc0257cc67b3cbc68b3c5e37bce51d82755180"
   },
   {
     "path": "examples/house-buying/portfolio/document-publications.sql",
@@ -861,7 +861,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "95331dd6ad1d9111aca97ab72e2056a9566769ef707f46d87006fec24fe7107a"
+    "sha256": "cb0d85a7c8506f5b0e3870d17e52303b3124f99a29a985453ade361d0c1e0ffd"
   },
   {
     "path": "examples/house-buying/portfolio/document-reviews.sql",
@@ -870,7 +870,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "53276c0ecdcec8e4a30d5766b7ded2df353bc869881f5edfe4b1bd68e7d51fb6"
+    "sha256": "96f543a0de5ee4733cf9d36b6d0f0a85c4d81f766587c51713a6b7052bebd31e"
   },
   {
     "path": "examples/house-buying/portfolio/document-submissions.sql",
@@ -879,7 +879,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "d57968faf671534613f9544f7357ff0fc704c05af4717bb6c56b632ddadfcffa"
+    "sha256": "a02dbb8491c4909f30a4aa9dd1d4a6be1c2f552fdaa138b174fa4cecb7062752"
   },
   {
     "path": "examples/house-buying/portfolio/documents.sql",
@@ -888,7 +888,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "52d9aec5383ceea423f5fe17fedf5e8e6aade2787c86f4146a405f11a13d4b24"
+    "sha256": "1a71a9e78cd2d2b047ae8bff782858d4f80605a4c49fc90dccf1a4130971ec1b"
   },
   {
     "path": "examples/house-buying/portfolio/membership.sql",
@@ -897,7 +897,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "0c8edcabe649bd1dc138ac5c7a46b01d0f449c7c9290ae91730f9c66fe92ae0c"
+    "sha256": "7227509e8efc599e54f563e87f2bbdebe3040f9939fc30d903750fc225e729f3"
   },
   {
     "path": "examples/house-buying/portfolio/offer-decisions.sql",
@@ -906,7 +906,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "e7437edf9c4e621e340f63cabd8bd22b029150d92bd02f2b35c5f91e2b78c668"
+    "sha256": "4bb578140e4b063cda09ff96c21c75f109ba1e41047f3d67d9ae1c2a53c77c51"
   },
   {
     "path": "examples/house-buying/portfolio/settlement-tasks.sql",
@@ -915,7 +915,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "10f2fe12e8661de21877e2566d6652d63d491d8afa8b3146b3a3388a0fbff5d7"
+    "sha256": "bd18f591328339a5abb2f570b88e177818f91cb5b5e3737a09c3fc2d15560265"
   },
   {
     "path": "examples/house-buying/portfolio/statements/document_approval_open.sql",
@@ -924,7 +924,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "b899fe8c7586b1f755285afb719349ce44e8579661c1334e27c64f53473ed678"
+    "sha256": "689fe8570ceb5563cb114d74881930216843ca71538b6497c9a991fcd3f438ac"
   },
   {
     "path": "examples/house-buying/portfolio/statements/document_approval_receipt.sql",
@@ -933,7 +933,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "634eb0c7b9cb14f4dd13eb99ffd8333864c74508beb6ccf1bfa6586ffd2e495d"
+    "sha256": "ee132edf8ed8ad03c68c63288908dd56b751a27345b5e2e42fb596da16ac6a45"
   },
   {
     "path": "examples/house-buying/portfolio/statements/document_approval_record.sql",
@@ -942,7 +942,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "5f1202880130dc9fb31929696567b034e146db4bebc16f209a4b8d77e894c68e"
+    "sha256": "001244d3f7ff4e1d59d427549865c10f674ec30ce16cec31af683f9fe3b07699"
   },
   {
     "path": "examples/house-buying/portfolio/statements/document_publication_open.sql",
@@ -951,7 +951,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "c2f653089d932df92538b84b2d7e09a41868a6d438e0ac057f6a6e3860ee5b8c"
+    "sha256": "2c44a12eae39473828a45de57529448c677c0a8abb448222709c6f2fbf6ca34a"
   },
   {
     "path": "examples/house-buying/portfolio/statements/document_publication_receipt.sql",
@@ -960,7 +960,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "a48801735fdb779098a84c790a44bdc547bd7101dc2f0dda73ab2ccd46017a98"
+    "sha256": "1a3cbdbddabab506d68d812b6e05edf8b851f28239ed5100febe32e6cf4af3f6"
   },
   {
     "path": "examples/house-buying/portfolio/statements/document_publication_record.sql",
@@ -969,7 +969,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "0fe87ba7b5b63b2d253b7a0056085d3fa539ea5920c0eb7fb50d1d0b8e1386af"
+    "sha256": "4c95e1730998c466004a4d0262499016208b46cc923e4d798d37ec0076a3b671"
   },
   {
     "path": "examples/house-buying/portfolio/statements/document_review_open.sql",
@@ -978,7 +978,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "a659950af9dfab4fe63dda88229099637edc52eaa6c5134294a2bd7858f4168e"
+    "sha256": "c7c36fcea33bc152cd034cbfc1ee1b2b00c81544b944245827598b55fe8f9e3d"
   },
   {
     "path": "examples/house-buying/portfolio/statements/document_review_receipt.sql",
@@ -987,7 +987,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "40862416e0dfd063af1da392e6c2f77b97cc1cb6fa89993a5bb7dc57d10ef0c0"
+    "sha256": "20dd8d0bd154081911a19ce21333929a7c85ed3cb1c27cff987cc4f6a5d89fb5"
   },
   {
     "path": "examples/house-buying/portfolio/statements/document_review_record.sql",
@@ -996,7 +996,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "fefe7e86e8338cebb49171e31bbbf89d5a402a974573ac3ea060d6d0e41d9b72"
+    "sha256": "23c6aa73f85d4e840506feb875aa5e2be47e80bace21e96ad9d993e23fb2293d"
   },
   {
     "path": "examples/house-buying/portfolio/statements/document_submission_open.sql",
@@ -1005,7 +1005,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "fe24e342bac2382cbfb8347d5e43539bd359c758845f611bb9553354173ab435"
+    "sha256": "70071ef74bb7a6cb1935ceeda46b5639ef60568b0f3ff189ac34a63ead1b8984"
   },
   {
     "path": "examples/house-buying/portfolio/statements/document_submission_receipt.sql",
@@ -1014,7 +1014,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "12e20cd37f9549af7531a39d6fa5ddc64a79ec128184b651214b8b12b1bc3b25"
+    "sha256": "e75b80f51bb5e295201ca57cc89ef592be969c005963192e75371292dbefb6c6"
   },
   {
     "path": "examples/house-buying/portfolio/statements/document_submission_record.sql",
@@ -1023,7 +1023,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "b0f447995a3010b74c9d51596521446bb2d54761db49aad1f0e7e5000d794688"
+    "sha256": "8c1e0fb5b14591afbfae27a59643d97b08911f4518c2818e86a87caffedf924c"
   },
   {
     "path": "examples/house-buying/portfolio/statements/matter_detail_price.sql",
@@ -1032,7 +1032,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "a1270c34f83e984684c78a108fdf67aa4c96d7722a24fb3694c285eba95e7c35"
+    "sha256": "77bcaca58c49daf0afa6698ba87e1fc4a2a29524e20b92c5f5e98a4e9715f78f"
   },
   {
     "path": "examples/house-buying/portfolio/statements/matter_document.sql",
@@ -1041,7 +1041,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "77ab2c5e43d8729fe52d1fdc1af0f22cf07c5b2b0a77292740c210a2f27dbdf4"
+    "sha256": "4d70490ae6ca91483422bb454e174042c48a90c180958cb2eda5318e7b5c5ae0"
   },
   {
     "path": "examples/house-buying/portfolio/statements/matter_document_asset.sql",
@@ -1050,7 +1050,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "850dfaf2549b5272f15d01c8bc2741dd81f6a96601f949a1a3bfda7f37b9b98e"
+    "sha256": "382f28873bdda91b85d21502befac9d2e2b4c8ffb1d42286f82f6083acad9b66"
   },
   {
     "path": "examples/house-buying/portfolio/statements/matter_documents.sql",
@@ -1059,7 +1059,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "e93cbf5a24e7bccc03e7456b68217ca001c875beb845ed1ad9641ecd9d6fe2b4"
+    "sha256": "3a0b529ffc7f6b47dcb28056eb204a4e66569dee7ea0e477744702d8a5bc8314"
   },
   {
     "path": "examples/house-buying/portfolio/statements/matter_page.sql",
@@ -1068,7 +1068,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "71c14304adb419834460c12a31a2b7c3f59ce9746371f4cb549a3deeb8b218e4"
+    "sha256": "3ced2f3494f232829699de674d889b687a303bd968da0f7680316fce5c80d46b"
   },
   {
     "path": "examples/house-buying/portfolio/statements/price_open.sql",
@@ -1077,7 +1077,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "978a194f8858db45a21fc63e1882ee6c6674855dae30782eb11937d89efd1e35"
+    "sha256": "1130235f09049ef92b4d775ba2125f94fbe2e24bcf3391e2f2dcf4b23ddd4254"
   },
   {
     "path": "examples/house-buying/portfolio/statements/price_receipt.sql",
@@ -1086,7 +1086,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "39474ea07b19e98cb1796fccc49b69e208f2a7fe6effe20933863948652ddd3e"
+    "sha256": "209341fcebd918e38877256248fe0e541c7ce3963c242ee5cb5ce9b948fcb192"
   },
   {
     "path": "examples/house-buying/portfolio/statements/price_record.sql",
@@ -1095,7 +1095,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "a72bae5480689f89df32b1b152490e6cea0373c83d24b9aa37c4f85e9c68b657"
+    "sha256": "9c0cfa4e672fde5d324dc309b23d3063c04ef46528a44414677a8eb2e8279327"
   },
   {
     "path": "examples/house-buying/portfolio/statements/workspace_entry.sql",
@@ -1104,7 +1104,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "659f8c322f4d6212bf582d6e692d29a945e7de4089f6eb036ae618b9e207047a"
+    "sha256": "5a6a4d5c2153615c4336636dcb1b6cb785462d0bd0678d06adb49edc9b34677e"
   },
   {
     "path": "examples/house-buying/portfolio/workspace-entry.sql",
@@ -1113,7 +1113,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "f3b99b38ba85a2c5b471fe6c64800a1cbe7d056ba2753af6a2848f9ce38477f5"
+    "sha256": "9333c2a75dd24023c4c0e95f15cd906089b0bc8c399f0ca435e4da48da7c8376"
   },
   {
     "path": "examples/house-buying/sellerfirm/schema.sql",
@@ -1158,7 +1158,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "24fc551a5973d2a4851597c5b7f1b64796ebcbbe781afe581a738e050e9d27dc"
+    "sha256": "456288dd20fa361afabe6b69367a5da832e59b4b69a51d76c6728b7f776804ca"
   },
   {
     "path": "examples/house-buying/signing/delivery/schema.sql",
@@ -1167,7 +1167,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "9052747e73a2cb1b260807cf69d8f465daecdf8d296e921ebea011f0b51fc5e5"
+    "sha256": "b9f4575581de68bdaad76b762ebaa6cd9d8df55d01508385a91e3fbe97ea8fe2"
   },
   {
     "path": "examples/house-buying/signing/delivery/statements/delivery_pair.sql",
@@ -1176,7 +1176,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "7b5fa4d770f15e200d1db68d86d930453c3aa7c389b5a5556af897b8e91074f5"
+    "sha256": "80eb1ddda77016e50181fb2f22c438253191f5e83e3703fc80cdd41b075dc173"
   },
   {
     "path": "examples/house-buying/signing/delivery/statements/delivery_record.sql",
@@ -1185,7 +1185,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "d9b716268fe3a42ed685deb05268030dce078e48ae7966786524c0371ee53d18"
+    "sha256": "b66be5b8bdae369358f8f11c3e185918680cdef4ac22125de19dd22b23adfc9c"
   },
   {
     "path": "examples/house-buying/signing/delivery/statements/delivery_result.sql",
@@ -1194,7 +1194,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "8ee908a9c9ce443975d34203aed4bab3b2d2aea6255284cb68255f3ac431c12f"
+    "sha256": "66d13722443d26e9468c8749c618e38ae9d6de63b593eb1374a181987811a1e5"
   },
   {
     "path": "examples/house-buying/signing/statements/revision_open.sql",
@@ -1203,7 +1203,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "8336d74ec8a049b0761d680228b10bde8cbd6690d6b6ebe99ef7a73d9f52f575"
+    "sha256": "6e2a073ace4c7bf885aad75c12492873c37af6db16686be7e180b3d11bd3ad4a"
   },
   {
     "path": "examples/house-buying/signing/statements/revision_receipt.sql",
@@ -1212,7 +1212,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "40c1ce89aa45e112d2d4e2d44b2bbd8998d5840a7db0ab584dc0a237003a158a"
+    "sha256": "933e63dedeb489b458aa46fe87b53b743458eb8a1516e19a8e0e1d2b61fc75fc"
   },
   {
     "path": "examples/house-buying/signing/statements/revision_record.sql",
@@ -1221,7 +1221,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "1770b6dabb994de09f2056f49a7ccc9f5c7fa8f784991174211ea83e99ab0d75"
+    "sha256": "a429573bf83b74e17022adf25275dbdd88172aac54f718607885f00ecb91085e"
   },
   {
     "path": "examples/house-buying/signing/statements/signature_check.sql",
@@ -1230,7 +1230,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "47679d97e9eae44a4d52765979b117444366979a48182825092ed6db2b35bb1d"
+    "sha256": "fb68341d81859f45e93426f1e295c7eec49b78dedefc9b1bd966bff8c2c90742"
   },
   {
     "path": "examples/house-buying/signing/statements/signature_record.sql",
@@ -1239,7 +1239,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "78940fc6c994d21a3d9f71cdb1432633d75bad7fa960cefc6b45cce655ffe4fa"
+    "sha256": "0298dfa5b1c1b8d6041313b96da98d493cc08b7bce1fd7c11df46e233d103d38"
   },
   {
     "path": "examples/house-buying/signing/statements/signature_result.sql",
@@ -1248,7 +1248,7 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "4f9b866549e6b8365a50e1ec07105d6c1c213b16dc766aa1cf3656359f63dafc"
+    "sha256": "955a16173d9eed7f707df261e69a88a5395debecb1ed814a934847164d037059"
   },
   {
     "path": "examples/house-buying/signing/statements/signature_tasks.sql",
@@ -1257,6 +1257,6 @@
     "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/house-record-plans.md",
-    "sha256": "374a5e0bce32e42465f34b372450e611131dbda8fdecaeafd228ceab84db6579"
+    "sha256": "73be88557e63e2281f085f7159fcc15d6408be7e73d135346b5877e5d43aab58"
   }
 ]

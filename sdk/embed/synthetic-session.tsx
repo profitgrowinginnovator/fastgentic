@@ -34,6 +34,7 @@ export function SyntheticSession({
     history?: string[];
     hold?: string;
     busy?: boolean;
+    disconnected?: boolean;
   }>({
     phase: "starting",
     index: 0,
@@ -45,26 +46,32 @@ export function SyntheticSession({
     let revision: number | undefined;
     let phase: Phase = "ready";
     let sending = false;
+    let disconnected = false;
     const request = async (
       data: Parameters<FastgenticClient["rehearsal"]>[0],
     ) => {
       const result = await client.rehearsal(data, signal);
       if (
         signal.aborted ||
-        (revision !== undefined && revision >= result.revision)
+        (revision !== undefined &&
+          (revision > result.revision ||
+            (!disconnected && revision === result.revision)))
       )
         return;
+      disconnected = false;
       revision = result.revision;
       phase = result.phase === "resuming" ? "paused" : (result.phase as Phase);
       set({ ...result, phase });
     };
-    const stop = () => {
-      if (signal.aborted) return;
-      lifetime.abort();
-      set((previous) => ({ ...previous, phase: "stopped" }));
+    const disconnectedFromGateway = () => {
+      if (signal.aborted || ["complete", "held", "stopped"].includes(phase))
+        return;
+      disconnected = true;
+      set((previous) => ({ ...previous, disconnected: true }));
     };
     click.current = async (choice) => {
-      if (signal.aborted || sending || revision === undefined) return;
+      if (signal.aborted || disconnected || sending || revision === undefined)
+        return;
       sending = true;
       try {
         if (choice >= 0) await request({ op: "choose", revision, choice });
@@ -81,19 +88,31 @@ export function SyntheticSession({
             revision,
           });
       } catch {
-        stop();
+        // The operation may have committed before the connection failed.
+        // Read the authoritative revision. Never resend a decision.
+        try {
+          await request({ op: "join" });
+        } catch {
+          disconnectedFromGateway();
+        }
       } finally {
         sending = false;
       }
     };
     void (async () => {
       while (!signal.aborted) {
-        await request({ op: "join", revision });
+        try {
+          await request({ op: "join", revision });
+        } catch {
+          disconnectedFromGateway();
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+          continue;
+        }
         if (["complete", "held", "stopped"].includes(phase)) break;
         if (phase === "ready")
           await new Promise((resolve) => setTimeout(resolve, 1000));
       }
-    })().catch(stop);
+    })();
     return () => lifetime.abort();
   }, [client, actor, plan, controller]);
   const { phase, index, interactive } = state;
@@ -102,7 +121,8 @@ export function SyntheticSession({
   const current = steps[index];
   const decision =
     interactive && phase === "active" ? current?.decision : undefined;
-  const mine = decision && actor === current.actor && !state.busy;
+  const mine =
+    !state.disconnected && decision && actor === current.actor && !state.busy;
   const complete = phase === "complete",
     stopped = phase === "stopped",
     held = phase === "held";
@@ -149,46 +169,52 @@ export function SyntheticSession({
     return id;
   }
   const waiting = ui?.people[current?.actor];
-  const status = complete
-    ? "Simulation complete"
-    : stopped
-      ? "Simulation stopped"
-      : held
-        ? (ui?.labels.held ?? "On hold")
-        : phase === "ready"
-          ? "Ready for simulation"
-          : phase === "starting"
-            ? "Connecting participants"
-            : phase === "pausing"
-              ? "Pausing after this step"
-              : phase === "paused"
-                ? "Paused"
-                : decision
-                  ? mine
-                    ? waiting + " · Your decision"
-                    : state.busy
-                      ? "Recording decision"
-                      : "Waiting for " + waiting
-                  : "Working · " + index + " of " + steps.length;
-  const description =
-    state.hold ||
-    (stopped
-      ? "Check participant tabs and evidence before continuing. No automatic retry."
-      : phase === "ready" && ui
-        ? controller
-          ? ui.labels.controller
-          : ui.labels.participant
-        : decision
-          ? mine
-            ? decision.text
-            : state.busy
-              ? "Checking your instruction against the current record."
-              : "Work continues when the assigned participant responds."
-          : plan.notice);
+  const status = state.disconnected
+    ? "Connection lost"
+    : complete
+      ? "Simulation complete"
+      : stopped
+        ? "Simulation stopped"
+        : held
+          ? (ui?.labels.held ?? "On hold")
+          : phase === "ready"
+            ? "Ready for simulation"
+            : phase === "starting"
+              ? "Connecting participants"
+              : phase === "pausing"
+                ? "Pausing after this step"
+                : phase === "paused"
+                  ? "Paused"
+                  : decision
+                    ? mine
+                      ? waiting + " · Your decision"
+                      : state.busy
+                        ? "Recording decision"
+                        : "Waiting for " + waiting
+                    : "Working · " + index + " of " + steps.length;
+  const description = state.disconnected
+    ? "Checking the current status. Work may still be running."
+    : state.hold ||
+      (stopped
+        ? "Check participant tabs and evidence before continuing. No automatic retry."
+        : phase === "ready" && ui
+          ? controller
+            ? ui.labels.controller
+            : ui.labels.participant
+          : decision
+            ? mine
+              ? decision.text
+              : state.busy
+                ? "Checking your instruction against the current record."
+                : "Work continues when the assigned participant responds."
+            : plan.notice);
   const parts = [
     add("status", "StatusBadge", {
       label: status,
-      tone: held || stopped || decision ? "warning" : "success",
+      tone:
+        state.disconnected || held || stopped || decision
+          ? "warning"
+          : "success",
     }),
     answer("detail", description),
   ];
@@ -202,7 +228,7 @@ export function SyntheticSession({
       );
     decision.choices.forEach((c, i) => parts.push(button(c.label, i)));
   }
-  if (controller) {
+  if (controller && !state.disconnected) {
     if (phase === "ready") {
       if (ui) parts.push(button(ui.labels.start, -2));
       parts.push(button("Start simulation", -1));
@@ -228,26 +254,30 @@ export function SyntheticSession({
         const latest = history.find((t) =>
           steps.some((s) => s.actor === id && s.title === t),
         );
-        const text = complete
-          ? (latest ?? "Complete")
-          : held || stopped
-            ? "No further action."
-            : phase === "ready"
-              ? "Standing by"
-              : ((interactive
-                  ? (current?.updates?.[id] ?? ui?.updates[stage]?.[i])
-                  : undefined) ??
-                latest ??
-                "Waiting for instructions");
+        const text = state.disconnected
+          ? "Waiting for an update."
+          : complete
+            ? (latest ?? "Complete")
+            : held || stopped
+              ? "No further action."
+              : phase === "ready"
+                ? "Standing by"
+                : ((interactive
+                    ? (current?.updates?.[id] ?? ui?.updates[stage]?.[i])
+                    : undefined) ??
+                  latest ??
+                  "Waiting for instructions");
         return add("agent" + i, "Card", { title }, [
           add("mode" + i, "StatusBadge", {
-            label: complete
-              ? "Finished"
-              : held || stopped || phase === "paused"
-                ? "On hold"
-                : active && current.actor === id
-                  ? "Working"
-                  : "Automated",
+            label: state.disconnected
+              ? "Unknown"
+              : complete
+                ? "Finished"
+                : held || stopped || phase === "paused"
+                  ? "On hold"
+                  : active && current.actor === id
+                    ? "Working"
+                    : "Automated",
             tone: "neutral",
           }),
           answer("work" + i, text),
