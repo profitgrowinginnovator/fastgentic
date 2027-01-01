@@ -151,3 +151,62 @@ test("unrelated scoped inventory enforces atomic reservation, partial uniqueness
     );
   }
 });
+
+import { mkdtempSync, rmSync, appendFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { installFundingSources } from "../../examples/house-buying/portal/funding-source.mjs";
+import { installLegalLeases } from "../../examples/federation/readiness-lease.mjs";
+
+test("profile-specific operations bind grants to their final bytes", (t) => {
+  for (const [dir, app, edit, routes] of [
+    ["buyerfunding", "application", installFundingSources, ["confirm_source"]],
+    [
+      "coordinator",
+      "records",
+      installLegalLeases,
+      ["buyer_legal", "seller_legal"],
+    ],
+  ]) {
+    const stage = mkdtempSync(join(tmpdir(), "profile-plan-"));
+    t.after(() => rmSync(stage, { recursive: true, force: true }));
+    const source = new URL(dir + "/", root);
+    const defs = JSON.parse(read(new URL(app + ".json", source)));
+    const previous = structuredClone(defs);
+    plans.stage(source, stage);
+    if (dir === "coordinator")
+      appendFileSync(
+        join(stage, "schema.sql"),
+        plans.lookup(root, "portal/exchange-ready"),
+      );
+    edit(stage, defs);
+    for (const route of routes) {
+      const cap = defs.capabilities[route];
+      for (const [i, stmt] of cap.config.statements.entries()) {
+        const suffix =
+          dir === "coordinator" ? ["set", "get"] : ["apply", "receipt"];
+        const old = previous.capabilities[route].config.statements[i].id;
+        assert.notEqual(stmt.id, old);
+        assert(!existsSync(join(stage, "statements", old + ".sql")));
+        assert(!cap.permissions.includes("sql:" + old));
+        assert(cap.permissions.includes("sql:" + stmt.id));
+        const file = join(stage, "statements", stmt.id + ".sql");
+        assert.equal(
+          plans.operationId(route + "_" + suffix[i], read(file)),
+          stmt.id,
+        );
+        appendFileSync(file, " ");
+        assert.throws(() =>
+          plans.specialize(
+            stage,
+            defs,
+            route,
+            i,
+            route + "_" + suffix[i],
+            (s) => s + " ",
+          ),
+        );
+      }
+    }
+  }
+});

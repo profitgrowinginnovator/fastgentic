@@ -1,9 +1,9 @@
+import plans from "../../sdk/tests/house-record-plan.cjs";
 // Derived only for the federated profile. Both the signed exchange command and its UI use this view.
 import { readFileSync, writeFileSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
 export function installLegalLeases(stage, definitions) {
-  const schema = join(stage, "schema.sql"),
-    sql = (name) => join(stage, "statements", name + ".sql");
+  const schema = join(stage, "schema.sql");
   // The demo SQLite VFS clock has one-second precision. Expire locally before the recipient may amend.
   const clock = "(unixepoch()+1)*1000";
   appendFileSync(
@@ -17,7 +17,10 @@ END;
   );
   const old = "CREATE VIEW exchange_ready AS";
   const text = readFileSync(schema, "utf8");
-  if (text.split(old).length !== 2 || text.split("CREATE TRIGGER public_authorities").length !== 2)
+  if (
+    text.split(old).length !== 2 ||
+    text.split("CREATE TRIGGER public_authorities").length !== 2
+  )
     throw Error("Expected one coordinator eligibility view");
   writeFileSync(
     schema,
@@ -36,13 +39,17 @@ CREATE TRIGGER public_authorities`,
     cap.config.inputs.expires = "integer";
     for (const stmt of cap.config.statements)
       stmt.parameters.push(["expires", "expires"]);
-    const set = sql(cap.config.statements[0].id);
-    const original = readFileSync(set, "utf8").trim();
-    if (!original.endsWith("ON CONFLICT DO NOTHING"))
-      throw Error("Unexpected authority statement");
-    writeFileSync(
-      set,
-      original
+    plans.specialize(stage, definitions, route, 0, route + "_set", (source) => {
+      const original = source.trim();
+      if (
+        !original.startsWith(
+          "INSERT INTO shared_fact(case_id,revision,kind,evidence)",
+        ) ||
+        !original.includes("',?3 FROM") ||
+        !original.endsWith("ON CONFLICT DO NOTHING")
+      )
+        throw Error("Unexpected authority statement");
+      return original
         .replace(
           "INSERT INTO shared_fact(case_id,revision,kind,evidence)",
           "INSERT INTO legal_lease(case_id,revision,kind,evidence,expires)",
@@ -51,11 +58,17 @@ CREATE TRIGGER public_authorities`,
         .replace(
           "ON CONFLICT DO NOTHING",
           `AND ?4>${clock} AND ?4<=${clock}+300000 ON CONFLICT(case_id,revision,kind) DO UPDATE SET expires=max(legal_lease.expires,excluded.expires) WHERE legal_lease.evidence=excluded.evidence`,
-        ),
-    );
-    appendFileSync(
-      sql(cap.config.statements[1].id),
-      ` AND EXISTS(SELECT 1 FROM legal_lease l WHERE l.case_id=?1 AND l.revision=?2 AND l.kind='${route}' AND l.evidence=?3 AND l.expires>=?4 AND ?4>${clock})`,
+        );
+    });
+    plans.specialize(
+      stage,
+      definitions,
+      route,
+      1,
+      route + "_get",
+      (source) =>
+        source +
+        ` AND EXISTS(SELECT 1 FROM legal_lease l WHERE l.case_id=?1 AND l.revision=?2 AND l.kind='${route}' AND l.evidence=?3 AND l.expires>=?4 AND ?4>${clock})`,
     );
   }
 }

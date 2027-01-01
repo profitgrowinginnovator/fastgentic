@@ -5,6 +5,7 @@ const { createHash } = require("node:crypto");
 const {
   readFileSync,
   lstatSync,
+  unlinkSync,
   mkdirSync,
   writeFileSync,
 } = require("node:fs");
@@ -370,6 +371,50 @@ function schema(q) {
   }
   return operation(q);
 }
+function operationId(name, sql) {
+  ident(name);
+  return (
+    "plan_" +
+    createHash("sha256")
+      .update(JSON.stringify([name, sql]))
+      .digest("hex")
+      .slice(0, 48)
+  );
+}
+
+// Only the isolated authoring directory may be specialized. Both the incoming
+// operation and the final staged bytes must match their provider grants.
+function specialize(stage, definitions, route, index, name, transform) {
+  const entries = Object.values(definitions.capabilities);
+  const folder = join(stage, "statements");
+  const prior = definitions.capabilities[route].config.statements[index].id;
+  assert.match(prior, /^plan_[a-f0-9]{48}$/);
+  const previous = join(folder, prior + ".sql");
+  assert(lstatSync(previous).isFile());
+  const source = readFileSync(previous, "utf8");
+  assert.equal(operationId(name, source), prior);
+  const text = transform(source);
+  assert(typeof text === "string" && text.length > 0 && text !== source);
+  const next = operationId(name, text);
+  const path = join(folder, next + ".sql");
+  const affected = entries.filter((cap) =>
+    cap.config?.statements?.some((s) => s.id === prior),
+  );
+  for (const cap of affected) assert(cap.permissions.includes("sql:" + prior));
+  writeFileSync(path, text, { flag: "wx", mode: 0o600 });
+  assert.equal(operationId(name, readFileSync(path, "utf8")), next);
+  for (const cap of entries) {
+    for (const stmt of cap.config?.statements ?? [])
+      if (stmt.id === prior) stmt.id = next;
+    if (cap.permissions?.includes("sql:" + prior))
+      cap.permissions = cap.permissions
+        .map((p) => (p === "sql:" + prior ? "sql:" + next : p))
+        .sort();
+  }
+  unlinkSync(previous);
+  return next;
+}
+
 function compile(plan) {
   assert.equal(plan.version, 1);
   keys(plan, "version operations migrations");
@@ -378,12 +423,7 @@ function compile(plan) {
   for (const [name, definition] of Object.entries(plan.operations)) {
     ident(name);
     const sql = operation(definition) + "\n";
-    const id =
-      "plan_" +
-      createHash("sha256")
-        .update(JSON.stringify([name, sql]))
-        .digest("hex")
-        .slice(0, 48);
+    const id = operationId(name, sql);
     operations.set(name, { id, sql });
   }
   for (const [name, steps] of Object.entries(plan.migrations)) {
@@ -431,6 +471,6 @@ function stage(source, dest) {
     put("statements/" + id + ".sql", sql);
   if (migrations.has("schema")) put("schema.sql", migrations.get("schema"));
 }
-module.exports = { compile, load, lookup, stage };
+module.exports = { operationId, specialize, compile, load, lookup, stage };
 if (require.main === module)
   process.stdout.write(lookup(process.argv[2], process.argv[3]));
