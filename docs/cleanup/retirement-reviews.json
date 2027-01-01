@@ -69,7 +69,7 @@
     "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
     "suite": "coordinator-recovery",
     "evidence": "docs/cleanup/coordinator-receipts.md",
-    "sha256": "1f50f041850bfdc53e73d478aa55736b5116dff54ad66e5dfed9616f3222544d"
+    "sha256": "7793b6c5bd4b75b56fc7ba87f930c2d68f168fcad3b0bf7932b0f1771288950f"
   },
   {
     "path": "examples/house-buying/coordinator/statements/reconcile_get.sql",
@@ -78,7 +78,7 @@
     "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
     "suite": "coordinator-recovery",
     "evidence": "docs/cleanup/coordinator-receipts.md",
-    "sha256": "5511857e44a1f07a1016ff78b97ef98e95a37b3aac31c6fe7bede1c47d6d213a"
+    "sha256": "dd9f85117aefb3bbb69ffb5eabaec6b2566d89133150ed6fe9ee6a45276afdd6"
   },
   {
     "path": "examples/house-buying/coordinator/statements/report_fraud_get.sql",
@@ -87,7 +87,7 @@
     "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
     "suite": "coordinator-recovery",
     "evidence": "docs/cleanup/coordinator-receipts.md",
-    "sha256": "02776d9e6a15bed1a788ccb069187709356a56c0ef83ac63aa3ae5877f31c91d"
+    "sha256": "ab38122af20852182d2b274a55d2bab2a8d2599c26e6bf057643c18f56c461a3"
   },
   {
     "path": "examples/house-buying/coordinator/statements/set_date_get.sql",
@@ -96,7 +96,7 @@
     "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
     "suite": "coordinator-recovery",
     "evidence": "docs/cleanup/coordinator-receipts.md",
-    "sha256": "949906ab44abba7e5e8db9946b2bfcb8a48695217dfc1feb9a0ca2372d084217"
+    "sha256": "4bf4853a5fb1f6bb7c33b964b7fdffc83bf42a5060201152c2b5e1c6de515ed0"
   },
   {
     "path": "examples/house-buying/coordinator/statements/verify_payee_get.sql",
@@ -105,6 +105,87 @@
     "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
     "suite": "coordinator-recovery",
     "evidence": "docs/cleanup/coordinator-receipts.md",
-    "sha256": "2f7fac8fc368c4b8fdb28cab3c92857878fae35ad4f2029c8096216f601f7c71"
+    "sha256": "f511d43324bff65489a510124282359236d202b78412f4592914a787ed21fbcc"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/complete_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "36e8788695b8227962e337ff4e12759f7da6d896c459784a232a7dd9b744f263"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/confirm_funds_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "bba3b253707fc51060d480579888bdbbbc012835460b547f0c21827742daa4f6"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/escalate_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "06795339c853cb59771222bc3a55167a7766da4de98f876c7853a5f1e923e705"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/exchange_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "b14ee9e8db945e4fb4ab952881803ac2f01770c9d0821731036577e236ece868"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/instruct_buyer_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "81533b324f6b53bc573f087f24808f28e4fb4588cbef883cd876b3bd6636b446"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/instruct_seller_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "300f6b5c86bf5974fc54c066ae820f5eae57865fc34464f7dee969709172735e"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/register_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "317fd1f7c62a89b31b3674173f0b1012a82dce5f8bcdaf33ac7a1cdfd3fbbce6"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/release_keys_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "f7e8bee421fc793554aeb1e73009ced432caaf98c0d43f63bea1d2c83fb21d40"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/withdraw_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "3c6e452cb9497d91f54f0625684043ad7ba65b2ffca6693ded6263d75d59180d"
   }
 ]

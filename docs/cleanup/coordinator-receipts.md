@@ -41,3 +41,8 @@ rejects swapped participants and contradictory event kinds.
 - examples/house-buying/coordinator/statements/register_get.sql
 - examples/house-buying/coordinator/statements/release_keys_get.sql
 - examples/house-buying/coordinator/statements/withdraw_get.sql
+
+Independent reviewer /root/review approved the 14 replacements at
+104d54e3. Run `node scripts/check-coordinator-recovery.mjs` to reproduce
+the byte comparisons and exercise the assigned actor, status and rollback
+checks. Old signed sessions continue to use their original copies.
