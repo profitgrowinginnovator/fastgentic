@@ -322,8 +322,8 @@
     {
       "path": "examples/house-buying/deploy.mjs",
       "prior": "67d01bdbb550dc233f7ef0d7ad4bf3501ec8c7abe37c6dfff9d051f1c90a5e27",
-      "hash": "53a0360f244b9e2ff5034050bf59f0a6594080a25c459f775d548e4da58a5fff",
-      "reason": "Derive exact read receipts from the declared record fields and ordered input bindings in fresh synthetic compatibility sessions."
+      "hash": "2ae8954386b61ea0ee65816a4f4bb1a4422ac65de058739d7f31795e9b33c1c4",
+      "reason": "Derive exact read receipts from the declared record fields and ordered input bindings in fresh synthetic compatibility sessions. Re-derive compiler-owned contracts during export roundtrip and compare the complete signed component."
     }
   ],
   "compatibilityFixtures": [
