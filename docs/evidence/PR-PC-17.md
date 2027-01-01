@@ -2337,3 +2337,31 @@ why the number of document reads varied.
 An isolated manual launch of the same package with FASTGENTIC_COMPLETE_SALE=0
 verified all five automatic tabs without an HTTP 401. Entry returned HTTP
 200. This single retry does not identify the cause of the earlier errors.
+
+### Coordinator, seller and funding authority · 1 January 2027
+
+The local 0.5.7 synthetic runtime exercised three signed profiles. The
+following SHA-256 values identify the reproducible signed profile inputs.
+
+| Profile | SHA-256 | Observation |
+| --- | --- | --- |
+| Coordinator | `ab3371b77905a96e26ebdbf3555305cd6c6c10c735bad740f2819a5abb4361e7` | Settlement and exception runs passed. Two independent holds, one key release on replay, registration, denied withdrawal and escalation blocking completion. |
+| Seller | `c26c9a2de5fe745aeafb241e67915bbcb89e7f9c05df8798fe2984bb98df64f7` | Nine transitions closed both enquiries. Recovery retained all six revisions. |
+| Buyer funding | `a1bd5c0466ac5825d3332a39bb611ab6a0c5b775d7494749b27aaa07eb244ff6` | A fresh buyerFirm session exercised clear_gift and clear_finding. Swapping the actor and route, incrementing the version or changing the recorded attestation failed. Repeating each original input returned the same receipt. |
+
+Run coordinator/settlement-check.mjs with and without --exception and
+sellerfirm/check.mjs under examples/house-buying with the qualification
+assets. For the buyer probe use FG-CONV-001 revision 1, gifted_deposit
+and missing_certificate. Read each current requirement as reviewer and
+submit its version and digest with a synthetic 64-character hex attestation.
+Use specialist for the gift and reviewer for the certificate.
+
+At 3c700258 independent review cleared the 50 retirements after the
+settlement fixture changed to the generated specialist operation. Node
+24.18.0 passed npm test under sdk (119 tests) and
+node scripts/check-migration-inventory.mjs. The latter exercises the
+specialist write inside a rolled-back transaction. The full browser sale
+was not repeated for this fixture change. Of 90 remaining SQL files,
+69 are statements and 21 are schemas. The package audit still identifies
+41 in the two local packages and 49 outside both. Existing signed sessions
+retain their original statements.
