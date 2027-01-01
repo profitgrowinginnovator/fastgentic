@@ -2278,3 +2278,14 @@ but the host returned the redacted event delivery unavailable error.
 
 This is a synthetic historical coordinator rehearsal. The installed
 interactive demo still orders steps through the browser.
+
+### Seller and coordinator receipts, 1 January 2027
+
+At 92736727 the signed sellerfirm/check.mjs run completed nine enquiry
+transitions and closed both evidence requests with tenant-scoped denial
+checks (component d47118d83fc1f66f08b559ffc43ca19dbe5b127db468647a8ee495f9a7abacad).
+Both coordinator/settlement-check.mjs modes passed with component
+f3882e3ef4c9a6f75c13cf2ca20a7abc2f2cbf61bdeb8839d93a5992f7e38aca.
+The exception path blocked completion. These runs used synthetic records
+and the local 0.5.7 CLI. The SDK passed 112 tests. The migration inventory
+passed with 30 retirements and 110 remaining SQL files.

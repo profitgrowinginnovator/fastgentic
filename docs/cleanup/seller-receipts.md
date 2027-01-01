@@ -19,3 +19,7 @@ queries, including the original line break before WHERE in the question
 lookup. The test exercises both source documents, prior revision checks,
 rollback before each transition, replay and six immutable revisions after
 a backup and restore. Independent reviewer /root/review checks the removal.
+
+At 92736727, /root/review approved all nine seller removals and
+rechecked the shared installer and test changes for the prior 21.
+Existing coordinator and seller deployments retain their signed grants.

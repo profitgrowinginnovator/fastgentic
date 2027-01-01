@@ -6,7 +6,7 @@
     "compatibility": "Retain historical data, released artifacts and portfolio detail readers.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "9eb32ce33b621b4229c8248741409e38f4c032e99d963bff2c2e942cfe388b41"
+    "sha256": "6435656a3699f2cf3868e5487943bd8f3ddcae9c735a30f9aaeb1184357ec38e"
   },
   {
     "path": "examples/house-buying/portfolio/statements/settlement_receipt.sql",
@@ -15,7 +15,7 @@
     "compatibility": "Retain historical data, released artifacts and portfolio detail readers.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "41c771ecd0435a26c91350ed09efb92f051e1519cdf1a84b689e23719a814b9e"
+    "sha256": "5e6ec285ed838e03ecb9759fc74de0bafcfb5eca66813539d3d12ab3b2be63b7"
   },
   {
     "path": "examples/house-buying/portfolio/statements/settlement_record.sql",
@@ -24,7 +24,7 @@
     "compatibility": "Retain historical data, released artifacts and portfolio detail readers.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "e3b5ead8a0970ef40191d7779168c6900624bc3c67e5f13cfe0b872a02c46ce9"
+    "sha256": "686627fc9b6a218126169dfccd141d2f594ec8354c3cac103b0159059eca69f0"
   },
   {
     "path": "examples/house-buying/portfolio/statements/matter_detail.sql",
@@ -33,7 +33,7 @@
     "compatibility": "Keep original installations and data intact. Upgrade a copy before selecting current queries.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/portfolio-retirement.md",
-    "sha256": "1b4c27fd404b59a4664760c9e2c5add0c087537003e688563a2f27a66b629763"
+    "sha256": "80eaca1304f99a90dae41a4ffa21495b176bb8d5a3c5a5ec9093e6a10608794a"
   },
   {
     "path": "examples/house-buying/portfolio/statements/matter_detail_sale.sql",
@@ -42,7 +42,7 @@
     "compatibility": "Keep original installations and data intact. Upgrade a copy before selecting current queries.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/portfolio-retirement.md",
-    "sha256": "672c8a417134e88ab14a73b663ea6ea86ff88a373cc59d2e3df4be2196d88ad7"
+    "sha256": "5cb820a407fc8da214fe325af8e726e547832b6395cfe7b2b2ed41e3113e891e"
   },
   {
     "path": "examples/house-buying/portfolio/statements/matter_detail_tasks.sql",
@@ -51,7 +51,7 @@
     "compatibility": "Keep original installations and data intact. Upgrade a copy before selecting current queries.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/portfolio-retirement.md",
-    "sha256": "47b8f62130a53c9b8a3f2bcd47ea78ffe24b36e8d1450794fc40802b183546b8"
+    "sha256": "097c09dda77b8b00294e87c71067c246de4e2e51802436a0ff384c6ad4135cce"
   },
   {
     "path": "examples/house-buying/portal/exchange-set.sql",
@@ -60,7 +60,7 @@
     "compatibility": "Keep original installations and data intact. Upgrade a copy before selecting current queries.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/exchange-retirement.md",
-    "sha256": "2b1a7773649a9aa01052a61e078c36c109fec804eb8d7015bba17530ad26669f"
+    "sha256": "cd495b9022957a0693c17fb16b338acf01970a89062dd498cc1318317863d74f"
   },
   {
     "path": "examples/house-buying/coordinator/statements/create_case_get.sql",
@@ -69,7 +69,7 @@
     "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
     "suite": "coordinator-recovery",
     "evidence": "docs/cleanup/coordinator-receipts.md",
-    "sha256": "7793b6c5bd4b75b56fc7ba87f930c2d68f168fcad3b0bf7932b0f1771288950f"
+    "sha256": "1513b2106fd862d4a9b6f94d9917fb2ce1de4fca8dcde0f7ca31b4ce8b065231"
   },
   {
     "path": "examples/house-buying/coordinator/statements/reconcile_get.sql",
@@ -78,7 +78,7 @@
     "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
     "suite": "coordinator-recovery",
     "evidence": "docs/cleanup/coordinator-receipts.md",
-    "sha256": "dd9f85117aefb3bbb69ffb5eabaec6b2566d89133150ed6fe9ee6a45276afdd6"
+    "sha256": "4253d602dd49dc8a6644faea2213a6b1d394945a4e5281e7a3e9778e58462f44"
   },
   {
     "path": "examples/house-buying/coordinator/statements/report_fraud_get.sql",
@@ -87,7 +87,7 @@
     "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
     "suite": "coordinator-recovery",
     "evidence": "docs/cleanup/coordinator-receipts.md",
-    "sha256": "ab38122af20852182d2b274a55d2bab2a8d2599c26e6bf057643c18f56c461a3"
+    "sha256": "9f50d9350aef88c398ebdb4c8e574f297c173e90d6c45b8b43ef18a61067bbc6"
   },
   {
     "path": "examples/house-buying/coordinator/statements/set_date_get.sql",
@@ -96,7 +96,7 @@
     "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
     "suite": "coordinator-recovery",
     "evidence": "docs/cleanup/coordinator-receipts.md",
-    "sha256": "4bf4853a5fb1f6bb7c33b964b7fdffc83bf42a5060201152c2b5e1c6de515ed0"
+    "sha256": "4b76ff3249151877d7fa946ba7afc103a57b241af12a68c01d46aa1ede7d7979"
   },
   {
     "path": "examples/house-buying/coordinator/statements/verify_payee_get.sql",
@@ -105,7 +105,7 @@
     "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
     "suite": "coordinator-recovery",
     "evidence": "docs/cleanup/coordinator-receipts.md",
-    "sha256": "f511d43324bff65489a510124282359236d202b78412f4592914a787ed21fbcc"
+    "sha256": "a5f3c514169d73038e006597430b5603800d28a7ac5262f2bbfc2398252b6f29"
   },
   {
     "path": "examples/house-buying/coordinator/statements/complete_get.sql",
@@ -114,7 +114,7 @@
     "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
     "suite": "coordinator-recovery",
     "evidence": "docs/cleanup/coordinator-receipts.md",
-    "sha256": "36e8788695b8227962e337ff4e12759f7da6d896c459784a232a7dd9b744f263"
+    "sha256": "ef7eb606a745d8cbf06eee91f9db35e07f2e7265fd155db705de895ffd5866b0"
   },
   {
     "path": "examples/house-buying/coordinator/statements/confirm_funds_get.sql",
@@ -123,7 +123,7 @@
     "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
     "suite": "coordinator-recovery",
     "evidence": "docs/cleanup/coordinator-receipts.md",
-    "sha256": "bba3b253707fc51060d480579888bdbbbc012835460b547f0c21827742daa4f6"
+    "sha256": "886018c0c1622cd8050712e8dab370ebbb620ceae7ae61bdd1bc68b8f4f0f724"
   },
   {
     "path": "examples/house-buying/coordinator/statements/escalate_get.sql",
@@ -132,7 +132,7 @@
     "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
     "suite": "coordinator-recovery",
     "evidence": "docs/cleanup/coordinator-receipts.md",
-    "sha256": "06795339c853cb59771222bc3a55167a7766da4de98f876c7853a5f1e923e705"
+    "sha256": "5ef30ab54036c21acf3e734bd9043848676ea43ca1b8148ae743a72c8ed2d98c"
   },
   {
     "path": "examples/house-buying/coordinator/statements/exchange_get.sql",
@@ -141,7 +141,7 @@
     "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
     "suite": "coordinator-recovery",
     "evidence": "docs/cleanup/coordinator-receipts.md",
-    "sha256": "b14ee9e8db945e4fb4ab952881803ac2f01770c9d0821731036577e236ece868"
+    "sha256": "69217fbc1eacb071a96e0c758b7be72b44a5698aebf2b9d2a1bcf474017a2eab"
   },
   {
     "path": "examples/house-buying/coordinator/statements/instruct_buyer_get.sql",
@@ -150,7 +150,7 @@
     "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
     "suite": "coordinator-recovery",
     "evidence": "docs/cleanup/coordinator-receipts.md",
-    "sha256": "81533b324f6b53bc573f087f24808f28e4fb4588cbef883cd876b3bd6636b446"
+    "sha256": "9379bd9aef7d28256ed1ccb8ea8ffeed297167f260bdd78bdab33bd63097530b"
   },
   {
     "path": "examples/house-buying/coordinator/statements/instruct_seller_get.sql",
@@ -159,7 +159,7 @@
     "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
     "suite": "coordinator-recovery",
     "evidence": "docs/cleanup/coordinator-receipts.md",
-    "sha256": "300f6b5c86bf5974fc54c066ae820f5eae57865fc34464f7dee969709172735e"
+    "sha256": "d3b7184f80998f745e33ae1fe8d36f2514c47b3d36d3d670cc8f62809e655c14"
   },
   {
     "path": "examples/house-buying/coordinator/statements/register_get.sql",
@@ -168,7 +168,7 @@
     "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
     "suite": "coordinator-recovery",
     "evidence": "docs/cleanup/coordinator-receipts.md",
-    "sha256": "317fd1f7c62a89b31b3674173f0b1012a82dce5f8bcdaf33ac7a1cdfd3fbbce6"
+    "sha256": "dc9be35c7f63508862fed07ec36dbebd47c15f402c4e5f33ded3b755b5125ad3"
   },
   {
     "path": "examples/house-buying/coordinator/statements/release_keys_get.sql",
@@ -177,7 +177,7 @@
     "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
     "suite": "coordinator-recovery",
     "evidence": "docs/cleanup/coordinator-receipts.md",
-    "sha256": "f7e8bee421fc793554aeb1e73009ced432caaf98c0d43f63bea1d2c83fb21d40"
+    "sha256": "1303a6238e92b744a7a51224fcccf64dd3e9deec916cc7b69258f78c0d306ca2"
   },
   {
     "path": "examples/house-buying/coordinator/statements/withdraw_get.sql",
@@ -186,6 +186,87 @@
     "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
     "suite": "coordinator-recovery",
     "evidence": "docs/cleanup/coordinator-receipts.md",
-    "sha256": "3c6e452cb9497d91f54f0625684043ad7ba65b2ffca6693ded6263d75d59180d"
+    "sha256": "b953be9ba4e41b0d55e7424ad156d3ee9b80dc15615be28ea3388ab465d526df"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/accept_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic seller deployment.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-receipts.md",
+    "sha256": "25cfd206b3830395479e614f045266b3c8e2401836b1a726d1d54060d4959f8a"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/authorise_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic seller deployment.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-receipts.md",
+    "sha256": "d057099424d8a4ba695812af9b8ac549436eaccd4cd317de990677c6b3dc00a7"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/document_version_projection.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic seller deployment.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-receipts.md",
+    "sha256": "c4a25fb36059d7a5743a9e3c6af7dd8b0ca14dbbb61041b96fb8c702a554fd20"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/draft_source.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic seller deployment.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-receipts.md",
+    "sha256": "656790d53b8ef3a61cf4e9f6f5b282ee6e866b916c79c4cc806611dfdb2a8138"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/raise_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic seller deployment.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-receipts.md",
+    "sha256": "21bf44da931adcd9b20b643a076eefb63bcfc0a2c76720682ec11d2707a528c1"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/reopen_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic seller deployment.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-receipts.md",
+    "sha256": "8150e7eb5808c191083eaaba8bb836f1097f72fe8a9a40db9791b0a8fe6e5d1d"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/respond_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic seller deployment.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-receipts.md",
+    "sha256": "65ddab3f0c210a03123eb8038a4ec0ec50ce2c76862bc2d82f01a9541a0a0103"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/search_source.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic seller deployment.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-receipts.md",
+    "sha256": "e60c5177e1a0878bddd8a7a01209d05b5a40e34a3735fff0e0941dd99a93a080"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/upload_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic seller deployment.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-receipts.md",
+    "sha256": "917f8d4f8d2c89ff7688ad1865f0bd2ea4d63ed105495aa379aa9ff2238f30ce"
   }
 ]
