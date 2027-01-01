@@ -72,6 +72,7 @@ export async function deployFirm(
   tenant,
   identities,
   configureInfrastructure,
+  filters,
 ) {
   dir = resolve(dir);
   await native("fastgentic", ["init", dir]);
@@ -162,7 +163,7 @@ export async function deployFirm(
   cpSync(join(source, "statements"), join(dir, "statements"), {
     recursive: true,
   });
-  installReceipts(join(dir, "statements"), records);
+  installReceipts(join(dir, "statements"), records, filters);
   const db = new DatabaseSync(join(dir, "sql/business.sqlite"));
   try {
     db.exec(readFileSync(join(source, "schema.sql"), "utf8"));

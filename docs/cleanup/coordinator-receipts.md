@@ -24,3 +24,20 @@ The installer changed at c43b2469. Independent reviewer /root/review
 approved re-pinning all five retirements. The compiler now regenerates
 derived contracts during the fixture rebuild. The installer compares the
 entire resulting signed component before proceeding.
+
+## Fixed predicates
+
+The fixture checks the signed grant against a digest of the capability,
+field, predicate value and position. No untrusted input supplies a literal.
+The recovery suite compares all 14 reads with the original ledger and
+rejects swapped participants and contradictory event kinds.
+
+- examples/house-buying/coordinator/statements/complete_get.sql
+- examples/house-buying/coordinator/statements/confirm_funds_get.sql
+- examples/house-buying/coordinator/statements/escalate_get.sql
+- examples/house-buying/coordinator/statements/exchange_get.sql
+- examples/house-buying/coordinator/statements/instruct_buyer_get.sql
+- examples/house-buying/coordinator/statements/instruct_seller_get.sql
+- examples/house-buying/coordinator/statements/register_get.sql
+- examples/house-buying/coordinator/statements/release_keys_get.sql
+- examples/house-buying/coordinator/statements/withdraw_get.sql

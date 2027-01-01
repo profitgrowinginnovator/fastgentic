@@ -162,6 +162,123 @@
         "sdk/tests/record-receipts.test.mjs"
       ],
       "reason": "Derive exact read receipts from the declared record fields and ordered input bindings in fresh synthetic compatibility sessions."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/complete_get.sql",
+      "base": "51fa13ef105f64079c113d798e3ad43b934f7b02fc4486d0ff642c1a62360263",
+      "replacement": [
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs",
+        "examples/house-buying/coordinator/session.mjs",
+        "examples/house-buying/coordinator/receipts.json"
+      ],
+      "reason": "Materialize type-checked receipt filters from declarative data pinned by the signed statement grants for new synthetic sessions."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/confirm_funds_get.sql",
+      "base": "245d159106b46085bd0c145cbbbfe720515b1d232e99b01668da481c659948a3",
+      "replacement": [
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs",
+        "examples/house-buying/coordinator/session.mjs",
+        "examples/house-buying/coordinator/receipts.json"
+      ],
+      "reason": "Materialize type-checked receipt filters from declarative data pinned by the signed statement grants for new synthetic sessions."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/escalate_get.sql",
+      "base": "5287e42a3a1ec7de5f78f3fc392ba2ff54934ebd2a6479ac77386dff21128c82",
+      "replacement": [
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs",
+        "examples/house-buying/coordinator/session.mjs",
+        "examples/house-buying/coordinator/receipts.json"
+      ],
+      "reason": "Materialize type-checked receipt filters from declarative data pinned by the signed statement grants for new synthetic sessions."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/exchange_get.sql",
+      "base": "b884ff4aaff7da58ac99e5bd59d5c51a86bf5680993c0660fb93854d488ea766",
+      "replacement": [
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs",
+        "examples/house-buying/coordinator/session.mjs",
+        "examples/house-buying/coordinator/receipts.json"
+      ],
+      "reason": "Materialize type-checked receipt filters from declarative data pinned by the signed statement grants for new synthetic sessions."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/instruct_buyer_get.sql",
+      "base": "eb7a6a54330544777fb15bc63e7a7d685f7e6cdf47b0a0e806197f07a27c430b",
+      "replacement": [
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs",
+        "examples/house-buying/coordinator/session.mjs",
+        "examples/house-buying/coordinator/receipts.json"
+      ],
+      "reason": "Materialize type-checked receipt filters from declarative data pinned by the signed statement grants for new synthetic sessions."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/instruct_seller_get.sql",
+      "base": "1fdfea42f22c2784844a4f4d63520284c47f55814c66a3f087ef826633c95cdc",
+      "replacement": [
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs",
+        "examples/house-buying/coordinator/session.mjs",
+        "examples/house-buying/coordinator/receipts.json"
+      ],
+      "reason": "Materialize type-checked receipt filters from declarative data pinned by the signed statement grants for new synthetic sessions."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/register_get.sql",
+      "base": "49ce0a4d643e2754601ae6700df6b21a26c42b5dc444f0c2bde9b762e1c090d8",
+      "replacement": [
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs",
+        "examples/house-buying/coordinator/session.mjs",
+        "examples/house-buying/coordinator/receipts.json"
+      ],
+      "reason": "Materialize type-checked receipt filters from declarative data pinned by the signed statement grants for new synthetic sessions."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/release_keys_get.sql",
+      "base": "97fcb5b8542b571e204f1210ff771a42b1eb4d6747b2ed70d3629500f47a9142",
+      "replacement": [
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs",
+        "examples/house-buying/coordinator/session.mjs",
+        "examples/house-buying/coordinator/receipts.json"
+      ],
+      "reason": "Materialize type-checked receipt filters from declarative data pinned by the signed statement grants for new synthetic sessions."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/withdraw_get.sql",
+      "base": "1985cdf318804417baeaec873e2985c7e8e13f1c738986e38fcaca2bf4037d08",
+      "replacement": [
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs",
+        "examples/house-buying/coordinator/session.mjs",
+        "examples/house-buying/coordinator/receipts.json"
+      ],
+      "reason": "Materialize type-checked receipt filters from declarative data pinned by the signed statement grants for new synthetic sessions."
     }
   ],
   "extraSql": [
@@ -244,6 +361,12 @@
       "base": "bf18a593578d4f11784c4c8e95d4d581744d2eb9e18970893177bc3bf6c134a6",
       "hash": "908cc5c8caf6ab7ceca2260bd38e37387b57a9db7e4c1569dee7d52613dac646",
       "reason": "Use one coordinator exchange rule for the workspace and command, with both current legal leases required in federation."
+    },
+    {
+      "path": "examples/house-buying/coordinator/session.mjs",
+      "base": "416b9e60a75edb76fd568f5a94670383e48c27f43aad9e7c485fea562651013e",
+      "hash": "c6e1c94d4afe2aacc9b2fbe69ca4ed0c5ef7a063915688d274463e3aa467214c",
+      "reason": "Materialize type-checked receipt filters from declarative data pinned by the signed statement grants for new synthetic sessions."
     }
   ],
   "compatibilityReaders": [
@@ -322,7 +445,7 @@
     {
       "path": "examples/house-buying/deploy.mjs",
       "prior": "67d01bdbb550dc233f7ef0d7ad4bf3501ec8c7abe37c6dfff9d051f1c90a5e27",
-      "hash": "2ae8954386b61ea0ee65816a4f4bb1a4422ac65de058739d7f31795e9b33c1c4",
+      "hash": "0d2b451aa943878fb4cfb859d6018fb55c3ccf1f6c90de95ccbad99577bd08e3",
       "reason": "Derive exact read receipts from the declared record fields and ordered input bindings in fresh synthetic compatibility sessions. Re-derive compiler-owned contracts during export roundtrip and compare the complete signed component."
     },
     {

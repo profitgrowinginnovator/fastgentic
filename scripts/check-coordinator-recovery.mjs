@@ -1,4 +1,4 @@
-import { installReceipts } from "../sdk/tests/record-receipts.mjs";
+import { installReceipts, receiptId } from "../sdk/tests/record-receipts.mjs";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, readFileSync } from "node:fs";
@@ -18,11 +18,13 @@ try {
 // Exercise historical coordinator statements against a fresh synthetic case.
 // The recovered copy must keep each independent hold and the agreed date.
 async function checkCoordinatorRecovery() {
+  const filters = JSON.parse(read("coordinator/receipts.json"));
   const receipts = installReceipts(
     scratch,
     JSON.parse(read("coordinator/records.json")).capabilities,
+    filters,
   );
-  assert.equal(receipts.size, 5);
+  assert.equal(receipts.size, 14);
   const ledger = new Map(
     readFileSync("docs/evidence/pc07/legacy.tsv", "utf8")
       .trimEnd()
@@ -30,10 +32,12 @@ async function checkCoordinatorRecovery() {
       .map((row) => row.split("\t")),
   );
   for (const [id, sql] of receipts) {
+    const name = id.startsWith("exact_")
+      ? id.slice(6)
+      : Object.keys(filters).find((key) => receiptId(key, filters[key]) === id);
+    assert.ok(name);
     const path =
-      "examples/house-buying/coordinator/statements/" +
-      id.slice(6) +
-      "_get.sql";
+      "examples/house-buying/coordinator/statements/" + name + "_get.sql";
     assert.equal(
       createHash("sha256").update(sql).digest("hex"),
       ledger.get(path),
@@ -49,6 +53,8 @@ async function checkCoordinatorRecovery() {
       assert.equal(query.get(...changed), undefined);
     }
   };
+  const fixed = (db, name, ...args) =>
+    db.prepare(receipts.get(receiptId(name, filters[name]))).get(...args);
   const source = join(scratch, "coordinator.sqlite");
   const recovery = join(scratch, "coordinator-recovery.sqlite");
   const sale = "sale";
@@ -84,6 +90,12 @@ async function checkCoordinatorRecovery() {
       20,
     );
     assert.equal(blockers(original).missing_instructions, 0);
+    const buyer = [sale, "sarah", first, evidence, 10, 18],
+      seller = [sale, "james", second, evidence, 15, 20];
+    assert.equal(fixed(original, "instruct_buyer", ...buyer).actor, "sarah");
+    assert.equal(fixed(original, "instruct_seller", ...seller).actor, "james");
+    assert.equal(fixed(original, "instruct_seller", ...buyer), undefined);
+    assert.equal(fixed(original, "instruct_buyer", ...seller), undefined);
     receipt(original, "create_case", sale, "Title", "Street", 62500000);
     const amounts = [50000000, 12700000, 6250000, 200000, 20000000, 42500000];
     assert.equal(
@@ -141,6 +153,19 @@ async function checkCoordinatorRecovery() {
     receipt(reopened, "verify_payee", sale, 1, first, evidence);
     receipt(reopened, "set_date", sale, 1, 16);
     assert.equal(blockers(reopened).stopped, 1);
+    assert.equal(
+      fixed(reopened, "withdraw", sale, 1, evidence).event,
+      "withdrawn",
+    );
+    for (const name of [
+      "register",
+      "release_keys",
+      "complete",
+      "exchange",
+      "escalate",
+      "confirm_funds",
+    ])
+      assert.equal(fixed(reopened, name, sale, 1, evidence), undefined);
     assert.equal(
       statement(reopened, "verify_payee_set").run(sale, 1, second, evidence)
         .changes,

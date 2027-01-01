@@ -436,8 +436,8 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:confirm_funds_get",
-        "sql:confirm_funds_set"
+        "sql:confirm_funds_set",
+        "sql:fixed_054c1ce0fe08e681d53eebcc243b4b70c28dd4e4ab6e1076"
       ],
       "config": {
         "schema_version": 1,
@@ -493,7 +493,7 @@
           },
           {
             "entity": "shared_fact",
-            "id": "confirm_funds_get",
+            "id": "fixed_054c1ce0fe08e681d53eebcc243b4b70c28dd4e4ab6e1076",
             "mode": "read",
             "columns": [
               "case_id",
@@ -673,8 +673,8 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:exchange_get",
-        "sql:exchange_set"
+        "sql:exchange_set",
+        "sql:fixed_5a608b80ee1f8408aecbdf948c140bc25f7e9a8bd2bde1b9"
       ],
       "config": {
         "schema_version": 1,
@@ -730,7 +730,7 @@
           },
           {
             "entity": "completion_event",
-            "id": "exchange_get",
+            "id": "fixed_5a608b80ee1f8408aecbdf948c140bc25f7e9a8bd2bde1b9",
             "mode": "read",
             "columns": [
               "case_id",
@@ -761,7 +761,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:withdraw_get",
+        "sql:fixed_fc53ad60b953d5aca6e87bcd692e57e6f25a37af78e817a9",
         "sql:withdraw_set"
       ],
       "config": {
@@ -818,7 +818,7 @@
           },
           {
             "entity": "completion_event",
-            "id": "withdraw_get",
+            "id": "fixed_fc53ad60b953d5aca6e87bcd692e57e6f25a37af78e817a9",
             "mode": "read",
             "columns": [
               "case_id",
@@ -849,8 +849,8 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:escalate_get",
-        "sql:escalate_set"
+        "sql:escalate_set",
+        "sql:fixed_116b04598ecf769e8d31aaad129356c30b9fee1f70d265a0"
       ],
       "config": {
         "schema_version": 1,
@@ -906,7 +906,7 @@
           },
           {
             "entity": "completion_event",
-            "id": "escalate_get",
+            "id": "fixed_116b04598ecf769e8d31aaad129356c30b9fee1f70d265a0",
             "mode": "read",
             "columns": [
               "case_id",
@@ -1118,8 +1118,8 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:complete_get",
-        "sql:complete_set"
+        "sql:complete_set",
+        "sql:fixed_b8b168938e9d5e3ef289df3b81c25f846538e211152a5696"
       ],
       "config": {
         "schema_version": 1,
@@ -1175,7 +1175,7 @@
           },
           {
             "entity": "completion_event",
-            "id": "complete_get",
+            "id": "fixed_b8b168938e9d5e3ef289df3b81c25f846538e211152a5696",
             "mode": "read",
             "columns": [
               "case_id",
@@ -1206,7 +1206,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:release_keys_get",
+        "sql:fixed_239f4ab1fac81bc666188aa6062d21bd64c8eaee41543d72",
         "sql:release_keys_set"
       ],
       "config": {
@@ -1263,7 +1263,7 @@
           },
           {
             "entity": "completion_event",
-            "id": "release_keys_get",
+            "id": "fixed_239f4ab1fac81bc666188aa6062d21bd64c8eaee41543d72",
             "mode": "read",
             "columns": [
               "case_id",
@@ -1294,7 +1294,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:register_get",
+        "sql:fixed_f2c4addf67ca3bea3de78fa6eae2bf8d5115daa724cd8422",
         "sql:register_set"
       ],
       "config": {
@@ -1351,7 +1351,7 @@
           },
           {
             "entity": "completion_event",
-            "id": "register_get",
+            "id": "fixed_f2c4addf67ca3bea3de78fa6eae2bf8d5115daa724cd8422",
             "mode": "read",
             "columns": [
               "case_id",
@@ -1648,7 +1648,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:instruct_buyer_get",
+        "sql:fixed_885a098efc01ea525c137a8001270a30796c5b8a9657bcb1",
         "sql:instruct_buyer_set"
       ],
       "config": {
@@ -1662,7 +1662,8 @@
               "fingerprint": "text",
               "instruction": "text",
               "earliest": "integer",
-              "latest": "integer"
+              "latest": "integer",
+              "role": "text"
             },
             "relations": []
           }
@@ -1726,7 +1727,7 @@
           },
           {
             "entity": "participant",
-            "id": "instruct_buyer_get",
+            "id": "fixed_885a098efc01ea525c137a8001270a30796c5b8a9657bcb1",
             "mode": "read",
             "columns": [
               "case_id",
@@ -1771,7 +1772,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:instruct_seller_get",
+        "sql:fixed_294a7275c3daab465cf75b0c405256cd53040e75ff79037c",
         "sql:instruct_seller_set"
       ],
       "config": {
@@ -1785,7 +1786,8 @@
               "fingerprint": "text",
               "instruction": "text",
               "earliest": "integer",
-              "latest": "integer"
+              "latest": "integer",
+              "role": "text"
             },
             "relations": []
           }
@@ -1849,7 +1851,7 @@
           },
           {
             "entity": "participant",
-            "id": "instruct_seller_get",
+            "id": "fixed_294a7275c3daab465cf75b0c405256cd53040e75ff79037c",
             "mode": "read",
             "columns": [
               "case_id",
