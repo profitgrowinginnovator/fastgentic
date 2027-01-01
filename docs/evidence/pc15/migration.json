@@ -668,6 +668,62 @@
         "sdk/tests/record-receipts.mjs"
       ],
       "reason": "Compile evidence-backed changes from signed record grants, matching receipt filters and the transition plan in fresh synthetic sessions."
+    },
+    {
+      "path": "examples/house-buying/buyerfunding/statements/clear_finding_apply.sql",
+      "base": "b03bca7e33987770f4d5f61a9b67f23677e68e1670d6cd553cd003ef33e3e43d",
+      "replacement": [
+        "examples/house-buying/buyerfunding/application.json",
+        "examples/house-buying/buyerfunding/attestations.json",
+        "examples/house-buying/buyerfunding/firm.mjs",
+        "examples/house-buying/portal/review-support.mjs",
+        "sdk/tests/record-attestations.mjs",
+        "sdk/tests/record-attestations.test.mjs",
+        "examples/house-buying/buyerfunding/review/check.mjs"
+      ],
+      "reason": "Generate complementary review operations from one partition definition for synthetic funding sessions and bind private evidence guards to the final provider permissions."
+    },
+    {
+      "path": "examples/house-buying/buyerfunding/statements/clear_finding_receipt.sql",
+      "base": "e8067a78dcec4d67ead8e39e4cc1e03f8b4d632d7be0081abb9b3553ad3dee96",
+      "replacement": [
+        "examples/house-buying/buyerfunding/application.json",
+        "examples/house-buying/buyerfunding/attestations.json",
+        "examples/house-buying/buyerfunding/firm.mjs",
+        "examples/house-buying/portal/review-support.mjs",
+        "sdk/tests/record-attestations.mjs",
+        "sdk/tests/record-attestations.test.mjs",
+        "examples/house-buying/buyerfunding/review/check.mjs"
+      ],
+      "reason": "Generate complementary review operations from one partition definition for synthetic funding sessions and bind private evidence guards to the final provider permissions."
+    },
+    {
+      "path": "examples/house-buying/buyerfunding/statements/clear_gift_apply.sql",
+      "base": "ce6d21e274b287338ae442ebd121bc24732b703b885b59a2c63c72b113a6eba7",
+      "replacement": [
+        "examples/house-buying/buyerfunding/application.json",
+        "examples/house-buying/buyerfunding/attestations.json",
+        "examples/house-buying/buyerfunding/firm.mjs",
+        "examples/house-buying/portal/review-support.mjs",
+        "sdk/tests/record-attestations.mjs",
+        "sdk/tests/record-attestations.test.mjs",
+        "examples/house-buying/buyerfunding/review/check.mjs"
+      ],
+      "reason": "Generate complementary review operations from one partition definition for synthetic funding sessions and bind private evidence guards to the final provider permissions."
+    },
+    {
+      "path": "examples/house-buying/buyerfunding/statements/clear_gift_receipt.sql",
+      "base": "770063c179c3bf0e7650ad04566b2c724480b5177d1cf5ef3a2ac3c7d213a756",
+      "replacement": [
+        "examples/house-buying/buyerfunding/application.json",
+        "examples/house-buying/buyerfunding/attestations.json",
+        "examples/house-buying/buyerfunding/firm.mjs",
+        "examples/house-buying/portal/review-support.mjs",
+        "sdk/tests/record-attestations.mjs",
+        "sdk/tests/record-attestations.test.mjs",
+        "examples/house-buying/buyerfunding/review/check.mjs"
+      ],
+      "reason": "Generate complementary review operations from one partition definition for synthetic funding sessions and bind private evidence guards to the final provider permissions."
     }
   ],
   "extraSql": [
@@ -860,6 +916,24 @@
       "prior": "61af67252f58dfcf753b2e348c92628f2e7c26f957a614a6649f898a986416ff",
       "reason": "Check declared result columns for generated guards and retained reads.",
       "hash": "a63aea9c4c81698a1559515c85acc63b4c51246699e2272589223cc4d50793a7"
+    },
+    {
+      "path": "examples/house-buying/buyerfunding/firm.mjs",
+      "prior": "dbaf9c7b7a8fa05d86550fe992168cb05c64eb86f724b96f6dd63d37b3c0fa8c",
+      "hash": "868f43fda7180cc8712ac97f9cd518fdbb5b56e8eff3b0b63a4af843f3d2b4b3",
+      "reason": "Generate complementary review operations from one partition definition for synthetic funding sessions and bind private evidence guards to the final provider permissions."
+    },
+    {
+      "path": "examples/house-buying/portal/review-support.mjs",
+      "prior": "dd4329b11b84cdbae73f70f7f6efa0853ac636f57acb3f183dc9c27315e06903",
+      "hash": "80fdf3e039a8727a9113ce8b3aa0b8039dded069c4fbb73d4964b4f2a3c95a3f",
+      "reason": "Generate complementary review operations from one partition definition for synthetic funding sessions and bind private evidence guards to the final provider permissions."
+    },
+    {
+      "path": "examples/house-buying/buyerfunding/review/check.mjs",
+      "prior": "51629f6453f3ee9c83659160dae37841a52e986ebf0037f420c7bd0686961aa2",
+      "hash": "40edb031e3c202b5d2889162f425ad4ae1c2824d9a262b1e5d8fc1419d137c23",
+      "reason": "Check gift clearance with the generated specialist operation."
     }
   ],
   "compatibilityFixtures": [

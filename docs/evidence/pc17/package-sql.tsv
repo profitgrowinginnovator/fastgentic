@@ -6,10 +6,10 @@ examples/house-buying/buyerfunding/review/statements/funding_result.sql	outside 
 examples/house-buying/buyerfunding/review/statements/funding_tasks.sql	outside both packages
 examples/house-buying/buyerfunding/schema.sql	outside both packages
 examples/house-buying/buyerfunding/statements/buyer_readiness_receipt.sql	outside both packages
-examples/house-buying/buyerfunding/statements/clear_finding_apply.sql	outside both packages
-examples/house-buying/buyerfunding/statements/clear_finding_receipt.sql	outside both packages
-examples/house-buying/buyerfunding/statements/clear_gift_apply.sql	outside both packages
-examples/house-buying/buyerfunding/statements/clear_gift_receipt.sql	outside both packages
+examples/house-buying/buyerfunding/statements/clear_finding_apply.sql	retired
+examples/house-buying/buyerfunding/statements/clear_finding_receipt.sql	retired
+examples/house-buying/buyerfunding/statements/clear_gift_apply.sql	retired
+examples/house-buying/buyerfunding/statements/clear_gift_receipt.sql	retired
 examples/house-buying/buyerfunding/statements/confirm_source_apply.sql	outside both packages
 examples/house-buying/buyerfunding/statements/confirm_source_receipt.sql	outside both packages
 examples/house-buying/buyerfunding/statements/propose_offer.sql	outside both packages

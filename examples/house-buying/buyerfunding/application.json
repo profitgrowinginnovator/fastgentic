@@ -251,8 +251,8 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:clear_finding_apply",
-        "sql:clear_finding_receipt"
+        "sql:attest_61d2c3e95bedf7f9cb97766668db40f9502322df8b8440d4",
+        "sql:attest_8ebf8a77d5a5251b217174749c3ca22d8293302b924dfc0d"
       ],
       "config": {
         "schema_version": 1,
@@ -296,7 +296,7 @@
         },
         "statements": [
           {
-            "id": "clear_finding_apply",
+            "id": "attest_61d2c3e95bedf7f9cb97766668db40f9502322df8b8440d4",
             "entity": "review_clearance",
             "mode": "write",
             "parameters": [
@@ -328,7 +328,7 @@
             "columns": []
           },
           {
-            "id": "clear_finding_receipt",
+            "id": "attest_8ebf8a77d5a5251b217174749c3ca22d8293302b924dfc0d",
             "entity": "review_clearance",
             "mode": "read",
             "parameters": [
@@ -558,8 +558,8 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:clear_gift_apply",
-        "sql:clear_gift_receipt"
+        "sql:attest_e66e0494969d9f39744a7f9782179bd1e68069fbaafab122",
+        "sql:attest_999bd9c287cb6f1f99056ceca82443eea40ecbdc4d488461"
       ],
       "config": {
         "schema_version": 1,
@@ -603,7 +603,7 @@
         },
         "statements": [
           {
-            "id": "clear_gift_apply",
+            "id": "attest_e66e0494969d9f39744a7f9782179bd1e68069fbaafab122",
             "entity": "review_clearance",
             "mode": "write",
             "parameters": [
@@ -635,7 +635,7 @@
             "columns": []
           },
           {
-            "id": "clear_gift_receipt",
+            "id": "attest_999bd9c287cb6f1f99056ceca82443eea40ecbdc4d488461",
             "entity": "review_clearance",
             "mode": "read",
             "parameters": [

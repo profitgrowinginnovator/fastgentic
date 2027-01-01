@@ -1,3 +1,4 @@
+import { installAttestations } from "../../../sdk/tests/record-attestations.mjs";
 // Restricted buyer profile. Staff-only record routes are absent from the public CLI template.
 import assert from "node:assert/strict";
 import { cpSync, mkdirSync, readFileSync } from "node:fs";
@@ -20,6 +21,11 @@ export async function buyerFirm(
   cpSync(join(source, "statements"), join(authoring, "statements"), {
     recursive: true,
   });
+  installAttestations(
+    join(authoring, "statements"),
+    caps,
+    read(join(source, "attestations.json")),
+  );
   if (extendProfile) extendProfile(authoring, def);
   write(join(authoring, "application.json"), {
     ...def,

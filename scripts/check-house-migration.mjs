@@ -40,11 +40,14 @@ const scratch = mkdtempSync(join(tmpdir(), "house-migration-"));
 const stage = join(scratch, root);
 const read = (path) => readFileSync(join(stage, path), "utf8");
 try {
+  execFileSync(process.execPath, ["--test", "sdk/tests/record-attestations.test.mjs"], { stdio: "inherit", timeout: 30000 });
   const plan = "sdk/tests/fixtures/house-review/plan.sql";
   mkdirSync(join(scratch, dirname(plan)), { recursive: true });
   copyFileSync(plan, join(scratch, plan));
   const guard = "sdk/tests/house-guard.cjs";
   copyFileSync(guard, join(scratch, guard));
+  const attest = "sdk/tests/record-attestations.mjs";
+  copyFileSync(attest, join(scratch, attest));
   const tracked = execFileSync("git", ["ls-files", "-z", "--", root], {
     encoding: "utf8",
   });

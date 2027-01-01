@@ -1,3 +1,4 @@
+import { attestations } from "../../../../sdk/tests/record-attestations.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -47,7 +48,9 @@ function denied(params) {
   assert.equal(result.get(...params).recorded, 0);
 }
 denied(args);
-const clear = db.prepare(read("../statements/clear_gift_apply.sql"));
+const plan = JSON.parse(read("../attestations.json"));
+const review = attestations(JSON.parse(read("../application.json")).capabilities, plan);
+const clear = db.prepare(review.get(plan.include)[0].sql);
 assert.equal(
   clear.run(cid, 1, "gifted_deposit", 1, digest, "a".repeat(64)).changes,
   1,

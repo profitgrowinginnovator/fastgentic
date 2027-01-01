@@ -1,0 +1,8 @@
+{
+  "parent": "offer",
+  "requirement": "review_requirement",
+  "storedRevision": "offer_revision",
+  "partition": "gifted_deposit",
+  "include": "clear_gift",
+  "except": "clear_finding"
+}

@@ -1,5 +1,11 @@
 // Only the private evidence collector can stage support. Separate people decide each finding.
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  appendFileSync,
+  unlinkSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { recordInstaller } from "./record-installer.mjs";
 
@@ -51,19 +57,40 @@ CREATE TABLE review_support(case_id TEXT,revision INTEGER,finding TEXT,attestati
         ],
       ],
     );
-    for (const suffix of ["apply", "receipt"]) {
-      const path = join(stage, "statements", action + "_" + suffix + ".sql");
-      const original = readFileSync(path, "utf8").trimEnd();
+    const cap = def.capabilities[action];
+    for (const statement of cap.config.statements) {
+      const { id, mode } = statement;
+      if (!/^attest_[a-f0-9]{48}$/.test(id))
+        throw Error("Expected signed attestation");
+      const path = join(stage, "statements", id + ".sql");
+      const source = readFileSync(path, "utf8");
+      const grant = (text) =>
+        "attest_" +
+        createHash("sha256")
+          .update(JSON.stringify([action, text]))
+          .digest("hex")
+          .slice(0, 48);
+      const index = cap.permissions.indexOf("sql:" + id);
+      if (grant(source) !== id || index < 0)
+        throw Error("Unexpected attestation binding");
+      const original = source.trimEnd();
       const guard = ` AND EXISTS(SELECT 1 FROM review_support WHERE ${where} AND attestation=?6)`;
-      writeFileSync(
-        path,
-        (suffix === "receipt"
+      const guarded =
+        mode === "read"
           ? original + guard
           : original.replace(
-              "ON CONFLICT DO NOTHING",
+              /ON CONFLICT DO NOTHING$/,
               guard + " ON CONFLICT DO NOTHING",
-            )) + "\n",
-      );
+            );
+      if (guarded === original) throw Error("Missing attestation guard");
+      const sql = guarded + "\n";
+      statement.id = grant(sql);
+      cap.permissions[index] = "sql:" + statement.id;
+      writeFileSync(join(stage, "statements", statement.id + ".sql"), sql, {
+        flag: "wx",
+        mode: 0o600,
+      });
+      unlinkSync(path);
     }
   }
 }
