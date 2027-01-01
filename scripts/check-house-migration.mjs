@@ -1,3 +1,4 @@
+import { installReceipts } from "../sdk/tests/record-receipts.mjs";
 // Test only. Exercise historical readers without retired SQL files.
 // Nothing in this scratch tree is signed, installed or used by a running demo.
 import assert from "node:assert/strict";
@@ -75,6 +76,11 @@ try {
   const seller = new DatabaseSync(":memory:");
   try {
     seller.exec(read("sellerfirm/schema.sql"));
+    installReceipts(
+      join(stage,"sellerfirm/statements"),
+      JSON.parse(read("sellerfirm/records.json")).capabilities,
+      JSON.parse(read("sellerfirm/receipts.json")),
+    );
     for (const name of ["application", "records"]) {
       const caps = JSON.parse(
         read("sellerfirm/" + name + ".json"),

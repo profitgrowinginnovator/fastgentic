@@ -111,21 +111,21 @@ examples/house-buying/portfolio/statements/settlement_result.sql	both statements
 examples/house-buying/portfolio/statements/workspace_entry.sql	both statements
 examples/house-buying/portfolio/workspace-entry.sql	both schemas
 examples/house-buying/sellerfirm/schema.sql	outside both packages
-examples/house-buying/sellerfirm/statements/accept_receipt.sql	outside both packages
+examples/house-buying/sellerfirm/statements/accept_receipt.sql	retired
 examples/house-buying/sellerfirm/statements/accept_write.sql	outside both packages
-examples/house-buying/sellerfirm/statements/authorise_receipt.sql	outside both packages
+examples/house-buying/sellerfirm/statements/authorise_receipt.sql	retired
 examples/house-buying/sellerfirm/statements/authorise_write.sql	outside both packages
 examples/house-buying/sellerfirm/statements/compare_versions_projection.sql	outside both packages
-examples/house-buying/sellerfirm/statements/document_version_projection.sql	outside both packages
-examples/house-buying/sellerfirm/statements/draft_source.sql	outside both packages
-examples/house-buying/sellerfirm/statements/raise_get.sql	outside both packages
+examples/house-buying/sellerfirm/statements/document_version_projection.sql	retired
+examples/house-buying/sellerfirm/statements/draft_source.sql	retired
+examples/house-buying/sellerfirm/statements/raise_get.sql	retired
 examples/house-buying/sellerfirm/statements/raise_set.sql	outside both packages
-examples/house-buying/sellerfirm/statements/reopen_receipt.sql	outside both packages
+examples/house-buying/sellerfirm/statements/reopen_receipt.sql	retired
 examples/house-buying/sellerfirm/statements/reopen_write.sql	outside both packages
-examples/house-buying/sellerfirm/statements/respond_receipt.sql	outside both packages
+examples/house-buying/sellerfirm/statements/respond_receipt.sql	retired
 examples/house-buying/sellerfirm/statements/respond_write.sql	outside both packages
-examples/house-buying/sellerfirm/statements/search_source.sql	outside both packages
-examples/house-buying/sellerfirm/statements/upload_receipt.sql	outside both packages
+examples/house-buying/sellerfirm/statements/search_source.sql	retired
+examples/house-buying/sellerfirm/statements/upload_receipt.sql	retired
 examples/house-buying/sellerfirm/statements/upload_write.sql	outside both packages
 examples/house-buying/signing/assignments.sql	both schemas
 examples/house-buying/signing/delivery/schema.sql	both schemas

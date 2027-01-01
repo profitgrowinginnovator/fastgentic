@@ -33,7 +33,7 @@ export const taskGrants = [
   "invoke:sql",
   "invoke:raise_enquiry",
   "sql:raise_set",
-  "sql:raise_get",
+  "sql:view_48c10daba591c475542d61c98164c3fdc28fb3f841adf345",
   "invoke:task_response",
   "sql:task_response_read",
 ].sort();

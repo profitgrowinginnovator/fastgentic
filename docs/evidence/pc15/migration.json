@@ -279,6 +279,132 @@
         "examples/house-buying/coordinator/receipts.json"
       ],
       "reason": "Materialize type-checked receipt filters from declarative data pinned by the signed statement grants for new synthetic sessions."
+    },
+    {
+      "path": "examples/house-buying/sellerfirm/statements/accept_receipt.sql",
+      "base": "43b043bfadf0120db9101903832c8ef2a9e25576017b17d6258ce9b4311bdc07",
+      "replacement": [
+        "examples/house-buying/sellerfirm/records.json",
+        "examples/house-buying/sellerfirm/application.json",
+        "examples/house-buying/sellerfirm/receipts.json",
+        "examples/house-buying/deploy.mjs",
+        "examples/federation/seller-task.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs"
+      ],
+      "reason": "Generate scoped seller receipt queries from signed projection grants and retain original snapshots in existing sessions."
+    },
+    {
+      "path": "examples/house-buying/sellerfirm/statements/authorise_receipt.sql",
+      "base": "9a966b64d375303e7139f2944c65bb996a7ce4fd3caff524b6453ebce4f2ed9d",
+      "replacement": [
+        "examples/house-buying/sellerfirm/records.json",
+        "examples/house-buying/sellerfirm/application.json",
+        "examples/house-buying/sellerfirm/receipts.json",
+        "examples/house-buying/deploy.mjs",
+        "examples/federation/seller-task.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs"
+      ],
+      "reason": "Generate scoped seller receipt queries from signed projection grants and retain original snapshots in existing sessions."
+    },
+    {
+      "path": "examples/house-buying/sellerfirm/statements/document_version_projection.sql",
+      "base": "6ce5013d182726c9f958447f13e66ab0275df4af1185ec91eb6bc0ff1fc0139f",
+      "replacement": [
+        "examples/house-buying/sellerfirm/records.json",
+        "examples/house-buying/sellerfirm/application.json",
+        "examples/house-buying/sellerfirm/receipts.json",
+        "examples/house-buying/deploy.mjs",
+        "examples/federation/seller-task.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs"
+      ],
+      "reason": "Generate scoped seller receipt queries from signed projection grants and retain original snapshots in existing sessions."
+    },
+    {
+      "path": "examples/house-buying/sellerfirm/statements/draft_source.sql",
+      "base": "713ec9f261a74ac4cb675e03c7105e776832d7359765960cbf67f441590604ca",
+      "replacement": [
+        "examples/house-buying/sellerfirm/records.json",
+        "examples/house-buying/sellerfirm/application.json",
+        "examples/house-buying/sellerfirm/receipts.json",
+        "examples/house-buying/deploy.mjs",
+        "examples/federation/seller-task.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs"
+      ],
+      "reason": "Generate scoped seller receipt queries from signed projection grants and retain original snapshots in existing sessions."
+    },
+    {
+      "path": "examples/house-buying/sellerfirm/statements/raise_get.sql",
+      "base": "4d188d65563307f50ef9c27cd9e86ba62e086fd9c04a52e2102275f51d694bb0",
+      "replacement": [
+        "examples/house-buying/sellerfirm/records.json",
+        "examples/house-buying/sellerfirm/application.json",
+        "examples/house-buying/sellerfirm/receipts.json",
+        "examples/house-buying/deploy.mjs",
+        "examples/federation/seller-task.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs"
+      ],
+      "reason": "Generate scoped seller receipt queries from signed projection grants and retain original snapshots in existing sessions."
+    },
+    {
+      "path": "examples/house-buying/sellerfirm/statements/reopen_receipt.sql",
+      "base": "7e3ce4bb66bd976ea4fcc6bfbfa0cb09cc12a56eb502e509445edcc038b525e2",
+      "replacement": [
+        "examples/house-buying/sellerfirm/records.json",
+        "examples/house-buying/sellerfirm/application.json",
+        "examples/house-buying/sellerfirm/receipts.json",
+        "examples/house-buying/deploy.mjs",
+        "examples/federation/seller-task.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs"
+      ],
+      "reason": "Generate scoped seller receipt queries from signed projection grants and retain original snapshots in existing sessions."
+    },
+    {
+      "path": "examples/house-buying/sellerfirm/statements/respond_receipt.sql",
+      "base": "199b1ea4c9c1921c57d8703933f2b927d68a9353d075d5e15160a80e2f58f476",
+      "replacement": [
+        "examples/house-buying/sellerfirm/records.json",
+        "examples/house-buying/sellerfirm/application.json",
+        "examples/house-buying/sellerfirm/receipts.json",
+        "examples/house-buying/deploy.mjs",
+        "examples/federation/seller-task.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs"
+      ],
+      "reason": "Generate scoped seller receipt queries from signed projection grants and retain original snapshots in existing sessions."
+    },
+    {
+      "path": "examples/house-buying/sellerfirm/statements/search_source.sql",
+      "base": "a25d748fd66bdacb38d0f4f40a90cce9d9c896eaf714aca303d010ad8129d9b0",
+      "replacement": [
+        "examples/house-buying/sellerfirm/records.json",
+        "examples/house-buying/sellerfirm/application.json",
+        "examples/house-buying/sellerfirm/receipts.json",
+        "examples/house-buying/deploy.mjs",
+        "examples/federation/seller-task.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs"
+      ],
+      "reason": "Generate scoped seller receipt queries from signed projection grants and retain original snapshots in existing sessions."
+    },
+    {
+      "path": "examples/house-buying/sellerfirm/statements/upload_receipt.sql",
+      "base": "f8159af811eb686b159c86227df7215fd9162c382f0bf616845f32843c1ed6cd",
+      "replacement": [
+        "examples/house-buying/sellerfirm/records.json",
+        "examples/house-buying/sellerfirm/application.json",
+        "examples/house-buying/sellerfirm/receipts.json",
+        "examples/house-buying/deploy.mjs",
+        "examples/federation/seller-task.mjs",
+        "sdk/tests/record-receipts.mjs",
+        "sdk/tests/record-receipts.test.mjs"
+      ],
+      "reason": "Generate scoped seller receipt queries from signed projection grants and retain original snapshots in existing sessions."
     }
   ],
   "extraSql": [
@@ -445,14 +571,20 @@
     {
       "path": "examples/house-buying/deploy.mjs",
       "prior": "67d01bdbb550dc233f7ef0d7ad4bf3501ec8c7abe37c6dfff9d051f1c90a5e27",
-      "hash": "0d2b451aa943878fb4cfb859d6018fb55c3ccf1f6c90de95ccbad99577bd08e3",
+      "hash": "d90ff96724cc3c46c5f979607b30ee642c22c4371cbe2f422caa72c504b9bcea",
       "reason": "Derive exact read receipts from the declared record fields and ordered input bindings in fresh synthetic compatibility sessions. Re-derive compiler-owned contracts during export roundtrip and compare the complete signed component."
     },
     {
       "path": "examples/house-buying/coordinator/check.mjs",
       "prior": "735f93b3b17fb609f7fbb80b94a04bfe6a5e3d7a02f9b36447ef43447441e6a1",
-      "hash": "e71334571021229b8ac75109f5d050dbe876be16fc575b4278b874771c192aa6",
+      "hash": "71291367e9afb24f9608af3873d5a12f38381a8b197bc1a75f450afc419e7b4a",
       "reason": "Check the same pending seller revision and exact persisted execution before and after rejected buyer delivery, including the host's redacted response."
+    },
+    {
+      "path": "examples/house-buying/sellerfirm/check.mjs",
+      "prior": "34c62bdedaed61b0fd29002e8fc376ef4dcfb54791a67cb530f4534ebf4f6ec4",
+      "reason": "Compare the exact pending execution before and after denied delivery in the assigned synthetic tenant.",
+      "hash": "fc6c1a732096f75fd9e96ad361590b23c36ea54bcf7923e632c7e21ca8e7c44e"
     }
   ],
   "compatibilityFixtures": [

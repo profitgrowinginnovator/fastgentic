@@ -93,3 +93,39 @@ test("a signed stock receipt binds the warehouse and disallows caller overrides"
     ["east"],
   );
 });
+
+test("a historical result binds the next version and fixed state", (t) => {
+  const { directory, stock, statement } = inventory(t);
+  const plan = { constants: { state: "received", location: 1 }, next: "units" };
+  const fields = stock.config.entities.item.fields;
+  stock.config.inputs = { ...fields };
+  Object.assign(fields, {
+    state: "text",
+    location: "integer",
+    summary: "text",
+  });
+  statement.columns.push("state", "location", "summary");
+  statement.id = receiptId("stock", plan);
+  stock.permissions = ["sql:" + statement.id];
+  for (const altered of [
+    { ...plan, next: null },
+    { ...plan, constants: { state: "cancelled", location: 1 } },
+    { ...plan, constants: { state: "received", location: 2 } },
+  ]) {
+    assert.throws(() =>
+      installReceipts(directory, { stock }, { stock: altered }),
+    );
+  }
+  const read = installReceipts(directory, { stock }, { stock: plan });
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(
+    "CREATE TABLE item(warehouse TEXT, sku TEXT, units INTEGER, state TEXT, location INTEGER, summary TEXT) STRICT; INSERT INTO item VALUES ('east','a',2,'received',1,'match'),('east','a',2,'cancelled',1,'wrong state'),('east','a',2,'received',2,'wrong site')",
+  );
+  const query = db.prepare(read.get(statement.id));
+  assert.deepEqual(
+    query.all("east", "a", 1).map((r) => r.summary),
+    ["match"],
+  );
+  assert.equal(query.get("east", "a", 2), undefined);
+});

@@ -1,6 +1,7 @@
 import { installReceipts } from "../../sdk/tests/record-receipts.mjs";
 import {
   cpSync,
+  existsSync,
   copyFileSync,
   mkdirSync,
   mkdtempSync,
@@ -163,7 +164,12 @@ export async function deployFirm(
   cpSync(join(source, "statements"), join(dir, "statements"), {
     recursive: true,
   });
-  installReceipts(join(dir, "statements"), records, filters);
+  const receiptFile = join(source, "receipts.json");
+  installReceipts(
+    join(dir, "statements"),
+    records,
+    filters ?? (existsSync(receiptFile) ? read(receiptFile) : {}),
+  );
   const db = new DatabaseSync(join(dir, "sql/business.sqlite"));
   try {
     db.exec(readFileSync(join(source, "schema.sql"), "utf8"));

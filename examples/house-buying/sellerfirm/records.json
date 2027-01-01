@@ -5,7 +5,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:upload_receipt",
+        "sql:exact_upload",
         "sql:upload_write"
       ],
       "config": {
@@ -67,7 +67,7 @@
           },
           {
             "entity": "artifact",
-            "id": "upload_receipt",
+            "id": "exact_upload",
             "mode": "read",
             "columns": [
               "case_id",
@@ -102,13 +102,25 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:respond_receipt",
-        "sql:respond_write"
+        "sql:respond_write",
+        "sql:view_795d36c99d93b4b1c3f412422985aedf2cb4fd2271192cbb"
       ],
       "config": {
         "schema_version": 1,
         "entities": {
           "question": {
+            "key": "subject",
+            "fields": {
+              "case_id": "text",
+              "subject": "text",
+              "revision": "integer",
+              "evidence": "text",
+              "reason": "text",
+              "status": "text"
+            },
+            "relations": []
+          },
+          "enquiry_history": {
             "key": "subject",
             "fields": {
               "case_id": "text",
@@ -174,8 +186,8 @@
             ]
           },
           {
-            "entity": "question",
-            "id": "respond_receipt",
+            "entity": "enquiry_history",
+            "id": "view_795d36c99d93b4b1c3f412422985aedf2cb4fd2271192cbb",
             "mode": "read",
             "columns": [
               "case_id",
@@ -216,13 +228,25 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:authorise_receipt",
-        "sql:authorise_write"
+        "sql:authorise_write",
+        "sql:view_fb51775d1a644d371238c2ba7484e0bbbf06bfdaf8bbb66f"
       ],
       "config": {
         "schema_version": 1,
         "entities": {
           "question": {
+            "key": "subject",
+            "fields": {
+              "case_id": "text",
+              "subject": "text",
+              "revision": "integer",
+              "evidence": "text",
+              "reason": "text",
+              "status": "text"
+            },
+            "relations": []
+          },
+          "enquiry_history": {
             "key": "subject",
             "fields": {
               "case_id": "text",
@@ -288,8 +312,8 @@
             ]
           },
           {
-            "entity": "question",
-            "id": "authorise_receipt",
+            "entity": "enquiry_history",
+            "id": "view_fb51775d1a644d371238c2ba7484e0bbbf06bfdaf8bbb66f",
             "mode": "read",
             "columns": [
               "case_id",
@@ -330,13 +354,25 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:accept_receipt",
-        "sql:accept_write"
+        "sql:accept_write",
+        "sql:view_b882529c31f895e80c5539aa76b6a28b47a7310608eeec0f"
       ],
       "config": {
         "schema_version": 1,
         "entities": {
           "question": {
+            "key": "subject",
+            "fields": {
+              "case_id": "text",
+              "subject": "text",
+              "revision": "integer",
+              "evidence": "text",
+              "reason": "text",
+              "status": "text"
+            },
+            "relations": []
+          },
+          "enquiry_history": {
             "key": "subject",
             "fields": {
               "case_id": "text",
@@ -402,8 +438,8 @@
             ]
           },
           {
-            "entity": "question",
-            "id": "accept_receipt",
+            "entity": "enquiry_history",
+            "id": "view_b882529c31f895e80c5539aa76b6a28b47a7310608eeec0f",
             "mode": "read",
             "columns": [
               "case_id",
@@ -444,13 +480,25 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:reopen_receipt",
-        "sql:reopen_write"
+        "sql:reopen_write",
+        "sql:view_58879c7b55628a713c041e1233cb6f495d0d478f64f6947e"
       ],
       "config": {
         "schema_version": 1,
         "entities": {
           "question": {
+            "key": "subject",
+            "fields": {
+              "case_id": "text",
+              "subject": "text",
+              "revision": "integer",
+              "evidence": "text",
+              "reason": "text",
+              "status": "text"
+            },
+            "relations": []
+          },
+          "enquiry_history": {
             "key": "subject",
             "fields": {
               "case_id": "text",
@@ -516,8 +564,8 @@
             ]
           },
           {
-            "entity": "question",
-            "id": "reopen_receipt",
+            "entity": "enquiry_history",
+            "id": "view_58879c7b55628a713c041e1233cb6f495d0d478f64f6947e",
             "mode": "read",
             "columns": [
               "case_id",
@@ -558,7 +606,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:search_source"
+        "sql:view_7df43b42b6ada2bb7f57d220ebfeb9de5a40b59f8e424994"
       ],
       "config": {
         "schema_version": 1,
@@ -591,7 +639,7 @@
         },
         "statements": [
           {
-            "id": "search_source",
+            "id": "view_7df43b42b6ada2bb7f57d220ebfeb9de5a40b59f8e424994",
             "entity": "case_source",
             "mode": "read",
             "parameters": [
@@ -615,7 +663,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:draft_source"
+        "sql:view_73904a035c047fe0d2dfcd5076682039d508893130315586"
       ],
       "config": {
         "schema_version": 1,
@@ -648,7 +696,7 @@
         },
         "statements": [
           {
-            "id": "draft_source",
+            "id": "view_73904a035c047fe0d2dfcd5076682039d508893130315586",
             "entity": "case_source",
             "mode": "read",
             "parameters": [
@@ -672,7 +720,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:document_version_projection"
+        "sql:view_f48918404110c8bfee5a37c9e229c20ef4602683d794aea2"
       ],
       "config": {
         "schema_version": 1,
@@ -708,7 +756,7 @@
         "statements": [
           {
             "entity": "artifact",
-            "id": "document_version_projection",
+            "id": "view_f48918404110c8bfee5a37c9e229c20ef4602683d794aea2",
             "mode": "read",
             "columns": [
               "case_id",
@@ -820,8 +868,8 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:raise_get",
-        "sql:raise_set"
+        "sql:raise_set",
+        "sql:view_48c10daba591c475542d61c98164c3fdc28fb3f841adf345"
       ],
       "config": {
         "schema_version": 1,
@@ -892,7 +940,7 @@
             "columns": []
           },
           {
-            "id": "raise_get",
+            "id": "view_48c10daba591c475542d61c98164c3fdc28fb3f841adf345",
             "entity": "question",
             "mode": "read",
             "parameters": [

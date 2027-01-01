@@ -1,3 +1,4 @@
+import { verifyRejectedDelivery } from "../../../sdk/tests/rejected-delivery.mjs";
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -92,25 +93,7 @@ try {
   );
   console.log("Second checkpoint", second);
   assert.equal(second.subscription, "seller_acceptance");
-  const pending = () => {
-    const journal = new DatabaseSync(join(dir, "state/executions.sqlite"), {
-      readOnly: true,
-    });
-    try {
-      const row = journal
-        .prepare("SELECT record FROM executions WHERE tenant=? AND id=? AND status='Waiting'")
-        .get("local", second.execution);
-      assert.ok(row);
-      const record = JSON.parse(row.record);
-      assert.equal(record.subscription, second.subscription);
-      assert.equal(record.revision, second.revision);
-      return row.record;
-    } finally {
-      journal.close();
-    }
-  };
-  const before = pending();
-  await assert.rejects(
+  await verifyRejectedDelivery(dir, "local", second, () =>
     host(
       dir,
       "deliver",
@@ -121,12 +104,7 @@ try {
       "wrong-actor",
       { choice: "accept" },
     ),
-    // The host redacts unauthorized subscription lookups.
-    (error) =>
-      error.code === 1 &&
-      /^(?:Denied|event delivery unavailable)$/i.test(error.stderr.trim()),
   );
-  assert.equal(pending(), before);
   const db = new DatabaseSync(join(dir, "sql/business.sqlite"), {
     readOnly: true,
   });

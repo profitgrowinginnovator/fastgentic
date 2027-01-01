@@ -7,6 +7,7 @@ import { basename } from "node:path";
 
 const digest = (data) => createHash("sha256").update(data).digest("hex");
 const suites = new Map([
+  ["seller-recovery", ["examples/house-buying/sellerfirm/", "scripts/check-seller-recovery.mjs"]],
   ["coordinator-recovery", ["examples/house-buying/coordinator/", "scripts/check-coordinator-recovery.mjs"]],
   [
     "house-recovery",
