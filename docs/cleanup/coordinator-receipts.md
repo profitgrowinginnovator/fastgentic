@@ -19,3 +19,8 @@ approved by /root/review at 5f5d901b. The installer is limited to synthetic fixt
 Neither installed sale package included these five historical reads.
 `node --test sdk/tests/record-receipts.test.mjs` exercises the same
 generator on unrelated warehouse stock and rejects malformed declarations.
+
+The installer changed at c43b2469. Independent reviewer /root/review
+approved re-pinning all five retirements. The compiler now regenerates
+derived contracts during the fixture rebuild. The installer compares the
+entire resulting signed component before proceeding.

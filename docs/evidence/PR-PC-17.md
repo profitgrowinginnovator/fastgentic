@@ -2244,3 +2244,37 @@ build passed. Inspection verified the signed coordinator component
 The readback and rollback tests exercise SQLite directly. The old PR-15
 deployment registry was unavailable here, so the historical full federation
 launcher was not rerun. Browser sequencing remains in the assisted sale.
+
+### H12–H14 · Signed coordinator follow-up
+
+Ran the historical synthetic coordinator against the local CLI 0.5.7 and
+its retained host and compiler. Used an isolated home, cache and assets
+directory, a local qualification manifest with the two binary digests,
+the release registry copied to pr-15/registry and its parallel extension
+and runtime copied to pr-17/parallel-registry under the fixture names
+parallel.extension.json and parallel.wasm. This checks the new runtime,
+without claiming a reproduction of the original PR-15 binaries.
+
+The original exported definition failed sandbox lowering when supplied
+with compiler-derived metadata. At c43b2469 the compatibility installer
+re-derives those fields using the pinned extensions. Both harnesses
+required identical rebuilt WASM and produced the digest recorded above.
+An initial lookup by filename failed because the capability included a
+version. The installer now uses the registered extension ID directly.
+The buyer service needed loopback access. Its sandboxed startup failed
+before any consent. With socket access the old test expected Denied
+but the host returned the redacted event delivery unavailable error.
+
+- `node examples/house-buying/coordinator/check.mjs` passed with socket
+  access. The buyer's wrong-role delivery returned an error and the same
+  waiting seller execution at revision 11 was unchanged byte for byte.
+  Two independently signed votes reached acceptance at revision 18.
+- `node examples/house-buying/coordinator/settlement-check.mjs` passed.
+  The signed host used all five generated receipt reads. Both payment
+  holds required independent verification. Retrying the key release
+  produced only one recorded event and registration completed.
+- `node scripts/check-migration-inventory.mjs` passed with the new
+  installer review pins and the consent test fingerprint.
+
+This is a synthetic historical coordinator rehearsal. The installed
+interactive demo still orders steps through the browser.

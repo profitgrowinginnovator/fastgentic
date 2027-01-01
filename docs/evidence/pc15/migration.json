@@ -324,6 +324,12 @@
       "prior": "67d01bdbb550dc233f7ef0d7ad4bf3501ec8c7abe37c6dfff9d051f1c90a5e27",
       "hash": "2ae8954386b61ea0ee65816a4f4bb1a4422ac65de058739d7f31795e9b33c1c4",
       "reason": "Derive exact read receipts from the declared record fields and ordered input bindings in fresh synthetic compatibility sessions. Re-derive compiler-owned contracts during export roundtrip and compare the complete signed component."
+    },
+    {
+      "path": "examples/house-buying/coordinator/check.mjs",
+      "prior": "735f93b3b17fb609f7fbb80b94a04bfe6a5e3d7a02f9b36447ef43447441e6a1",
+      "hash": "e71334571021229b8ac75109f5d050dbe876be16fc575b4278b874771c192aa6",
+      "reason": "Check the same pending seller revision and exact persisted execution before and after rejected buyer delivery, including the host's redacted response."
     }
   ],
   "compatibilityFixtures": [
