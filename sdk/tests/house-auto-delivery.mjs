@@ -198,3 +198,34 @@ export function verifyExecutedPassage(project, start, side, record) {
   );
   verifyPassage({ ...start, input }, side, bytes);
 }
+
+// A receipt alone cannot rule out a second execution after a restart.
+// This disposable sale uses one tenant and three assignments per firm.
+export function verifySaleIntakes(journal, receipts) {
+  const jobs = journal
+    .prepare(
+      `
+    SELECT tenant, id, status, json_extract(record,'$.actor') actor,
+           json_extract(record,'$.route') route
+      FROM executions
+     WHERE json_extract(record,'$.route') IN ('buyer_intake','seller_intake')
+  `,
+    )
+    .all();
+  assert.equal(jobs.length, 6);
+  assert.equal(receipts.length, jobs.length);
+  const remaining = new Map(receipts.map((r) => [r.execution, r.actor]));
+  assert.equal(remaining.size, jobs.length);
+  for (const side of ["buyer", "seller"]) {
+    const assigned = jobs.filter((job) => job.route === side + "_intake");
+    assert.equal(assigned.length, 3);
+    for (const job of assigned) {
+      assert.equal(job.tenant, "local");
+      assert.equal(job.status, "Completed");
+      assert.equal(job.actor, side + "_service");
+      assert.equal(remaining.get(job.id), job.actor);
+      remaining.delete(job.id);
+    }
+  }
+  assert.equal(remaining.size, 0);
+}

@@ -5,7 +5,7 @@ import { backup, DatabaseSync } from "node:sqlite";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import assert from "node:assert/strict";
-import { verifyExecutedPassage, verifyDelivery } from "./house-auto-delivery.mjs";
+import { verifyExecutedPassage, verifyDelivery, verifySaleIntakes } from "./house-auto-delivery.mjs";
 import { verifyReceipt } from "./house-signature-proofs.mjs";
 const [root, remote, variant] = process.argv.slice(2);
 const prepared = variant === "--prepared";
@@ -184,8 +184,7 @@ if (prepared) {
           "SELECT actor,digest,json_extract(reply,'$.execution') AS execution FROM review_receipt WHERE tenant='local' AND request_id LIKE 'finding:%'",
         )
         .all();
-      assert.equal(receipts.length, 6);
-      assert.equal(new Set(receipts.map((r) => r.execution)).size, 6);
+      verifySaleIntakes(executions, receipts);
       for (const { runner, starts } of profile.continuations.activated) {
         const side = runner === "buyer_service" ? "buyer" : "seller";
         assert.equal(runner, side + "_service");

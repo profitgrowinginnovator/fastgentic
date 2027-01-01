@@ -9,6 +9,7 @@ import {
   confirmAndObserve,
   verifyDelivery,
   verifyPassage,
+  verifySaleIntakes,
 } from "./house-auto-delivery.mjs";
 
 function setup(t) {
@@ -130,5 +131,40 @@ test("incoming evidence belongs to the submitting side and exact receipt", () =>
       () => verifyPassage(start, "seller", bytes),
       /wrong private submission/,
     );
+  }
+});
+
+test("sale restart requires every firm intake to have one matching receipt", (t) => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(
+    "CREATE TABLE executions(tenant TEXT, id TEXT, status TEXT, record TEXT)",
+  );
+  const receipts = [];
+  for (const side of ["buyer", "seller"]) {
+    const actor = side + "_service";
+    for (let i = 0; i < 3; i++) {
+      const execution = side + i;
+      receipts.push({ actor, execution });
+      db.prepare("INSERT INTO executions VALUES ('local',?,'Completed',?)").run(
+        execution,
+        JSON.stringify({ actor, route: side + "_intake" }),
+      );
+    }
+  }
+  verifySaleIntakes(db, [...receipts].reverse());
+  assert.throws(() =>
+    verifySaleIntakes(db, [...receipts.slice(1), receipts[1]]),
+  );
+  for (const change of [
+    "UPDATE executions SET tenant='other'",
+    "UPDATE executions SET status='Failed'",
+    "UPDATE executions SET record=json_set(record,'$.actor','seller_service')",
+    "INSERT INTO executions SELECT tenant,'extra',status,record FROM executions LIMIT 1",
+  ]) {
+    db.exec("BEGIN");
+    db.exec(change);
+    assert.throws(() => verifySaleIntakes(db, receipts));
+    db.exec("ROLLBACK");
   }
 });
