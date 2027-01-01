@@ -95,7 +95,7 @@ export async function prepare(
   identities.clock.scopes.push("deliver:completion_due");
   identities.registrar.scopes.push("deliver:registration_ack");
   configureIdentities?.(identities, records);
-  await deployFirm(dir, source, tenant, identities, undefined, read(join(defaultSource, "receipts.json")));
+  await deployFirm(dir, source, tenant, identities, undefined, read(join(defaultSource, "receipts.json")), read(join(defaultSource, "events.json")));
   if (!createCase) return;
   const initial = await host(
     dir,

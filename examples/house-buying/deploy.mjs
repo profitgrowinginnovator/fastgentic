@@ -1,3 +1,4 @@
+import { installEvents } from "../../sdk/tests/record-events.mjs";
 import { installReceipts } from "../../sdk/tests/record-receipts.mjs";
 import {
   cpSync,
@@ -74,6 +75,7 @@ export async function deployFirm(
   identities,
   configureInfrastructure,
   filters,
+  eventPlans = {},
 ) {
   dir = resolve(dir);
   await native("fastgentic", ["init", dir]);
@@ -165,11 +167,9 @@ export async function deployFirm(
     recursive: true,
   });
   const receiptFile = join(source, "receipts.json");
-  installReceipts(
-    join(dir, "statements"),
-    records,
-    filters ?? (existsSync(receiptFile) ? read(receiptFile) : {}),
-  );
+  const declarations = filters ?? (existsSync(receiptFile) ? read(receiptFile) : {});
+  installReceipts(join(dir, "statements"), records, declarations);
+  installEvents(join(dir, "statements"), records, declarations, eventPlans);
   const db = new DatabaseSync(join(dir, "sql/business.sqlite"));
   try {
     db.exec(readFileSync(join(source, "schema.sql"), "utf8"));

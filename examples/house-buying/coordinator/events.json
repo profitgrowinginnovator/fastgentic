@@ -1,0 +1,134 @@
+{
+  "register": {
+    "source": "active_deal",
+    "where": null,
+    "conditions": [
+      [
+        "completion_event",
+        true,
+        [
+          "event",
+          "completed"
+        ]
+      ]
+    ]
+  },
+  "release_keys": {
+    "source": "active_deal",
+    "where": null,
+    "conditions": [
+      [
+        "completion_event",
+        true,
+        [
+          "event",
+          "completed"
+        ]
+      ]
+    ]
+  },
+  "escalate": {
+    "source": "active_deal",
+    "where": null,
+    "conditions": [
+      [
+        "completion_event",
+        true,
+        [
+          "event",
+          "exchanged"
+        ]
+      ],
+      [
+        "completion_event",
+        false,
+        [
+          "event",
+          "completed"
+        ]
+      ]
+    ]
+  },
+  "confirm_funds": {
+    "source": "active_deal",
+    "where": null,
+    "conditions": [
+      [
+        "completion_event",
+        false,
+        [
+          "event",
+          "completed"
+        ]
+      ]
+    ]
+  },
+  "withdraw": {
+    "source": "offer",
+    "where": [
+      "status",
+      "accepted"
+    ],
+    "conditions": [
+      [
+        "completion_event",
+        false,
+        [
+          "event",
+          "exchanged"
+        ]
+      ]
+    ]
+  },
+  "complete": {
+    "source": "active_deal",
+    "where": null,
+    "conditions": [
+      [
+        "completion_event",
+        true,
+        [
+          "event",
+          "exchanged"
+        ]
+      ],
+      [
+        "shared_fact",
+        true,
+        [
+          "kind",
+          "confirmed_funds"
+        ]
+      ],
+      [
+        "settlement",
+        true,
+        null
+      ],
+      [
+        "completion_event",
+        false,
+        [
+          "event",
+          "legal_escalation"
+        ]
+      ],
+      [
+        "payment_hold",
+        false,
+        [
+          "verification",
+          null
+        ]
+      ],
+      [
+        "completion_calendar",
+        true,
+        [
+          "reached",
+          1
+        ]
+      ]
+    ]
+  }
+}

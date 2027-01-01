@@ -522,6 +522,96 @@
         "sdk/tests/house-package-audit.mjs"
       ],
       "reason": "Derive guarded writes and receipts from JSON bound to the signed provider grants. Keep prior packages and databases pinned."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/complete_set.sql",
+      "base": "73b459a98607dc0399e3e9ff9d080e327745696f6f5293de39c611e80a725c69",
+      "replacement": [
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/events.json",
+        "examples/house-buying/coordinator/receipts.json",
+        "examples/house-buying/coordinator/session.mjs",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-events.mjs",
+        "sdk/tests/record-events.test.mjs",
+        "sdk/tests/record-receipts.mjs"
+      ],
+      "reason": "Compile correlated append prerequisites and receipt filters from declarations bound to signed statement grants for fresh synthetic sessions."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/confirm_funds_set.sql",
+      "base": "647aacd7799571d118091fe7d7bdd11e5ecc6e01bf8fe5f01814446d6f9170de",
+      "replacement": [
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/events.json",
+        "examples/house-buying/coordinator/receipts.json",
+        "examples/house-buying/coordinator/session.mjs",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-events.mjs",
+        "sdk/tests/record-events.test.mjs",
+        "sdk/tests/record-receipts.mjs"
+      ],
+      "reason": "Compile correlated append prerequisites and receipt filters from declarations bound to signed statement grants for fresh synthetic sessions."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/escalate_set.sql",
+      "base": "e8233881842d6f15cb9b6e7d248e57a4450d6061034775b688c011dd06dfb5f3",
+      "replacement": [
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/events.json",
+        "examples/house-buying/coordinator/receipts.json",
+        "examples/house-buying/coordinator/session.mjs",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-events.mjs",
+        "sdk/tests/record-events.test.mjs",
+        "sdk/tests/record-receipts.mjs"
+      ],
+      "reason": "Compile correlated append prerequisites and receipt filters from declarations bound to signed statement grants for fresh synthetic sessions."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/register_set.sql",
+      "base": "40941c0b88b96cd739599103c4053152e6093de83e13e18be4d7c467d94df8cf",
+      "replacement": [
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/events.json",
+        "examples/house-buying/coordinator/receipts.json",
+        "examples/house-buying/coordinator/session.mjs",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-events.mjs",
+        "sdk/tests/record-events.test.mjs",
+        "sdk/tests/record-receipts.mjs"
+      ],
+      "reason": "Compile correlated append prerequisites and receipt filters from declarations bound to signed statement grants for fresh synthetic sessions."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/release_keys_set.sql",
+      "base": "f9613529defecc975c5e4b02f089f532e79ce7bfdfb628b12630f14488a43683",
+      "replacement": [
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/events.json",
+        "examples/house-buying/coordinator/receipts.json",
+        "examples/house-buying/coordinator/session.mjs",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-events.mjs",
+        "sdk/tests/record-events.test.mjs",
+        "sdk/tests/record-receipts.mjs"
+      ],
+      "reason": "Compile correlated append prerequisites and receipt filters from declarations bound to signed statement grants for fresh synthetic sessions."
+    },
+    {
+      "path": "examples/house-buying/coordinator/statements/withdraw_set.sql",
+      "base": "04698655e48230dc8d5a6546bebaf7b56fe0365cf46078954807de32e6b56ec3",
+      "replacement": [
+        "examples/house-buying/coordinator/records.json",
+        "examples/house-buying/coordinator/events.json",
+        "examples/house-buying/coordinator/receipts.json",
+        "examples/house-buying/coordinator/session.mjs",
+        "examples/house-buying/deploy.mjs",
+        "sdk/tests/record-events.mjs",
+        "sdk/tests/record-events.test.mjs",
+        "sdk/tests/record-receipts.mjs"
+      ],
+      "reason": "Compile correlated append prerequisites and receipt filters from declarations bound to signed statement grants for fresh synthetic sessions."
     }
   ],
   "extraSql": [
@@ -608,8 +698,8 @@
     {
       "path": "examples/house-buying/coordinator/session.mjs",
       "base": "416b9e60a75edb76fd568f5a94670383e48c27f43aad9e7c485fea562651013e",
-      "hash": "c6e1c94d4afe2aacc9b2fbe69ca4ed0c5ef7a063915688d274463e3aa467214c",
-      "reason": "Materialize type-checked receipt filters from declarative data pinned by the signed statement grants for new synthetic sessions."
+      "hash": "ab2e2e86cd87639310c4771eb83d4d64c5388bfb4dae6acde72d4bc81c89b3e7",
+      "reason": "Compile correlated append prerequisites and receipt filters from declarations bound to signed statement grants for fresh synthetic sessions."
     }
   ],
   "compatibilityReaders": [
@@ -682,8 +772,8 @@
     {
       "path": "examples/house-buying/deploy.mjs",
       "prior": "67d01bdbb550dc233f7ef0d7ad4bf3501ec8c7abe37c6dfff9d051f1c90a5e27",
-      "hash": "d90ff96724cc3c46c5f979607b30ee642c22c4371cbe2f422caa72c504b9bcea",
-      "reason": "Derive exact read receipts from the declared record fields and ordered input bindings in fresh synthetic compatibility sessions. Re-derive compiler-owned contracts during export roundtrip and compare the complete signed component."
+      "hash": "b8cbd9a6b0edd2e2e795c0cc1aec9064b502c3baed13302f68c6ef8a9fdacc53",
+      "reason": "Compile correlated append prerequisites and receipt filters from declarations bound to signed statement grants for fresh synthetic sessions."
     },
     {
       "path": "examples/house-buying/coordinator/check.mjs",

@@ -436,7 +436,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:confirm_funds_set",
+        "sql:append_f59d7146d3d73990c900bd77929e40387f595e08c570dec4",
         "sql:fixed_054c1ce0fe08e681d53eebcc243b4b70c28dd4e4ab6e1076"
       ],
       "config": {
@@ -473,7 +473,7 @@
         "statements": [
           {
             "entity": "shared_fact",
-            "id": "confirm_funds_set",
+            "id": "append_f59d7146d3d73990c900bd77929e40387f595e08c570dec4",
             "mode": "write",
             "columns": [],
             "parameters": [
@@ -762,7 +762,7 @@
         "fs:sql",
         "invoke:sql",
         "sql:fixed_fc53ad60b953d5aca6e87bcd692e57e6f25a37af78e817a9",
-        "sql:withdraw_set"
+        "sql:append_9b0de5f3f03163e7464972e2f25351f7fe73c4666b46e6e7"
       ],
       "config": {
         "schema_version": 1,
@@ -798,7 +798,7 @@
         "statements": [
           {
             "entity": "completion_event",
-            "id": "withdraw_set",
+            "id": "append_9b0de5f3f03163e7464972e2f25351f7fe73c4666b46e6e7",
             "mode": "write",
             "columns": [],
             "parameters": [
@@ -849,7 +849,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:escalate_set",
+        "sql:append_c46394cb64ed69e80f5f28d5ec4351918690e4bc33368049",
         "sql:fixed_116b04598ecf769e8d31aaad129356c30b9fee1f70d265a0"
       ],
       "config": {
@@ -886,7 +886,7 @@
         "statements": [
           {
             "entity": "completion_event",
-            "id": "escalate_set",
+            "id": "append_c46394cb64ed69e80f5f28d5ec4351918690e4bc33368049",
             "mode": "write",
             "columns": [],
             "parameters": [
@@ -1118,7 +1118,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:complete_set",
+        "sql:append_6042de6704ff8a4ad9d8fe18fe3da4d9105f2bbf782ee00a",
         "sql:fixed_b8b168938e9d5e3ef289df3b81c25f846538e211152a5696"
       ],
       "config": {
@@ -1155,7 +1155,7 @@
         "statements": [
           {
             "entity": "completion_event",
-            "id": "complete_set",
+            "id": "append_6042de6704ff8a4ad9d8fe18fe3da4d9105f2bbf782ee00a",
             "mode": "write",
             "columns": [],
             "parameters": [
@@ -1207,7 +1207,7 @@
         "fs:sql",
         "invoke:sql",
         "sql:fixed_239f4ab1fac81bc666188aa6062d21bd64c8eaee41543d72",
-        "sql:release_keys_set"
+        "sql:append_758dc4844a42b5153b55251aa212a02a3a3aa00589f49ab3"
       ],
       "config": {
         "schema_version": 1,
@@ -1243,7 +1243,7 @@
         "statements": [
           {
             "entity": "completion_event",
-            "id": "release_keys_set",
+            "id": "append_758dc4844a42b5153b55251aa212a02a3a3aa00589f49ab3",
             "mode": "write",
             "columns": [],
             "parameters": [
@@ -1295,7 +1295,7 @@
         "fs:sql",
         "invoke:sql",
         "sql:fixed_f2c4addf67ca3bea3de78fa6eae2bf8d5115daa724cd8422",
-        "sql:register_set"
+        "sql:append_be0707344860b551c24f1877d651db83671fc491fdba2880"
       ],
       "config": {
         "schema_version": 1,
@@ -1331,7 +1331,7 @@
         "statements": [
           {
             "entity": "completion_event",
-            "id": "register_set",
+            "id": "append_be0707344860b551c24f1877d651db83671fc491fdba2880",
             "mode": "write",
             "columns": [],
             "parameters": [

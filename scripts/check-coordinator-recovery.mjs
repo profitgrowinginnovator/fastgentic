@@ -1,3 +1,4 @@
+import { installEvents } from "../sdk/tests/record-events.mjs";
 import { installReceipts, receiptId } from "../sdk/tests/record-receipts.mjs";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
@@ -19,6 +20,13 @@ try {
 // The recovered copy must keep each independent hold and the agreed date.
 async function checkCoordinatorRecovery() {
   const filters = JSON.parse(read("coordinator/receipts.json"));
+  const events = installEvents(
+    scratch,
+    JSON.parse(read("coordinator/records.json")).capabilities,
+    filters,
+    JSON.parse(read("coordinator/events.json")),
+  );
+  assert.equal(events.size, 6);
   const receipts = installReceipts(
     scratch,
     JSON.parse(read("coordinator/records.json")).capabilities,
@@ -31,6 +39,33 @@ async function checkCoordinatorRecovery() {
       .split("\n")
       .map((row) => row.split("\t")),
   );
+  for (const [name, { id, sql }] of events) {
+    assert.equal(readFileSync(join(scratch, id + ".sql"), "utf8"), sql);
+    // Restore only historical table aliases and whitespace for the original digest.
+    const original = sql
+      .replace(
+        /(settlement|payment_hold|completion_calendar) x WHERE [^)]+/g,
+        (clause, table) => {
+          const alias = {
+            settlement: "s",
+            payment_hold: "h",
+            completion_calendar: "c",
+          }[table];
+          return clause.replace(/\bx\b/g, alias);
+        },
+      )
+      .replace(
+        " AND EXISTS(SELECT 1 FROM completion_calendar",
+        "\n AND EXISTS(SELECT 1 FROM completion_calendar",
+      );
+    assert.equal(
+      createHash("sha256").update(original).digest("hex"),
+      ledger.get(
+        "examples/house-buying/coordinator/statements/" + name + "_set.sql",
+      ),
+      name,
+    );
+  }
   for (const [id, sql] of receipts) {
     const name = id.startsWith("exact_")
       ? id.slice(6)
@@ -138,7 +173,8 @@ async function checkCoordinatorRecovery() {
     assert.equal(verify.run(sale, 1, first, evidence).changes, 1);
     assert.equal(verify.run(sale, 1, first, second).changes, 0);
     assert.equal(
-      statement(restored, "withdraw_set").run(sale, 1, evidence).changes,
+      restored.prepare(events.get("withdraw").sql).run(sale, 1, evidence)
+        .changes,
       1,
     );
   } finally {
@@ -172,7 +208,7 @@ async function checkCoordinatorRecovery() {
       0,
     );
     assert.equal(
-      statement(reopened, "withdraw_set").run(sale, 1, second).changes,
+      reopened.prepare(events.get("withdraw").sql).run(sale, 1, second).changes,
       0,
     );
     assert.equal(blockers(reopened).unresolved_alerts, 1);
