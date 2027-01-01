@@ -2,6 +2,7 @@
 mod continuations;
 mod launch;
 mod parent;
+mod rehearsal;
 mod schedules;
 use super::*;
 use bytes::Bytes;
@@ -453,7 +454,7 @@ pub(super) fn demo_migrations(profile: &Value) -> Result<Vec<(&Value, u64)>> {
 pub(super) fn migration_pin(profile: &Value) -> Result<String> {
     let plans = demo_migrations(profile)?;
     Ok(hex::encode(<sha2::Sha256 as sha2::Digest>::digest(
-        serde_json::to_vec(&plans)?,
+        serde_json::to_vec(&(plans, profile.get("rehearsal")))?,
     )))
 }
 
@@ -676,6 +677,7 @@ fn workspace_policy(
 }
 
 struct Server {
+    rehearsal: Option<rehearsal::Board>,
     policy: Option<WorkspacePolicy>,
     continuations: Option<continuations::Continuations>,
     activated: Vec<continuations::Activated>,
@@ -909,6 +911,7 @@ impl Server {
         )?;
         let credentials = credentials(principal_digests, &workspace, string(&profile, "actor")?)?;
         Ok(Self {
+            rehearsal: rehearsal::Board::prepare(&profile, &source)?,
             activated: continuations::Activated::prepare(&profile, &workspace, &credentials)?,
             continuations: continuations::Continuations::prepare(
                 &profile,
@@ -1383,6 +1386,7 @@ impl Server {
             "/execution-transitions",
         ]
         .contains(&path.as_str())
+            || (path == "/rehearsal" && self.rehearsal.is_some())
             || (path == "/schedules" && self.schedules.is_some())
             || (path == "/artifact" && self.artifact_root.is_some())
             || (path == "/artifact-upload" && self.artifact_upload.is_some())
@@ -1597,12 +1601,30 @@ impl Server {
             };
             return self.journal_stream(session, actor, query).await;
         }
+        if path == "/rehearsal" {
+            let (Some(board), Some(auth)) = (&self.rehearsal, session) else {
+                return Ok(reply(403, json!({})));
+            };
+            return board.request(&self, auth, data).await;
+        }
+        self.dispatch_authenticated(session, actor, path, data, idempotency_key)
+            .await
+    }
+
+    async fn dispatch_authenticated(
+        self: &Rc<Self>,
+        session: Option<Arc<Session>>,
+        actor: String,
+        path: String,
+        data: Value,
+        idempotency_key: Option<String>,
+    ) -> Result<Response<Body>> {
         let permit = match self.admit(session.as_deref()).await {
             Ok(permit) => permit,
             Err(status) => return Ok(reply(status, json!({}))),
         };
         if path == "/agent" {
-            return self.agent(&data, permit).await;
+            return self.clone().agent(&data, permit).await;
         }
         let revision_part = if path == "/artifact" {
             data.get("revision_part")
@@ -2227,6 +2249,17 @@ pub(super) async fn serve(
             .as_deref()
             .map(Path::new),
     )?);
+    if server.rehearsal.is_some()
+        && !matches!(
+            &startup,
+            Startup::InstalledDemo {
+                migration_pin: Some(_),
+                ..
+            }
+        )
+    {
+        return Err("rehearsals require a pinned local installation".into());
+    }
     if let Startup::InstalledDemo {
         migration_pin: Some(expected),
         ..

@@ -5,7 +5,16 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 
-module.exports = function seed({ sample, insert, root, put, hash, validator }) {
+module.exports = function seed({
+  sample,
+  sale: primary,
+  tenant,
+  insert,
+  root,
+  put,
+  hash,
+  validator,
+}) {
   const dir = path.join(root, "samples");
   fs.mkdirSync(dir, { mode: 0o700 });
   const run = (...args) =>
@@ -31,11 +40,16 @@ module.exports = function seed({ sample, insert, root, put, hash, validator }) {
         evidence: hash("training-" + case_id + "-" + event),
       });
     for (const actor of sale.assigned)
-      insert("matter_assignment", { tenant: "local", actor, case_id });
+      insert("matter_assignment", { tenant, actor, case_id });
   }
-  const first = sample.sales[0];
+
   for (const request of sample.requests) {
-    const owner = { tenant: "local", actor: request.actor, case_id: first.id };
+    if (
+      !primary.assigned.includes(request.actor) ||
+      !primary.assigned.includes(request.reader)
+    )
+      throw Error("Unassigned submission");
+    const owner = { tenant, actor: request.actor, case_id: primary.id };
     insert("matter_workspace_entry", { ...owner, perspective: request.actor });
     insert("matter_document_request", { ...owner, request_id: request.id });
     compile(path.join(dir, request.file), request.markdown);
@@ -111,7 +125,7 @@ module.exports = function seed({ sample, insert, root, put, hash, validator }) {
     for (const role of doc.roles) {
       if (!sale.assigned.includes(role))
         throw Error("Missing synthetic assignment");
-      const grant = { tenant: "local", actor: role, ...reference };
+      const grant = { tenant, actor: role, ...reference };
       insert("matter_document_grant", grant);
       if (doc.review)
         insert("matter_document_review", { ...grant, reviewed: 0 });

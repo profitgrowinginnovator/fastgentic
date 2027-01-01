@@ -1,5 +1,6 @@
 {
   "expires_ms": 1893456000000,
+  "receipt_reader": "publication_open",
   "controller": "estate_agent",
   "subject": "18 Willow Avenue",
   "services": [

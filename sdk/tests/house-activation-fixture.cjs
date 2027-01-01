@@ -61,6 +61,7 @@ module.exports = function enroll({
   component,
   participants,
   receiptComponent,
+  readerApplication,
 }) {
   const { controller, subject, services } = plan;
   const { identities, routes } = deployment;
@@ -95,13 +96,28 @@ module.exports = function enroll({
       const identity = actor + "_receipt";
       if (identities[identity] || !receiptComponent)
         throw Error("Invalid receipt reader");
-      const permission = "sql:plan_fb32284252d4efb81e4bb45d9317897855347075b3338c13";
+      const reader = plan.receipt_reader;
+      const definition = readerApplication.capabilities[reader];
+      const operations = definition?.config?.statements;
+      const permission = "sql:" + operations?.[0]?.id;
+      if (
+        !/^[a-z][a-z0-9_]*$/.test(reader) ||
+        definition?.kind !== "fastgentic.sor@1" ||
+        operations?.length !== 1 ||
+        operations[0].mode !== "read" ||
+        !/^sql:plan_[a-f0-9]{48}$/.test(permission) ||
+        definition.permissions.length !== 3 ||
+        !["invoke:sql", "fs:sql", permission].every((p) =>
+          definition.permissions.includes(p),
+        )
+      )
+        throw Error("Invalid signed receipt reader");
       identities[identity] = {
         tenant,
         actor: identity,
-        scopes: ["fs:sql", "invoke:sql", "invoke:publication_open", permission],
+        scopes: ["fs:sql", "invoke:sql", "invoke:" + reader, permission],
       };
-      routes.publication_open = { files: [], infrastructure: false };
+      routes[reader] = { files: [], infrastructure: false };
       if (!providers.sql.max_grants.includes(permission))
         providers.sql.max_grants.push(permission);
       const { case_id, submitter, request, publication, prompt, document } =
@@ -113,8 +129,8 @@ module.exports = function enroll({
         gate: {
           identity,
           component: receiptComponent,
-          route: "publication_open",
-          contract: "matter_portfolio.publication_open@1",
+          route: reader,
+          contract: readerApplication.application_id + "." + reader + "@1",
           permission,
           input: {
             case_id,
@@ -320,7 +336,6 @@ module.exports.resolveRequests = function (policy, sample) {
         (r) => r.actor === spec.submitter && r.id === spec.request,
       );
       if (
-        sale.id !== sample.sales[0].id ||
         found.length !== 1 ||
         !sale.assigned.includes(spec.submitter) ||
         found[0].reader !== service.principal ||

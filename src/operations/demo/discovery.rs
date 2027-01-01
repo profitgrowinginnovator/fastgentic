@@ -297,6 +297,9 @@ impl Components {
         {
             return Err("workspace profile fields must be literal".into());
         }
+        if recipe.requires_rehearsal != profile.get("rehearsal").is_some() {
+            return Err("rehearsal requirement differs from authenticated profile".into());
+        }
         if recipe.requires_activated_continuations
             != profile.pointer("/continuations/activated").is_some()
         {

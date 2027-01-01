@@ -97,7 +97,7 @@ export async function checkConflict({
       .getByText("Simulation stopped", { exact: true })
       .waitFor({ timeout: 300000 });
   }
-  assert.equal(reviews.length, restored ? 0 : 1);
+  assert.equal(reviews.length, restored || profile.rehearsal ? 0 : 1);
   const journal = new DatabaseSync(join(project, "state/executions.sqlite"), {
     readOnly: true,
   });

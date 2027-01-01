@@ -11,7 +11,22 @@
   "recipient": "coordinator",
   "purpose": "Contract review",
   "documents": [
-    { "task": "docx-review-001", "format": "docx" },
-    { "task": "pmd-review-001", "format": "pmd" }
+    {
+      "task": "docx-review-001",
+      "format": "docx",
+      "source": "buyerlegal"
+    },
+    {
+      "task": "pmd-review-001",
+      "format": "pmd",
+      "source": "signing"
+    }
+  ],
+  "participants": [
+    "buyer",
+    "seller",
+    "buyer_conveyancer",
+    "seller_conveyancer",
+    "estate_agent"
   ]
 }

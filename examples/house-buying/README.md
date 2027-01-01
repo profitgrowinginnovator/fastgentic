@@ -6,9 +6,10 @@ assigned matters and documents. See [RD‑14](../../prs/archived/PR-RD-14.md) fo
 the remaining cutover criteria.
 
 [Signing, independent delivery and settlement qualification](signing/delivery/README.md)
-describes the current synthetic test setup. The full signed workspace
-still requires prepared profiles. It is not available through the legacy
-installer.
+describes the synthetic test setup. Use the signed demo with the
+[shared installer](../../docs/demos/webchat.md). It creates the private
+workspace, records, participant invitations and signing keys for a fresh
+sale. No prepared profile, manual database or source launcher is needed.
 
 ## Recover an existing portal session
 

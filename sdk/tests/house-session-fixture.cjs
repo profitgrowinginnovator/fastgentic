@@ -177,13 +177,33 @@ if (assisted) {
     put(name + "/config.json", binding);
   }
 }
-const roles = [
-  "buyer",
-  "seller",
-  "buyer_conveyancer",
-  "seller_conveyancer",
-  "estate_agent",
-];
+const proposal = require("./fixtures/house-review/proposal.json");
+const roles = proposal.participants;
+const activeSale = sample?.sales.filter((s) => s.id === proposal.offer.case_id);
+if (
+  publish &&
+  (!sample ||
+    (assisted && (!automation || !accessPath || !workersPath || !reviewPath)))
+)
+  throw Error("Public installs require explicit application inputs");
+if (
+  !roles.length ||
+  new Set(roles).size !== roles.length ||
+  proposal.author === proposal.peer ||
+  ![proposal.author, proposal.peer].every((id) => roles.includes(id)) ||
+  roles.some(
+    (id) =>
+      !/^[a-z][a-z_0-9]{0,62}$/.test(id) ||
+      conf.identities[id]?.tenant !== proposal.tenant ||
+      [profile.actor, "store", "delegate"].includes(id),
+  ) ||
+  (sample &&
+    (activeSale.length !== 1 ||
+      activeSale[0].assigned.length !== roles.length ||
+      roles.some((id) => !activeSale[0].assigned.includes(id)) ||
+      activeSale[0].events.length))
+)
+  throw Error("Invalid participant or initial sale assignment");
 const validator = read(validatorPath);
 const validatorDigest = hash(validator);
 if (validatorDigest !== profile.artifact_upload.validator_sha256) {
@@ -213,6 +233,8 @@ const seed = require("./house-portfolio-fixture.cjs");
 function compileDocuments() {
   return seed({
     sample,
+    sale: activeSale[0],
+    tenant: proposal.tenant,
     insert,
     root,
     put,
@@ -287,7 +309,7 @@ if (automation) {
       path.join(root, "samples", request.file + ".pmd"),
     );
     const authority = {
-      tenant: "local",
+      tenant: proposal.tenant,
       actor: actor + "_receipt",
       case_id: submission.case_id,
     };
@@ -319,6 +341,7 @@ if (automation) {
     release: hash(read(workforce)),
     component: hash(read(workerWasm)),
     receiptComponent: hash(read(portfolio)),
+    readerApplication: apps[0].app,
     participants: roles,
   });
 }
@@ -437,7 +460,9 @@ if (sample && !automation) {
       price_pence: n === 1 ? 63500000 : 62500000,
     });
     for (const actor of roles) {
-      const client = ["buyer", "seller"].includes(actor);
+      const client = require("./fixtures/house-review/enrolment.json")
+        .find((b) => b.table === "participant")
+        .rows.some((r) => r.actor === actor);
       if (n > 1 && client) continue;
       const owner = { tenant: "local", actor, case_id: key };
       insert("matter_assignment", owner);
@@ -450,11 +475,12 @@ if (sample && !automation) {
 const assignmentDeadline = publish
   ? expiry
   : Date.now() + recipe.validity_seconds * 1000;
-const proposal = require("./fixtures/house-review/proposal.json");
 const { offer } = proposal;
 insert("offer", offer);
 const subjects = [];
-for (const { task, format } of proposal.documents) {
+for (const { task, format, source } of proposal.documents) {
+  if (!/^[a-z][a-z_0-9-]*$/.test(source))
+    throw Error("Invalid evidence source");
   if (!["docx", "pmd"].includes(format)) throw Error("Unknown review format");
   const s = {
     task,
@@ -464,14 +490,7 @@ for (const { task, format } of proposal.documents) {
     purpose: proposal.purpose,
   };
   for (const version of ["original", "reviewed"]) {
-    const bytes = read(
-      src +
-        (format === "docx" ? "buyerlegal" : "signing") +
-        "/documents/" +
-        version +
-        "." +
-        format,
-    );
+    const bytes = read(src + source + "/documents/" + version + "." + format);
     s[version] = hash(bytes);
     if (version === "original")
       for (const dir of ["subjects", "peer-subjects", "publications"])

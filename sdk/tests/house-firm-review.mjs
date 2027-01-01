@@ -346,7 +346,7 @@ try {
       console.log("Synthetic sale", latest.slice(0, 500));
       assert(latest.includes("Simulation complete"));
       assert(latest.includes("Simulated registration recorded"));
-      assert.equal(reviews.length, 2);
+      assert.equal(reviews.length, read("profile.json").rehearsal ? 0 : 2, "Only legacy tabs dispatch reviews. The sale audit checks both signed executions.");
       for (const tab of Object.values(tabs))
         await tab.getByText("Simulation complete", { exact: true }).waitFor();
       await page.addScriptTag({

@@ -3,44 +3,18 @@
 This signed application reads the coordinator's existing sale and milestone
 records. It uses the shared paged-table and record-detail catalogue nodes.
 
-Apply the `membership` migration to the coordinator database before enabling the
-portfolio. Provision assignment rows from an authorised operator or
-assignment workflow using the tenant and actor IDs from authentication.
-Existing sales acquire no assignments automatically. The signed statements
-filter membership before resolving case details or applying the page limit.
-
-Install the two statements through the existing SQL provider. The list
-capability accepts a keyset cursor and returns up to 25 assigned matters.
-The detail capability accepts a case reference. Both derive tenant and actor
-from invocation context. The gateway deployment must grant the matching
-invoke and SQL scopes to each intended participant. This application
-does not grant assignment rights or change case state.
-
 ## Open in the shared webchat
 
-Use a gateway build that implements `/presentation` and the execution
-journal endpoint. The installed demo runtime predates those endpoints,
-including the installed binary labelled 0.3.1. The deployment also needs
-an execution-store component with conversation and execution journal
-support.
+Use the [signed demo instructions](../../../docs/demos/webchat.md) to
+prepare and run either mode. The shared installer generates the private
+workspace and its five participant invitations. The portfolio reads the
+current tenant and actor from invocation context before filtering records
+and applying its page limit. Only synthetic assignments ship in the demo.
+Existing records require independent ownership verification.
 
-```sh
-npm run build --prefix sdk
-node sdk/embed/build-workspace.mjs examples/house-buying/portfolio/workspace.json target/matter-workspace
-fastgentic sdk serve /path/to/prepared-profile \
-  --web-assets target/matter-workspace \
-  --token-file /path/to/private/operator-token \
-  --principal-digests /path/to/private/principal-digests.json
-```
-
-The workspace profile uses the established `workspace_deployment` mode.
-Bind the aliases `matter_portfolio.list` and `matter_portfolio.detail`
-to the corresponding signed routes. Grant `conversation:detail` to
-participant identities that may refresh a matter in its chat. The default
-gateway identity can remain unprivileged. The browser receives a
-participant invitation, exchanges it for a scoped session, and does
-not persist the invitation. Package fresh compatible releases with the
-same route aliases to keep the browser bundle unchanged.
+The following sections describe the record and permission contracts for
+operators maintaining prior deployments. The demo installer handles the
+schema and scopes for a new session.
 
 A buyer or seller can open a single property. Professional users can choose from up to 25 assigned records per page. On the overview, **Your actions** shows the signed tasks available to that participant. **Refresh case** checks for the other party’s response. Opening a task keeps the comparison and confirmation steps separate. [Follow one sale in five roles](../../../docs/demos/webchat.md#one-property-five-people).
 
@@ -213,9 +187,7 @@ retrieve your own invitation from the session organiser. The gateway
 checks its digest before exchanging it for a session. Never paste an
 operator token or a signing key.
 
-This applies to a provisioned workspace. The legacy full-sale package
-cannot be substituted for this profile. It still owns the unported
-independent-firm and settlement workflows.
+Keep prior sessions with their original signed releases and operator bindings.
 
 ## Settlement decisions in 0.8.0
 

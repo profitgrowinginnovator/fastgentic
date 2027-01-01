@@ -77,7 +77,7 @@ Repeat the signature checks for the PMD. After the receiver acknowledges both fi
 
 ## Try the same sale with two AI analysts
 
-In local demo 0.5.10 with CLI 0.5.7, open all five tabs in one browser profile.
+For the local 0.5.12 candidate use the matching 0.5.7 CLI build and open all five participants.
 In the estate agent tab for **18 Willow Avenue**, choose a mode once.
 
 - **Start interactive sale** leaves decisions with the buyer and seller.
@@ -100,9 +100,12 @@ simulated funds, key release and registration. No real consent, funds or
 registration are involved.
 
 If a check fails, inspect the current case before taking further action.
-Closing a tab interrupts coordination. The signed records survive a restart,
-but the browser will not replay an interrupted sale. Use a fresh session for
-a new demonstration. Use **house-buying** for the manual walkthrough.
+The installed gateway coordinates the sale. Keep the participants signed in
+so each step has a current session. Closing a tab can leave the next action
+waiting for that participant. Rejoin the same running workspace to see
+progress. After a gateway restart the records survive and the simulation
+cannot start again in that session. Use a fresh session for a new demonstration.
+Use **house-buying** for the manual walkthrough.
 
 ## Sign in manually or return later
 
