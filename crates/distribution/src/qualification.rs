@@ -343,7 +343,15 @@ fn browser(
 }
 fn check_recipe_runtime(recipe: &Value, banner: &str) -> Result<()> {
     // Even a false flag is an unknown field to older strict recipe readers.
-    if recipe.get("requires_supervised_mcp").is_some()
+    if recipe.get("requires_evidence_passages").is_some() {
+        let version = banner
+            .trim()
+            .strip_prefix("fastgentic ")
+            .ok_or("invalid CLI version response")?;
+        validate_series("0.5.7", version).map_err(
+            |_| "evidence passage recipes require Fastgentic 0.5.7 or later in the 0.5 series",
+        )?;
+    } else if recipe.get("requires_supervised_mcp").is_some()
         || recipe.get("requires_activated_continuations").is_some()
     {
         let version = banner
@@ -681,6 +689,11 @@ mod tests {
     use super::*;
     #[test]
     fn strict_recipe_readers_require_matching_runtime() {
+        for flag in [true, false] {
+            let recipe = json!({"requires_activated_continuations": true,"requires_evidence_passages": flag});
+            assert!(check_recipe_runtime(&recipe, "fastgentic 0.5.6").is_err());
+            assert!(check_recipe_runtime(&recipe, "fastgentic 0.5.7").is_ok());
+        }
         assert!(check_recipe_runtime(&json!({}), "fastgentic 0.5.4").is_ok());
         for key in [
             "requires_supervised_mcp",

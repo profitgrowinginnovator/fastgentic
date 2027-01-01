@@ -2078,11 +2078,11 @@ require a matching receipt from the private reader first. No file grant
 or lookup path reaches the worker. The input limit still applies after
 JSON encoding. The original fixed inputs remain supported.
 
-The [disposable fixture](../../sdk/tests/house-passage-fixture.mjs) selects
-a unique occurrence of each of the six original passages, removes the
-text from the corresponding start input and updates the directory and
+At commit 442b193f the disposable fixture selected
+a unique occurrence of each of the six original passages, removed the
+text from the corresponding start input and updated the directory and
 activation grants for the resulting policies before test publication.
-The public demo template remains compatible with the released CLI.
+At that commit the public demo template remained compatible with the released CLI.
 Run with the locally built candidate runtime and the H18 assisted
 settings, model objects and descriptor.
 

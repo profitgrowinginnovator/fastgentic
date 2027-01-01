@@ -302,6 +302,17 @@ impl Components {
         {
             return Err("activation requirement differs from authenticated profile".into());
         }
+        let passages = profile
+            .pointer("/continuations/activated")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|group| group["starts"].as_array())
+            .flatten()
+            .any(|job| job.pointer("/evidence/passage").is_some());
+        if recipe.requires_evidence_passages != passages {
+            return Err("passage requirement differs from authenticated profile".into());
+        }
         Ok(profile)
     }
 

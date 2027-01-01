@@ -17,7 +17,38 @@ const pin = (value) =>
     .update(JSON.stringify(sorted(value)))
     .digest("hex");
 
+// Keep the original finding key. Only the authorised runtime materialises
+// the complete worker input, after it has verified the actual source file.
+function passageInput(prompt, publication, bytes, submitted) {
+  const prefix =
+    prompt
+      .split("\n")
+      .slice(0, submitted ? 1 : 2)
+      .join("\n") + "\n";
+  const body = Buffer.from(prompt.slice(prefix.length));
+  const offset = bytes.indexOf(body);
+  const sha = (data) => crypto.createHash("sha256").update(data).digest("hex");
+  if (
+    sha(bytes) !== publication ||
+    !body.length ||
+    offset < 0 ||
+    offset !== bytes.lastIndexOf(body) ||
+    Buffer.byteLength(JSON.stringify({ prompt })) > 12000
+  )
+    throw Error("Invalid or ambiguous evidence passage");
+  return {
+    input: { prompt: prefix },
+    passage: {
+      field: "prompt",
+      offset,
+      length: body.length,
+      sha256: sha(body),
+    },
+  };
+}
+
 module.exports = function enroll({
+  publicationBytes,
   deployment,
   profile,
   recipe,
@@ -97,6 +128,12 @@ module.exports = function enroll({
     const starts = requests.map(
       ({ publication, prompt, document: parent, gate }) => {
         const key = "doc_" + pin([publication, route, prompt]).slice(0, 60);
+        const { input, passage } = passageInput(
+          prompt,
+          publication,
+          publicationBytes(publication),
+          !!gate,
+        );
         let matches = 0;
         function visit(block, reader, document) {
           for (const step of block) {
@@ -133,9 +170,10 @@ module.exports = function enroll({
             component,
             publication,
             reader: principal,
+            passage,
             ...(gate ? { submission: gate } : {}),
           },
-          input: { prompt },
+          input,
         };
       },
     );
@@ -221,6 +259,7 @@ module.exports = function enroll({
   };
   profile.continuations = { activated: jobs };
   recipe.requires_activated_continuations = true;
+  recipe.requires_evidence_passages = true;
   recipe.directories.push("project/workforce");
   routes.workforce = {
     infrastructure: true,
@@ -333,3 +372,5 @@ module.exports.resolveRequests = function (policy, sample) {
   }
   return plan;
 };
+
+module.exports.passageInput = passageInput;

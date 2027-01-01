@@ -122,3 +122,39 @@ test("both sale policies use one ordered schema without seeded business data", (
     db.close();
   }
 });
+
+test("the enrolled prompt contains a source reference and no copied evidence", async () => {
+  const {
+    default: { passageInput },
+  } = await import("./house-activation-fixture.cjs");
+  const { createHash } = await import("node:crypto");
+  const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
+  const text = "Private £25,000 gift.\nNo repayment.";
+  const prefix = "Does this match?\nPassage from File, revision 2:\n";
+  const bytes = Buffer.from("§ Document\n" + text + "\nEnd");
+  for (const submitted of [false, true]) {
+    const header = submitted ? "Does this match?\n" : prefix;
+    const prompt = header + text;
+    const bind = (data, pin = hash(data)) =>
+      passageInput(prompt, pin, data, submitted);
+    assert.deepEqual(bind(bytes), {
+      input: { prompt: header },
+      passage: {
+        field: "prompt",
+        offset: Buffer.byteLength("§ Document\n"),
+        length: Buffer.byteLength(text),
+        sha256: hash(text),
+      },
+    });
+    assert.throws(() => bind(bytes, hash("stale")), /evidence passage/);
+    assert.throws(() => bind(Buffer.from("other")), /evidence passage/);
+    assert.throws(
+      () => bind(Buffer.concat([bytes, bytes])),
+      /evidence passage/,
+    );
+    assert.throws(
+      () => passageInput(header, hash(bytes), bytes, submitted),
+      /evidence passage/,
+    );
+  }
+});

@@ -184,6 +184,42 @@ const roles = [
   "seller_conveyancer",
   "estate_agent",
 ];
+const validator = read(validatorPath);
+const validatorDigest = hash(validator);
+if (validatorDigest !== profile.artifact_upload.validator_sha256) {
+  const platform = process.platform + "-" + process.arch;
+  if (
+    sample?.validatorPins?.[platform] !== validatorDigest &&
+    !(publish && process.env.FASTGENTIC_BUILT_PMD_SHA256 === validatorDigest)
+  )
+    throw Error("Validator pin mismatch");
+  profile.artifact_upload.validator_sha256 = validatorDigest;
+}
+if (publish) {
+  profile.artifact_upload.validator = "{{installed-validator}}";
+  profile.artifact_upload.validator_sha256 = "{{installed-validator-sha256}}";
+} else {
+  save(assets + "/bin/pmd", validator);
+  fs.chmodSync(assets + "/bin/pmd", 0o700);
+}
+// Synthetic fixture rows only. Preserve the order of dependent tables
+// and per-table row IDs. Public packages carry an empty schema.
+const batches = new Map();
+function insert(table, row) {
+  if (!batches.has(table)) batches.set(table, []);
+  batches.get(table).push(row);
+}
+const seed = require("./house-portfolio-fixture.cjs");
+function compileDocuments() {
+  return seed({
+    sample,
+    insert,
+    root,
+    put,
+    hash,
+    validator: publish ? path.resolve(validatorPath) : assets + "/bin/pmd",
+  });
+}
 let resolvedPlan;
 if (automation) {
   if (!publish || !assisted) throw Error("Expected signed synthetic factory");
@@ -234,7 +270,44 @@ if (automation) {
     requests[0].markdown = markdown;
   }
   resolvedPlan = enroll.resolveRequests(require(automation), sample);
+  const documents = compileDocuments();
+  const submissions = new Map();
+  for (const { actor, submission } of resolvedPlan.services) {
+    if (!submission) continue;
+    const request = sample.requests.find(
+      (r) => r.id === submission.request && r.actor === submission.submitter,
+    );
+    if (
+      hash(read(path.join(root, "samples", request.file + ".pmd"))) !==
+      submission.publication
+    )
+      throw Error("Submission pin mismatch");
+    submissions.set(
+      submission.publication,
+      path.join(root, "samples", request.file + ".pmd"),
+    );
+    const authority = {
+      tenant: "local",
+      actor: actor + "_receipt",
+      case_id: submission.case_id,
+    };
+    insert("matter_assignment", authority);
+    insert("matter_publication_authority", authority);
+  }
+  require("./house-activation-fixture.cjs").checkSources(
+    resolvedPlan,
+    sample.sales,
+    documents,
+  );
   enroll({
+    publicationBytes(publication) {
+      if (!/^[0-9a-f]{64}$/.test(publication))
+        throw Error("Invalid publication pin");
+      return read(
+        submissions.get(publication) ??
+          path.join(assets, "templates/project/publications", publication),
+      );
+    },
     deployment: conf,
     profile,
     recipe,
@@ -300,24 +373,6 @@ for (const [name, r] of Object.entries(conf.routes)) {
   r.component = base + file;
   r.release = base + rel;
 }
-const validator = read(validatorPath);
-const validatorDigest = hash(validator);
-if (validatorDigest !== profile.artifact_upload.validator_sha256) {
-  const platform = process.platform + "-" + process.arch;
-  if (
-    sample?.validatorPins?.[platform] !== validatorDigest &&
-    !(publish && process.env.FASTGENTIC_BUILT_PMD_SHA256 === validatorDigest)
-  )
-    throw Error("Validator pin mismatch");
-  profile.artifact_upload.validator_sha256 = validatorDigest;
-}
-if (publish) {
-  profile.artifact_upload.validator = "{{installed-validator}}";
-  profile.artifact_upload.validator_sha256 = "{{installed-validator-sha256}}";
-} else {
-  save(assets + "/bin/pmd", validator);
-  fs.chmodSync(assets + "/bin/pmd", 0o700);
-}
 put("profile.json", profile);
 const digests = {};
 for (const name of [...roles, "delegate"]) {
@@ -358,48 +413,9 @@ for (const name of require("./fixtures/house-review/schemas.json")) {
     throw Error("Invalid fixture schema path");
   db.exec(read(src + name).toString());
 }
-// Synthetic fixture rows only. Preserve the order of dependent tables
-// and per-table row IDs. Public packages carry an empty schema.
-const batches = new Map();
-function insert(table, row) {
-  if (!batches.has(table)) batches.set(table, []);
-  batches.get(table).push(row);
-}
-if (sample) {
-  const seed = require("./house-portfolio-fixture.cjs");
-  const documents = seed({
-    sample,
-    insert,
-    root,
-    put,
-    hash,
-    validator: publish ? path.resolve(validatorPath) : assets + "/bin/pmd",
-  });
-  if (automation) {
-    for (const { actor, submission } of resolvedPlan.services) {
-      if (!submission) continue;
-      const request = sample.requests.find(
-        (r) => r.id === submission.request && r.actor === submission.submitter,
-      );
-      if (
-        hash(read(path.join(root, "samples", request.file + ".pmd"))) !==
-        submission.publication
-      )
-        throw Error("Submission pin mismatch");
-      const authority = {
-        tenant: "local",
-        actor: actor + "_receipt",
-        case_id: submission.case_id,
-      };
-      insert("matter_assignment", authority);
-      insert("matter_publication_authority", authority);
-    }
-    require("./house-activation-fixture.cjs").checkSources(
-      resolvedPlan,
-      sample.sales,
-      documents,
-    );
-  } else if (assisted) {
+if (sample && !automation) {
+  const documents = compileDocuments();
+  if (assisted) {
     const dir = path.resolve(
       __dirname,
       "../../docs/prototypes/pc17/firm-review",
@@ -411,7 +427,7 @@ if (sample) {
       require(workersPath ?? path.join(dir, "workers.json")).capabilities,
     );
   }
-} else
+} else if (!sample)
   for (let n = 1; n <= 30; n++) {
     const key = "CASE-" + String(n).padStart(2, "0");
     insert("sale", {
