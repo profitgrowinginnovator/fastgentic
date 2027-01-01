@@ -2415,3 +2415,98 @@ The failed migrate_pending_proposal case then passed separately in
 Clippy for the compiler records_catalog target with warnings denied,
 and scripts/check-native-boundary.py passed. These local checks do
 not cover hosted release qualification or the parked performance gate.
+
+## Installed client coordination and profile generation
+
+The local manual 0.5.7 and assisted 0.5.12 packages use the same webchat.
+The earlier H7 limitation on sequencing applies to previous releases.
+In the new candidate the browser sends authenticated participation,
+start, pause, resume and human choices. The installed rehearsal client
+owns the cursor, resolves conditional paths, verifies live offers and
+waits for receipts. In interactive mode every client instruction requires
+the assigned person's choice. The estate agent starts the rehearsal once.
+The two analysts still process evidence under their own workforce grants.
+See [the trust boundary](../adr/0083-installed-rehearsals.md).
+
+The publisher resolves the property by ID and binds the named parties,
+evidence sources and private receipt reader from declarations. It derives
+the receipt permission from the compiled read operation. Both modes
+generate workspace routes from an explicit subset of application exports.
+The independent review at f891f4b1 compared all 20 base, 21 manual and
+27 assisted public routes and document permissions with the previous
+profiles. No preconfigured session or user-supplied profile is required.
+The factory still materializes private configuration, creates keys and
+populates typed synthetic rows in a fresh schema. No new installed sale
+uses the legacy portal, its relay scripts or its prepared worker.
+Existing source-session recovery, Explorer and historical test oracles
+remain separate. These results do not authorize migrating real records.
+
+Independent review at 536e01e8 caught stale pause handling. The webchat
+now refreshes authoritative progress without repeating the control and
+disables controls on loss of contact. Review approved the correction at
+4c93d166 and the revised profile inputs and 76 affected retirement pins
+at f891f4b1. The house inventory reported 140 retired and zero active SQL
+files. The package audit matched the prior TSV. No frontend design changed.
+
+| Local candidate | SHA-256 |
+| --- | --- |
+| CLI 0.5.7 | `d12294fc143d25737d77bf2ef1b2c7083cd1a8219bb2765b9e3a30aae75bfbc9` |
+| Shared app.js | `2a229c5d0eef78c7675ba52235dda609a49fc0bed21b1ff1bd58f80b48b8e9e5` |
+| Manual profile template | `cbc3176c6ecbc092bf7c042f75f40754e9fa92f0ddcdc8b9ecccbd7452feda3b` |
+| Assisted profile template | `9df728b67dd2a0d060b468220be2b00f8b000466aa4393c07f7c39d9bfce540f` |
+
+Reproduce with the installed sale rehearsal environment above and the
+freshly built CLI and test harness from the same checkout. Run each
+case in a new disposable installation. Use the matching descriptor
+and package for each mode and retain settings only for assisted mode.
+
+```sh
+cargo fmt --all -- --check
+cargo test --locked --offline --bin fastgentic
+cargo clippy --locked --offline --bin fastgentic --tests -- -D warnings
+python3 scripts/check-native-boundary.py
+npm test --prefix sdk
+node --test scripts/orchestration/demo-inputs.test.mjs
+node scripts/check-migration-inventory.mjs --house-dispositions --statement-callers
+node sdk/tests/house-package-audit.mjs "$MANUAL_PACKAGE" "$ASSISTED_PACKAGE"
+FASTGENTIC_COMPLETE_SALE=1 FASTGENTIC_TEST_INTERACTIVE=1 "$BIN057" prepare_built_portable_package --ignored --nocapture
+FASTGENTIC_COMPLETE_SALE=1 FASTGENTIC_TEST_INTERACTIVE=0 FASTGENTIC_TEST_SIMULATION_PAUSE=1 "$BIN057" prepare_built_portable_package --ignored --nocapture
+```
+
+The CLI suite passed 97 tests with six ignored by default. The SDK passed
+119 tests and demo inputs passed 13. Formatting, native boundaries, WIT
+consistency and Clippy passed. Early runs exposed expired sessions during
+a long status request and a missing empty-object default for a findings
+read. Both were corrected. The initial manual cache comparison detected
+a changed test executable after a local rebuild. The repeat used one
+unchanged binary. The interactive run passed in 759.49 seconds with
+266 completed executions and 343 effect receipts. The final generated
+assisted package matched that run byte for byte. The browser issued
+no review invocations, document uploads or presentation actions.
+The independent journal check verified one execution per assigned
+decision. The gateway rejected unauthorized controls, a stale revision,
+forged progress and the revoked session.
+
+The manual run passed in 701.37 seconds with 520 completed executions
+and 593 effect receipts. Hands-free mode completed all 21 instructions
+including a pause and resume in 585.82 seconds with 265 completed executions
+and 352 effect receipts. Interactive mode includes additional human
+instructions. The number of reads and effect receipts varies with task
+availability. The role audit checked exact decisions independently of
+those totals. All three final runs matched local installation, loopback
+publication and offline cache.
+
+One earlier interactive run and one hands-free run stopped after
+countersigning when the evidence response task was unavailable. Waiting
+now bounds repeated reads of the offer. It never repeats a signature or
+delivery. The hands-free failure also occurred with the revised wait.
+A new installation passed with the same package. The earlier failure
+has no confirmed transport diagnosis. Treat this as an intermittent
+delivery risk and inspect the receiver and signed journal before recovery.
+
+The contrary finding test used the H7 disposable conflict fixture with
+FASTGENTIC_TEST_CONFLICT=1 and FASTGENTIC_COMPLETE_SALE=0. It passed
+in 689.71 seconds. The gateway stopped at the mismatch and the same
+unanswered review survived restart. No client approval was replayed.
+The timings above are end-to-end test durations. The performance gate,
+real operator verification and hosted release checks are outside this run.

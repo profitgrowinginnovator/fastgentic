@@ -17,6 +17,16 @@ installed SQL from compatibility and historical callers.
 The [SQL source retirement](../../docs/evidence/PR-PC-17.md#sql-source-retirement)
 covers all 140 transferred files. Generated SQLite still runs in the provider.
 
+### Installed manual and assisted paths
+
+[Installed client coordination and profile generation](../../docs/evidence/PR-PC-17.md#installed-client-coordination-and-profile-generation)
+records the local cutover. The shared factory derives the profile from
+declared exports and permissions. Signed workflows and record plans own
+case decisions. The gateway coordinates the fictional clients and the
+webchat submits the assigned human choices. Both modes passed the sale
+and recovery checks. Keep the intermittent post-signature delivery risk
+visible in final qualification. Historical recovery sources remain isolated.
+
 ## Mandatory integrated performance qualification
 
 On 22 December 2026 the owner transferred the integrated browser and
