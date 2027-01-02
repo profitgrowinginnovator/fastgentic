@@ -2766,14 +2766,14 @@
     {
       "path": "crates/distribution/src/build.rs",
       "base": "e3819c16f236be79350f8f7aef9f1b1378f3e1cb93ea5c9dd634bdd502ce3dad",
-      "hash": "6a1b11fe1bf30f190cea6fae644f2a1a17ae9834637782a29fa5af29770fcbe6",
-      "reason": "Starter ships JSON bindings only for invoice. Legacy templates with file-backed statements retain permission checks. Version 0.5.4 installs and hashes the catalogue SQLite provider for typed migrations. New standalone Travel projects use exact plan grants and declared JSON fixtures without a seed database."
+      "hash": "151a4f980531deafe9c01cb3e0665a4f8fca2fec505d5b8c49f35a370542edc2",
+      "reason": "Starter ships JSON bindings only for invoice. Legacy templates with file-backed statements retain permission checks. Version 0.5.4 installs and hashes the catalogue SQLite provider for typed migrations. New standalone Travel projects use exact plan grants and declared JSON fixtures without a seed database. In 0.5.7 both packagers share the buyer funding template builder. Its offline authoring step compiles the JSON plan and attestations, verifies all grants and initializes the compatibility seed without restoring retired SQL sources."
     },
     {
       "path": "crates/distribution/src/source_build.rs",
       "base": "1e22fe4798bde2266f3512dc94d13fab7ad33a5a6469a29c4bfd1764c11aca51",
-      "hash": "a158dfcd88078d5dceb431f65e0766cae5aa093c51562a43fb169d5de2dc6dcc",
-      "reason": "Packages signed record templates and copies only declared, granted legacy runtime statements. The three test-only setup scripts stay outside the distribution. Version 0.5.4 builds the SQLite provider alongside the record plans. New standalone Travel projects use exact plan grants and declared JSON fixtures without a seed database."
+      "hash": "3d7b811cc7f3789b2713907c99fb2434fcea44a940e1c304502262b709815b0c",
+      "reason": "Packages signed record templates and copies only declared, granted legacy runtime statements. The three test-only setup scripts stay outside the distribution. Version 0.5.4 builds the SQLite provider alongside the record plans. New standalone Travel projects use exact plan grants and declared JSON fixtures without a seed database. In 0.5.7 both packagers share the buyer funding template builder. Its offline authoring step compiles the JSON plan and attestations, verifies all grants and initializes the compatibility seed without restoring retired SQL sources."
     },
     {
       "path": "crates/distribution/src/production_image.rs",

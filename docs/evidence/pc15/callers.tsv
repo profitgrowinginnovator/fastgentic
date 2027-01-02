@@ -43,7 +43,7 @@ scripts/pr12/executions.py	39e41ce5e5e2f0c7257b7681b9b40e980d8cb30456ea7ea135b44
 scripts/pr12/fixture.py	3b195746631d40970650b09ea8445f58fa1ce185c53f1b29e2d3fb46a06ff9e5	PC-15	probe	Frozen Wasmtime protocol test only. Runs the historical embedded-v1 seed fixture for the pinned PC-16 network reader.
 scripts/pr13/acceptance.py	ce077bc9b83f3c87af1dbbad8ba364b82bac436c6db61d72fe4f5ea58a30b0b5	PC-15	probe	Read CLI execution store after deployment
 scripts/pr13/image-test.py	a2c87e575752566b25cec8f8f2e9af41daba8082da9497a02e0cb8a501037b6e	PC-15	probe	Load dispatcher readiness SQL for the production image test
-scripts/pr13/record_template.py	7903c50a41a8147999a708d545ecab0af25514c0cb5e71f631f7b9744ac6f276	PC-15	packaging	Materialize operator statement templates and seed.sqlite from schema.sql
+scripts/pr13/record_template.py	05fbeebd189c38b63e41abaa3d779a5f291c85edb3dabf97b36bb94d88755f08	PC-15	packaging	Materialize the JSON plan and attestations in temporary storage or use retained compatibility inputs before seeding
 scripts/pr13/references.py	22727439403276f09245b775b14109483b138d8719e55ce191fd16cd85b87df6	PC-16	probe	Inspect network CLI state and scoped topology grants
 scripts/pr14/hosted/recovery.py	9d346e00af01aef7caec64fb9f1d593505ec95baff4c06fa3743b6cfa3fd09de	PC-15	probe	Read mobile execution and effect snapshots across restart
 scripts/pr14/human-work.py	bb4ba42f5fc8aabe928bce8d0a0701a087b12d4a2a47ec487dd9dc9ae01fe9c0	PC-15	probe	Seed and inspect synthetic workforce review history and receipts
