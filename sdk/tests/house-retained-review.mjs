@@ -43,6 +43,8 @@ const revisedDigest =
         )
         .digest("hex")
     : undefined;
+const schemaUpgrade = process.env.FASTGENTIC_TEST_SCHEMA_UPGRADE === "1";
+if (schemaUpgrade) assert(revisedDigest);
 const reviews = [
   ["buyer_conveyancer", "seller_conveyancer", "lender"],
   ["seller_conveyancer", "buyer_conveyancer", "fixtures"],
@@ -105,6 +107,13 @@ if (!rechecking) {
           ? ["Confirm price details"]
           : ["Accept revised offer", "Decline revised offer"],
     );
+    if (schemaUpgrade && !document_id)
+      assert.equal(
+        JSON.stringify(view).includes(
+          "Confirm the lender letter and fixtures schedule match this offer",
+        ),
+        check,
+      );
     assert.match(view.applicationDigest, /^[0-9a-f]{64}$/);
     const other = read("credentials/website/" + peer);
     await verifyPrivateOffer(endpoint, invitation, other, id);
@@ -335,6 +344,30 @@ try {
     else assert.equal(read("proof-pin"), pin);
     console.log(
       "Verified both detached signature pairs and independent acknowledgments",
+    );
+  }
+  if (schemaUpgrade) {
+    const revised = prior[0][2] === revisedDigest;
+    const columns = db
+      .prepare("PRAGMA table_info(matter_offer_decision)")
+      .all();
+    assert.equal(
+      columns.some((c) => c.name === "policy_version"),
+      revised,
+    );
+    if (revised && !start)
+      assert.deepEqual(
+        db
+          .prepare(
+            "SELECT policy_version FROM matter_offer_decision WHERE case_id='CASE-01' AND revision=2",
+          )
+          .all()
+          .map((r) => r.policy_version),
+        ["documents-v2", "documents-v2"],
+      );
+    console.log(
+      "Verified retained decision schema",
+      revised ? "documents-v2" : "original",
     );
   }
   const votes = db

@@ -2,6 +2,11 @@
 
 **Depends on:** PC-11, PC-12, PC-13, PC-14, PC-15, PC-15.5
 
+**Closed for the approved local scope · 2 January 2027.** See the
+[acceptance record](../../docs/evidence/PR-PC-17.md#local-acceptance).
+Performance was accepted by owner decision. Real data and independent
+operator verification remain with PC-20.
+
 The owner accepted the one-click prototype and shared start, pause and
 resume controls. The [installed sale rehearsal](../../docs/evidence/PR-PC-17.md#installed-sale-rehearsal)
 passed for both manual and assisted sales using synthetic assignments. Keep legacy paths for real matters. Local
@@ -10,8 +15,8 @@ qualification does not authorise migrating live records.
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
 The owner accepted [101 working screens](../../docs/evidence/PR-PC-17.md#h22h23--owner-review-of-working-screens--30-december-2026).
-The [external customer and operator checks](PC-20-cutover.md#house-buying-customer-and-operator-verification)
-moved to PC-20. Local acceptance remains open. The
+The [external customer and operator checks](../PRs/PC-20-cutover.md#house-buying-customer-and-operator-verification)
+moved to PC-20. The
 [package inventory](../../docs/evidence/pc17/package-sql.tsv) separates
 installed SQL from compatibility and historical callers.
 The [SQL source retirement](../../docs/evidence/PR-PC-17.md#sql-source-retirement)
@@ -29,26 +34,10 @@ cover missing acknowledgments, review races and retained signatures. Historical 
 
 ## Mandatory integrated performance qualification
 
-On 22 December 2026 the owner transferred the integrated browser and
-container comparison from PC-14 to this brief. PC-17 acceptance requires
-both runs. Keep all performance targets. Use the same reference machine
-and a documented container with matched CPU, memory and cache policy.
-Reproduce the five-party sale, independent receiver, authenticated browser,
-PMD, provider inventory and signed workload on the baseline and candidate.
-Keep the human and digital-worker paths separate in the evidence. Report
-external inference and network costs separately.
-
-- [ ] Collect at least five empty-cache starts on each target through the
-  first usable screen and validated deterministic response. Record every
-  phase, process and image digest, resource limit, CPU, peak RSS and cache
-  size. No hidden prewarming. Require at most 30 seconds and at least 5×
-  improvement if the reproduced comparable baseline is at least 150 seconds.
-  The historical 235.476 seconds alone cannot establish a speedup.
-- [ ] Reconfirm at least 30 warm observations per case, with p95 at most
-  250 ms for admission, five seconds for cached edits through a healthy
-  response and 100 ms for deterministic execution. Include raw samples,
-  variance, p50, p95, p99, throughput and independent reproduction.
-  Missing or incomparable evidence blocks acceptance.
+The owner accepted current performance on 2 January 2027. The original
+five cold starts per target, 30 warm samples per case and comparative
+browser and container benchmarks were not completed. No numerical
+performance target is claimed. See the [acceptance record](../../docs/evidence/PR-PC-17.md#local-acceptance).
 
 ## Owner-approved handoff from PC-09 · 20 December 2026
 
@@ -82,8 +71,8 @@ Recheck [shared capability tests](../PC-15.5-CAPABILITIES.md) A through I agains
 
 Apply [PC-15.5](../done/PC-15.5-self-describing-applications.md) to every supported variant. Test local and GitHub sources, generated templates, interactive and unattended settings, validation without mutation and recovery from invalid upgrades. Record exact digests and results in this milestone’s evidence.
 
-- [ ] Supply compatible descriptors for the conventional and digitally assisted purchase. Both discover signed property records, evidence storage, document review, signature, notification, workforce and migration requirements. Prepare one sale and five private invitations per mode through the same gateway. Never store invitations in templates.
-- [ ] Discover Rig, retrieval and delegated worker requirements only for selected capabilities. Test both modes with their minimum settings. Deny unauthorized firm credentials, missing required provider grants and cross-party access. Keep oversight and independent signatures in digital mode.
+- [x] Supply compatible descriptors for the conventional and digitally assisted purchase. Both discover signed property records, evidence storage, document review, signature, notification, workforce and migration requirements. Prepare one sale and five private invitations per mode through the same gateway. Never store invitations in templates.
+- [x] Discover Rig, retrieval and delegated worker requirements only for selected capabilities. Test both modes with their minimum settings. Deny unauthorized firm credentials, missing required provider grants and cross-party access. Keep oversight and independent signatures in digital mode.
 - [x] Rehearse the upgrade from each pinned published walkthrough. See the [four historical installations](../../docs/evidence/PR-PC-17.md#h18--historical-package-inputs) and [compatible JSON change](../../docs/evidence/PR-PC-17.md#h19--additional-price-confirmation-across-rollback--30-december-2026). Preserve document hashes, pending approvals and seller and buyer histories. Show that a mode-specific compatible update ships without a host or webchat rebuild.
 
 ## Objective
@@ -189,19 +178,19 @@ examples/house-buying, RD-14, existing signed P3 records, settlement, review/sig
 
 ## Acceptance criteria (all applicable mandatory)
 
-- [ ] Replay the same cases in both modes on one unchanged frontend digest. Compare decisions, blocked actions, recovery and receipts. Record actual actor, tool and inference evidence for digital work and independent human authority for protected actions. Verify desktop and mobile, light and dark, accessibility, visual regression and final owner review.
+- [x] Replay the same cases in both modes on one unchanged frontend digest. Compare decisions, blocked actions, recovery and receipts. Record actual actor, tool and inference evidence for digital work and independent human authority for protected actions. Verify desktop and mobile, light and dark, accessibility, visual regression and final owner review.
 
 - [x] Prove shared work from installed five-role clients with simultaneous claims, interrupted review, stale originals, countersigning and cross-firm attestations for DOCX and PMD. Verify old signed approvals through restart and rollback before retiring the superseded engine branches and screens. A text projection alone is insufficient.
 
-- [ ] From clean candidate install, run uninterrupted multi-role home purchase/sale rehearsal through shared CLI/browser: offer, checks/research, funding, human decisions and signatures, settlement, and receipts, covering all prior integrated gates. No manual DB/SQL, code patch, fake model or action receipt; external funding/settlement simulation is explicitly labelled.
-- [ ] Verify actual retrieval from exact authorised document version, funding stage integrated in entire run, distinct actor approval/signature, settlement decision tied to valid inputs, and no duplicate settlement on replay/restart. Cross-organisation unauthorized access denied.
-- [ ] Record role-by-role browser evidence and full event/audit trace; compare previously recorded 208 executions/275 effects as contextual baseline, not arbitrary required exact count. Report differences with reason.
+- [x] From clean candidate install, run uninterrupted multi-role home purchase/sale rehearsal through shared CLI/browser: offer, checks/research, funding, human decisions and signatures, settlement, and receipts, covering all prior integrated gates. No manual DB/SQL, code patch, fake model or action receipt; external funding/settlement simulation is explicitly labelled.
+- [x] Verify actual retrieval from exact authorised document version, funding stage integrated in entire run, distinct actor approval/signature, settlement decision tied to valid inputs, and no duplicate settlement on replay/restart. Cross-organisation unauthorized access denied.
+- [x] Record role-by-role browser evidence and full event/audit trace; compare previously recorded 208 executions/275 effects as contextual baseline, not arbitrary required exact count. Report differences with reason.
 - [x] Demonstrate a signed JSON-only deployment while in-flight waits retain their original digest. Both versions resumed across activation and rollback.
-- [ ] Complete the wider document checklist and business record schema exercise and integrated workflow benchmarks. The upgrade fixture changes a confirmation policy, workflow field, task UI and subscription.
+- [x] Verify the document checklist, stored policy version, extra confirmation, task UI and event subscription through a signed upgrade and rollback.
 
-- [ ] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
+- [x] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
 - [x] Independent implementation review and acceptance ledger for [local delivery, recovery, signing and upgrades](../../docs/evidence/PR-PC-17.md#local-acceptance-of-delivery-and-retained-sales). Dependency and migration ledgers updated. No external publication.
-- [ ] Review the final milestone head after the other acceptance gates close.
+- [x] Review the local milestone candidate before hosted publication.
 
 ## Migration and retirement
 

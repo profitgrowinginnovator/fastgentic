@@ -2,7 +2,7 @@
 
 **Depends on:** PC-03, PC-05, PC-06, PC-07
 
-**Planning status:** Accepted locally on 20 December 2026 at [e502456](../../docs/evidence/PR-PC-09.md#independent-acceptance). Owner approved the interactive desktop and mobile prototype and implementation on 20 December 2026. The owner approved the working design and assigned live home-buying migration and retirement to [PC-17](../PRs/PC-17-house-buying.md). Local qualification covers the shared platform and two signed workflows.
+**Planning status:** Accepted locally on 20 December 2026 at [e502456](../../docs/evidence/PR-PC-09.md#independent-acceptance). Owner approved the interactive desktop and mobile prototype and implementation on 20 December 2026. The owner approved the working design and assigned live home-buying migration and retirement to [PC-17](../done/PC-17-house-buying.md). Local qualification covers the shared platform and two signed workflows.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 

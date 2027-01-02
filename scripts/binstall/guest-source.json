@@ -93,7 +93,7 @@
     "components/providers/attestation/README.md": "233ec862d307de637ec227f223662c611410e295f12c0c9774d3cccabe75a256",
     "components/providers/attestation/src/inbox.rs": "f07661caf1c8020bf57a2b209539d0f6e635c2b9a0a7c6709ef4df968c160db6",
     "components/providers/attestation/src/main.rs": "efa8a40d311718c5243ef121f73c74d081afa871fadaefabd123ab113d2b6650",
-    "components/providers/attestation/src/outbound.rs": "9af3b0dbc61f4e17c011cd3776d9605c23dbdda41e24c694dee6d448a4d39f3f",
+    "components/providers/attestation/src/outbound.rs": "c906f7a1ed5100a4356d2c6c2d3c750c650913e4cf7386f49eb8acdcb0c14e41",
     "components/providers/catalog.rs": "e3a2f01a0830e3236ea2df9b0079449ed22f87a4abb744efa99598a2d233e73a",
     "components/providers/config/Cargo.toml": "3bee6201dfd7acf8d1d4a7f95a451c7a78f4aaacf89b089b74b476baafd7f640",
     "components/providers/config/src/main.rs": "93a23ce39258683bc5c33fd25f568d61dcc3b7a1788582a728821e96656c7003",

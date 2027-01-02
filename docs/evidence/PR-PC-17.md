@@ -2654,3 +2654,59 @@ recovery and upgrade at implementation head `775f5c87`. The reviewer
 checked the retained-sale and migration logs. This decision applies to
 the local scope only. Hosted delivery, performance and production
 cutover have separate gates.
+
+## Local acceptance
+
+On 2 January 2027 the owner accepted current PC-17 performance. This
+closes the integrated performance gate by decision. The earlier numerical
+targets and comparative benchmark series remain unverified. It makes
+no change to authentication deadlines, replay limits or release gates.
+
+The installed manual sale and assisted sales use the same webchat hash
+recorded above. The manual profile requires no model. The assisted
+profile used local Gemma, scoped retrieval, six private findings and
+separate firm identities. Both used the common descriptor, signed
+publication, five private sessions, negative authority checks, preserved
+document versions, stop and reopen checks and simulated settlement.
+The owner reviewed the 101 working screens. See the installed sale,
+H5–H7, H18–H23, SQL retirement and retained-sale sections above.
+The counts against the older 208 executions and 275 effects depend on
+which reads, handoffs and verification steps the client exercises.
+They are observations, not equal-work timing comparisons.
+
+### Revised document checklist and stored policy version
+
+The additive upgrade exercised a second isolated synthetic publication.
+It added the lender letter and fixtures schedule checklist to the price
+review, required a separate confirmation through the price_check
+subscription, and added the required policy_version field to the
+decision record. The original package remained untouched. This tests
+separate versioned stores. Existing executions and data are never
+silently moved to a new schema.
+
+Use the same manual environment as the upgrade check, with a fresh scratch
+directory, Node 24.18.0, the reviewed native CLI and installed release tools.
+
+```sh
+node sdk/tests/house-schema-upgrade.mjs "$scratch/schema"
+export FASTGENTIC_NEXT_PACKAGE="$scratch/schema/candidate/app"
+export FASTGENTIC_TEST_PRICE_CHECK=1 FASTGENTIC_TEST_SCHEMA_UPGRADE=1
+export FASTGENTIC_TEST_SALE_REIMPORT=1 FASTGENTIC_LOCAL_BROWSER=1
+unset FASTGENTIC_TEST_SIGNED_UPGRADE
+"$BIN057" concurrent_portable_upgrade_and_pinned_rollback --ignored --nocapture
+```
+
+The run passed in 417.35 seconds. Four pending executions on each version
+resumed under their original digest. The original application remained
+`617877b7185078f5b07746305b3875bc188f11952975569dafe4df4095b2afa3`.
+The replacement was
+`0115503cb6cd8219d303162379519614e1baf69c2163bc2e301af66451c1b88b`.
+Only the replacement exposed the checklist and persisted documents-v2
+for both votes. Replayed confirmations failed. Browser assets and service
+definitions matched byte for byte. The snapshot comparison and rollback
+preceded the decisions. The separate signed upgrade run above additionally
+checked detached proofs after rollback.
+
+Local acceptance covers the synthetic application scope. PC-20 owns
+customer assignments and independent operator verification. The release
+workflow separately controls hosted checks, signing and promotion.

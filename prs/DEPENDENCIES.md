@@ -22,7 +22,7 @@ The explicit AND-dependencies below determine readiness; the numeric order is a 
 | [PC-15](done/PC-15-small-examples.md) | Migrate small, technical and embedded examples | PC-11, PC-12, PC-13, PC-14 |
 | [PC-15.5](done/PC-15.5-self-describing-applications.md) | Self-describing WASM applications and independent demo delivery | PC-15 |
 | [PC-16](done/PC-16-network-travel.md) | Migrate network and travel applications | PC-11, PC-12, PC-13, PC-14, PC-15, PC-15.5 |
-| [PC-17](PRs/PC-17-house-buying.md) | Complete home-buying migration and integrated proof | PC-11, PC-12, PC-13, PC-14, PC-15, PC-15.5 |
+| [PC-17](done/PC-17-house-buying.md) | Complete home-buying migration and integrated proof | PC-11, PC-12, PC-13, PC-14, PC-15, PC-15.5 |
 | [PC-18](PRs/PC-18-generic-cpq.md) | Generic Configure Price Quote and order example | PC-11, PC-12, PC-13, PC-14, PC-15, PC-15.5 |
 | [PC-19](PRs/PC-19-operations-centre.md) | Shared Operations Centre and Explorer migration | PC-02, PC-03, PC-05, PC-12, PC-13, PC-14, PC-15.5 |
 | [PC-20](PRs/PC-20-cutover.md) | Final deletion, migration, deployment and release challenges | PC-15, PC-16, PC-17, PC-18, PC-19 |
@@ -57,7 +57,7 @@ includes the live evidence review and satisfies the knowledge prerequisite for P
 
 [PC-13 local and installer acceptance](../docs/evidence/PR-PC-13.md#local-and-installer-acceptance) satisfies its engineering prerequisite at the independently reviewed candidate. The private deployment exercise remains a [mandatory PC-20 production gate](PRs/PC-20-cutover.md#mandatory-private-deployment-exercise).
 
-[PC-14 local qualification](../docs/evidence/PR-PC-14.md#local-decision) satisfies the local prerequisite. [PC-17](PRs/PC-17-house-buying.md#mandatory-integrated-performance-qualification) retains the browser and container performance gates.
+[PC-14 local qualification](../docs/evidence/PR-PC-14.md#local-decision) satisfies the local prerequisite. [PC-17](done/PC-17-house-buying.md#mandatory-integrated-performance-qualification) records owner acceptance of current performance.
 
 [PC-15 local acceptance](../docs/evidence/PR-PC-15.md#local-acceptance) satisfies the prerequisite for PC-15.5. [PC-15.5 local acceptance](../docs/evidence/PR-PC-15.5.md#local-acceptance) satisfies the common delivery prerequisite for PC-16 through PC-19.
 
@@ -65,5 +65,5 @@ includes the live evidence review and satisfies the knowledge prerequisite for P
 
 [PC-17 local recovery evidence](../docs/evidence/PR-PC-17.md#local-acceptance-of-delivery-and-retained-sales)
 covers the installed signing, isolation, migration and JSON upgrade checks.
-The integrated performance gate remains separate. PC-20 retains the real
+The [local milestone](../docs/evidence/PR-PC-17.md#local-acceptance) is accepted for synthetic sales. PC-20 retains the real
 customer and independent operator checks.

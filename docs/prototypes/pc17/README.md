@@ -56,4 +56,4 @@ the table, detail, totals and controls. The shared webchat resolves issued
 actions. The signed flows own transitions, holds and outcomes. The model
 cannot supply UI, wording, grants or action IDs. There are no frontend,
 gateway or kernel changes. See [qualification](qualification.md) for setup
-and the [PC-17 brief](../../../prs/PRs/PC-17-house-buying.md) for the full journey.
+and the [PC-17 brief](../../../prs/done/PC-17-house-buying.md) for the full journey.

@@ -33,6 +33,11 @@ elements.receipt.props.rows.push({
   label: "Before deciding",
   value: "Check the revised price and property details",
 });
+if (process.env.FASTGENTIC_TEST_SCHEMA_UPGRADE === "1")
+  elements.receipt.props.rows.push({
+    label: "Document checklist",
+    value: "Confirm the lender letter and fixtures schedule match this offer",
+  });
 elements.review.children.splice(1, 0, "confirm_details");
 elements.confirm_details = structuredClone(elements.accept_price);
 elements.confirm_details.props.actionId = "confirm_details";

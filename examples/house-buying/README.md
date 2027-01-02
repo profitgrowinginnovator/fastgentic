@@ -32,7 +32,7 @@ The source launcher rejects new manual sessions. The full headless
 compatibility test remains available with `--autoplay --headless --exit-after-autoplay`.
 The PC-17 owner retains the legacy worker and package for recovery,
 Explorer and release isolation checks until equivalent migration and
-release checks pass. See [the migration brief](../../prs/PRs/PC-17-house-buying.md) and
+release checks pass. See [the migration brief](../../prs/done/PC-17-house-buying.md) and
 [operations guide](../../docs/demos/README.md).
 
 Ctrl-C stops owned process groups and retains durable state. Resume requires the original qualified host and original private session marker. A stale credential is removed only when its owned listener record and token hash match and that process is absent. A live or unverifiable process is refused. Reset means start a **new** directory; the previous visitor's data remains intact. Delete a retired directory yourself only after all its services have stopped and its evidence is no longer needed.

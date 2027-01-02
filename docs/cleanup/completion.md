@@ -1,6 +1,13 @@
 # PC-16 and PC-17 remaining acceptance work
 
-## Current priority · 29 December 2026
+## Local decisions
+
+The owner accepted current performance for PC-16 on 30 December 2026 and
+[PC-17](../evidence/PR-PC-17.md#local-acceptance) on 2 January 2027.
+The planning rows below are historical. PC-20 retains live customer
+and operator verification.
+
+## Previous priority · 29 December 2026
 
 The owner parked benchmarking. P1–P7 and the benchmark environment work in
 X3 are on hold. No performance gate has been passed or waived by that
@@ -67,7 +74,7 @@ The 59 h 15 min estimate includes the conditional 60-minute P6 repair. It is a p
 ## Evidence and test conventions
 
 - **N** means [PC-16 evidence](../evidence/PR-PC-16.md), especially installed peers, 33-device readback, supplier response loss, independent decisions and the 28 December recovery rerun. [Brief](../../prs/done/PC-16-network-travel.md) lines 22–81. Independent publication and owner gallery approval stand. Reuse the installed runs on 4d4532a4 and the current 12 restored paths per app.
-- **H** means [PC-17 evidence](../evidence/PR-PC-17.md), especially installed sale rehearsal, five-role recovery, scoped sale packages and two human participants. [Brief](../../prs/PRs/PC-17-house-buying.md) lines 12–194. Retain manual, interactive and earlier hands-free results. Simulation confirms fictional receipt paths. It cannot establish that a delegated worker will process new work with its tab closed.
+- **H** means [PC-17 evidence](../evidence/PR-PC-17.md), especially installed sale rehearsal, five-role recovery, scoped sale packages and two human participants. [Brief](../../prs/done/PC-17-house-buying.md) lines 12–194. Retain manual, interactive and earlier hands-free results. Simulation confirms fictional receipt paths. It cannot establish that a delegated worker will process new work with its tab closed.
 - **S** means the [shared capability matrix](../../prs/PC-15.5-CAPABILITIES.md). A–C and E–J apply to both. D is mandatory for PC-17. For each row compare the full linked assertion, including denial and crash paths, against the actual installed package. Reuse valid passing cases with matching inputs and add only missing assertions. Never infer missing product code solely from missing proof.
 - **P** means the [installed measurements](../evidence/pc16-17-performance/parallel/README.md), [older Linux results](../evidence/pc16-17-performance/README.md) and cleanup controls. A different install, workload or cache state cannot establish a speedup.
 - **L** means `node scripts/check-migration-inventory.mjs --statement-callers`. **R** means `cargo test --locked -p fastgentic-compiler --test records_catalog`. **F** means `cargo test --locked -p fastgentic-compiler --test flow_rules`. **Q** means `node --test scripts/orchestration/retirements.test.mjs`. **J(app)** means the exact [signed package command](../evidence/pc16-17-performance/parallel/journeys/README.md#reproduction) with that descriptor and fresh synthetic home. Use FASTGENTIC_TEST_INTERACTIVE=1 for assisted unless stated otherwise.

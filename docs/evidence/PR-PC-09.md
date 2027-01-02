@@ -10,7 +10,7 @@ comparison is c15f425e1ee122d43b94739208bb9450a6e39a172c6482eb1e05c45ef0cde578.
 
 The owner approved the prototype before implementation and the working
 design after review. The owner scoped local qualification to the reusable
-engine and two signed workflows. [PC-17](../../prs/PRs/PC-17-house-buying.md)
+engine and two signed workflows. [PC-17](../../prs/done/PC-17-house-buying.md)
 owns full integration, original document signatures and retirement.
 
 ## What the tests establish
