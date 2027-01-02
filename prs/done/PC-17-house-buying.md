@@ -130,7 +130,7 @@ it in a second application before claiming the five-session workflow.
 
 ### Shared experience
 
-The owner approved the desktop and phone **Your actions** section on 22 December 2026. The decision covers signed task offers and requested uploads under the live summary, revision details, refresh and document review in shared JSON-render webchat. Final release review and the human and digital journey gates remain open. [Browser walkthrough](../../docs/demos/webchat.md)
+The owner approved the desktop and phone **Your actions** section on 22 December 2026. The decision covers signed task offers and requested uploads under the live summary, revision details, refresh and document review in shared JSON-render webchat. Both local journeys subsequently passed. Hosted release review is separate. [Browser walkthrough](../../docs/demos/webchat.md)
 
 Start with the property, agreed price, funding breakdown, next decision and
 who owns it. Open the property from the table, inspect evidence, act there
