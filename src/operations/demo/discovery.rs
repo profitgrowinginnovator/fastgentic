@@ -791,6 +791,19 @@ mod tests {
         exercise_package(false, "fresh").await
     }
 
+    // Separate manual invitation coverage. The normal fresh-package
+    // test must still redeem all one-use launch tickets concurrently.
+    #[tokio::test]
+    #[ignore = "requires installed assisted sale package, runtime, Chrome and local model"]
+    async fn installed_assisted_sale_by_invitation() {
+        assert_eq!(
+            std::env::var("FASTGENTIC_COMPLETE_SALE").as_deref(),
+            Ok("1")
+        );
+        assert!(std::env::var_os("FASTGENTIC_LOCAL_BROWSER").is_some());
+        exercise_package(false, "invited").await
+    }
+
     #[tokio::test]
     #[ignore = "requires FASTGENTIC_PACKAGE, FASTGENTIC_NEXT_PACKAGE and FASTGENTIC_DESCRIPTOR for a signed upgrade race"]
     async fn concurrent_portable_upgrade_and_pinned_rollback() {
@@ -848,7 +861,12 @@ mod tests {
         let upgrading = matches!(stage, "start" | "resume" | "proofs");
         let sale_upgrade = upgrading && install.manifest.id == "house-buying";
         let service_upgrade = upgrading && install.manifest.id == "house-buying-assisted";
-        let workspace = pickup
+        let invited = stage == "invited";
+        if invited {
+            assert_eq!(install.manifest.id, "house-buying-assisted");
+        }
+        let workspace = invited
+            || pickup
             || stage == "fresh"
             || sale_upgrade
             || service_upgrade
@@ -904,7 +922,9 @@ mod tests {
                 if ready.try_exists().unwrap() {
                     fs::remove_file(&ready).unwrap();
                 }
-                private_dir(&ready.with_extension("tabs")).unwrap();
+                if !invited {
+                    private_dir(&ready.with_extension("tabs")).unwrap();
+                }
                 (ready, dir.join("website-launch.json"))
             } else {
                 (ready, launch)
@@ -914,8 +934,8 @@ mod tests {
             drop(listener);
             start_retained_service(&runtime, &dir, &launch, &ready, &mut owned).await;
         }
-        let restart =
-            (pickup || stage == "fresh") && profile.pointer("/continuations/activated").is_some();
+        let restart = (pickup || invited || stage == "fresh")
+            && profile.pointer("/continuations/activated").is_some();
         assert!(!pickup || restart);
         let client = if sale_upgrade {
             "sdk/tests/house-retained-review.mjs"
