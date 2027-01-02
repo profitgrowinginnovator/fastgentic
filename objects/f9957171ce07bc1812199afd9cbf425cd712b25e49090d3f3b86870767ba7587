@@ -1,0 +1,17 @@
+{
+  "key_id": "development",
+  "manifest": {
+    "abi": "fastgentic:runtime/application@0.1.0",
+    "capability": "send_pair",
+    "contract": "local.send_pair@1",
+    "max_grants": [
+      "fs:dispatch",
+      "send:revision",
+      "tcp:connect:127.0.0.1:{{port:receiver}}"
+    ],
+    "schema": 1,
+    "tenant": "local",
+    "sha256": "f8fd9b7cbee1c82e64744d662f5eb7f5b3c72be3d4dccc706c126241fb394392",
+    "valid_until_unix_ms": "{{expires_unix_ms}}"
+  }
+}

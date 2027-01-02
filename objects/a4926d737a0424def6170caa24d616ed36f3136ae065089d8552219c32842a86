@@ -1,0 +1,17 @@
+{
+  "key_id": "development",
+  "manifest": {
+    "abi": "fastgentic:runtime/application@0.1.0",
+    "capability": "delivery_pair",
+    "contract": "receipt_delivery.delivery_pair@1",
+    "max_grants": [
+      "fs:sql",
+      "invoke:sql",
+      "sql:plan_954c98689feb261bd6657f92062f21f066f6596a0b3ea3e3"
+    ],
+    "schema": 1,
+    "tenant": "local",
+    "sha256": "ea7ff96d832836010c006c9f31746c9d06453c3fbbd2980658fa945f725e0787",
+    "valid_until_unix_ms": "{{expires_unix_ms}}"
+  }
+}

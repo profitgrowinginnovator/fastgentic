@@ -1,0 +1,18 @@
+{
+  "key_id": "development",
+  "manifest": {
+    "abi": "fastgentic:runtime/application@0.1.0",
+    "capability": "submission_record",
+    "contract": "matter_portfolio.submission_record@1",
+    "max_grants": [
+      "fs:sql",
+      "invoke:sql",
+      "sql:plan_0be82ab0b1bf9af7f00cfee3f39120d890654f7a88990f88",
+      "sql:plan_10289fd36069d17d3a616172a1502191bc92a81f5388f718"
+    ],
+    "schema": 1,
+    "tenant": "local",
+    "sha256": "b35f8015487b878f4038e306e7e6c437ca8d35b1ac7365bb95132ab886d8333e",
+    "valid_until_unix_ms": "{{expires_unix_ms}}"
+  }
+}

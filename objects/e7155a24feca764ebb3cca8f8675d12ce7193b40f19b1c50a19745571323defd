@@ -1,0 +1,21 @@
+{
+  "key_id": "development",
+  "manifest": {
+    "abi": "fastgentic:runtime/application@0.1.0",
+    "capability": "review",
+    "contract": "matter_portfolio.review@1",
+    "max_grants": [
+      "fs:sql",
+      "invoke:review_open",
+      "invoke:review_record",
+      "invoke:sql",
+      "sql:plan_60c0dd0de0774cd51bfa40b29f880364513fac0a16fbbc2c",
+      "sql:plan_b831816b69be2cd9a4561d5b2d8aaa14bb4e4cb3112c31f2",
+      "sql:plan_f4f8c4d0cb9a7c19b26c3763c0aa3cc2b1314849b909cc4f"
+    ],
+    "schema": 1,
+    "tenant": "local",
+    "sha256": "b35f8015487b878f4038e306e7e6c437ca8d35b1ac7365bb95132ab886d8333e",
+    "valid_until_unix_ms": "{{expires_unix_ms}}"
+  }
+}
