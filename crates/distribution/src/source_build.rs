@@ -601,44 +601,6 @@ fn invoice(tools: &Path, native: &Path, cancel: &Cancellation) -> Result<()> {
     }
     Ok(())
 }
-fn template(source: &Path, dest: &Path, registry: &Path) -> Result<()> {
-    fs::create_dir_all(dest)?;
-    for entry in fs::read_dir(source)? {
-        let source = entry?.path();
-        if source
-            .extension()
-            .is_some_and(|extension| extension == "json")
-        {
-            copy(
-                &source,
-                dest.join(source.file_name().ok_or("invalid template name")?),
-            )?;
-        }
-    }
-    copy(source.join("statements"), dest.join("statements"))?;
-    copy(registry, dest.join("registry"))?;
-    let registration = dest.join("registry/sor.extension.json");
-    let mut manifest = read(&registration)?;
-    let mut names = BTreeSet::new();
-    for entry in fs::read_dir(dest.join("statements"))? {
-        let path = entry?.path();
-        if path.extension().is_some_and(|extension| extension == "sql") {
-            names.insert(format!(
-                "sql:{}",
-                path.file_stem()
-                    .ok_or("invalid statement")?
-                    .to_string_lossy()
-            ));
-        }
-    }
-    let mut grants = vec!["invoke:sql".to_owned(), "fs:sql".to_owned()];
-    grants.extend(names);
-    manifest["permissions"] = json!(grants);
-    write(registration, &manifest)?;
-    rusqlite::Connection::open(dest.join("seed.sqlite"))?
-        .execute_batch(&fs::read_to_string(source.join("schema.sql"))?)?;
-    Ok(())
-}
 fn assemble_source(out: &Path, native: &Path, tools: &Path, version: &str) -> Result<()> {
     fs::create_dir(out)?;
     let lib = out.join("libexec/fastgentic");
@@ -683,15 +645,7 @@ fn assemble_source(out: &Path, native: &Path, tools: &Path, version: &str) -> Re
     }
     build::starter_templates(&lib, Path::new("examples"))?;
     build::record_templates(&lib, Path::new("examples"))?;
-    {
-        let source = Path::new("examples/house-buying/buyerfunding");
-        template(
-            source,
-            &lib.join("examples")
-                .join(source.file_name().ok_or("invalid example")?),
-            &lib.join("registry"),
-        )?;
-    }
+    build::package_planned_template(&lib, Path::new("examples/house-buying/buyerfunding"))?;
     copy("LICENSE", out.join("LICENSE"))?;
     build::notices(&out.join("notices"), MAC)?;
     for entry in fs::read_dir(tools.join("wasm-tools-1.264.0-aarch64-macos"))? {
