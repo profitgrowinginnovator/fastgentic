@@ -71,7 +71,8 @@ where
     W: FnMut(u64) -> Pending,
     Pending: std::future::Future<Output = ()>,
 {
-    for delay_ms in [25, 50, 100, 200] {
+    // Allow one supervised window for the next listener to bind under load.
+    for delay_ms in [25, 50, 100, 200, 400, 800, 1500] {
         match open() {
             Ok(socket) => return Some(socket),
             Err(err) if err.kind() == std::io::ErrorKind::ConnectionRefused => {
@@ -139,7 +140,8 @@ fn only_refused_handshakes_wait_and_attempts_are_bounded() {
     for (failure, succeeds_at, limit, expected) in [
         (ConnectionRefused, 1, 1, Some(1)),
         (ConnectionRefused, 3, 3, Some(3)),
-        (ConnectionRefused, 6, 5, None),
+        (ConnectionRefused, 8, 8, Some(8)),
+        (ConnectionRefused, 9, 8, None),
         (ConnectionReset, 2, 1, None),
         (TimedOut, 2, 1, None),
         (PermissionDenied, 2, 1, None),
@@ -169,7 +171,7 @@ fn only_refused_handshakes_wait_and_attempts_are_bounded() {
         assert_eq!(attempts, limit);
         assert_eq!(
             delays,
-            [25_000_000, 50_000_000, 100_000_000, 200_000_000][..limit - 1]
+            [25, 50, 100, 200, 400, 800, 1500].map(|ms| ms * 1_000_000)[..limit - 1]
         );
     }
 }

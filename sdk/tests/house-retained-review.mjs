@@ -1,4 +1,8 @@
 // Independent SDK client for two concurrently installed synthetic sales.
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { verifyReceipt } from "./house-signature-proofs.mjs";
+import { verifyDelivery } from "./house-auto-delivery.mjs";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
@@ -18,6 +22,23 @@ const read = (name) => readFileSync(join(session, name), "utf8").trim();
 const { ports } = JSON.parse(read("website-launch.json"));
 const endpoint = "http://127.0.0.1:" + ports.website;
 const start = process.env.FASTGENTIC_BEFORE_RESTART === "1";
+// Only the disposable upgrade fixture may create test signatures. On
+// recovery verify retained proofs offline, never replay either action.
+const signed = process.env.FASTGENTIC_TEST_SIGNED_UPGRADE === "1";
+const receiver = join(session, "workspace/receiver");
+if (signed && start)
+  execFileSync(
+    process.execPath,
+    [
+      fileURLToPath(new URL("./house-signing.mjs", import.meta.url)),
+      session,
+      join(session, "signed-review"),
+      "prepared",
+      receiver,
+      endpoint,
+    ],
+    { stdio: "inherit", timeout: 360000 },
+  );
 const checkpoint = "browser-checkpoint.json";
 const prior = start ? [] : JSON.parse(read(checkpoint));
 const decline = process.env.FASTGENTIC_TEST_DECLINE === "1";
@@ -261,6 +282,44 @@ try {
   console.log(
     "Verified signature subjects, digest pins and original deadlines",
   );
+  if (signed) {
+    const signers = JSON.parse(read("workspace/project/public-signers.json"));
+    assert.deepEqual(
+      signers.map((a) => a.subject.format),
+      ["docx", "pmd"],
+    );
+    const receipts = db.prepare(
+      "SELECT proof,digest FROM signature_receipt WHERE task=? AND actor=?",
+    );
+    const proofs = signers.map((a) => {
+      const author = receipts.get(a.subject.task, a.author);
+      const peer = receipts.get(a.subject.task, a.peer);
+      verifyReceipt(a, "peer", peer, author);
+      verifyDelivery(
+        receiver,
+        a,
+        db,
+        join(session, "workspace/project/dispatch/receiver-key"),
+      );
+      const stale = structuredClone(a);
+      stale.subject.original = stale.subject.reviewed;
+      assert.throws(
+        () => verifyReceipt(stale, "peer", peer, author),
+        assert.AssertionError,
+      );
+      return [author.digest, peer.digest];
+    });
+    const pin = JSON.stringify(proofs);
+    if (start)
+      writeFileSync(join(session, "proof-pin"), pin, {
+        flag: "wx",
+        mode: 0o600,
+      });
+    else assert.equal(read("proof-pin"), pin);
+    console.log(
+      "Verified both detached signature pairs and independent acknowledgments",
+    );
+  }
   const votes = db
     .prepare(
       "SELECT actor,perspective,decision,revision,price_pence FROM matter_offer_decision WHERE tenant='local' AND case_id='CASE-01' ORDER BY actor",

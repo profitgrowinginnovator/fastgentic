@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -167,4 +173,35 @@ test("sale restart requires every firm intake to have one matching receipt", (t)
     assert.throws(() => verifySaleIntakes(db, receipts));
     db.exec("ROLLBACK");
   }
+});
+
+test("enrolled countersigning cannot complete without a verified durable receipt", () => {
+  const app = JSON.parse(
+    readFileSync(
+      new URL(
+        "../../examples/house-buying/signing/application.json",
+        import.meta.url,
+      ),
+    ),
+  );
+  const steps = app.capabilities.countersign_revision.config.steps;
+  const required = (branch, field) => {
+    assert.equal(branch.op, "branch");
+    assert.equal(branch.field, field);
+    assert.equal(branch.equals, true);
+    assert.deepEqual(branch.no, [{ op: "reject" }]);
+    return branch.yes;
+  };
+  const [dispatch] = required(steps.at(-1), "recorded");
+  assert.equal(dispatch.field, "dispatch");
+  assert.equal(dispatch.equals, true);
+  assert.deepEqual(dispatch.no, []); // Explicit offline outbox mode.
+  const [pair, send, confirmed] = dispatch.yes;
+  assert.equal(pair.target, "delivery_pair");
+  assert.equal(send.target, "send_pair");
+  const [persist, delivered] = required(confirmed, send.output.confirmed);
+  assert.equal(persist.target, "delivery_record");
+  assert.equal(persist.input.acknowledgment, send.output.acknowledgment);
+  assert.equal(persist.input.digest, send.output.digest);
+  assert.deepEqual(required(delivered, persist.output.recorded), []);
 });

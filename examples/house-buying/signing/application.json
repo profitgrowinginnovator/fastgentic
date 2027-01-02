@@ -677,9 +677,20 @@
                         "output": {
                           "recorded": "delivered"
                         }
+                      },
+                      {
+                        "op": "branch",
+                        "field": "delivered",
+                        "equals": true,
+                        "yes": [],
+                        "no": [
+                          {"op": "reject"}
+                        ]
                       }
                     ],
-                    "no": []
+                    "no": [
+                      {"op": "reject"}
+                    ]
                   }
                 ],
                 "no": []

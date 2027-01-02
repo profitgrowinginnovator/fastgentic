@@ -2,7 +2,11 @@ import { finishBrowserCheck } from "../../scripts/demos/webchat-exit.mjs";
 import { offeredAction } from "./house-actions.mjs";
 // Isolated synthetic project only. Do not supply real firm keys to this test.
 import { fileURLToPath } from "node:url";
-import { observeDelivery, confirmAndObserve } from "./house-auto-delivery.mjs";
+import {
+  observeDelivery,
+  confirmAndObserve,
+  verifyDelivery,
+} from "./house-auto-delivery.mjs";
 import { interruptJournal } from "./house-journal-interrupt.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
