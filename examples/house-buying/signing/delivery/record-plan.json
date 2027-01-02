@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "operations": {
+    "delivery_pair": {
+      "select": [{"value":{"ref":"tenant"}},{"value":{"ref":"actor"}},{"value":{"ref":"approval"}},{"value":{"ref":"countersignature"}}],
+      "from": {"ref":"pending_delivery"},
+      "where": [
+        "and",
+        ["and",["and",["=",{"ref":"tenant"},{"param":1}],["=",{"ref":"actor"},{"param":2}]],["=",{"ref":"case_id"},{"param":3}]],
+        ["=",{"ref":"task"},{"param":4}]
+      ]
+    },
+    "delivery_record": {
+      "insert": "delivery_receipt",
+      "columns": ["task","acknowledgment","digest"],
+      "rows": {
+        "select": [{"value":{"ref":"task"}},{"value":{"param":7}},{"value":{"param":8}}],
+        "from": {"ref":"pending_delivery"},
+        "where": [
+          "and",
+          [
+            "and",
+            [
+              "and",
+              ["and",["and",["=",{"ref":"tenant"},{"param":1}],["=",{"ref":"actor"},{"param":2}]],["=",{"ref":"case_id"},{"param":3}]],
+              ["=",{"ref":"task"},{"param":4}]
+            ],
+            ["=",{"ref":"approval"},{"param":5}]
+          ],
+          ["=",{"ref":"countersignature"},{"param":6}]
+        ]
+      }
+    },
+    "delivery_result": {"select":[{"value":["=",{"fn":"changes","args":[]},1],"as":"recorded"}]}
+  },
+  "migrations": {
+    "schema": [
+      {"transaction":"begin"},
+      {
+        "ifMissing": true,
+        "table": "delivery_receipt",
+        "fields": [
+          {"name":"task","type":"TEXT","rules":[{"primary":true},{"references":"signature_assignment","fields":["task"]}]},
+          {
+            "name": "acknowledgment",
+            "type": "TEXT",
+            "rules": [
+              {"required":true},
+              {
+                "check": ["and",{"fn":"json_valid","args":[{"ref":"acknowledgment"}]},["between",{"fn":"length","args":[{"ref":"acknowledgment"}]},1,4096]]
+              }
+            ]
+          },
+          {
+            "name": "digest",
+            "type": "TEXT",
+            "rules": [
+              {"required":true},
+              {"unique":true},
+              {"check":["and",["=",{"fn":"length","args":[{"ref":"digest"}]},64],["not glob",{"ref":"digest"},{"literal":"*[^a-f0-9]*"}]]}
+            ]
+          }
+        ],
+        "strict": true
+      },
+      {
+        "ifMissing": true,
+        "view": "pending_delivery",
+        "rows": {
+          "select": [
+            {"value":{"ref":"s.tenant"}},
+            {"value":{"ref":"s.peer"},"as":"actor"},
+            {"value":{"ref":"s.task"}},
+            {"value":{"ref":"s.case_id"}},
+            {"value":{"ref":"first.proof"},"as":"approval"},
+            {"value":{"ref":"second.proof"},"as":"countersignature"}
+          ],
+          "from": {"ref":"signature_assignment","alias":"s"},
+          "joins": [
+            {
+              "kind": "inner",
+              "source": {"ref":"signature_receipt","alias":"first"},
+              "on": ["and",["=",{"ref":"s.task"},{"ref":"first.task"}],["=",{"ref":"first.actor"},{"ref":"s.author"}]]
+            },
+            {
+              "kind": "inner",
+              "source": {"ref":"signature_receipt","alias":"second"},
+              "on": ["and",["=",{"ref":"s.task"},{"ref":"second.task"}],["=",{"ref":"second.actor"},{"ref":"s.peer"}]]
+            },
+            {
+              "kind": "inner",
+              "source": {"ref":"revision_import","alias":"i"},
+              "on": ["and",["=",{"ref":"i.task"},{"ref":"s.task"}],["=",{"ref":"i.digest"},{"ref":"s.reviewed"}]]
+            },
+            {
+              "kind": "inner",
+              "source": {"ref":"active_deal","alias":"d"},
+              "on": ["and",["=",{"ref":"d.case_id"},{"ref":"s.case_id"}],["=",{"ref":"d.revision"},{"ref":"s.revision"}]]
+            },
+            {
+              "kind": "inner",
+              "source": {"ref":"matter_assignment","alias":"a"},
+              "on": [
+                "and",
+                ["and",["=",{"ref":"a.tenant"},{"ref":"s.tenant"}],["=",{"ref":"a.actor"},{"ref":"s.author"}]],
+                ["=",{"ref":"a.case_id"},{"ref":"s.case_id"}]
+              ]
+            },
+            {
+              "kind": "inner",
+              "source": {"ref":"matter_assignment","alias":"b"},
+              "on": [
+                "and",
+                ["and",["=",{"ref":"b.tenant"},{"ref":"s.tenant"}],["=",{"ref":"b.actor"},{"ref":"s.peer"}]],
+                ["=",{"ref":"b.case_id"},{"ref":"s.case_id"}]
+              ]
+            }
+          ],
+          "where": [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                ["and",["=",{"ref":"s.revoked"},0],[">",{"ref":"s.expires_ms"},["*",{"fn":"unixepoch","args":[{"literal":"subsec"}]},1000]]],
+                {
+                  "not": {"exists":{"select":[{"value":1}],"from":{"ref":"delivery_receipt","alias":"r"},"where":["=",{"ref":"r.task"},{"ref":"s.task"}]}}
+                }
+              ],
+              {
+                "not": {
+                  "exists": {
+                    "select": [{"value":1}],
+                    "from": {"ref":"completion_event","alias":"e"},
+                    "where": ["and",["=",{"ref":"e.case_id"},{"ref":"s.case_id"}],["in",{"ref":"e.event"},[{"literal":"exchanged"},{"literal":"withdrawn"}]]]
+                  }
+                }
+              }
+            ],
+            {
+              "not": {
+                "exists": {
+                  "select": [{"value":1}],
+                  "from": {"ref":"payment_hold","alias":"h"},
+                  "where": ["and",["=",{"ref":"h.case_id"},{"ref":"s.case_id"}],["is",{"ref":"h.verification"},null]]
+                }
+              }
+            }
+          ]
+        }
+      },
+      {"transaction":"commit"}
+    ]
+  }
+}

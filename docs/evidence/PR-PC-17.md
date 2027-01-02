@@ -1153,3 +1153,1560 @@ document each added one pair. All six survived the final pause. Human
 document decisions stayed unchanged. Local, loopback and offline package
 checks agreed. This covers one synthetic installation. Cross-version
 sale migration and rollback remain separate checks.
+
+### H18 · Portfolio document references and pending review · 30 December 2026
+
+Node 24.18.0 passed `node scripts/check-migration-inventory.mjs` and
+`node scripts/check-portfolio-upgrade.mjs --retain-synthetic`. On each
+of three historical schemas the test seeded 28 synthetic matters. It
+used the original and reviewed signing PMDs as distinct revisions, with
+separate buyer and seller grants. The asset reader checked digest, size
+and denied reads before upgrade, during interruption, after replay and
+on rollback. Revoking the buyer assignment removed access. On schemas
+with reviews the historical buyer review survived and the seller alone
+kept the current pending review. The oldest schema gained no reviews.
+
+Read-only SQLite inspection confirmed integrity, two asset references
+and zero new price votes per retained copy. The oldest copy had SHA-256
+`48e052b8e6fa9f614912f94b8a42c78d47c348a2fb857006a847a86aa72df054`.
+The two with reviews both had
+`29108528624d7ad34ed931b227cf64cd691e61eac851d546539fe2286a6d5894`.
+These are fixture references. This test does not transfer attachment
+blobs, signature keys or live execution journals between releases.
+
+### H18 · Reopened signed sale records · 30 December 2026
+
+Run the prepared 0.5.6 candidate rehearsals above with
+`FASTGENTIC_COMPLETE_SALE=1`. The audit opens the synthetic source
+databases read-only. For each store it takes a SQLite backup in a private
+temporary directory, reopens it read-only, checks integrity and foreign
+keys and compares ordered rows. It removes the copy after inspection.
+
+The manual run took 217.92 s with 520 completed executions and 593 effect
+receipts. Assisted took 214.51 s with 259 and 336. Both verified the same
+17 assigned decisions. DOCX and PMD signatures, countersignatures and
+delivery acknowledgements verified again from each reopened business
+database against the original fixture documents and receiver evidence.
+The execution, effect, event, outbox and timer comparisons passed for both
+journals. Local install, loopback publication and offline cache matched.
+
+After assisted restart the seller, estate agent and seller conveyancer
+logged HTTP 401 on invoke. All five tabs reached the case overview without
+intervention. The cause was not established. These are separate completed
+store snapshots, not a coordinated restore of a live wait or an import
+of historical identities. The receiver remained on its original store.
+
+### H18 · Concurrent installed sales across rollback · 30 December 2026
+
+On macOS arm64 use the installed 0.5.6 candidate with the original
+house-buying and house-buying-assisted demo descriptors. Build a second
+package for each via scripts/demos/webchat.mjs in fresh directories.
+In a scratch webchat.json next to copies of demo.json and launch.json,
+point applications.portfolio (manual) or applications.workers (assisted)
+at a copy with only the version changed. Keep the original descriptor
+and the same SDK, CLI, registry and providers. Use the H4 model cache
+and interactive settings for assisted. Set FASTGENTIC_PACKAGE and
+FASTGENTIC_NEXT_PACKAGE to the original and revised package directories,
+FASTGENTIC_DESCRIPTOR to the original descriptor, and
+FASTGENTIC_RETAINED_RUNTIME to the installed CLI. Run each separately.
+
+```sh
+cargo test --locked -p fastgentic --bin fastgentic concurrent_portable_upgrade_and_pinned_rollback -- --ignored --nocapture
+```
+
+Manual portfolio 0.9.0 → 0.9.1 took 99.72 s. The independent SDK client
+opened one pending document review per firm on each installation. The
+older session resumed after the upgrade. A stale publication was rejected
+and explicit cache rollback restored the earlier default. The newer
+session then resumed. All four decisions completed on the original
+execution IDs and digests
+`614924615dfda05130bc1dcf44105cc802dcee4c95673f7e327711463f008b8d`
+and `2969a41b3d0f8effd631d88ae691159521893a2d759084bc10bb21485f4b0746`.
+
+Assisted worker 1.2.0 → 1.2.1 took 157.14 s. An initial assertion failed
+because private endpoint binding changes the worker component. The test
+now checks the installed recipe hash against the authenticated package,
+links its root to the composition and hashes the resulting session WASM.
+The source and session pairs in this run were
+
+| Source | Session |
+|---|---|
+| `e38db4e92bb36b84813c5d0a66316da012a25f42abf82c4ed3d3dd8ab1fd82eb` | `49008e879f3a86ab3f10ef4cab461e8a616d63a9140760d5783efa47f6598253` |
+| `5cfea817bef1d0bb5b602a71e9752186799e2c1b133d57ca5706501911f8bf97` | `9ea59a4a02d8577f99d4baa8e4a91e31cecf44d595ec09d581e21a2e604bb80a` |
+
+On each version four findings survived pause. A queued buyer document
+and a new seller document brought each to six under its own worker.
+Human decisions stayed unchanged. All four packages shared app.js SHA-256
+`bc4580585c632012571a395b354bc1c77a4dd081d7ab0273464416f74a193056`.
+These are synthetic publisher tests with version-only changes. They
+do not establish a live schema change or migration of customer data.
+
+### H5 · Negative receipt audit · 30 December 2026
+
+Rerun both installed 0.5.6 journeys as in H18 with
+`FASTGENTIC_COMPLETE_SALE=1`. Manual passed in 170.57 s (521 executions,
+594 receipts), assisted in 139.69 s (266 executions, 343 receipts).
+The independent audit verified the reopened DOCX and PMD approvals
+and countersignatures, then rejected seven in-memory substitutions per
+format per journey. These were an approval from the other document,
+the author proof in place of the peer, another tenant, a duplicate
+signer, a different original hash, a different reviewed hash and changed
+signed content with a recomputed outer checksum. No keys or source
+records were changed. These negative cases test the offline verifier.
+They do not simulate revocation or a live claim race.
+
+### H5 · Live review races and session revocation · 30 December 2026
+
+The installed manual H18 command above passed in 103.11 s on 0.5.6.
+For each of the two firms in each installation, the opposite firm could
+neither read the pending offer nor use its action reference. The owner
+retained the same offer. After package switch, logout closed the live
+execution stream. Reusing that session failed with HTTP 401. The other
+session remained authenticated and the owner reopened the stream with
+fresh credentials. Two authorised submissions raced for each review.
+Exactly one won, the loser returned HTTP 422 and a deliberate replay
+after completion returned HTTP 422. All four pinned executions completed.
+
+This exercises session revocation and document review actions. It does
+not revoke a signing key or authorise replay of external effects.
+
+### H3 · Revised price across upgrade and rollback · 30 December 2026
+
+The manual H18 rehearsal now leaves buyer and seller decisions pending
+alongside the two firm reviews in each session. Run once with
+FASTGENTIC_TEST_DECLINE unset and once with FASTGENTIC_TEST_DECLINE=1.
+Both runs used the installed 0.5.6 candidate and the two manual digests
+above. Both completed eight pinned executions. Each action had a single
+winner under concurrent submission. Reusing either price choice after
+completion failed with HTTP 422. Each owner also passed the logout and
+cross-participant checks above.
+
+With two acceptances (89.11 s), each database recorded two assigned votes,
+one acceptance event for revision 2 and the accepted price of £625,000.
+With buyer acceptance and seller decline (92.66 s), each database recorded
+two votes and one decline event for revision 2. Revision 1 remained
+accepted at £635,000. The votes were sequential between parties. The race
+was between two submissions for the same participant and revision.
+
+### H5–H6 · Installed delivery authority · 30 December 2026
+
+The H18 complete-sale commands now run house-delivery-access.mjs on
+each prepared installation before auditing the receipts. On macOS arm64
+the 0.5.6 candidate passed manual (223.80 s) and assisted (162.67 s).
+Each run authenticated five separate human invitations. Each rejected
+52 calls outside the role grants with HTTP 403, including direct receipt
+delivery, signing for the opposite firm, and unauthorised settlement,
+completion, key release and registration. The transport invitation was
+refused at interactive sign-in with HTTP 401. The earlier private fixture
+still tests the enrolled delegate separately. These checks do not simulate
+a receiver crash. Both installed runs verified registration, receipts and
+the offline cache.
+
+### H19 · Additional price confirmation across rollback · 30 December 2026
+
+Use the manual H18 environment above and a fresh scratch directory. With
+the installed 0.5.6 candidate and FASTGENTIC_RELEASE_LIB configured, run
+
+```sh
+node sdk/tests/house-upgrade-fixture.mjs target/h19a
+export FASTGENTIC_NEXT_PACKAGE="$PWD/target/h19a/app"
+export FASTGENTIC_TEST_PRICE_CHECK=1
+cargo test --locked -p fastgentic --bin fastgentic concurrent_portable_upgrade_and_pinned_rollback -- --ignored --nocapture
+```
+
+On macOS arm64 the existing H18 test executable passed in 112.18 seconds.
+The original 0.9.0 portfolio retained four waits at
+`614924615dfda05130bc1dcf44105cc802dcee4c95673f7e327711463f008b8d`.
+The test-only 0.10.0 portfolio retained four at
+`171e23edda3d1210bebbea9ecc0884842bf56eac4608c1a6be8cf0e18be1bec5`.
+The JSON fixture adds a checked field, subscription, price checklist row
+and confirmation action. Only the two clients gain the new delivery scope
+in the unsigned recipe before publication. Old clients decided directly
+after upgrade. After rollback each new client had to confirm details
+before the decision actions appeared. Replaying that confirmation failed.
+Each sale recorded one accepted outcome despite competing submissions.
+
+This tests signed manual installations through the SDK. It does not prove
+visual acceptance, a persisted business schema change, simultaneous
+assisted operation or an independent organisation. No shipped demo changed.
+
+The follow-up check `node sdk/tests/house-upgrade-assets.mjs` with the
+same package variables verified all three service definitions, app.js
+(`bc4580585c632012571a395b354bc1c77a4dd081d7ab0273464416f74a193056`)
+and index.html
+(`4106ed095c4b597c31c3deb16d3d66986415ede6fe527956d3e7bcd4095ad307`).
+A modified scratch copy of app.js failed comparison. The retained SDK
+client now runs this check automatically for the price confirmation test.
+
+### H19 · Simultaneous assisted and manual installations
+
+30 December 2026, macOS arm64, installed 0.5.6 candidate. Use the H18
+assisted and H19 manual environments in separate processes with separate
+package variables. Set FASTGENTIC_TEST_OVERLAP to the absolute path of
+one fresh private temporary directory in the assisted process. Start its
+concurrent_portable_upgrade_and_pinned_rollback test first. Wait for
+`ready` in that directory. Run the complete H19 manual test with
+FASTGENTIC_TEST_PRICE_CHECK=1. Only after successful exit create an
+empty `completed` file in that directory. Wait for assisted exit too.
+Discard the directory after each pair. The assisted client times out if
+manual never finishes. Neither marker carries session data.
+
+Manual passed in 128.58 s, with eight pinned executions, new confirmations,
+stale action denial, stale publication rejection and explicit rollback.
+The paused assisted gateway stayed live and answered authenticated entry
+before and after that interval. Four finding fingerprints and the human
+decision count remained unchanged. The queued contribution was handled
+on resume. Assisted passed in 337.28 s including the manual interval.
+Each installed worker version resumed four original executions and
+finished with six verified pins, including a new seller submission.
+The signed worker sources were
+`e38db4e92bb36b84813c5d0a66316da012a25f42abf82c4ed3d3dd8ab1fd82eb`
+and `5cfea817bef1d0bb5b602a71e9752186799e2c1b133d57ca5706501911f8bf97`.
+This covers overlapping independent installations with real local inference.
+It does not migrate business rows between the two sales.
+
+### H20 · Historical launcher scope and receiver isolation · 30 December 2026
+
+At 2d9a68e6 removed the short tour, including its early exit before
+negotiation. The full compatibility run and owned-session recovery remain.
+The installed manual and assisted packages use neither launcher branch.
+The migration ledger records the changed historical reader. The original
+SQL reader and prior data are unmodified. Six tests passed with
+`node --test sdk/tests/house-legacy-launch.test.mjs scripts/orchestration/retirements.test.mjs`.
+Both `node scripts/check-house-migration.mjs` and
+`node scripts/check-migration-inventory.mjs` passed, including rollback
+of three historical projections with 28 synthetic matters each.
+
+PC-17 H9–H17 retains 137 SQL files, including 112 with live grants.
+PC-17 H20 owns the remaining portal, federation and worker callers until
+the flagship handoffs, original credentials, manual carrier and historical
+cursor recovery pass against their replacements. The protected legacy
+installation and operator data have not been removed.
+
+At 71bbc85b run the installed full sale with FASTGENTIC_COMPLETE_SALE=1,
+FASTGENTIC_TEST_PACKAGED_GUESTS=1, FASTGENTIC_RELEASE_LIB set to the
+qualified macOS arm64 library directory, FASTGENTIC_RETAINED_RUNTIME set
+to the installed CLI, and the H18 package and descriptor for each mode.
+Use the paired H4 model settings for assisted. Run
+
+```sh
+cargo test --locked -p fastgentic --bin fastgentic prepare_built_portable_package -- --ignored --nocapture
+FASTGENTIC_TEST_PACKAGED_GUESTS=1 node sdk/tests/receiver-recovery.mjs "$FASTGENTIC_RETAINED_RUNTIME" "$FASTGENTIC_RELEASE_LIB/fastgentic-compiler" target/webchat-providers
+```
+
+The second command uses synthetic invoice vectors. The first uses real
+signed approvals from the synthetic sale read-only. A fresh loopback
+receiver runs in its own process with a new key, release, deployment,
+inbox and state store. The sender holds its own secret. The receiver
+enrolment uses a public transport key and token hash. The test discards
+replies after durable delivery, stops the receiver normally, restarts
+and checks the identical persisted acknowledgements for DOCX and PMD.
+Invalid credentials must return 403 without writing an inbox entry.
+Changed message IDs must fail. This does not test a crash mid-write or
+independently operated external infrastructure.
+
+An incompatible local wasm-tools failed to parse the embedded component.
+The packaged test now selects the qualified compiler tools. The initial
+denial assertion expected 401. The actual A2A response was 403 in both
+the invoice and sale tests. The corrected invoice control and fresh
+manual run passed. Manual took 250.91 s with 521 completed executions
+and 594 receipts.
+
+Assisted passed in 274.55 s with 264 completed executions and 343 receipts.
+The buyer, estate agent and seller conveyancer initially logged 401
+on invoke. All reached their assigned sessions without intervention.
+The two-execution difference from the previous 266/343 observation is
+unexplained. Both modes passed registration, one decision per assignment,
+receiver reconciliation, local publication and offline cache comparisons.
+These are functional observations only.
+
+### H8–H9 · Atomic handoff and scoped portfolio import · 30 December 2026
+
+Apple Silicon macOS, Rust 1.97.0, Node 24.18.0, SQLite guest SHA-256
+`cec456455924b006a9b055799f29c38ee0ad797af3b367428ecbec3c93727ec7`.
+Use a private worktree. Place the same packaged webchat guest at
+`target/webchat-providers/sqlite.wasm` and the H8 test location
+`target/pc155-guests/wasm32-wasip3/release/sqlite-provider.wasm`.
+
+```sh
+cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog -- --ignored --exact case_membership_and_active_uniqueness sqlite_reservation_and_history --nocapture --test-threads=1
+cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog portfolio:: -- --ignored --nocapture
+cargo fmt --all --check
+cargo clippy --offline --locked -j2 -p fastgentic-compiler --test records_catalog -- -D warnings
+```
+
+The two H8 tests passed in 255.58 s. Closing an active assignment and
+inserting a duplicate successor failed atomically. Logical SQLite dumps
+including audit remained unchanged. A valid successor committed both
+changes in one ordered outbox receipt. Replay and stale transfer left
+the committed state intact. PostgreSQL was not exercised here.
+
+The H9 test passed in 368.54 s. All three historical detail schemas
+returned identical pages of 25 and 3 synthetic matters. Only local/firm
+was mapped to the test principal acme/alice. After seven records the
+provider reopened, replayed the first batch and completed the import.
+A partial snapshot required restart. The complete snapshot paged across
+a second reopen. Another actor saw no rows and could not reuse the token.
+An altered replay failed. Each original file remained byte-identical.
+This covers the list projection only. Live assignment changes, revocation,
+detail and price decisions still depend on the existing SQL path.
+
+### H21 · Execution counts by operation
+
+Repeated the installed assisted H20 sale twice using identical packages
+and interactive client decisions. The first run took 288.06 s (266/343),
+the second 243.09 s (267/346). Comparing the sorted `Sale route` lines
+showed only buyer_findings changed from one invocation with three receipts
+to two with six. The flow reads three private workforce findings. All
+other operation counts matched. Both passed receipt reconciliation,
+registration and offline verification. The second run additionally checked
+the owner and exact count of four human instructions with zero provider
+effects. The older 264/343 run lacks per-route totals and remains unexplained.
+
+### H9 · Private entry, detail and pending price snapshot
+
+With the same packaged provider, the following additional test passed in
+98.43 s. Workspace formatting and records_catalog Clippy also passed.
+
+```sh
+cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog portfolio::private_entry -- --ignored --nocapture
+```
+
+The offline reader compared buyer and seller entry and detail across all
+three synthetic migration copies. It preserved the accepted £625,000 price,
+revision 2 proposed price of £620,000 and seller-only contract request.
+The synthetic local buyer and seller map to their respective test actors
+in acme. Each has a separate finalized snapshot under the same sale ID and
+request ID. Reopening the signed provider, replaying the import and reading
+each snapshot returned the same 19 fields. The first run checked a missing second sale. After review the test
+also imported sale-1 for the synthetic firm. The firm successfully read
+that sale after restart. Neither client could read it, and the unassigned
+actor could not read sale-0. The target
+dump was unchanged on replay and all source file bytes matched. No action
+grant was imported. This is archival readback, not live task authorization.
+
+### H10 · Historical document and review visibility
+
+Using the H9 provider and toolchain, the three portfolio tests passed
+together in 358.06 s. After binding the review query parameters, the
+document test passed again in 302.41 s. Formatting and Clippy passed.
+
+```sh
+cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog portfolio:: -- --ignored --nocapture
+cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog portfolio::scoped_document_history -- --ignored --nocapture
+```
+
+The old read-only document lookup returned revision one for the buyer
+and two for the seller. The test compared the byte lengths and digests
+against the actual original and reviewed PMD files. Six private references
+from three synthetic sources retained their digest, size, media type,
+document, case, edition and review status. The oldest source supplied no
+review. Later sources retained the reviewed first version and pending
+second version. After reopening, same-request replay succeeded, altered
+digests failed, and neither participant could read the other's references.
+Target contents after replay and all three input files matched the
+original checks. Live document publication, grants and signatures still
+use the existing paths. This test does not confer authority to act.
+
+### H10 · Pending review transfer through a signed records transaction
+
+The same P3 provider passed the following test in 147.34 s. Formatting
+and compiler test Clippy passed.
+
+```sh
+cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog portfolio::review_transfer -- --ignored --nocapture
+```
+
+In a separate synthetic store, the seller's pending second PMD edition
+was reopened after import. With only the applicable plan granted, a
+different actor and six changed inputs failed without changing the
+logical database or outbox. Concurrent requests for the same revision
+had one winner. Reopening and replaying the winning request returned
+success, the loser failed, and the finalized review had one matching
+audit change. The buyer could not read it. The historical sources remained
+unchanged and the original review stayed pending. The test covers an
+isolated owner-scoped transition. It does not replace the live SQL
+assignment, grant revocation or newest-document check.
+
+### H10 · Shared assignment and supersession
+
+With the same signed SQLite guest, the following test passed in 104.91 s
+after correcting the expected error on cross-actor replay. Clippy and
+formatting passed.
+
+```sh
+cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog portfolio::revoke_review -- --ignored --nocapture
+```
+
+Two synthetic assignments use the original and revised PMD digests.
+Withdrawing case membership denied reading and acting. A read grant
+could not authorize a decision and a decision grant could not publish.
+The publisher advanced to edition two. After restart the old document
+failed even with the new row revision. The current assignee completed once.
+A revoked caller could not replay that result. A different caller with
+the exact grant received Conflict rather than the initially expected
+Denied because the request ID was already bound to the first actor.
+Only the original authorized replay succeeded. The logical database and
+audit stayed unchanged across rejected operations and replay. Grants here
+are supplied at the kernel boundary, so this does not exercise changes
+to online gateway enrollment or refresh a live session.
+
+### H11 synthetic exchange with two guarded writes
+
+```sh
+node examples/house-buying/portfolio/settlement-check.mjs
+cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog portfolio::settlement -- --ignored --nocapture
+```
+
+The existing SQL control passed all four decisions. The records probe
+passed in 97.74 s with the signed SQLite guest
+`cec456455924b006a9b055799f29c38ee0ad797af3b367428ecbec3c93727ec7`.
+An initial audit query used the wrong namespace length. After correction
+the independent reader saw one ordered receipt finalizing the mandate
+and figures together. Changing the matter, edition, event, approval
+digest, price digest or expected revision left the full logical dump
+unchanged. The changed price exercises the second guard. Reopening the
+provider and replaying returned success without a second receipt.
+A fresh request at revision two failed. Formatting and targeted Clippy passed.
+
+The synthetic issuer supplies both digests. This checks atomic consumption
+of pre-authorized inputs for one exchange. It does not authenticate real
+signatures, execute a payment or replace live settlement readiness checks.
+
+### H12 pending proposal recovery · 30 December 2026
+
+```sh
+cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog portfolio::proposal -- --ignored --nocapture
+```
+
+Passed in 146.18 s with the same signed SQLite guest as H11. Formatting
+and targeted Clippy passed. The historical coordinator created a synthetic
+sale, two instructions and a £615,000 proposal against £625,000. Executing
+supersession and acceptance inside a rolled-back transaction produced the
+reference projection. The importer read the pending state read-only.
+
+After reopening, import replay succeeded. Substitution of either instruction,
+a different case, a skipped edition, the previous price and a stale write
+precondition each failed without a logical database change. On acceptance
+and a second restart, replay left one current projection matching the legacy
+result including both instruction digests. Another actor could not read it.
+The original synthetic file remained byte-identical.
+
+This verifies the current deal projection only. The test supplies a scoped
+synthetic owner. Live coordinator routing, independent consent validation
+and migration of the complete historical event stream remain separate.
+
+### H13 historical coordinator recovery · 30 December 2026
+
+Node 24.18.0 passed `node scripts/check-migration-inventory.mjs` including
+`node scripts/check-coordinator-recovery.mjs`. The first attempt to add
+coverage inside the existing retirement suite correctly invalidated its
+review digest. The reviewed suite was restored unchanged. The inventory
+now runs this additional independent synthetic test.
+
+Two overlapping availability windows rejected days 12 and 19 and accepted
+day 16. A backup carried two distinct payment holds. A wrong case and
+revision could not verify a hold. Rolling back verification restored both.
+A committed verification left one hold. Withdrawal survived restart,
+prevented verification of the other hold and locked new proposals. The
+original file remained unchanged. These are historical SQLite controls,
+without gateway identity checks or a live records cutover.
+
+### Fresh installed enrollment · 30 December 2026
+
+Both public builders now take participant, settlement and clearance
+rows directly from `sdk/tests/fixtures/house-review/enrolment.json`.
+Only the frozen compatibility path still executes the historical plan.
+The native factory inserts the rows during fresh private startup.
+No resume hook or conversion of an existing installation was added.
+
+Node 24.18.0 passed `node --test sdk/tests/house-enrolment.test.mjs`
+and `node scripts/check-migration-inventory.mjs`. All five initial row
+batches matched the prior local 0.5.6 packages in each mode. The in-memory
+control confirmed parity with the historical SQL, a pending offer and
+no signatures, deliveries, clearance decisions or completion events.
+
+Using the installed 0.5.6 CLI and the H18 setup, rebuild both packages
+with `node scripts/demos/webchat.mjs "$build" "$app" "$cli" "$descriptor"`
+and run `prepare_built_portable_package --ignored --nocapture` with
+FASTGENTIC_COMPLETE_SALE=1 and FASTGENTIC_TEST_INTERACTIVE=1 for assisted.
+Both verified the reopened execution, effect, event, outbox and timer snapshots.
+
+| Local sale | WASM SHA-256 | Executions | Receipts | Seconds |
+| --- | --- | ---: | ---: | ---: |
+| Manual | 614924615dfda05130bc1dcf44105cc802dcee4c95673f7e327711463f008b8d | 521 | 594 | 171.45 |
+| Assisted | e38db4e92bb36b84813c5d0a66316da012a25f42abf82c4ed3d3dd8ab1fd82eb | 266 | 343 | 147.24 |
+
+The sale data is synthetic. SQL-backed task handling and historical
+ownership conversion remain outside this enrollment change.
+
+### Retained SQL-built sale beside JSON enrollment · 30 December 2026
+
+Repeat the H19 manual price confirmation procedure with the prior local
+0.5.6 package built using the SQL plan as FASTGENTIC_PACKAGE. Generate
+the next package with the JSON builder at da226c2c. The old and new
+WASM digests were the H19 pair. Run once normally and once with
+FASTGENTIC_TEST_DECLINE=1. The installed upgrade and pinned rollback
+test passed in 75.75 s and 81.50 s respectively. The read-only observer
+compared all participant, settlement and clearance rows against the JSON
+at start and resume of each version. Four decisions per version retained
+their original pins. Each sale produced exactly one corresponding outcome.
+The old installation kept its database throughout. This is coexistence
+and rollback evidence for the new initializer, not an in-place schema rewrite.
+
+### H18 business database export and reimport · 30 December 2026
+
+Set FASTGENTIC_TEST_SALE_REIMPORT=1 in the H19 manual and assisted
+environments. Run the following separately on macOS with sqlite3
+supporting .dump --preserve-rowids --nosys and the installed 0.5.6 CLI.
+
+```sh
+cargo test --locked --offline -j2 -p fastgentic --bin fastgentic concurrent_portable_upgrade_and_pinned_rollback -- --ignored --nocapture
+```
+
+Both versions of each synthetic installation stopped all their owned
+services with pending work. The first manual rehearsal failed in staging
+because SQLite generated sequence rows while importing, before explicit
+sequence insertion. The corrected importer handles sequence counters
+separately and compares their IDs and high-water marks. For each of the
+four stopped sales it checked the full logical dump including row IDs,
+integrity, foreign keys and the original file hash. It switched to a new
+database inode, rolled back before accepting writes, then installed the
+verified replacement. Recovery copies remain private to the test until
+the temporary installation is discarded.
+
+Manual passed in 74.16 s with four execution pins per version at start
+and resume, both original histories and one accepted outcome per sale.
+Assisted passed in 161.44 s with four pins per version at start and six
+at resume. Both verified the original worker bindings and that services
+made no human decisions. Formatting and Clippy with warnings denied
+passed for the CLI and tests.
+
+This Unix-only test accepts no external database path. Only the existing
+synthetic business database was logically rebuilt. The journal, artifacts,
+credentials, grants and deployment bindings stayed in place. No live
+customer cutover, cross-owner remapping, records-schema conversion or
+online concurrent writer support is claimed.
+
+### Schema-only sale seeds · 30 December 2026
+
+Both public packages now use typed native factory batches for all synthetic
+rows, including portfolio cases, assignments, document assets, grants,
+the pending proposal and signature dispatch. The schema-only seed stays
+empty until private startup. The retained historical harness still prepares
+a disposable copy. Its offer gate check passed stale price, tenant denial,
+revocation, replay, dual consent and hold. The shared coordinator schema is
+now an explicit delivery input for both sales.
+
+Using Node 24.18.0 and the 0.5.6 H18 installed CLI procedure above,
+compare each old and new seed in separate disposable copies. Enable
+foreign keys, disable trusted schema, apply each recipe's initial_rows in
+order with a common expiry, then compare every table ordered by rowid
+including sqlite_sequence. All 33 tables matched with 254 manual and
+258 assisted rows. Both application WASMs and app.js matched byte-for-byte.
+
+| Installed run | Factory SHA-256 | Executions | Receipts | Seconds |
+| --- | --- | ---: | ---: | ---: |
+| Manual | 0e5087f9b40d22fdd3c7ce85a626df2ac3362ff4d3af5924ca99dee138b6d0cd | 520 | 593 | 360.53 |
+| Assisted | d64272ecd892e9d6edc8a8f88f32ada5eb8e15d02fd268cea1ce5a61164eece3 | 266 | 343 | 251.49 |
+
+Both complete-sale runs reopened successfully. Relative to the preceding
+JSON enrollment runs, manual had one fewer document_asset read and receipt.
+All other route counts matched. Timings include overlapping local tests.
+The H19 manual upgrade with FASTGENTIC_TEST_SALE_REIMPORT=1 passed in
+177.28 s. The observer verified the original DOCX and PMD hashes,
+assignment deadlines, dispatch tasks and four pending pins per version.
+
+Twenty Node tests and fourteen inventory tests passed. The inventory
+Clippy, formatting and migration checks also passed.
+
+```sh
+node --test sdk/tests/house-enrolment.test.mjs sdk/tests/house-legacy-launch.test.mjs scripts/orchestration/demo-inputs.test.mjs scripts/orchestration/retirements.test.mjs
+node scripts/check-migration-inventory.mjs --statement-callers
+cargo test --locked --offline -j2 --manifest-path scripts/inventory/Cargo.toml --bin ci-impact --test change_impact
+```
+
+This changes initial enrollment only. The historical recovery harness
+and 112 granted SQL statements remain. Real customer ownership and
+operator migration were not exercised.
+
+### Portfolio and exchange retirements · 30 December 2026
+
+The [portfolio review](../cleanup/portfolio-retirement.md) covers three
+superseded readers. The [exchange review](../cleanup/exchange-retirement.md)
+covers the portal override. Seven of 140 historical SQL files have now
+been retired, including three earlier settlement aliases. There are 133
+remaining files including 112 granted statements. Existing installations
+retain their original commands and schemas. No live data was migrated.
+
+Node 24.18.0 passed the 20 enrollment, launcher, demo input and retirement
+tests above. The house migration suite passed all 256 exchange cases and
+three 28-matter recovery cases. Coordinator recovery also passed. The
+signed portfolio suite passed seven tests in 273.90 seconds.
+
+```sh
+node scripts/check-house-migration.mjs
+node scripts/check-coordinator-recovery.mjs
+node scripts/check-migration-inventory.mjs --house-dispositions --statement-callers
+cargo test --locked --offline -j2 -p fastgentic-compiler --test records_catalog portfolio:: -- --ignored --nocapture
+```
+
+The installed 0.5.6 rehearsal with synthetic assignments matched the
+previous application WASM and webchat bytes and all row IDs in 33 tables
+(254 manual rows and 258 assisted). The first build used an incorrect
+registry directory. After correcting the harness, the first manual sale
+timed out waiting for a DOCX delivery receipt. A fresh synthetic sale
+passed the unchanged check. The timeout cause remains unconfirmed.
+Both runs verified reopened snapshots, receiver restart and offline cache.
+
+| Sale | Completed executions | Effect receipts | Seconds |
+| --- | ---: | ---: | ---: |
+| Manual retry | 520 | 593 | 316.78 |
+| Assisted | 266 | 343 | 216.50 |
+
+### H4 · Installed worker revocation and restart
+
+Node 24.18.0 and the retained 0.5.6 runtime exercised a disposable local
+assisted package with the enrolled Gemma model. The normal demo does not
+give the estate agent directory administration rights. The test stages
+one additional change grant in a new factory input before test signing.
+It binds the synthetic controller, tenant, buyer worker and property.
+An earlier input with noncanonical grant field order was rejected with
+HTTP 422. The corrected pin uses the provider's sorted field order.
+
+Use the installed H4 environment above. Start with FASTGENTIC_PACKAGE
+pointing to the unmodified assisted factory output and BIN056 pointing
+to the fastgentic test executable. Keep the source and copy separate.
+
+```sh
+fixture="$(mktemp -d)"
+node sdk/tests/service-revocation-fixture.mjs "$FASTGENTIC_PACKAGE" "$fixture/app"
+FASTGENTIC_TEST_REVOKE=1 FASTGENTIC_PACKAGE="$fixture/app" "$BIN056" installed_service_pickup_without_browser --ignored --nocapture
+FASTGENTIC_TEST_REVOKE=0 "$BIN056" installed_service_pickup_without_browser --ignored --nocapture
+```
+
+The installed revocation case passed in 152.97 seconds. The controller
+could not revoke the seller with the buyer grant. Both clearances remained.
+Revoking the buyer then succeeded. The buyer submission stayed unprocessed
+across gateway restart. The seller submission produced exactly one new
+finding. The four prior execution and finding fingerprints survived.
+The ordinary pause and resume control passed in 159.98 seconds with six
+findings. Both cases preserved the human decision rows and matched local,
+loopback and offline packages. Neither used a conveyancer login or browser.
+This covers enrolled document intake within one synthetic installation.
+The five-party interactive journey still coordinates browser sessions.
+
+### H6 · Independent delivery observation
+
+The signing harness checks automatic dispatch enrolment and absence of
+an existing receipt before confirming once. It then observes the sender's
+database for at most 45 seconds without sending another request. A missing
+receipt reports whether the pair is still eligible and whether the independent
+receiver has an inbox entry. Presence alone does not establish authenticity.
+The observer still requires a verified signature, task, recipient, original
+proofs and matching receipt digest.
+
+On Node 24.18.0 both new tests in
+`node --test sdk/tests/house-auto-delivery.test.mjs` passed. The combined
+enrollment, launch, input, delivery and retirement suite passed 22 tests.
+The migration inventory still reports 133 active SQL files and 112 grants.
+
+An initial manual rehearsal incorrectly inherited assisted model settings
+and failed installation with an unknown deployment key. With those settings
+unset the installed manual 0.5.6 rehearsal passed in 235.88 seconds using
+`prepare_built_portable_package --ignored --nocapture` and
+`FASTGENTIC_COMPLETE_SALE=1`. DOCX and PMD receipts, registration, reopened
+snapshots, receiver restart and offline cache matched. Route totals differed
+from the earlier 520/593 run only in document_asset, with two reads instead
+of one. The new totals were 521 completed executions and 594 effects.
+The earlier timeout did not recur. Its original cause remains unknown.
+
+### H22–H23 · Owner review of working screens · 30 December 2026
+
+The owner accepted the displayed 40 home pages and 61 sale captures.
+The [manual homes](pc17/homes/manual.json), [assisted homes](pc17/homes/assisted.json)
+and [sale steps](pc17/homes/sale-steps.json) record exact image hashes.
+Acceptance covers only those images. It does not cover other visual
+states or the operational reliability of the underlying delivery.
+
+Run each installed rehearsal with FASTGENTIC_TEST_HOME_GALLERY pointing
+to the same empty private directory. The opt-in Playwright observer visits
+the authenticated case overview of each of five participants before
+their first action. It captures 1440 × 990 and 390 × 844 viewports in both
+themes. All 40 full pages reported zero horizontal overflow and zero
+axe-core 4.10.3 violations under the WCAG 2.0 and 2.1 A and AA checks.
+Automated checks do not prove full accessibility.
+
+The manual capture run reached registration and passed in 260.16 seconds.
+The assisted capture run stopped after step 16 of 25 before authorising
+exchange. Its 20 home pages were captured before that failure. The 18
+assisted sale images in the separate sale gallery came from the earlier
+successful sale. The other 43 sale images came from the 235.88-second
+manual rehearsal.
+
+### H6 · Receiver handoff at the listening deadline
+
+The supervised adapter checked its three-second idle deadline before
+accepting connections queued during its final sleep. The receiver now
+checks that backlog before expiry. A single transaction still ends the
+listen window. A loopback sender waits at most four times (25, 50, 100
+and 200 ms) on connection refusal before sending any bytes. It never
+repeats a write, reset, timeout or ambiguous acknowledgement. The two
+earlier failures lacked transport traces. This change addresses a proven
+race without attributing either historical failure to it.
+
+```sh
+cargo test --locked --offline -p fastgentic-local-infrastructure --test accept_window --test peer_proof --test mcp_arguments
+cargo test --locked --offline --manifest-path components/providers/attestation/Cargo.toml
+```
+
+All six infrastructure tests and three attestation tests passed. Native
+Clippy with warnings denied passed for the new accept window test and
+the attestation tests. The external SDK lacked startup objects. For the
+local rehearsal the 2026-12-05 nightly toolchain built both release guests
+with its own wasm32-wasip3 standard library and wasm-component-ld. The
+temporary linker adapter stripped the clang forwarding prefix from
+export arguments only. Local features were protocol-adapters, invoice-ai
+and workforce. No release artefact or installed library was overwritten.
+
+| Local component | SHA-256 |
+| --- | --- |
+| Receiver | 0c1135750318121b2ebe138d3e7ec3c8f476728cd4023ec2c37e470d44fde228 |
+| Attestation | dee4272ca7079f3d4a8ddeac395fe04c52ec6b5173a011a8cd894d754fe35da1 |
+
+Fresh local test packages with these guests ran through the installed
+0.5.6 rehearsal on macOS arm64. Both passed independent DOCX and PMD
+receipt checks, registration, restart, local publication and offline cache
+comparison. The assisted buyer and seller made the interactive choices.
+These timings describe the test runs only.
+
+| Mode | Executions | Effect receipts | Seconds |
+| --- | ---: | ---: | ---: |
+| Manual | 521 | 594 | 222.56 |
+| Assisted | 266 | 343 | 195.70 |
+
+### H8–H17 · Package contents and initial sale records
+
+The [140-file inventory](pc17/package-sql.tsv) separates SQL included in
+a fresh sale from the other grants and historical paths. Run the audit on
+fresh package directories before starting a session.
+
+```sh
+node sdk/tests/house-package-audit.mjs "$MANUAL_PACKAGE" "$ASSISTED_PACKAGE" > "$SCRATCH/package-sql.tsv"
+diff -u docs/evidence/pc17/package-sql.tsv "$SCRATCH/package-sql.tsv"
+node --test sdk/tests/house-enrolment.test.mjs
+```
+
+Both packages use 14 ordered schema files and 32 identical named statements.
+Assisted also grants document_publication_open. The remaining 86 retained
+files are outside both package sets. That fact does not establish that
+their historical callers can be deleted. Seven original files are retired.
+The empty seeds matched the expected SQLite schema. Both modes shipped
+app.js digest bc4580585c632012571a395b354bc1c77a4dd081d7ab0273464416f74a193056.
+The shell and common JSON bindings matched. Assisted adds the simulation
+and authorised work queues to the embedded JSON.
+
+The isolated portfolio test installer now uses the same enrolment rows as
+the public template. The historical SQL plan remains an independent test
+reference. Before and after, all 254 rows across 33 tables and their IDs
+matched after normalising the new session expiration. Both stores passed
+foreign key checks. The older basic fixture refused the available PMD
+validator digest and was not qualified. Its pin was preserved. Rebuilding
+both public packages gave byte-identical file trees to the rehearsals above.
+
+### H20–H21 · Protocol recovery and route comparison
+
+The [per-operation totals](pc17/operation-counts.tsv) reconcile the two
+installed runs with the updated transport. Each completed one exchange,
+one release of keys and one registration. Both recorded two client
+consents, two signatures, two countersignatures and two review decisions.
+These checks use synthetic funds and signing identities.
+
+Manual made 279 additional reads across clearance tasks, case details,
+individual and listed documents, assets, workspace entry, case listings,
+revision opens and signing tasks. Assisted added 24 executions for intake,
+findings, participant instructions and replies, publication and submission.
+Those routes produced 24 additional effects. The two assisted reviews
+produced four more effects combined. That accounts for the observed
+differences of 255 executions and 251 effects. The historical 208/275
+observation lacks equivalent trace detail for a route-level comparison.
+
+The separate local catalogue exercise used the 0.5.6 host, compiler,
+CLI and tools with the updated protocol adapter and history-enabled SQLite
+provider. The build required P3_DEV_ROOT pointing at the installed tools
+and the locked federation client dependencies. After resolving those
+inputs, independent A2A and MCP clients recovered a signed handoff,
+observed scoped cancellation and read a common completion after a signed
+SDK action.
+
+```sh
+node scripts/pr14/hosted/signed-catalogue.mjs --build "$WORK/app" "$FASTGENTIC_COMPILER" "$LIB/registry" "$GUESTS"
+node examples/federation/signed-handoff-task-check.mjs "$WORK/app/application.wasm" "$GUESTS/local.wasm" "$GUESTS/sqlite.wasm"
+```
+
+The second application was the service desk. This demonstrates transport
+reuse and durable task control. Independent firm operations remain subject
+to the [PC-20 exercise](../../prs/PRs/PC-20-cutover.md#house-buying-customer-and-operator-verification).
+
+### Native engine qualification · 30 December 2026
+
+[Run 52804443734](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/52804443734)
+on qualification/pc17-engines at ba75f498 built source
+3647af92288b4f5c1333623d319d055eda54a326d2ddff7312f0a154abff0ea3.
+All six jobs passed. Independent review verified six archive digests
+and twelve extracted compiler and host hashes against the proposed
+[inventory](../../scripts/binstall/engine-pins.json). Four binary hashes
+changed. The distribution engine-run and check-sources checks passed.
+
+- `cargo test --offline --locked -j2 -p fastgentic-distribution` passed
+  62 tests. Thirteen environment-dependent tests were ignored.
+- The standalone check-published-source test suite passed all three tests.
+- `npm --prefix sdk test` initially failed four launcher assertions because
+  the child process inherited the SDK working directory. Resolving the
+  repository root from the test module fixed all four. All 102 tests
+  passed, including a separate rerun of the four from the repository root.
+
+This run qualifies the native engine pairs only. No release was published.
+
+### H7 · Executed passages in the installed assisted sale
+
+On 30 December the macOS arm64 rehearsal used the local 0.5.6 CLI,
+Node 24.18.0, Gemma 3 and the assisted factory output from the receiver
+test above. Run the installed sale rehearsal with
+FASTGENTIC_COMPLETE_SALE=1 and FASTGENTIC_TEST_INTERACTIVE=1.
+
+Each private receipt must identify a different completed execution in
+the local tenant. The audit checks its runner, route, contract and exact
+input. It hashes the corresponding file from publications or incoming,
+then compares the entire quoted passage with the PMD body. This includes
+the buyer's private contribution and seller's fixtures submissions.
+The two firms shared the second revision of the memorandum. The other
+four findings were private. This tests exact passages in the fixed sale.
+It does not prove retrieval from previously unseen documents.
+
+All six matched. Registration, gateway restart and offline cache checks
+passed in 147.97 seconds with 266 completed executions and 343 receipted
+effects. A separate read-only probe during restart failed to open the
+SQLite journal for an integrity check. The normal audit subsequently
+completed integrity, backup and reopen checks on the same session.
+
+Run `node --test sdk/tests/house-auto-delivery.test.mjs` for altered
+amount, truncation, wrong revision, changed bytes, reader, submitter,
+case and receipt mismatches. These are negative tests of the audit.
+The SDK suite passed 104 tests and the orchestration subset passed 20.
+
+### H18 · Historical package inputs
+
+The [installation inventory](pc17/history.tsv) records four distinct
+publisher-signed local snapshots. The installed CLI verified every
+artifact and reported ready for all four. The original cache stayed
+unchanged. Use the installation digest in column four for each check.
+
+```sh
+fastgentic --json demo doctor "$demo" --version "$installation"
+```
+
+The upgrade test stages a disposable copy under test publication keys.
+It uses the archived descriptor bytes and files from the same installation.
+The replacement descriptor can differ across releases. The test requires
+the same demo and application path and binds each descriptor hash to its
+own test publication. No production verification logic changed.
+
+```sh
+export FASTGENTIC_PACKAGE="$tree/files"
+export FASTGENTIC_DESCRIPTOR="$scratch/prior.json"
+node -e 'process.stdout.write(require(process.argv[1]).manifest_bytes)' "$tree/installation.json" > "$FASTGENTIC_DESCRIPTOR"
+export FASTGENTIC_NEXT_DESCRIPTOR="$PWD/examples/$demo/demo.json"
+export FASTGENTIC_NEXT_PACKAGE="$candidate/app"
+export FASTGENTIC_TEST_SALE_REIMPORT=1
+export FASTGENTIC_RETAINED_RUNTIME="$(command -v fastgentic)"
+cargo test --offline --locked -p fastgentic --bin fastgentic concurrent_portable_upgrade_and_pinned_rollback -- --ignored --nocapture
+```
+
+Supply the model cache and settings from the assisted rehearsal for
+assisted inputs. Keep the test executable fixed during each run.
+Rebuilding it during the initial 0.5.9 rehearsal caused the CLI identity
+check to fail. The initial 0.5.6 and 0.5.8 attempts correctly rejected
+the old launch descriptor against the replacement application.
+
+Manual 0.5.4 passed in 85.23 seconds. Each installation retained four
+pending decisions through stopped database reimport. The original
+session resumed after upgrade and the new session after rollback.
+Both preserved their execution pins. Unassigned, concurrent losing and
+stale approvals were rejected.
+
+With the versioned descriptor harness at ec040162, all three assisted
+rehearsals passed on macOS arm64 with local Gemma 3.
+
+| Publisher version | Seconds | Prior worker executions | Replacement worker executions |
+| --- | ---: | ---: | ---: |
+| 0.5.6 | 157.13 | 4 → 6 | 4 → 6 |
+| 0.5.8 | 162.77 | 4 → 6 | 4 → 6 |
+| 0.5.9 | 147.30 | 4 → 6 | 4 → 6 |
+
+Each pair preserved four original execution IDs and pinned digests
+through database reimport, with two findings per firm. The old session
+resumed after concurrent preparation and the new one after explicit
+rollback. Each handled one additional submission per firm. No service
+made a human decision. The test checked the signed worker source against
+the session composition, rejected a stale publication and preserved the
+sequence high-water mark.
+
+These are the signed snapshots identified by installation digest in the
+inventory. The assisted 0.5.6 snapshot differs from the 27 December
+development rehearsal. The historical webchat hashes also differ. The
+separate H19 price confirmation exercise proves a compatible JSON change
+with the same host and webchat. The current manual and assisted webchat
+hash is bc4580585c632012571a395b354bc1c77a4dd081d7ab0273464416f74a193056.
+
+The CLI suite passed 92 tests with six ignored by default. The
+`fastgentic-events` scoped_flows suite passed 11 including altered gift
+amounts. Targeted CLI Clippy with warnings denied, Rust formatting,
+the house migration checks, both inventory checks and distribution
+check-sources passed. The inventory still contains 112 granted SQL
+statements and 21 other retained SQL files. These tests cover recovery
+of the existing installations. They do not establish parity for replacing
+those paths with shared record plans.
+
+### H7 · Runtime passage retrieval on 31 December 2026
+
+The activated service can append a single policy-selected UTF-8 byte range
+to an existing string input. The signed job pins the input field, offset,
+length, passage SHA-256 and whole publication SHA-256. The gateway uses
+the same verified bytes as the evidence check. Incoming submissions
+require a matching receipt from the private reader first. No file grant
+or lookup path reaches the worker. The input limit still applies after
+JSON encoding. The original fixed inputs remain supported.
+
+At commit 442b193f the disposable fixture selected
+a unique occurrence of each of the six original passages, removed the
+text from the corresponding start input and updated the directory and
+activation grants for the resulting policies before test publication.
+At that commit the public demo template remained compatible with the released CLI.
+Run with the locally built candidate runtime and the H18 assisted
+settings, model objects and descriptor.
+
+```sh
+node sdk/tests/house-passage-fixture.mjs "$candidate/app" "$scratch/app"
+export FASTGENTIC_PACKAGE="$scratch/app"
+export FASTGENTIC_RETAINED_RUNTIME="$candidate_runtime"
+cargo test --offline --locked -p fastgentic --bin fastgentic installed_service_pickup_without_browser -- --ignored --nocapture
+```
+
+The local 0.5.6 development executable had SHA-256
+d49c80c2cdeeea5fe64e746f39e42a6726e4ad4e6a36ea25d3cee5d4202a4b90.
+The signed application source remained
+e38db4e92bb36b84813c5d0a66316da012a25f42abf82c4ed3d3dd8ab1fd82eb.
+On macOS arm64 the run passed in 242.74 seconds with Gemma 3. The
+services produced two findings each without participant tabs. Pause
+and restart preserved the executions. On resume, the submitted buyer
+and seller evidence each produced one new finding. The audit matched
+the recorded inputs with the source bytes and found no changes to human
+decisions. Local, loopback and offline cache installations matched.
+
+The CLI suite passed 93 tests with six opt-in tests skipped by default.
+The SDK passed 104. Targeted Clippy and formatting passed. Negative
+unit cases cover changed bytes, invalid bounds, an incomplete UTF-8
+character, a non-string destination and encoded size limits. This test
+does not exercise arbitrary new publications, human escalation on model
+uncertainty or the full 25-step sale without browser coordination.
+
+### H7 · Standard assisted factory · 1 January 2027
+
+Commit 806a7739 replaces the separate passage converter with enrollment in
+the standard assisted factory. The builder verifies each document digest
+and requires a unique occurrence of the requested passage. The prompt
+prefix and byte range are bound before the activation and directory
+grants are calculated. The recipe declares the new requirement and
+qualification rejects older runtimes. Previous signed packages retain
+their existing inputs.
+
+The standard webchat builder used the local provider set and the
+installed compiler tools. The isolated harness used the locally built
+0.5.7 development CLI and disposable signing keys on macOS arm64. It
+verified 2,030 files, all five participants, the four human instructions,
+six executed passages, both signatures and transport receipts, simulated
+registration, restart, and offline cache preparation. Gemma 3 ran locally.
+The run took 539.73 seconds including preparation and restart. It recorded
+266 completed executions and 343 effects with receipts. The earlier
+attempt selected the CLI executable instead of its test harness and
+exited at argument parsing. No published installation was changed.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Local CLI | 18f64a2fba88df7418f495b7735586314222402e71ad5e5c10993677c17181fc |
+| Application | e38db4e92bb36b84813c5d0a66316da012a25f42abf82c4ed3d3dd8ab1fd82eb |
+| Shared webchat | bc4580585c632012571a395b354bc1c77a4dd081d7ab0273464416f74a193056 |
+
+Use the installed sale environment above with the candidate CLI, the
+standard assisted descriptor and the matching local tools and providers.
+
+```sh
+node scripts/demos/webchat.mjs "$scratch/build" "$scratch/app" "$FASTGENTIC_RETAINED_RUNTIME" examples/house-buying-assisted/demo.json
+export FASTGENTIC_PACKAGE="$scratch/app"
+export FASTGENTIC_COMPLETE_SALE=1 FASTGENTIC_TEST_INTERACTIVE=1 FASTGENTIC_LOCAL_BROWSER=1
+cargo test --offline --locked -p fastgentic --bin fastgentic prepare_built_portable_package -- --ignored --nocapture
+```
+
+The CLI suite passed 93 tests with six ignored by default. Distribution
+passed 62 with thirteen ignored. SDK passed 105 and the focused Node suite
+passed 31. Targeted Clippy with warnings denied and documentation checks
+passed. Independent review found no code blockers. Distribution
+check-sources rejected the Cargo manifest and lockfile version change.
+The six platform builds must be qualified before packaging a release.
+The owner requested no pushes during local completion.
+
+The signed application and webchat hashes are unchanged. The browser
+still orders the synthetic client steps. The package SQL inventory is
+unchanged. These results establish exact retrieval for enrolled documents
+and do not establish handling of unseen conflicting submissions.
+
+### H4 and H7 · Reconcile the restarted sale · 1 January 2027
+
+Rebuilt the standard assisted package at d0a85ace with the H7 procedure
+above. The application WASM digest remained
+`e38db4e92bb36b84813c5d0a66316da012a25f42abf82c4ed3d3dd8ab1fd82eb`.
+The webchat changed. It now requires every declared finding and rejects
+unexpected fields, empty contracts and conflicting answers. The fixture
+checks the expected keys against both firms' application outputs.
+
+The 0.5.7 local installed test ran for 324.30 seconds and passed. The
+five participants completed the sale with four client instructions,
+three completed intake jobs per firm, six matching private findings,
+266 completed executions and 343 effect receipts. Local, loopback and
+offline cached packages matched. The test observer at 2389903d checks
+the complete intake journal against the receipts after restart. A separate
+SQLite fixture rejected an extra execution, duplicate receipt, wrong
+tenant, incorrect worker and failed execution. All 107 SDK tests passed
+with Node 24.18.0, as did `node scripts/check-migration-inventory.mjs`.
+Independent review found no blockers in either change.
+
+The negative response cases are SDK fixtures. This evidence does not
+establish a durable human handoff for an unseen submission or retirement
+of browser sequencing and historical SQL. No public delivery was run.
+
+### H7 · Assigned review after contradictory inference
+
+Local assisted 0.5.10, debug CLI 0.5.7 and the installed Gemma model ran
+the H7 procedure with application SHA-256
+`c0e8300206004ca90ef529bd16f897df47067b4f0b572ac13835526c1762efff`.
+The regular interactive run passed in 348.14 seconds with four client
+instructions, 266 completed executions and 343 receipts. All 108 SDK tests
+passed. Fixture tests cover six field mappings across the two firms and
+stable request keys on retry. The existing review flow checks the current
+document assignment and revision. No new permission or action was added.
+
+For the negative test, retain the H7 environment and installed test harness
+in BIN057. Use only disposable signing material and a fresh package copy.
+
+```sh
+fixture="$(mktemp -d)"
+node sdk/tests/house-conflict.mjs "$FASTGENTIC_PACKAGE" "$fixture/app"
+FASTGENTIC_PACKAGE="$fixture/app" FASTGENTIC_COMPLETE_SALE=0 FASTGENTIC_TEST_CONFLICT=1 "$BIN057" prepare_built_portable_package --ignored --nocapture
+```
+
+The first fixture changed a question without updating the policy and was
+rejected during activation. The corrected test binds the new question to
+the worker policy, directory and instruction grants before test signing.
+Profile SHA-256 was
+`93c1a1f1f15aadc05de353f02914cda20609d83bdea6dc24caff9605643193a2`.
+The installed test passed in 340.50 seconds. Five tabs opened, the buyer
+firm received exactly one pending inspect_uncertain review for lender
+revision 1, and the same journal row survived a gateway restart unchanged.
+The review stayed unanswered and no completion event occurred. Local,
+loopback and offline packages matched. This uses a contrary question on
+the enrolled document. It does not exercise independent operator input,
+unseen submissions or browser-independent orchestration.
+
+### H12–H14 · Exact record receipts in historical compatibility sessions
+
+Independent review at 5f5d901b cleared the [five receipt retirements](../cleanup/coordinator-receipts.md).
+The new plans produce the same bytes for case creation, reconciliation,
+date, fraud report and payee verification as the original ledger. The
+installer creates them exclusively in a new synthetic session. Existing
+signed installations retain their original files and grants.
+
+On Node 24.18.0, `node scripts/check-migration-inventory.mjs` passed
+including both recovery suites. `cd sdk && npm test` passed 110 tests.
+The original manual comparison package failed frontend equality because
+it predated the handoff change. Rebuilding it with the same SDK and rerunning
+`node sdk/tests/house-package-audit.mjs "$MANUAL_PACKAGE" "$ASSISTED_PACKAGE"`
+confirmed the same installed statement sets. The [inventory](pc17/package-sql.tsv)
+now has 12 retired sources, 47 used by at least one installed package and
+81 outside both packages. Of the 128 retained sources, 107 have local SQL grants.
+
+For an isolated compile check, initialized a clean project with the local
+0.5.7 CLI and copied the coordinator application and records into it. Used
+the retained registry with permissions collected by capability kind from
+those two definitions, as in the compatibility installer. Validation and
+build passed. Inspection verified the signed coordinator component
+`fcd651dc1521761681335be43b1fd8cac44aad38993f24678c3cdfb07ca0d14e`.
+The readback and rollback tests exercise SQLite directly. The old PR-15
+deployment registry was unavailable here, so the historical full federation
+launcher was not rerun. Browser sequencing remains in the assisted sale.
+
+### H12–H14 · Signed coordinator follow-up
+
+Ran the historical synthetic coordinator against the local CLI 0.5.7 and
+its retained host and compiler. Used an isolated home, cache and assets
+directory, a local qualification manifest with the two binary digests,
+the release registry copied to pr-15/registry and its parallel extension
+and runtime copied to pr-17/parallel-registry under the fixture names
+parallel.extension.json and parallel.wasm. This checks the new runtime,
+without claiming a reproduction of the original PR-15 binaries.
+
+The original exported definition failed sandbox lowering when supplied
+with compiler-derived metadata. At c43b2469 the compatibility installer
+re-derives those fields using the pinned extensions. Both harnesses
+required identical rebuilt WASM and produced the digest recorded above.
+An initial lookup by filename failed because the capability included a
+version. The installer now uses the registered extension ID directly.
+The buyer service needed loopback access. Its sandboxed startup failed
+before any consent. With socket access the old test expected Denied
+but the host returned the redacted event delivery unavailable error.
+
+- `node examples/house-buying/coordinator/check.mjs` passed with socket
+  access. The buyer's wrong-role delivery returned an error and the same
+  waiting seller execution at revision 11 was unchanged byte for byte.
+  Two independently signed votes reached acceptance at revision 18.
+- `node examples/house-buying/coordinator/settlement-check.mjs` passed.
+  The signed host used all five generated receipt reads. Both payment
+  holds required independent verification. Retrying the key release
+  produced only one recorded event and registration completed.
+- `node scripts/check-migration-inventory.mjs` passed with the new
+  installer review pins and the consent test fingerprint.
+
+This is a synthetic historical coordinator rehearsal. The installed
+interactive demo still orders steps through the browser.
+
+### Seller and coordinator receipts, 1 January 2027
+
+At 92736727 the signed sellerfirm/check.mjs run completed nine enquiry
+transitions and closed both evidence requests with tenant-scoped denial
+checks (component d47118d83fc1f66f08b559ffc43ca19dbe5b127db468647a8ee495f9a7abacad).
+Both coordinator/settlement-check.mjs modes passed with component
+f3882e3ef4c9a6f75c13cf2ca20a7abc2f2cbf61bdeb8839d93a5992f7e38aca.
+The exception path blocked completion. These runs used synthetic records
+and the local 0.5.7 CLI. The SDK passed 112 tests. The migration inventory
+passed with 30 retirements and 110 remaining SQL files.
+
+### Shared settlement and clearance guards, 1 January 2027
+
+Independent reviewer /root/review accepted six source retirements and the
+prior house recovery decisions at 5624af62. The offline fixture derives
+six provider statements from two JSON plans. It checks the ordered inputs
+and binds the operation to its grant. Existing SQLite views and triggers
+still decide eligibility. This change removes duplicate source statements
+and preserves the original SQL at execution.
+
+Node 24.18.0 passed scripts/check-migration-inventory.mjs including all
+three recovery suites, 114 SDK tests and 13 demo input tests. The package
+audit compared both fresh packages with the same webchat bundle and six
+generated statements in each. The 140 historical files now comprise 36
+retired, 41 used by one or both packages and 63 outside both. Of the 104
+remaining, 83 are statements and 21 are schemas.
+
+The two local packages share web/app.js SHA-256
+`6bd71355cdfb96bbefb4599db3561a155c95e734f2427d54ee42314d3da73a3f`.
+The manual SQL release JSON hashes to
+`79965932128be52e87e3b2ae3f8d44f5f5edb6e927d9f1fabc166f0fa3a13d2c`
+and assisted to
+`7363ec0da5ebad10a78dc3dc12f3ed4690bfe3a0e7236a83f1f015f983582832`.
+
+The installed 0.5.7 prepare_built_portable_package harness passed the
+interactive assisted sale with Gemma 3 in 458.34 seconds. All five tabs
+opened. The reopened snapshot recorded 266 completed executions and
+343 effect receipts. The audit matched each assigned decision once and
+verified the local, loopback and offline package copies. This test still
+uses browser sequencing and a synthetic publisher.
+
+The full manual package passed in 457.92 seconds with 515 completed
+executions and 588 effect receipts. Both document formats, exchange,
+registration, exact decision counts, snapshot reopen and offline cache
+passed. The initial setup rejected an assisted-only deployment setting.
+The successful manual rehearsal omitted that setting. Two initial invokes
+returned HTTP 401 for seller and buyer conveyancer. All five tabs reached
+the case without intervention.
+
+The [route comparison](pc17/guard-routes.tsv) reconciles both columns to
+each log's execution and effect totals. Against the prior 520/593 manual
+retry, document reads fell from 223 to 218. All other 21 manual routes and
+all 32 assisted routes matched. These aggregate counts do not establish
+why the number of document reads varied.
+
+An isolated manual launch of the same package with FASTGENTIC_COMPLETE_SALE=0
+verified all five automatic tabs without an HTTP 401. Entry returned HTTP
+200. This single retry does not identify the cause of the earlier errors.
+
+### Coordinator, seller and funding authority · 1 January 2027
+
+The local 0.5.7 synthetic runtime exercised three signed profiles. The
+following SHA-256 values identify the reproducible signed profile inputs.
+
+| Profile | SHA-256 | Observation |
+| --- | --- | --- |
+| Coordinator | `ab3371b77905a96e26ebdbf3555305cd6c6c10c735bad740f2819a5abb4361e7` | Settlement and exception runs passed. Two independent holds, one key release on replay, registration, denied withdrawal and escalation blocking completion. |
+| Seller | `c26c9a2de5fe745aeafb241e67915bbcb89e7f9c05df8798fe2984bb98df64f7` | Nine transitions closed both enquiries. Recovery retained all six revisions. |
+| Buyer funding | `a1bd5c0466ac5825d3332a39bb611ab6a0c5b775d7494749b27aaa07eb244ff6` | A fresh buyerFirm session exercised clear_gift and clear_finding. Swapping the actor and route, incrementing the version or changing the recorded attestation failed. Repeating each original input returned the same receipt. |
+
+Run coordinator/settlement-check.mjs with and without --exception and
+sellerfirm/check.mjs under examples/house-buying with the qualification
+assets. For the buyer probe use FG-CONV-001 revision 1, gifted_deposit
+and missing_certificate. Read each current requirement as reviewer and
+submit its version and digest with a synthetic 64-character hex attestation.
+Use specialist for the gift and reviewer for the certificate.
+
+At 3c700258 independent review cleared the 50 retirements after the
+settlement fixture changed to the generated specialist operation. Node
+24.18.0 passed npm test under sdk (119 tests) and
+node scripts/check-migration-inventory.mjs. The latter exercises the
+specialist write inside a rolled-back transaction. The full browser sale
+was not repeated for this fixture change. Of 90 remaining SQL files,
+69 are statements and 21 are schemas. The package audit still identifies
+41 in the two local packages and 49 outside both. Existing signed sessions
+retain their original statements.
+
+## SQL source retirement
+
+The [package inventory](pc17/package-sql.tsv) now accounts for all 140
+house-buying SQL files. Of the final 90, ten JSON plans supply 70 operations
+and 20 migrations. Both installed packages use 14 migrations and 26 operations
+from this group. Assisted mode uses one further operation. The other 49
+sources served separate profiles or compatibility checks.
+
+At b6c8665b the independent reviewer approved refreshing the retirement
+hashes. Two staging paths now verify the original permission and bind
+the replacement permission to the final operation bytes. An ignored Rust
+test exposed a remaining dynamic file lookup in the pending proposal
+oracle. It now compiles the coordinator schema and six operations from the
+same plan. Existing signed installations and live records remain untouched.
+Generated SQLite, embedded setup and recovery queries, and historical
+artifacts are outside the count of retired source files.
+
+Local checks used Node 24.18.0 and Cargo 1.97.0. The SDK passed 122 tests
+and the demo input suite passed 13. The three record plan tests also
+passed against a git archive of d09eb6b0 using the
+[direct comparison procedure](../cleanup/house-record-plans.md).
+The migration inventory with --house-dispositions --statement-callers
+reported 140 retired, zero active and zero remaining source statement
+grants. The package audit reproduced the checked-in TSV byte for byte.
+
+The local 0.5.7 CLI ran both synthetic five-participant sales in Chrome.
+Manual produced 521 completed executions and 594 effect receipts.
+Assisted produced 266 and 343 respectively in 601.19 seconds.
+Both installed packages used the same web client. SHA-256 digests follow.
+
+| Component | SHA-256 |
+| --- | --- |
+| CLI | `18f64a2fba88df7418f495b7735586314222402e71ad5e5c10993677c17181fc` |
+| Shared app.js | `6bd71355cdfb96bbefb4599db3561a155c95e734f2427d54ee42314d3da73a3f` |
+| Manual sql.json | `7c001237dbf67e07438f3218401e543c5dfb26db36aa32fa17c73dd6a6ad29a3` |
+| Assisted sql.json | `da8e0542e3cc8355f790157dfdc23231fef0c1c365843f6d6192c3a332e71ef7` |
+
+The manual run finished in 887.69 seconds. Both verified offline reuse.
+The signed settlement check reached registration with two fraud holds
+and one key release. The seller check closed both evidence requests in
+nine enquiry transitions. Buyer funding verified clear_gift and clear_finding.
+
+The ignored records_catalog portfolio tests using packaged P3 SQLite
+passed six of seven in 1324.05 seconds before the oracle correction.
+The failed migrate_pending_proposal case then passed separately in
+340.11 seconds. The other six were not repeated. Cargo formatting,
+Clippy for the compiler records_catalog target with warnings denied,
+and scripts/check-native-boundary.py passed. These local checks do
+not cover hosted release qualification or the parked performance gate.
+
+## Installed client coordination and profile generation
+
+The local manual 0.5.7 and assisted 0.5.12 packages use the same webchat.
+The earlier H7 limitation on sequencing applies to previous releases.
+In the new candidate the browser sends authenticated participation,
+start, pause, resume and human choices. The installed rehearsal client
+owns the cursor, resolves conditional paths, verifies live offers and
+waits for receipts. In interactive mode every client instruction requires
+the assigned person's choice. The estate agent starts the rehearsal once.
+The two analysts still process evidence under their own workforce grants.
+See [the trust boundary](../adr/0083-installed-rehearsals.md).
+
+The publisher resolves the property by ID and binds the named parties,
+evidence sources and private receipt reader from declarations. It derives
+the receipt permission from the compiled read operation. Both modes
+generate workspace routes from an explicit subset of application exports.
+The independent review at f891f4b1 compared all 20 base, 21 manual and
+27 assisted public routes and document permissions with the previous
+profiles. No preconfigured session or user-supplied profile is required.
+The factory still materializes private configuration, creates keys and
+populates typed synthetic rows in a fresh schema. No new installed sale
+uses the legacy portal, its relay scripts or its prepared worker.
+Existing source-session recovery, Explorer and historical test oracles
+remain separate. These results do not authorize migrating real records.
+
+Independent review at 536e01e8 caught stale pause handling. The webchat
+now refreshes authoritative progress without repeating the control and
+disables controls on loss of contact. Review approved the correction at
+4c93d166 and the revised profile inputs and 76 affected retirement pins
+at f891f4b1. The house inventory reported 140 retired and zero active SQL
+files. The package audit matched the prior TSV. No frontend design changed.
+
+| Local candidate | SHA-256 |
+| --- | --- |
+| CLI 0.5.7 | `d12294fc143d25737d77bf2ef1b2c7083cd1a8219bb2765b9e3a30aae75bfbc9` |
+| Shared app.js | `2a229c5d0eef78c7675ba52235dda609a49fc0bed21b1ff1bd58f80b48b8e9e5` |
+| Manual profile template | `cbc3176c6ecbc092bf7c042f75f40754e9fa92f0ddcdc8b9ecccbd7452feda3b` |
+| Assisted profile template | `9df728b67dd2a0d060b468220be2b00f8b000466aa4393c07f7c39d9bfce540f` |
+
+Reproduce with the installed sale rehearsal environment above and the
+freshly built CLI and test harness from the same checkout. Run each
+case in a new disposable installation. Use the matching descriptor
+and package for each mode and retain settings only for assisted mode.
+
+```sh
+cargo fmt --all -- --check
+cargo test --locked --offline --bin fastgentic
+cargo clippy --locked --offline --bin fastgentic --tests -- -D warnings
+python3 scripts/check-native-boundary.py
+npm test --prefix sdk
+node --test scripts/orchestration/demo-inputs.test.mjs
+node scripts/check-migration-inventory.mjs --house-dispositions --statement-callers
+node sdk/tests/house-package-audit.mjs "$MANUAL_PACKAGE" "$ASSISTED_PACKAGE"
+FASTGENTIC_COMPLETE_SALE=1 FASTGENTIC_TEST_INTERACTIVE=1 "$BIN057" prepare_built_portable_package --ignored --nocapture
+FASTGENTIC_COMPLETE_SALE=1 FASTGENTIC_TEST_INTERACTIVE=0 FASTGENTIC_TEST_SIMULATION_PAUSE=1 "$BIN057" prepare_built_portable_package --ignored --nocapture
+```
+
+The CLI suite passed 97 tests with six ignored by default. The SDK passed
+119 tests and demo inputs passed 13. Formatting, native boundaries, WIT
+consistency and Clippy passed. Early runs exposed expired sessions during
+a long status request and a missing empty-object default for a findings
+read. Both were corrected. The initial manual cache comparison detected
+a changed test executable after a local rebuild. The repeat used one
+unchanged binary. The interactive run passed in 759.49 seconds with
+266 completed executions and 343 effect receipts. The final generated
+assisted package matched that run byte for byte. The browser issued
+no review invocations, document uploads or presentation actions.
+The independent journal check verified one execution per assigned
+decision. The gateway rejected unauthorized controls, a stale revision,
+forged progress and the revoked session.
+
+The manual run passed in 701.37 seconds with 520 completed executions
+and 593 effect receipts. Hands-free mode completed all 21 instructions
+including a pause and resume in 585.82 seconds with 265 completed executions
+and 352 effect receipts. Interactive mode includes additional human
+instructions. The number of reads and effect receipts varies with task
+availability. The role audit checked exact decisions independently of
+those totals. All three final runs matched local installation, loopback
+publication and offline cache.
+
+One earlier interactive run and one hands-free run stopped after
+countersigning when the evidence response task was unavailable. Waiting
+now bounds repeated reads of the offer. It never repeats a signature or
+delivery. The hands-free failure also occurred with the revised wait.
+A new installation passed with the same package. The earlier failure
+has no confirmed transport diagnosis. Treat this as an intermittent
+delivery risk and inspect the receiver and signed journal before recovery.
+
+The contrary finding test used the H7 disposable conflict fixture with
+FASTGENTIC_TEST_CONFLICT=1 and FASTGENTIC_COMPLETE_SALE=0. It passed
+in 689.71 seconds. The gateway stopped at the mismatch and the same
+unanswered review survived restart. No client approval was replayed.
+The timings above are end-to-end test durations. The performance gate,
+real operator verification and hosted release checks are outside this run.
+
+## Local acceptance of delivery and retained sales
+
+2 January 2027, macOS arm64, Node 24.18.0, Rust 1.97.0, Chrome and
+the installed 0.5.7 candidate. Implementation through `45038d5c`.
+The tests use disposable sales, test signatures, synthetic organisations
+and local publication. The protected GitHub workflow was not run.
+
+### Countersigning
+
+The previous flow treated an unconfirmed send or a failed receipt write
+as completion. That allowed a client to advance to a task whose evidence
+did not exist. The signed definition now requires both confirmation and
+a committed receipt for enrolled dispatch. Explicit offline outbox mode
+still stores signatures without sending. A refused connection can wait
+up to 3.075 seconds across seven backoffs before the final attempt.
+There is no resend after a write, reset, timeout or ambiguous response.
+Reconcile the signed journal and receiver inbox before intervening on a
+rejection. Never re-sign to recover an acknowledgment. The historical
+failures lacked traces to identify which network operation failed.
+
+The attestation provider built with the H6 nightly and linker adapter
+has SHA-256 `75a3aba9700915d7a657d8087a3535fe06229275b402206cf77918334f36a24f`.
+Three provider tests passed, including refusal through the seventh delay
+and exhaustion. Six delivery tests passed, including the condition on
+both receipt checks. Independent review of `9e27b569` approved refreshing
+the eight affected retirement hashes. Both packages again accounted for
+140 retirements. The inventory reported zero active PC-17 SQL files.
+
+### Upgrade, claims and recovery
+
+The first attempt correctly withheld signing before the revised offer
+was accepted. The revised test opens four waits in each installation.
+It accepts the offer through authorised decisions before opening the
+signing actions. Reopening the two sessions after rollback uses a
+separate read-only proof check that never submits an approval.
+
+The installed upgrade test passed in 1195.01 seconds. All eight
+executions retained their original application hash. Eight pairs of
+concurrent submissions produced one winner each. The other participant,
+the racing loser and stale actions were rejected. Only the revised
+application required the extra price checklist confirmation, persisted
+the checked choice in the workflow and subscribed to price_check.
+Replay of that confirmation was rejected for both buyer and seller.
+The host, web assets and service definitions remained unchanged.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Original portfolio | `617877b7185078f5b07746305b3875bc188f11952975569dafe4df4095b2afa3` |
+| Revised portfolio | `ee7d1747d1a20617c96eb5e37ce32c13774a2a55999820743894f20c68b0e999` |
+| Shared app.js in both releases and assisted mode | `2a229c5d0eef78c7675ba52235dda609a49fc0bed21b1ff1bd58f80b48b8e9e5` |
+
+Both sessions verified five participant homes and independent author
+and peer signatures on the original and reviewed DOCX and PMD bytes.
+The observer interrupted and reconnected eight journal subscriptions
+during review. The independent verifier rejected substituted originals.
+Each receiver acknowledgment bound the exact two proofs. Four stopped
+database reimports covered pending and signed states. Each compared
+logical exports, row IDs and sequence counters, restored the previous
+database and repeated the cutover. Both installations reopened with
+unchanged proof digests and verified receiver acknowledgments.
+No external customer ownership was inferred.
+
+Use the H6 provider build and the installed client build procedure above
+with fresh package directories. Use absolute paths for the retained
+runtime, Chrome, compiler library and package variables.
+
+```sh
+cargo test --locked --offline --manifest-path components/providers/attestation/Cargo.toml
+node --test sdk/tests/house-auto-delivery.test.mjs
+node scripts/check-migration-inventory.mjs --house-dispositions --statement-callers
+node sdk/tests/house-package-audit.mjs "$MANUAL_PACKAGE" "$ASSISTED_PACKAGE"
+node sdk/tests/house-upgrade-fixture.mjs "$scratch/upgrade"
+export FASTGENTIC_NEXT_PACKAGE="$scratch/upgrade/app"
+export FASTGENTIC_DESCRIPTOR="$PWD/examples/house-buying/demo.json"
+export FASTGENTIC_PACKAGE="$MANUAL_PACKAGE" FASTGENTIC_LOCAL_BROWSER=1
+export FASTGENTIC_TEST_SIGNED_UPGRADE=1 FASTGENTIC_TEST_PRICE_CHECK=1 FASTGENTIC_TEST_SALE_REIMPORT=1
+cargo test --locked --offline --bin fastgentic concurrent_portable_upgrade_and_pinned_rollback -- --ignored --nocapture
+```
+
+### Migration and isolation
+
+Ten SQLite and portfolio cases passed in 2337.85 seconds using the H8
+provider. The filters selected the seven portfolio cases and three
+SQLite cases. The other 18 cases, including PostgreSQL, were outside
+this run. These covered conditional uniqueness, cross-principal grants,
+revoked reviews, scoped historical pages and documents, pending proposals,
+transfer, reservation history, migration recovery and single settlement.
+The retirement suite also exercised coordinator holds, funding, stale
+tasks, seller rollback and the audited settlement transitions.
+
+```sh
+cargo test --locked --offline -p fastgentic-compiler --test records_catalog -- --ignored --nocapture --test-threads=1 portfolio:: sqlite_migration_recovery case_membership_and_active_uniqueness sqlite_reservation_and_history --skip postgres
+```
+
+The recorded runs invoked the compiled Cargo test binaries directly
+with those filters. The migration scope covers local synthetic assignments
+and the installed paths. Retain the historical readers, operator bindings
+and signed artifacts for the real-data checks assigned to PC-20.
+
+### Assisted delivery and review
+
+At `775f5c87` the standard automatic-tab test verified all five sign-ins
+before and after gateway restart. The hands-free sale passed pause,
+resume, both countersignatures and the evidence response through simulated
+registration in 367.95 seconds with 264 completed executions and 349 effect
+receipts. The separate interactive run using five invitations passed in
+389.10 seconds with 168 completed executions and 245 effect receipts.
+It retained the buyer and seller decisions and required no conveyancer
+clicks. The invitation run omits automatic tab redemption, so the read
+and effect totals from these scenarios are not equivalent workloads.
+Both verified independent acknowledgments for both document formats,
+the reopened sale snapshot, one execution per assigned decision, local
+Gemma findings and the offline package cache.
+
+In a fresh shell use the installed client settings above, the signed
+assisted package and the selected local Ollama objects. The test binary
+is the one built by cargo test --bin fastgentic --no-run.
+
+```sh
+export FASTGENTIC_DESCRIPTOR="$PWD/examples/house-buying-assisted/demo.json"
+export FASTGENTIC_PACKAGE="$ASSISTED_PACKAGE" FASTGENTIC_LOCAL_BROWSER=1 FASTGENTIC_COMPLETE_SALE=1
+export FASTGENTIC_TEST_SETTINGS FASTGENTIC_TEST_OBJECTS
+FASTGENTIC_TEST_INTERACTIVE=0 FASTGENTIC_TEST_SIMULATION_PAUSE=1 "$BIN057" prepare_built_portable_package --ignored --nocapture
+FASTGENTIC_TEST_INTERACTIVE=1 "$BIN057" installed_assisted_sale_by_invitation --ignored --nocapture
+"$BIN057" --test-threads=1
+cargo fmt --all --check
+cargo clippy --locked --offline -j1 --bin fastgentic --tests -- -D warnings
+cargo clippy --locked --offline -j1 --tests --manifest-path components/providers/attestation/Cargo.toml -- -D warnings
+```
+
+Earlier attempts failed before signing. Automatic login encountered
+401 and 429 responses, one Ollama version probe failed and an invitation
+test used Node 20 without node:sqlite. Fresh installations with Node 24
+and Ollama 0.40.26 passed. No credential deadline or permission changed.
+These results do not establish automatic login reliability under load.
+The default CLI suite passed 97 tests with seven ignored. Formatting
+and both Clippy runs passed. No performance acceptance is inferred.
+
+Independent review by `/root/review` found no blockers for signing,
+recovery and upgrade at implementation head `775f5c87`. The reviewer
+checked the retained-sale and migration logs. This decision applies to
+the local scope only. Hosted delivery, performance and production
+cutover have separate gates.
+
+## Local acceptance
+
+On 2 January 2027 the owner accepted current PC-17 performance. This
+closes the integrated performance gate by decision. The earlier numerical
+targets and comparative benchmark series remain unverified. It makes
+no change to authentication deadlines, replay limits or release gates.
+
+The installed manual sale and assisted sales use the same webchat hash
+recorded above. The manual profile requires no model. The assisted
+profile used local Gemma, scoped retrieval, six private findings and
+separate firm identities. Both used the common descriptor, signed
+publication, five private sessions, negative authority checks, preserved
+document versions, stop and reopen checks and simulated settlement.
+The owner reviewed the 101 working screens. See the installed sale,
+H5–H7, H18–H23, SQL retirement and retained-sale sections above.
+The counts against the older 208 executions and 275 effects depend on
+which reads, handoffs and verification steps the client exercises.
+They are observations, not equal-work timing comparisons.
+
+### Revised document checklist and stored policy version
+
+The additive upgrade exercised a second isolated synthetic publication.
+It added the lender letter and fixtures schedule checklist to the price
+review, required a separate confirmation through the price_check
+subscription, and added the required policy_version field to the
+decision record. The original package remained untouched. This tests
+separate versioned stores. Existing executions and data are never
+silently moved to a new schema.
+
+Use the same manual environment as the upgrade check, with a fresh scratch
+directory, Node 24.18.0, the reviewed native CLI and installed release tools.
+
+```sh
+node sdk/tests/house-schema-upgrade.mjs "$scratch/schema"
+export FASTGENTIC_NEXT_PACKAGE="$scratch/schema/candidate/app"
+export FASTGENTIC_TEST_PRICE_CHECK=1 FASTGENTIC_TEST_SCHEMA_UPGRADE=1
+export FASTGENTIC_TEST_SALE_REIMPORT=1 FASTGENTIC_LOCAL_BROWSER=1
+unset FASTGENTIC_TEST_SIGNED_UPGRADE
+"$BIN057" concurrent_portable_upgrade_and_pinned_rollback --ignored --nocapture
+```
+
+The run passed in 417.35 seconds. Four pending executions on each version
+resumed under their original digest. The original application remained
+`617877b7185078f5b07746305b3875bc188f11952975569dafe4df4095b2afa3`.
+The replacement was
+`0115503cb6cd8219d303162379519614e1baf69c2163bc2e301af66451c1b88b`.
+Only the replacement exposed the checklist and persisted documents-v2
+for both votes. Replayed confirmations failed. Browser assets and service
+definitions matched byte for byte. The snapshot comparison and rollback
+preceded the decisions. The separate signed upgrade run above additionally
+checked detached proofs after rollback.
+
+Local acceptance covers the synthetic application scope. PC-20 owns
+customer assignments and independent operator verification. The release
+workflow separately controls hosted checks, signing and promotion.

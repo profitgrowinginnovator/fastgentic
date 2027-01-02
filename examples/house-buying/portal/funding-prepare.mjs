@@ -156,7 +156,7 @@ try {
       if (federated) installClientTerms(stage, def);
       if (federated && process.argv[4]) installReadiness(stage, def);
       installFundingAgreement(stage, def);
-      installFundingSources(stage);
+      installFundingSources(stage, def);
       installReviewSupport(stage, def);
       const fixtureHex = installGiftRecords(stage, def);
       if (federated) {

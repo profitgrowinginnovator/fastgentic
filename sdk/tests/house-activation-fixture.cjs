@@ -17,7 +17,38 @@ const pin = (value) =>
     .update(JSON.stringify(sorted(value)))
     .digest("hex");
 
+// Keep the original finding key. Only the authorised runtime materialises
+// the complete worker input, after it has verified the actual source file.
+function passageInput(prompt, publication, bytes, submitted) {
+  const prefix =
+    prompt
+      .split("\n")
+      .slice(0, submitted ? 1 : 2)
+      .join("\n") + "\n";
+  const body = Buffer.from(prompt.slice(prefix.length));
+  const offset = bytes.indexOf(body);
+  const sha = (data) => crypto.createHash("sha256").update(data).digest("hex");
+  if (
+    sha(bytes) !== publication ||
+    !body.length ||
+    offset < 0 ||
+    offset !== bytes.lastIndexOf(body) ||
+    Buffer.byteLength(JSON.stringify({ prompt })) > 12000
+  )
+    throw Error("Invalid or ambiguous evidence passage");
+  return {
+    input: { prompt: prefix },
+    passage: {
+      field: "prompt",
+      offset,
+      length: body.length,
+      sha256: sha(body),
+    },
+  };
+}
+
 module.exports = function enroll({
+  publicationBytes,
   deployment,
   profile,
   recipe,
@@ -30,6 +61,7 @@ module.exports = function enroll({
   component,
   participants,
   receiptComponent,
+  readerApplication,
 }) {
   const { controller, subject, services } = plan;
   const { identities, routes } = deployment;
@@ -64,13 +96,28 @@ module.exports = function enroll({
       const identity = actor + "_receipt";
       if (identities[identity] || !receiptComponent)
         throw Error("Invalid receipt reader");
-      const permission = "sql:document_publication_open";
+      const reader = plan.receipt_reader;
+      const definition = readerApplication.capabilities[reader];
+      const operations = definition?.config?.statements;
+      const permission = "sql:" + operations?.[0]?.id;
+      if (
+        !/^[a-z][a-z0-9_]*$/.test(reader) ||
+        definition?.kind !== "fastgentic.sor@1" ||
+        operations?.length !== 1 ||
+        operations[0].mode !== "read" ||
+        !/^sql:plan_[a-f0-9]{48}$/.test(permission) ||
+        definition.permissions.length !== 3 ||
+        !["invoke:sql", "fs:sql", permission].every((p) =>
+          definition.permissions.includes(p),
+        )
+      )
+        throw Error("Invalid signed receipt reader");
       identities[identity] = {
         tenant,
         actor: identity,
-        scopes: ["fs:sql", "invoke:sql", "invoke:publication_open", permission],
+        scopes: ["fs:sql", "invoke:sql", "invoke:" + reader, permission],
       };
-      routes.publication_open = { files: [], infrastructure: false };
+      routes[reader] = { files: [], infrastructure: false };
       if (!providers.sql.max_grants.includes(permission))
         providers.sql.max_grants.push(permission);
       const { case_id, submitter, request, publication, prompt, document } =
@@ -82,8 +129,8 @@ module.exports = function enroll({
         gate: {
           identity,
           component: receiptComponent,
-          route: "publication_open",
-          contract: "matter_portfolio.publication_open@1",
+          route: reader,
+          contract: readerApplication.application_id + "." + reader + "@1",
           permission,
           input: {
             case_id,
@@ -97,6 +144,12 @@ module.exports = function enroll({
     const starts = requests.map(
       ({ publication, prompt, document: parent, gate }) => {
         const key = "doc_" + pin([publication, route, prompt]).slice(0, 60);
+        const { input, passage } = passageInput(
+          prompt,
+          publication,
+          publicationBytes(publication),
+          !!gate,
+        );
         let matches = 0;
         function visit(block, reader, document) {
           for (const step of block) {
@@ -133,9 +186,10 @@ module.exports = function enroll({
             component,
             publication,
             reader: principal,
+            passage,
             ...(gate ? { submission: gate } : {}),
           },
-          input: { prompt },
+          input,
         };
       },
     );
@@ -221,6 +275,7 @@ module.exports = function enroll({
   };
   profile.continuations = { activated: jobs };
   recipe.requires_activated_continuations = true;
+  recipe.requires_evidence_passages = true;
   recipe.directories.push("project/workforce");
   routes.workforce = {
     infrastructure: true,
@@ -281,7 +336,6 @@ module.exports.resolveRequests = function (policy, sample) {
         (r) => r.actor === spec.submitter && r.id === spec.request,
       );
       if (
-        sale.id !== sample.sales[0].id ||
         found.length !== 1 ||
         !sale.assigned.includes(spec.submitter) ||
         found[0].reader !== service.principal ||
@@ -333,3 +387,8 @@ module.exports.resolveRequests = function (policy, sample) {
   }
   return plan;
 };
+
+module.exports.passageInput = passageInput;
+
+// Disposable enrollment tests must use the same canonical policy digest.
+module.exports.pin = pin;

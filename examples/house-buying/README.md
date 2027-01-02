@@ -6,9 +6,10 @@ assigned matters and documents. See [RD‑14](../../prs/archived/PR-RD-14.md) fo
 the remaining cutover criteria.
 
 [Signing, independent delivery and settlement qualification](signing/delivery/README.md)
-describes the current synthetic test setup. The full signed workspace
-still requires prepared profiles. It is not available through the legacy
-installer.
+describes the synthetic test setup. Use the signed demo with the
+[shared installer](../../docs/demos/webchat.md). It creates the private
+workspace, records, participant invitations and signing keys for a fresh
+sale. No prepared profile, manual database or source launcher is needed.
 
 ## Recover an existing portal session
 
@@ -31,7 +32,7 @@ The source launcher rejects new manual sessions. The full headless
 compatibility test remains available with `--autoplay --headless --exit-after-autoplay`.
 The PC-17 owner retains the legacy worker and package for recovery,
 Explorer and release isolation checks until equivalent migration and
-release checks pass. See [the migration brief](../../prs/PRs/PC-17-house-buying.md) and
+release checks pass. See [the migration brief](../../prs/done/PC-17-house-buying.md) and
 [operations guide](../../docs/demos/README.md).
 
 Ctrl-C stops owned process groups and retains durable state. Resume requires the original qualified host and original private session marker. A stale credential is removed only when its owned listener record and token hash match and that process is absent. A live or unverifiable process is refused. Reset means start a **new** directory; the previous visitor's data remains intact. Delete a retired directory yourself only after all its services have stopped and its evidence is no longer needed.
@@ -55,9 +56,6 @@ node examples/house-buying/scenario.mjs malicious-document target/injection-sess
 `scenarios.json` records exact checks and invariants. Each command requires a new output directory and journals synthetic intent/outcome. These are qualification branches, not prerecorded case outcomes. The full combined path uses the five-role workbench/autoplay journey. Missing certificate, covenant, gift, renegotiation and conflicting dates occur in that journey. The CLI does not alter a running visitor's business tables.
 
 To stage a new source qualification after a release-mode build of the CLI, host and compiler, use `python3 scripts/pr20-stage-runtime.py NEW_STAGING_DIRECTORY`. It verifies the historical input cache, copies it to the new directory, overlays the three source binaries and writes `NEW_STAGING_DIRECTORY/runtime.json`. Set `FASTGENTIC_RELEASE_LIB` to that directory's `libexec/fastgentic` and `FASTGENTIC_QUALIFICATION_MANIFEST` to its `runtime.json`. Existing staging directories and manifests are refused. These are explicit local source pins, not a released or published runtime.
-
-For a short unattended introduction, use `--tour --headless --exit-after-autoplay` instead of the full `--autoplay` journey. It executes the real accepted-offer manifest scene and opens all five authenticated perspectives, then leaves the incomplete case available for manual work. It does not claim legal clearance, fresh advisory inference or completion. Full autoplay continues through the actual model, human review, inter-firm and completion gates and takes longer than the introduction.
-
 
 A checkout does **not** need a historical installed release. On the qualified Apple Silicon target, install native Rust 1.97.0 and the pinned P3 toolchain, then assemble all runtime library inputs from source:
 

@@ -12,7 +12,7 @@
       "permissions": [
         "fs:sql",
         "invoke:funding_store",
-        "sql:funding_tasks"
+        "sql:plan_9c6d0f3405db64ce1a19e6458f5e189b51504a3625cc872f"
       ],
       "config": {
         "provider_route": "funding_store",
@@ -47,7 +47,7 @@
         },
         "statements": [
           {
-            "id": "funding_tasks",
+            "id": "plan_9c6d0f3405db64ce1a19e6458f5e189b51504a3625cc872f",
             "entity": "assignment",
             "mode": "read",
             "parameters": [
@@ -77,7 +77,7 @@
       "permissions": [
         "fs:sql",
         "invoke:funding_store",
-        "sql:funding_open"
+        "sql:plan_1ee050610886ffd15723dde7f3dd8eb9ea606b33f372a76d"
       ],
       "config": {
         "provider_route": "funding_store",
@@ -117,7 +117,7 @@
         },
         "statements": [
           {
-            "id": "funding_open",
+            "id": "plan_1ee050610886ffd15723dde7f3dd8eb9ea606b33f372a76d",
             "entity": "assignment",
             "mode": "read",
             "parameters": [
@@ -164,8 +164,8 @@
       "permissions": [
         "fs:sql",
         "invoke:funding_store",
-        "sql:funding_record",
-        "sql:funding_result"
+        "sql:plan_f6e479fd4d05d842aa7580673d325480d3dd97db0687cd5a",
+        "sql:plan_e9ce77c82337c831bf2547bfb9f66fa1c90d650e1505a7c1"
       ],
       "config": {
         "provider_route": "funding_store",
@@ -209,7 +209,7 @@
         },
         "statements": [
           {
-            "id": "funding_record",
+            "id": "plan_f6e479fd4d05d842aa7580673d325480d3dd97db0687cd5a",
             "entity": "assignment",
             "mode": "write",
             "parameters": [
@@ -245,7 +245,7 @@
             "columns": []
           },
           {
-            "id": "funding_result",
+            "id": "plan_e9ce77c82337c831bf2547bfb9f66fa1c90d650e1505a7c1",
             "entity": "assignment",
             "mode": "read",
             "parameters": [
@@ -294,9 +294,9 @@
         "invoke:funding_store",
         "invoke:funding_open",
         "invoke:funding_record",
-        "sql:funding_open",
-        "sql:funding_record",
-        "sql:funding_result"
+        "sql:plan_1ee050610886ffd15723dde7f3dd8eb9ea606b33f372a76d",
+        "sql:plan_f6e479fd4d05d842aa7580673d325480d3dd97db0687cd5a",
+        "sql:plan_e9ce77c82337c831bf2547bfb9f66fa1c90d650e1505a7c1"
       ],
       "config": {
         "fields": {

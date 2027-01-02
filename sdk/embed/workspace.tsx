@@ -1025,7 +1025,7 @@ function Session({
           </>
         )}
         <div className="live-case">
-          {local && identity && workspace.simulation && <SyntheticSession actor={identity} client={client} plan={workspace.simulation} detail={workspace.detail} dark={dark} />}
+          {local && identity && workspace.simulation && <SyntheticSession actor={identity} client={client} plan={workspace.simulation} dark={dark} />}
           {workspace.documents &&
             !caseTask?.review &&
             !(caseTask && !caseTask.inputOutput) &&

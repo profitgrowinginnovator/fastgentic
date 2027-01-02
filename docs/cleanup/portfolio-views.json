@@ -1,0 +1,56 @@
+{
+  "matter_detail": {
+    "columns": [
+      "case_id",
+      "address",
+      "stage",
+      "accepted_price",
+      "legal_checks",
+      "exchange",
+      "completion",
+      "timeline",
+      "next_step",
+      "submission_request"
+    ],
+    "sha256": "488775b744e067f279aa502263357b7acdcfadd92a8a7f8fc184f91899aa8f10",
+    "upgraded_sha256": "202d4f51b3433effb210d3bbed8397fb2aba4905306eb58fab177c6d7e4322f9"
+  },
+  "matter_detail_tasks": {
+    "columns": [
+      "case_id",
+      "address",
+      "stage",
+      "accepted_price",
+      "legal_checks",
+      "exchange",
+      "completion",
+      "timeline",
+      "next_step",
+      "submission_request",
+      "publication_task"
+    ],
+    "sha256": "1bf160e227ee02e1f9d524c000225a6136dd62ca419e749b88e3e3eee8da60cc",
+    "upgraded_sha256": "d83554685a4b23b5eba3eb592ee56cb9c855744002ad7109a06422966d7032a2"
+  },
+  "matter_detail_sale": {
+    "columns": [
+      "case_id",
+      "address",
+      "stage",
+      "accepted_price",
+      "legal_checks",
+      "exchange",
+      "completion",
+      "timeline",
+      "next_step",
+      "submission_request",
+      "publication_task",
+      "exchange_task",
+      "complete_task",
+      "release_keys_task",
+      "register_task"
+    ],
+    "sha256": "f836411c9c29b5edca9e9e2a367d14e85311628cedcaa5fa1bc4091d24f27251",
+    "upgraded_sha256": "f836411c9c29b5edca9e9e2a367d14e85311628cedcaa5fa1bc4091d24f27251"
+  }
+}

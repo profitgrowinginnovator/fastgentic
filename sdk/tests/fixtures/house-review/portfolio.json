@@ -24,21 +24,14 @@
       "infrastructure": false
     }
   },
-  "profile": {
-    "matter_portfolio.review": [
-      "review",
-      "matter_portfolio.review@1"
-    ]
-  },
+  "expose": [
+    {
+      "name": "matter_portfolio.review"
+    }
+  ],
   "upload": {
-    "authorize": [
-      "submission_open",
-      "matter_portfolio.submission_open@1"
-    ],
-    "record": [
-      "submission_record",
-      "matter_portfolio.submission_record@1"
-    ]
+    "authorize": "matter_portfolio.submission_open",
+    "record": "matter_portfolio.submission_record"
   },
   "grants": {
     "buyer_conveyancer": [
@@ -46,64 +39,64 @@
       "invoke:review",
       "invoke:review_open",
       "invoke:review_record",
-      "sql:document_review_open",
-      "sql:document_review_record",
-      "sql:document_review_receipt"
+      "sql:plan_b831816b69be2cd9a4561d5b2d8aaa14bb4e4cb3112c31f2",
+      "sql:plan_60c0dd0de0774cd51bfa40b29f880364513fac0a16fbbc2c",
+      "sql:plan_f4f8c4d0cb9a7c19b26c3763c0aa3cc2b1314849b909cc4f"
     ],
     "estate_agent": [
       "deliver:ack_document_review",
       "invoke:review",
       "invoke:review_open",
       "invoke:review_record",
-      "sql:document_review_open",
-      "sql:document_review_record",
-      "sql:document_review_receipt"
+      "sql:plan_b831816b69be2cd9a4561d5b2d8aaa14bb4e4cb3112c31f2",
+      "sql:plan_60c0dd0de0774cd51bfa40b29f880364513fac0a16fbbc2c",
+      "sql:plan_f4f8c4d0cb9a7c19b26c3763c0aa3cc2b1314849b909cc4f"
     ],
     "buyer": [
       "deliver:ack_document_review",
       "invoke:review",
       "invoke:review_open",
       "invoke:review_record",
-      "sql:document_review_open",
-      "sql:document_review_record",
-      "sql:document_review_receipt",
+      "sql:plan_b831816b69be2cd9a4561d5b2d8aaa14bb4e4cb3112c31f2",
+      "sql:plan_60c0dd0de0774cd51bfa40b29f880364513fac0a16fbbc2c",
+      "sql:plan_f4f8c4d0cb9a7c19b26c3763c0aa3cc2b1314849b909cc4f",
       "invoke:submission_open",
-      "sql:document_submission_open",
+      "sql:plan_e94cbc78452efed659632939a7b70c6878a4283dd5d417a7",
       "invoke:submission_record",
-      "sql:document_submission_record",
-      "sql:document_submission_receipt"
+      "sql:plan_0be82ab0b1bf9af7f00cfee3f39120d890654f7a88990f88",
+      "sql:plan_10289fd36069d17d3a616172a1502191bc92a81f5388f718"
     ],
     "seller": [
       "deliver:ack_document_review",
       "invoke:review",
       "invoke:review_open",
       "invoke:review_record",
-      "sql:document_review_open",
-      "sql:document_review_record",
-      "sql:document_review_receipt",
+      "sql:plan_b831816b69be2cd9a4561d5b2d8aaa14bb4e4cb3112c31f2",
+      "sql:plan_60c0dd0de0774cd51bfa40b29f880364513fac0a16fbbc2c",
+      "sql:plan_f4f8c4d0cb9a7c19b26c3763c0aa3cc2b1314849b909cc4f",
       "invoke:submission_open",
-      "sql:document_submission_open",
+      "sql:plan_e94cbc78452efed659632939a7b70c6878a4283dd5d417a7",
       "invoke:submission_record",
-      "sql:document_submission_record",
-      "sql:document_submission_receipt"
+      "sql:plan_0be82ab0b1bf9af7f00cfee3f39120d890654f7a88990f88",
+      "sql:plan_10289fd36069d17d3a616172a1502191bc92a81f5388f718"
     ],
     "seller_conveyancer": [
       "deliver:ack_document_review",
       "invoke:review",
       "invoke:review_open",
       "invoke:review_record",
-      "sql:document_review_open",
-      "sql:document_review_record",
-      "sql:document_review_receipt"
+      "sql:plan_b831816b69be2cd9a4561d5b2d8aaa14bb4e4cb3112c31f2",
+      "sql:plan_60c0dd0de0774cd51bfa40b29f880364513fac0a16fbbc2c",
+      "sql:plan_f4f8c4d0cb9a7c19b26c3763c0aa3cc2b1314849b909cc4f"
     ]
   },
   "sql": [
-    "sql:document_review_open",
-    "sql:document_review_record",
-    "sql:document_review_receipt",
-    "sql:document_submission_open",
-    "sql:document_submission_record",
-    "sql:document_submission_receipt"
+    "sql:plan_b831816b69be2cd9a4561d5b2d8aaa14bb4e4cb3112c31f2",
+    "sql:plan_60c0dd0de0774cd51bfa40b29f880364513fac0a16fbbc2c",
+    "sql:plan_f4f8c4d0cb9a7c19b26c3763c0aa3cc2b1314849b909cc4f",
+    "sql:plan_e94cbc78452efed659632939a7b70c6878a4283dd5d417a7",
+    "sql:plan_0be82ab0b1bf9af7f00cfee3f39120d890654f7a88990f88",
+    "sql:plan_10289fd36069d17d3a616172a1502191bc92a81f5388f718"
   ],
   "sales": [
     {

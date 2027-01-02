@@ -259,19 +259,27 @@ test("sale packages resolve each granted query exactly once", async () => {
   const { mkdirSync, symlinkSync } = await import("node:fs");
   const root = mkdtempSync(join(tmpdir(), "sale-statements-"));
   try {
-    const directory = join(root, "portfolio/statements");
-    mkdirSync(directory, { recursive: true });
-    const query = join(directory, "lookup.sql");
-    writeFileSync(query, "SELECT 1");
-    writeFileSync(join(directory, "unused.sql"), "SELECT 2");
-    symlinkSync(query, join(directory, "alias.sql"));
-    assert.deepEqual([...statements(root, ["fs:sql", "sql:lookup"])], [["lookup.sql", query]]);
-    for (const grant of ["sql:missing", "sql:alias", "sql:../lookup", "invoke:lookup", "sql:lookup"]) {
-      assert.throws(() => statements(root, ["sql:lookup", grant]), /Invalid statement|Expected one source/);
-    }
-    mkdirSync(join(root, "signing/statements"), { recursive: true });
-    writeFileSync(join(root, "signing/statements/lookup.sql"), "SELECT 3");
-    assert.throws(() => statements(root, ["sql:lookup"]), /Expected one source/);
+    const { default: plans } = await import("../../sdk/tests/house-record-plan.cjs");
+    const plan = {version:1, migrations:{}, operations:{
+      lookup:{select:[{value:1}]}, unused:{select:[{value:2}]}
+    }};
+    const {id,sql} = plans.compile(plan).operations.get("lookup");
+    const grant="sql:"+id;
+    const directory = join(root,"portfolio");
+    mkdirSync(join(directory,"statements"),{recursive:true});
+    const file = join(directory,"record-plan.json");
+    writeFileSync(file,JSON.stringify(plan));
+    writeFileSync(join(directory,"statements",id+".sql"),"SELECT 3");
+    assert.deepEqual([...statements(root, ["fs:sql",grant])], [[id+".sql",Buffer.from(sql)]]);
+    for (const invalid of ["sql:missing","sql:alias","sql:../lookup","invoke:lookup",grant])
+      assert.throws(() => statements(root,[grant,invalid]), /Invalid statement|Expected one source/);
+    mkdirSync(join(root,"signing"));
+    const duplicate=join(root,"signing","record-plan.json");
+    writeFileSync(duplicate,JSON.stringify(plan));
+    assert.throws(()=>statements(root,[grant]),/Duplicate record plan/);
+    rmSync(duplicate);
+    symlinkSync(file,duplicate);
+    assert.throws(()=>statements(root,[grant]),/Invalid record plan/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

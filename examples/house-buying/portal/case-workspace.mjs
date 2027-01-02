@@ -1,3 +1,4 @@
+import plans from "../../../sdk/tests/house-record-plan.cjs";
 import { installLegalLeases } from "../../federation/readiness-lease.mjs";
 // The coordinator flow, the five role views and the key receipt share one signed application.
 import {
@@ -26,12 +27,8 @@ export async function prepareCaseWorkspace(
   const dir = join(work, "coordinator");
   const source = fileURLToPath(new URL("../coordinator/", import.meta.url));
   try {
-    for (const name of [
-      "records.json",
-      "application.json",
-      "schema.sql",
-      "statements",
-    ])
+    plans.stage(source,stage);
+  for (const name of ["records.json","application.json"])
       cpSync(join(source, name), join(stage, name), { recursive: true });
     appendFileSync(
       join(stage, "schema.sql"),
@@ -42,10 +39,10 @@ WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); E
     );
     const definitions = read(join(stage, "records.json"));
     const view = structuredClone(definitions.capabilities.case_status);
-    view.permissions = view.permissions
-      .map((s) => s.replace("case_status_get", "assigned_case_get"))
-      .sort();
-    view.config.statements[0].id = "assigned_case_get";
+    const assigned=plans.load(new URL("./",import.meta.url)).operations.get("assigned_case_get");
+    const current=view.config.statements[0].id;
+    view.permissions = view.permissions.map(s=>s==="sql:"+current?"sql:"+assigned.id:s).sort();
+    view.config.statements[0].id=assigned.id;
     for (const field of ["keys_released", "sequence", "exchange_ready"]) {
       view.config.statements[0].columns.push(field);
       view.config.entities.sale.fields[field] = "integer";
@@ -59,22 +56,15 @@ WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); E
     addDateProposals(stage, definitions);
     appendFileSync(
       join(stage, "schema.sql"),
-      readFileSync(new URL("./case-cursor.sql", import.meta.url)),
+      plans.lookup(new URL("./", import.meta.url),"case-cursor"),
     );
     appendFileSync(
       join(stage, "schema.sql"),
-      readFileSync(new URL("./exchange-ready.sql", import.meta.url)),
-    );
-    cpSync(
-      fileURLToPath(new URL("./exchange-set.sql", import.meta.url)),
-      join(stage, "statements/exchange_set.sql"),
+      plans.lookup(new URL("./", import.meta.url),"exchange-ready"),
     );
     if (federated) installLegalLeases(stage, definitions);
     write(join(stage, "records.json"), definitions);
-    cpSync(
-      fileURLToPath(new URL("assigned_case_get.sql", import.meta.url)),
-      join(stage, "statements/assigned_case_get.sql"),
-    );
+    plans.stage(new URL("./",import.meta.url),stage);
     const app = read(join(stage, "application.json"));
     const routes = [
       "create_case",

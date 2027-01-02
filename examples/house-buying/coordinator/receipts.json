@@ -1,0 +1,47 @@
+{
+  "complete": {
+    "field": "event",
+    "equals": "completed",
+    "at": 2
+  },
+  "exchange": {
+    "field": "event",
+    "equals": "exchanged",
+    "at": 2
+  },
+  "register": {
+    "field": "event",
+    "equals": "registered",
+    "at": 2
+  },
+  "release_keys": {
+    "field": "event",
+    "equals": "keys_released",
+    "at": 2
+  },
+  "withdraw": {
+    "field": "event",
+    "equals": "withdrawn",
+    "at": 2
+  },
+  "escalate": {
+    "field": "event",
+    "equals": "legal_escalation",
+    "at": 2
+  },
+  "confirm_funds": {
+    "field": "kind",
+    "equals": "confirmed_funds",
+    "at": 2
+  },
+  "instruct_buyer": {
+    "field": "role",
+    "equals": "buyer",
+    "at": 1
+  },
+  "instruct_seller": {
+    "field": "role",
+    "equals": "seller",
+    "at": 1
+  }
+}

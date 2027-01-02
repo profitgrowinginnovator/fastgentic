@@ -75,7 +75,7 @@ const put = (p, x, format = "json") => {
 
 const {
   deployment: conf,
-  profile,
+  browser,
   providers,
 } = require("./fixtures/house-review/bindings.json");
 const assisted = variant === "--firm-review";
@@ -91,8 +91,6 @@ const sample = variant
   : undefined;
 if (sample) {
   Object.assign(conf.routes, sample.routes);
-  Object.assign(profile.public, sample.profile);
-  Object.assign(profile.artifact_upload, sample.upload);
   providers.sql.max_grants.push(...sample.sql);
   for (const [actor, scopes] of Object.entries(sample.grants))
     conf.identities[actor].scopes.push(...scopes);
@@ -155,6 +153,7 @@ if (assisted) {
   );
   const overlay = require(reviewPath ?? path.join(dir, "overlay.json"));
   Object.assign(apps[0].app.capabilities, overlay.capabilities);
+  Object.assign(apps[0].app.exports, overlay.exports);
   apps.push({
     app: require(workersPath ?? path.join(dir, "workers.json")),
     wasm: workerWasm,
@@ -177,18 +176,82 @@ if (assisted) {
     put(name + "/config.json", binding);
   }
 }
-const roles = [
-  "buyer",
-  "seller",
-  "buyer_conveyancer",
-  "seller_conveyancer",
-  "estate_agent",
-];
+const profile = require("./house-workspace-bindings.cjs")(
+  conf,
+  apps.map(({ app }) => app),
+  browser,
+  sample,
+  automation ? require(accessPath) : undefined,
+);
+const proposal = require("./fixtures/house-review/proposal.json");
+const roles = proposal.participants;
+const activeSale = sample?.sales.filter((s) => s.id === proposal.offer.case_id);
+if (
+  publish &&
+  (!sample ||
+    (assisted && (!automation || !accessPath || !workersPath || !reviewPath)))
+)
+  throw Error("Public installs require explicit application inputs");
+if (
+  !roles.length ||
+  new Set(roles).size !== roles.length ||
+  proposal.author === proposal.peer ||
+  ![proposal.author, proposal.peer].every((id) => roles.includes(id)) ||
+  roles.some(
+    (id) =>
+      !/^[a-z][a-z_0-9]{0,62}$/.test(id) ||
+      conf.identities[id]?.tenant !== proposal.tenant ||
+      [profile.actor, "store", "delegate"].includes(id),
+  ) ||
+  (sample &&
+    (activeSale.length !== 1 ||
+      activeSale[0].assigned.length !== roles.length ||
+      roles.some((id) => !activeSale[0].assigned.includes(id)) ||
+      activeSale[0].events.length))
+)
+  throw Error("Invalid participant or initial sale assignment");
+const validator = read(validatorPath);
+const validatorDigest = hash(validator);
+if (validatorDigest !== profile.artifact_upload.validator_sha256) {
+  const platform = process.platform + "-" + process.arch;
+  if (
+    sample?.validatorPins?.[platform] !== validatorDigest &&
+    !(publish && process.env.FASTGENTIC_BUILT_PMD_SHA256 === validatorDigest)
+  )
+    throw Error("Validator pin mismatch");
+  profile.artifact_upload.validator_sha256 = validatorDigest;
+}
+if (publish) {
+  profile.artifact_upload.validator = "{{installed-validator}}";
+  profile.artifact_upload.validator_sha256 = "{{installed-validator-sha256}}";
+} else {
+  save(assets + "/bin/pmd", validator);
+  fs.chmodSync(assets + "/bin/pmd", 0o700);
+}
+// Synthetic fixture rows only. Preserve the order of dependent tables
+// and per-table row IDs. Public packages carry an empty schema.
+const batches = new Map();
+function insert(table, row) {
+  if (!batches.has(table)) batches.set(table, []);
+  batches.get(table).push(row);
+}
+const seed = require("./house-portfolio-fixture.cjs");
+function compileDocuments() {
+  return seed({
+    sample,
+    sale: activeSale[0],
+    tenant: proposal.tenant,
+    insert,
+    root,
+    put,
+    hash,
+    validator: publish ? path.resolve(validatorPath) : assets + "/bin/pmd",
+  });
+}
 let resolvedPlan;
 if (automation) {
   if (!publish || !assisted) throw Error("Expected signed synthetic factory");
   const enroll = require("./house-activation-fixture.cjs");
-  Object.assign(profile.public, require(accessPath).public);
   for (const [actor, name] of Object.entries(
     require(accessPath).observers ?? {},
   )) {
@@ -234,7 +297,44 @@ if (automation) {
     requests[0].markdown = markdown;
   }
   resolvedPlan = enroll.resolveRequests(require(automation), sample);
+  const documents = compileDocuments();
+  const submissions = new Map();
+  for (const { actor, submission } of resolvedPlan.services) {
+    if (!submission) continue;
+    const request = sample.requests.find(
+      (r) => r.id === submission.request && r.actor === submission.submitter,
+    );
+    if (
+      hash(read(path.join(root, "samples", request.file + ".pmd"))) !==
+      submission.publication
+    )
+      throw Error("Submission pin mismatch");
+    submissions.set(
+      submission.publication,
+      path.join(root, "samples", request.file + ".pmd"),
+    );
+    const authority = {
+      tenant: proposal.tenant,
+      actor: actor + "_receipt",
+      case_id: submission.case_id,
+    };
+    insert("matter_assignment", authority);
+    insert("matter_publication_authority", authority);
+  }
+  require("./house-activation-fixture.cjs").checkSources(
+    resolvedPlan,
+    sample.sales,
+    documents,
+  );
   enroll({
+    publicationBytes(publication) {
+      if (!/^[0-9a-f]{64}$/.test(publication))
+        throw Error("Invalid publication pin");
+      return read(
+        submissions.get(publication) ??
+          path.join(assets, "templates/project/publications", publication),
+      );
+    },
     deployment: conf,
     profile,
     recipe,
@@ -246,6 +346,7 @@ if (automation) {
     release: hash(read(workforce)),
     component: hash(read(workerWasm)),
     receiptComponent: hash(read(portfolio)),
+    readerApplication: apps[0].app,
     participants: roles,
   });
 }
@@ -300,24 +401,6 @@ for (const [name, r] of Object.entries(conf.routes)) {
   r.component = base + file;
   r.release = base + rel;
 }
-const validator = read(validatorPath);
-const validatorDigest = hash(validator);
-if (validatorDigest !== profile.artifact_upload.validator_sha256) {
-  const platform = process.platform + "-" + process.arch;
-  if (
-    sample?.validatorPins?.[platform] !== validatorDigest &&
-    !(publish && process.env.FASTGENTIC_BUILT_PMD_SHA256 === validatorDigest)
-  )
-    throw Error("Validator pin mismatch");
-  profile.artifact_upload.validator_sha256 = validatorDigest;
-}
-if (publish) {
-  profile.artifact_upload.validator = "{{installed-validator}}";
-  profile.artifact_upload.validator_sha256 = "{{installed-validator-sha256}}";
-} else {
-  save(assets + "/bin/pmd", validator);
-  fs.chmodSync(assets + "/bin/pmd", 0o700);
-}
 put("profile.json", profile);
 const digests = {};
 for (const name of [...roles, "delegate"]) {
@@ -350,63 +433,17 @@ for (const f of ["app.js", "index.html"])
   put("web/" + f, read(path.join(web, f)), "bytes");
 const statements = require("./house-statements.cjs");
 for (const [name, source] of statements(src, providers.sql.max_grants))
-  put("statements/" + name, read(source), "bytes");
+  put("statements/" + name, source, "bytes");
 const db = new DatabaseSync(assets + "/seed.sqlite");
 db.exec("PRAGMA foreign_keys=ON");
-for (const name of [
-  "coordinator/schema",
-  ...[
-    "membership",
-    "workspace-entry",
-    "documents",
-    "document-assets",
-    "document-reviews",
-    "document-submissions",
-    "document-publications",
-    "document-approvals",
-    "settlement-tasks",
-    "offer-decisions",
-  ].map((x) => "portfolio/" + x),
-  "signing/assignments",
-  "signing/delivery/schema",
-  "clearance/schema",
-])
-  db.exec(read(src + name + ".sql").toString());
-if (sample) {
-  const seed = require("./house-portfolio-fixture.cjs");
-  const documents = seed({
-    sample,
-    db,
-    root,
-    put,
-    hash,
-    validator: publish ? path.resolve(validatorPath) : assets + "/bin/pmd",
-  });
-  if (automation) {
-    for (const { actor, submission } of resolvedPlan.services) {
-      if (!submission) continue;
-      const request = sample.requests.find(
-        (r) => r.id === submission.request && r.actor === submission.submitter,
-      );
-      if (
-        hash(read(path.join(root, "samples", request.file + ".pmd"))) !==
-        submission.publication
-      )
-        throw Error("Submission pin mismatch");
-      const identity = actor + "_receipt";
-      db.prepare(
-        "INSERT INTO matter_assignment(tenant,actor,case_id) VALUES(?,?,?)",
-      ).run("local", identity, submission.case_id);
-      db.prepare(
-        "INSERT INTO matter_publication_authority(tenant,actor,case_id) VALUES(?,?,?)",
-      ).run("local", identity, submission.case_id);
-    }
-    require("./house-activation-fixture.cjs").checkSources(
-      resolvedPlan,
-      sample.sales,
-      documents,
-    );
-  } else if (assisted) {
+for (const name of require("./fixtures/house-review/schemas.json")) {
+  if (!/^[a-z][a-z0-9_-]*(?:\/[a-z][a-z0-9_-]*)+$/.test(name))
+    throw Error("Invalid fixture schema path");
+  db.exec(require("./house-record-plan.cjs").lookup(src, name));
+}
+if (sample && !automation) {
+  const documents = compileDocuments();
+  if (assisted) {
     const dir = path.resolve(
       __dirname,
       "../../docs/prototypes/pc17/firm-review",
@@ -418,24 +455,24 @@ if (sample) {
       require(workersPath ?? path.join(dir, "workers.json")).capabilities,
     );
   }
-} else
+} else if (!sample)
   for (let n = 1; n <= 30; n++) {
     const key = "CASE-" + String(n).padStart(2, "0");
-    db.prepare("INSERT INTO sale VALUES(?,?,?,?)").run(
-      key,
-      "Synthetic " + n,
-      n === 1 ? "18 Willow Avenue" : n + " Sample Street",
-      n === 1 ? 63500000 : 62500000,
-    );
-    for (const role of roles) {
-      if (n > 1 && ["buyer", "seller"].includes(role)) continue;
-      db.prepare(
-        "INSERT INTO matter_assignment(tenant,actor,case_id) VALUES('local',?,?)",
-      ).run(role, key);
-      if (["buyer", "seller"].includes(role))
-        db.prepare(
-          "INSERT INTO matter_workspace_entry VALUES('local',?,?,?)",
-        ).run(role, key, role);
+    insert("sale", {
+      case_id: key,
+      title: "Synthetic " + n,
+      address: n === 1 ? "18 Willow Avenue" : n + " Sample Street",
+      price_pence: n === 1 ? 63500000 : 62500000,
+    });
+    for (const actor of roles) {
+      const client = require("./fixtures/house-review/enrolment.json")
+        .find((b) => b.table === "participant")
+        .rows.some((r) => r.actor === actor);
+      if (n > 1 && client) continue;
+      const owner = { tenant: "local", actor, case_id: key };
+      insert("matter_assignment", owner);
+      if (client)
+        insert("matter_workspace_entry", { ...owner, perspective: actor });
     }
   }
 // Test assets are short-lived. Use one deadline for the seed, both signers
@@ -443,28 +480,22 @@ if (sample) {
 const assignmentDeadline = publish
   ? expiry
   : Date.now() + recipe.validity_seconds * 1000;
-db.exec(
-  "INSERT INTO offer(case_id,revision,price_pence,status) VALUES('CASE-01',2,62500000,'proposed')",
-);
-if (publish) db.exec("SAVEPOINT enrol");
+const { offer } = proposal;
+insert("offer", offer);
 const subjects = [];
-for (const format of ["docx", "pmd"]) {
+for (const { task, format, source } of proposal.documents) {
+  if (!/^[a-z][a-z_0-9-]*$/.test(source))
+    throw Error("Invalid evidence source");
+  if (!["docx", "pmd"].includes(format)) throw Error("Unknown review format");
   const s = {
-    task: format + "-review-001",
+    task,
     format,
-    resource: "CASE-01",
-    revision: 2,
-    purpose: "Contract review",
+    resource: offer.case_id,
+    revision: offer.revision,
+    purpose: proposal.purpose,
   };
   for (const version of ["original", "reviewed"]) {
-    const bytes = read(
-      src +
-        (format === "docx" ? "buyerlegal" : "signing") +
-        "/documents/" +
-        version +
-        "." +
-        format,
-    );
+    const bytes = read(src + source + "/documents/" + version + "." + format);
     s[version] = hash(bytes);
     if (version === "original")
       for (const dir of ["subjects", "peer-subjects", "publications"])
@@ -472,55 +503,62 @@ for (const format of ["docx", "pmd"]) {
   }
   const a = {
     subject: s,
-    author: "buyer_conveyancer",
-    peer: "seller_conveyancer",
-    tenant: "local",
-    recipient: "coordinator",
+    author: proposal.author,
+    peer: proposal.peer,
+    tenant: proposal.tenant,
+    recipient: proposal.recipient,
     expires_ms: assignmentDeadline,
     author_key: "{{key:author:public-hex}}",
     peer_key: "{{key:peer:public-hex}}",
   };
-  db.prepare(
-    "INSERT INTO signature_assignment VALUES(?,?,?,?,?,?,?,?,?,?,?,0)",
-  ).run(
-    s.task,
-    a.tenant,
-    s.resource,
-    s.revision,
-    a.author,
-    a.peer,
-    s.purpose,
-    s.format,
-    s.original,
-    s.reviewed,
-    publish ? 0 : a.expires_ms,
-  );
-  if (endpoint)
-    db.prepare("INSERT INTO signature_dispatch VALUES(?)").run(s.task);
+  const row = {
+    task: s.task,
+    tenant: a.tenant,
+    case_id: s.resource,
+    revision: s.revision,
+    author: a.author,
+    peer: a.peer,
+    purpose: s.purpose,
+    format: s.format,
+    original: s.original,
+    reviewed: s.reviewed,
+    expires_ms: a.expires_ms,
+    revoked: 0,
+  };
+  insert("signature_assignment", row);
+  if (endpoint) insert("signature_dispatch", { task: s.task });
   subjects.push(a);
 }
-db.exec(
-  read(path.join(__dirname, "fixtures/house-review/plan.sql")).toString(),
-);
+// Both installers consume the same reviewed fixture. The original plan is
+// used only by independent migration checks.
+for (const { table, rows } of require("./fixtures/house-review/enrolment.json"))
+  for (const row of rows) insert(table, row);
 if (publish) {
-  // Save only synthetic rows. Private enrollment starts on run, never during the build.
-  recipe.initial_rows = [
-    "signature_assignment",
-    "signature_dispatch",
-    "participant",
-    "settlement",
-    "clearance_plan",
-  ].map((table) => ({
+  const database = "project/sql/business.sqlite";
+  recipe.initial_rows = Array.from(batches, ([table, rows]) => ({
+    database,
     table,
-    database: "project/sql/business.sqlite",
-    rows: db
-      .prepare("SELECT * FROM " + table)
-      .all()
-      .map((row) =>
-        table === "signature_assignment" ? { ...row, expires_ms: expiry } : row,
-      ),
+    rows,
   }));
-  db.exec("ROLLBACK TO enrol; RELEASE enrol; VACUUM");
+  db.exec("VACUUM");
+} else {
+  // Populate only the isolated historical test fixture. No existing session
+  // or user-provided database can be passed to this installer.
+  for (const [table, rows] of batches) {
+    const columns = Object.keys(rows[0]);
+    if (![table, ...columns].every((k) => /^[a-z][a-z0-9_]*$/.test(k)))
+      throw Error("Invalid fixture identifier");
+    const stmt = db.prepare(
+      "INSERT INTO " +
+        table +
+        " (" +
+        columns.join(",") +
+        ") VALUES (" +
+        columns.map(() => "?").join(",") +
+        ")",
+    );
+    for (const row of rows) stmt.run(...columns.map((k) => row[k]));
+  }
 }
 db.close();
 recipe.files.push({

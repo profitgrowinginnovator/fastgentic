@@ -1,17 +1,20 @@
+import plans from "../../../sdk/tests/house-record-plan.cjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const read = (name) => name.endsWith(".json")
+  ? readFileSync(new URL(name, import.meta.url), "utf8")
+  : plans.lookup(new URL("./", import.meta.url),name);
 const db = new DatabaseSync(":memory:");
 try {
   db.exec("PRAGMA foreign_keys=ON");
   for (const name of [
-    "../coordinator/schema.sql",
-    "./membership.sql",
-    "./documents.sql",
-    "./document-assets.sql",
-    "./document-reviews.sql",
+    "../coordinator/schema",
+    "./membership",
+    "./documents",
+    "./document-assets",
+    "./document-reviews",
   ]) {
     db.exec(read(name));
   }
@@ -30,9 +33,9 @@ try {
   const task = db.prepare(
     "INSERT INTO matter_document_review(tenant,actor,case_id,document_id,revision) VALUES ('local','reviewer','case-1','contract',?)",
   );
-  const open = db.prepare(read("./statements/document_review_open.sql"));
-  const record = db.prepare(read("./statements/document_review_record.sql"));
-  const receipt = db.prepare(read("./statements/document_review_receipt.sql"));
+  const open = db.prepare(read("./statements/document_review_open"));
+  const record = db.prepare(read("./statements/document_review_record"));
+  const receipt = db.prepare(read("./statements/document_review_receipt"));
   const first = ["local", "reviewer", "case-1", "contract", 1];
   const second = ["local", "reviewer", "case-1", "contract", 2];
   publication.run(1, "a".repeat(64));

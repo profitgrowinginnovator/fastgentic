@@ -1,3 +1,4 @@
+import plans from "./house-record-plan.cjs";
 // Offline qualification only. Each operation starts a new trusted local host.
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -12,13 +13,7 @@ assert.deepEqual(assignments.map((a) => a.subject.format).sort(), [
   "docx",
   "pmd",
 ]);
-const query = readFileSync(
-  new URL(
-    "../../examples/house-buying/signing/statements/signature_tasks.sql",
-    import.meta.url,
-  ),
-  "utf8",
-);
+const query = plans.lookup(new URL("../../examples/house-buying/",import.meta.url),"signing/statements/signature_tasks");
 function read(sql, ...params) {
   const db = new DatabaseSync(join(cwd, "sql-data/business.sqlite"), {
     readOnly: true,

@@ -1,11 +1,16 @@
+import plans from "../../../sdk/tests/house-record-plan.cjs";
 // Synthetic issuer fixtures. No signature, inference, money or title transfer.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const current = process.argv.includes("--current-detail");
+const read = (name) => name.endsWith(".json")
+  ? readFileSync(new URL(name, import.meta.url), "utf8")
+  : plans.lookup(new URL("./", import.meta.url),name);
+import guard from "../../../sdk/tests/house-guard.cjs";
+const operations = guard(JSON.parse(readFileSync(new URL("guard.json", import.meta.url), "utf8")));
+const decision = (step) => db.prepare(operations.find((op) => op.step === step).text);
 const db = new DatabaseSync(":memory:");
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 try {
@@ -21,15 +26,15 @@ try {
     "document-publications",
     "document-approvals",
     "settlement-tasks",
-    ...(current ? ["offer-decisions"] : []),
+    "offer-decisions",
   ])
-    db.exec(read(name + ".sql"));
-  const query = (name) => db.prepare(read("statements/" + name + ".sql"));
+    db.exec(read(name));
+  const prepareRecord = (name) => db.prepare(read("statements/" + name));
   const issue = db.prepare("INSERT INTO matter_mandate VALUES (?,?,?,?,?,?)");
-  const detail = current ? query("matter_detail_price") : query("matter_detail_sale");
-  const open = query("settlement_check");
-  const commit = query("settlement_apply");
-  const receipt = query("settlement_result");
+  const detail = prepareRecord("matter_detail_price");
+  const open = decision("check");
+  const commit = decision("apply");
+  const receipt = decision("result");
   const view = (actor) => detail.get("local", actor, "sale");
   const actions = JSON.parse(read("workspace.json")).detail.tasks;
   const app = JSON.parse(read("application.json"));
@@ -163,7 +168,7 @@ try {
   );
   assert.match(view("agent").next_step, /on hold/);
   deny(tasks.complete.args);
-  db.prepare(read("../coordinator/statements/verify_payee_set.sql")).run(
+  db.prepare(read("../coordinator/statements/verify_payee_set")).run(
     "sale",
     1,
     hash("alert"),

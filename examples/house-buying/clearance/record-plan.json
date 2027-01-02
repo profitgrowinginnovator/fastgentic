@@ -1,0 +1,821 @@
+{
+  "version": 1,
+  "operations": {
+    "clearance_tasks": {
+      "select": [
+        {
+          "value": {"match":{"ref":"event"},"branches":[{"when":{"literal":"respond"},"then":{"ref":"payload"}}],"otherwise":{"literal":""}},
+          "as": "respond_task"
+        },
+        {
+          "value": {"match":{"ref":"event"},"branches":[{"when":{"literal":"clear"},"then":{"ref":"payload"}}],"otherwise":{"literal":""}},
+          "as": "clear_task"
+        },
+        {
+          "value": {"match":{"ref":"event"},"branches":[{"when":{"literal":"consent"},"then":{"ref":"payload"}}],"otherwise":{"literal":""}},
+          "as": "consent_task"
+        },
+        {
+          "value": {"match":{"ref":"event"},"branches":[{"when":{"literal":"funds"},"then":{"ref":"payload"}}],"otherwise":{"literal":""}},
+          "as": "funds_task"
+        },
+        {"value":{"fn":"coalesce","args":[{"ref":"summary"},{"literal":""}]},"as":"summary"}
+      ],
+      "from": {"rows":{"select":[{"value":1}]}},
+      "joins": [
+        {
+          "kind": "left",
+          "source": {
+            "rows": {
+              "select": [
+                {"value":{"ref":"event"}},
+                {"value":{"ref":"summary"}},
+                {
+                  "value": {
+                    "fn": "json_object",
+                    "args": [{"literal":"case_id"},{"ref":"case_id"},{"literal":"revision"},{"ref":"revision"},{"literal":"evidence"},{"ref":"evidence"}]
+                  },
+                  "as": "payload"
+                }
+              ],
+              "from": {"ref":"clearance_ready"},
+              "where": ["and",["and",["=",{"ref":"tenant"},{"param":1}],["=",{"ref":"actor"},{"param":2}]],["=",{"ref":"case_id"},{"param":3}]]
+            }
+          },
+          "on": 1
+        }
+      ]
+    }
+  },
+  "migrations": {
+    "schema": [
+      {"transaction":"begin"},
+      {
+        "table": "clearance_plan",
+        "fields": [
+          {"name":"tenant","type":"TEXT","rules":[{"required":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"revision","type":"INTEGER","rules":[{"required":true}]},
+          {"name":"docx","type":"TEXT","rules":[{"required":true},{"references":"signature_assignment","fields":["task"]}]},
+          {"name":"pmd","type":"TEXT","rules":[{"required":true},{"references":"signature_assignment","fields":["task"]}]},
+          {"name":"buyer","type":"TEXT","rules":[{"required":true}]},
+          {"name":"seller","type":"TEXT","rules":[{"required":true}]},
+          {"name":"agent","type":"TEXT","rules":[{"required":true}]},
+          {"name":"price","type":"INTEGER","rules":[{"required":true}]},
+          {
+            "name": "due_day",
+            "type": "INTEGER",
+            "rules": [{"required":true},{"check":["is not",{"fn":"date","args":[["*",{"ref":"due_day"},86400],{"literal":"unixepoch"}]},null]}]
+          },
+          {"primary":["case_id","revision"]},
+          {"foreign":["case_id","revision"],"references":"offer","fields":["case_id","revision"]}
+        ],
+        "strict": true
+      },
+      {
+        "trigger": "fixed_plan",
+        "timing": "before",
+        "event": "update",
+        "on": "clearance_plan",
+        "actions": [{"select":[{"value":{"raise":"ABORT","message":{"literal":"Issue new terms for a new offer"}}}]}]
+      },
+      {
+        "trigger": "retain_plan",
+        "timing": "before",
+        "event": "delete",
+        "on": "clearance_plan",
+        "actions": [{"select":[{"value":{"raise":"ABORT","message":{"literal":"Retain approved terms"}}}]}]
+      },
+      {
+        "table": "clearance_decision",
+        "fields": [
+          {"name":"tenant","type":"TEXT","rules":[{"required":true}]},
+          {"name":"actor","type":"TEXT","rules":[{"required":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"revision","type":"INTEGER","rules":[{"required":true}]},
+          {"name":"event","type":"TEXT","rules":[{"required":true}]},
+          {"name":"evidence","type":"TEXT","rules":[{"required":true}]},
+          {"primary":["case_id","revision","event","actor"]},
+          {"foreign":["case_id","revision"],"references":"clearance_plan","fields":["case_id","revision"]}
+        ],
+        "strict": true
+      },
+      {
+        "view": "delivered_revision",
+        "rows": {
+          "select": [
+            {"value":{"ref":"s.*"}},
+            {"value":{"ref":"r.digest"},"as":"delivery"},
+            {"value":{"ref":"a.digest"},"as":"first_signature"},
+            {"value":{"ref":"b.digest"},"as":"second_signature"}
+          ],
+          "from": {"ref":"signature_assignment","alias":"s"},
+          "joins": [
+            {
+              "kind": "inner",
+              "source": {"ref":"revision_import","alias":"i"},
+              "on": ["and",["=",{"ref":"i.task"},{"ref":"s.task"}],["=",{"ref":"i.digest"},{"ref":"s.reviewed"}]]
+            },
+            {"kind":"inner","source":{"ref":"delivery_receipt","alias":"r"},"on":["=",{"ref":"r.task"},{"ref":"s.task"}]},
+            {
+              "kind": "inner",
+              "source": {"ref":"signature_receipt","alias":"a"},
+              "on": ["and",["=",{"ref":"a.task"},{"ref":"s.task"}],["=",{"ref":"a.actor"},{"ref":"s.author"}]]
+            },
+            {
+              "kind": "inner",
+              "source": {"ref":"signature_receipt","alias":"b"},
+              "on": ["and",["=",{"ref":"b.task"},{"ref":"s.task"}],["=",{"ref":"b.actor"},{"ref":"s.peer"}]]
+            }
+          ],
+          "where": ["and",["=",{"ref":"s.revoked"},0],[">",{"ref":"s.expires_ms"},["*",{"fn":"unixepoch","args":[{"literal":"subsec"}]},1000]]]
+        }
+      },
+      {
+        "view": "clearance_context",
+        "rows": {
+          "select": [
+            {"value":{"ref":"p.*"}},
+            {"value":{"ref":"d.author"}},
+            {"value":{"ref":"d.peer"}},
+            {"value":{"ref":"d.delivery"},"as":"response"},
+            {"value":{"ref":"m.delivery"},"as":"approval"},
+            {"value":{"ref":"d.first_signature"},"as":"exchange_ref"},
+            {"value":{"ref":"d.second_signature"},"as":"complete_ref"},
+            {"value":{"ref":"m.first_signature"},"as":"keys_ref"},
+            {"value":{"ref":"m.second_signature"},"as":"register_ref"},
+            {
+              "value": {
+                "fn": "printf",
+                "args": [
+                  {"literal":"£%,d.%02d · Completion %s"},
+                  ["/",{"ref":"p.price"},100],
+                  ["%",{"ref":"p.price"},100],
+                  {"fn":"date","args":[["*",{"ref":"p.due_day"},86400],{"literal":"unixepoch"}]}
+                ]
+              },
+              "as": "terms"
+            },
+            {
+              "value": {
+                "fn": "printf",
+                "args": [
+                  {"literal":"Lender £%,d · Buyer £%,d · Fees £%,d · Redemption £%,d · Proceeds £%,d"},
+                  ["/",{"ref":"s.lender"},100],
+                  ["/",{"ref":"s.buyer"},100],
+                  ["/",{"ref":"s.fees"},100],
+                  ["/",{"ref":"s.redemption"},100],
+                  ["/",{"ref":"s.proceeds"},100]
+                ]
+              },
+              "as": "balance"
+            }
+          ],
+          "from": {"ref":"clearance_plan","alias":"p"},
+          "joins": [
+            {"kind":"inner","source":{"ref":"active_deal","alias":"o"},"using":["case_id","revision"]},
+            {"kind":"inner","source":{"ref":"delivered_revision","alias":"d"},"using":["tenant","case_id","revision"]},
+            {"kind":"inner","source":{"ref":"delivered_revision","alias":"m"},"using":["tenant","case_id","revision","author","peer"]},
+            {"kind":"inner","source":{"ref":"settlement","alias":"s"},"using":["case_id","revision"]},
+            {
+              "kind": "inner",
+              "source": {"ref":"participant","alias":"b"},
+              "on": [
+                "and",
+                ["and",["=",{"ref":"b.case_id"},{"ref":"p.case_id"}],["=",{"ref":"b.role"},{"literal":"buyer"}]],
+                ["=",{"ref":"b.actor"},{"ref":"p.buyer"}]
+              ]
+            },
+            {
+              "kind": "inner",
+              "source": {"ref":"participant","alias":"v"},
+              "on": [
+                "and",
+                ["and",["=",{"ref":"v.case_id"},{"ref":"p.case_id"}],["=",{"ref":"v.role"},{"literal":"seller"}]],
+                ["=",{"ref":"v.actor"},{"ref":"p.seller"}]
+              ]
+            }
+          ],
+          "where": [
+            "and",
+            [
+              "and",
+              [
+                "and",
+                [
+                  "and",
+                  [
+                    "and",
+                    [
+                      "and",
+                      [
+                        "and",
+                        [
+                          "and",
+                          [
+                            "and",
+                            [
+                              "and",
+                              ["and",["=",{"ref":"d.task"},{"ref":"p.docx"}],["=",{"ref":"d.format"},{"literal":"docx"}]],
+                              ["=",{"ref":"m.task"},{"ref":"p.pmd"}]
+                            ],
+                            ["=",{"ref":"m.format"},{"literal":"pmd"}]
+                          ],
+                          ["=",{"ref":"p.price"},{"ref":"o.price_pence"}]
+                        ],
+                        [
+                          ">=",
+                          {
+                            "fn": "min",
+                            "args": [{"ref":"s.lender"},{"ref":"s.buyer"},{"ref":"s.fees"},{"ref":"s.redemption"},{"ref":"s.proceeds"},{"ref":"s.deposit"}]
+                          },
+                          0
+                        ]
+                      ],
+                      ["=",["+",{"ref":"s.lender"},{"ref":"s.buyer"}],["+",{"ref":"p.price"},{"ref":"s.fees"}]]
+                    ],
+                    ["<=",{"ref":"s.deposit"},["-",{"ref":"s.buyer"},{"ref":"s.fees"}]]
+                  ],
+                  ["=",["+",{"ref":"s.redemption"},{"ref":"s.proceeds"}],{"ref":"p.price"}]
+                ],
+                [
+                  "=",
+                  {
+                    "group": {
+                      "select": [{"value":{"fn":"count","args":[{"all":true}]}}],
+                      "from": {"ref":"matter_assignment","alias":"a"},
+                      "where": [
+                        "and",
+                        ["and",["=",{"ref":"a.case_id"},{"ref":"p.case_id"}],["=",{"ref":"a.tenant"},{"ref":"p.tenant"}]],
+                        ["in",{"ref":"a.actor"},[{"ref":"p.buyer"},{"ref":"p.seller"},{"ref":"p.agent"},{"ref":"d.author"},{"ref":"d.peer"}]]
+                      ]
+                    }
+                  },
+                  5
+                ]
+              ],
+              {
+                "not": {
+                  "exists": {
+                    "select": [{"value":1}],
+                    "from": {"ref":"payment_hold","alias":"h"},
+                    "where": [
+                      "and",
+                      ["and",["=",{"ref":"h.case_id"},{"ref":"p.case_id"}],["=",{"ref":"h.revision"},{"ref":"p.revision"}]],
+                      ["is",{"ref":"h.verification"},null]
+                    ]
+                  }
+                }
+              }
+            ],
+            {
+              "not": {
+                "exists": {
+                  "select": [{"value":1}],
+                  "from": {"ref":"completion_event","alias":"e"},
+                  "where": [
+                    "and",
+                    ["and",["=",{"ref":"e.case_id"},{"ref":"p.case_id"}],["=",{"ref":"e.revision"},{"ref":"p.revision"}]],
+                    ["=",{"ref":"e.event"},{"literal":"legal_escalation"}]
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "view": "clearance_ready",
+        "rows": {
+          "with": [
+            {
+              "name": "candidates",
+              "rows": {
+                "select": [
+                  {"value":{"ref":"c.*"}},
+                  {"value":{"ref":"a.actor"}},
+                  {
+                    "value": {
+                      "branches": [
+                        {"when":["=",{"ref":"a.actor"},{"ref":"c.peer"}],"then":{"literal":"respond"}},
+                        {"when":["in",{"ref":"a.actor"},[{"ref":"c.buyer"},{"ref":"c.seller"}]],"then":{"literal":"consent"}},
+                        {
+                          "when": {
+                            "exists": {
+                              "select": [{"value":1}],
+                              "from": {"ref":"completion_event","alias":"e"},
+                              "where": [
+                                "and",
+                                ["and",["=",{"ref":"e.case_id"},{"ref":"c.case_id"}],["=",{"ref":"e.revision"},{"ref":"c.revision"}]],
+                                ["=",{"ref":"e.event"},{"literal":"exchanged"}]
+                              ]
+                            }
+                          },
+                          "then": {"literal":"funds"}
+                        }
+                      ],
+                      "otherwise": {"literal":"clear"}
+                    },
+                    "as": "action"
+                  }
+                ],
+                "from": {"ref":"clearance_context","alias":"c"},
+                "joins": [{"kind":"inner","source":{"ref":"matter_assignment","alias":"a"},"using":["tenant","case_id"]}],
+                "where": ["in",{"ref":"a.actor"},[{"ref":"c.author"},{"ref":"c.peer"},{"ref":"c.buyer"},{"ref":"c.seller"}]]
+              }
+            }
+          ],
+          "select": [
+            {"value":{"ref":"tenant"}},
+            {"value":{"ref":"actor"}},
+            {"value":{"ref":"case_id"}},
+            {"value":{"ref":"revision"}},
+            {"value":{"ref":"action"},"as":"event"},
+            {
+              "value": {"match":{"ref":"action"},"branches":[{"when":{"literal":"respond"},"then":{"ref":"response"}}],"otherwise":{"ref":"approval"}},
+              "as": "evidence"
+            },
+            {
+              "value": [
+                "||",
+                {"ref":"terms"},
+                {
+                  "match": {"ref":"action"},
+                  "branches": [
+                    {"when":{"literal":"funds"},"then":["||",{"literal":" · "},{"ref":"balance"}]},
+                    {"when":{"literal":"consent"},"then":{"literal":" · Replacement date for conflicting schedules"}}
+                  ],
+                  "otherwise": {"literal":" · DOCX and PMD delivered"}
+                }
+              ],
+              "as": "summary"
+            }
+          ],
+          "from": {"ref":"candidates","alias":"c"},
+          "where": [
+            "and",
+            {
+              "not": {
+                "exists": {
+                  "select": [{"value":1}],
+                  "from": {"ref":"clearance_decision","alias":"x"},
+                  "where": [
+                    "and",
+                    [
+                      "and",
+                      ["and",["=",{"ref":"x.case_id"},{"ref":"c.case_id"}],["=",{"ref":"x.revision"},{"ref":"c.revision"}]],
+                      ["=",{"ref":"x.event"},{"ref":"c.action"}]
+                    ],
+                    ["=",{"ref":"x.actor"},{"ref":"c.actor"}]
+                  ]
+                }
+              }
+            },
+            {
+              "group": [
+                "or",
+                ["=",{"ref":"action"},{"literal":"respond"}],
+                {
+                  "exists": {
+                    "select": [{"value":1}],
+                    "from": {"ref":"clearance_decision","alias":"x"},
+                    "where": [
+                      "and",
+                      ["and",["=",{"ref":"x.case_id"},{"ref":"c.case_id"}],["=",{"ref":"x.revision"},{"ref":"c.revision"}]],
+                      [
+                        "=",
+                        {"ref":"x.event"},
+                        {
+                          "match": {"ref":"action"},
+                          "branches": [{"when":{"literal":"clear"},"then":{"literal":"respond"}},{"when":{"literal":"consent"},"then":{"literal":"clear"}}],
+                          "otherwise": {"literal":"consent"}
+                        }
+                      ]
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "trigger": "clearance_gate",
+        "timing": "before",
+        "event": "insert",
+        "on": "clearance_decision",
+        "actions": [
+          {
+            "select": [
+              {
+                "value": {
+                  "branches": [
+                    {
+                      "when": {
+                        "not": {
+                          "exists": {
+                            "select": [{"value":1}],
+                            "from": {"ref":"clearance_ready","alias":"r"},
+                            "where": [
+                              "and",
+                              [
+                                "and",
+                                [
+                                  "and",
+                                  [
+                                    "and",
+                                    ["and",["=",{"ref":"r.tenant"},{"ref":"NEW.tenant"}],["=",{"ref":"r.actor"},{"ref":"NEW.actor"}]],
+                                    ["=",{"ref":"r.case_id"},{"ref":"NEW.case_id"}]
+                                  ],
+                                  ["=",{"ref":"r.revision"},{"ref":"NEW.revision"}]
+                                ],
+                                ["=",{"ref":"r.event"},{"ref":"NEW.event"}]
+                              ],
+                              ["=",{"ref":"r.evidence"},{"ref":"NEW.evidence"}]
+                            ]
+                          }
+                        }
+                      },
+                      "then": {"raise":"ABORT","message":{"literal":"Clearance changed"}}
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "trigger": "clearance_fact",
+        "timing": "after",
+        "event": "insert",
+        "on": "clearance_decision",
+        "when": ["<>",{"ref":"NEW.event"},{"literal":"consent"}],
+        "actions": [
+          {
+            "insert": "shared_fact",
+            "values": [
+              [
+                {"ref":"NEW.case_id"},
+                {"ref":"NEW.revision"},
+                {
+                  "match": {"ref":"NEW.event"},
+                  "branches": [
+                    {"when":{"literal":"respond"},"then":{"literal":"seller_legal"}},
+                    {"when":{"literal":"clear"},"then":{"literal":"buyer_legal"}},
+                    {"when":{"literal":"funds"},"then":{"literal":"confirmed_funds"}}
+                  ]
+                },
+                {"ref":"NEW.evidence"}
+              ]
+            ]
+          },
+          {
+            "update": "completion_calendar",
+            "set": [{"field":"reached","value":1}],
+            "where": [
+              "and",
+              ["and",["=",{"ref":"NEW.event"},{"literal":"funds"}],["=",{"ref":"case_id"},{"ref":"NEW.case_id"}]],
+              ["=",{"ref":"revision"},{"ref":"NEW.revision"}]
+            ]
+          },
+          {
+            "insert": "matter_mandate",
+            "rows": {
+              "select": [
+                {"value":{"ref":"tenant"}},
+                {"value":{"ref":"author"}},
+                {"value":{"ref":"case_id"}},
+                {"value":{"ref":"revision"}},
+                {"value":{"literal":"completed"}},
+                {"value":{"ref":"complete_ref"}}
+              ],
+              "from": {"ref":"clearance_context"},
+              "where": [
+                "and",
+                ["and",["=",{"ref":"NEW.event"},{"literal":"funds"}],["=",{"ref":"case_id"},{"ref":"NEW.case_id"}]],
+                ["=",{"ref":"revision"},{"ref":"NEW.revision"}]
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "trigger": "agreed_date",
+        "timing": "after",
+        "event": "insert",
+        "on": "clearance_decision",
+        "when": [
+          "and",
+          ["=",{"ref":"NEW.event"},{"literal":"consent"}],
+          [
+            "=",
+            {
+              "group": {
+                "select": [{"value":{"fn":"count","args":[{"all":true}]}}],
+                "from": {"ref":"clearance_decision"},
+                "where": [
+                  "and",
+                  ["and",["=",{"ref":"case_id"},{"ref":"NEW.case_id"}],["=",{"ref":"revision"},{"ref":"NEW.revision"}]],
+                  ["=",{"ref":"event"},{"literal":"consent"}]
+                ]
+              }
+            },
+            2
+          ]
+        ],
+        "actions": [
+          {
+            "insert": "completion_calendar",
+            "rows": {
+              "select": [{"value":{"ref":"case_id"}},{"value":{"ref":"revision"}},{"value":{"ref":"due_day"}},{"value":0}],
+              "from": {"ref":"clearance_context"},
+              "where": ["and",["=",{"ref":"case_id"},{"ref":"NEW.case_id"}],["=",{"ref":"revision"},{"ref":"NEW.revision"}]]
+            }
+          },
+          {
+            "update": "participant",
+            "set": [
+              {
+                "field": ["earliest","latest"],
+                "value": {
+                  "group": {
+                    "select": [{"value":{"ref":"due_day"}},{"value":{"ref":"due_day"}}],
+                    "from": {"ref":"clearance_plan"},
+                    "where": ["and",["=",{"ref":"case_id"},{"ref":"NEW.case_id"}],["=",{"ref":"revision"},{"ref":"NEW.revision"}]]
+                  }
+                }
+              }
+            ],
+            "where": ["=",{"ref":"case_id"},{"ref":"NEW.case_id"}]
+          },
+          {
+            "insert": "matter_mandate",
+            "rows": {
+              "select": [
+                {"value":{"ref":"tenant"}},
+                {"value":{"ref":"author"}},
+                {"value":{"ref":"case_id"}},
+                {"value":{"ref":"revision"}},
+                {"value":{"literal":"exchanged"}},
+                {"value":{"ref":"exchange_ref"}}
+              ],
+              "from": {"ref":"clearance_context"},
+              "where": ["and",["=",{"ref":"case_id"},{"ref":"NEW.case_id"}],["=",{"ref":"revision"},{"ref":"NEW.revision"}]]
+            }
+          }
+        ]
+      },
+      {
+        "trigger": "current_clearance",
+        "timing": "before",
+        "event": "insert",
+        "on": "matter_decision",
+        "when": {
+          "exists": {
+            "select": [{"value":1}],
+            "from": {"ref":"clearance_plan"},
+            "where": ["and",["=",{"ref":"case_id"},{"ref":"NEW.case_id"}],["=",{"ref":"revision"},{"ref":"NEW.revision"}]]
+          }
+        },
+        "actions": [
+          {
+            "select": [
+              {
+                "value": {
+                  "branches": [
+                    {
+                      "when": {
+                        "not": {
+                          "exists": {
+                            "select": [{"value":1}],
+                            "from": {"ref":"clearance_context","alias":"c"},
+                            "joins": [{"kind":"inner","source":{"ref":"completion_calendar","alias":"k"},"using":["case_id","revision","due_day"]}],
+                            "where": [
+                              "and",
+                              [
+                                "and",
+                                [
+                                  "and",
+                                  [
+                                    "and",
+                                    ["and",["=",{"ref":"c.case_id"},{"ref":"NEW.case_id"}],["=",{"ref":"c.revision"},{"ref":"NEW.revision"}]],
+                                    ["=",{"ref":"c.tenant"},{"ref":"NEW.tenant"}]
+                                  ],
+                                  [
+                                    "=",
+                                    {"ref":"NEW.actor"},
+                                    {"match":{"ref":"NEW.event"},"branches":[{"when":{"literal":"keys_released"},"then":{"ref":"c.agent"}}],"otherwise":{"ref":"c.author"}}
+                                  ]
+                                ],
+                                [
+                                  "=",
+                                  {"ref":"NEW.evidence"},
+                                  {
+                                    "match": {"ref":"NEW.event"},
+                                    "branches": [
+                                      {"when":{"literal":"exchanged"},"then":{"ref":"c.exchange_ref"}},
+                                      {"when":{"literal":"completed"},"then":{"ref":"c.complete_ref"}},
+                                      {"when":{"literal":"keys_released"},"then":{"ref":"c.keys_ref"}},
+                                      {"when":{"literal":"registered"},"then":{"ref":"c.register_ref"}}
+                                    ]
+                                  }
+                                ]
+                              ],
+                              [
+                                "=",
+                                {
+                                  "group": {
+                                    "select": [{"value":{"fn":"count","args":[{"all":true}]}}],
+                                    "from": {"ref":"clearance_decision","alias":"x"},
+                                    "where": [
+                                      "and",
+                                      ["and",["=",{"ref":"x.case_id"},{"ref":"c.case_id"}],["=",{"ref":"x.revision"},{"ref":"c.revision"}]],
+                                      ["=",{"ref":"x.event"},{"literal":"consent"}]
+                                    ]
+                                  }
+                                },
+                                2
+                              ]
+                            ]
+                          }
+                        }
+                      },
+                      "then": {"raise":"ABORT","message":{"literal":"Settlement clearance changed"}}
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "trigger": "next_mandate",
+        "timing": "after",
+        "event": "insert",
+        "on": "completion_event",
+        "when": ["in",{"ref":"NEW.event"},[{"literal":"completed"},{"literal":"keys_released"}]],
+        "actions": [
+          {
+            "insert": "matter_mandate",
+            "rows": {
+              "select": [
+                {"value":{"ref":"tenant"}},
+                {
+                  "value": {"match":{"ref":"NEW.event"},"branches":[{"when":{"literal":"completed"},"then":{"ref":"agent"}}],"otherwise":{"ref":"author"}}
+                },
+                {"value":{"ref":"case_id"}},
+                {"value":{"ref":"revision"}},
+                {
+                  "value": {
+                    "match": {"ref":"NEW.event"},
+                    "branches": [{"when":{"literal":"completed"},"then":{"literal":"keys_released"}}],
+                    "otherwise": {"literal":"registered"}
+                  }
+                },
+                {
+                  "value": {
+                    "match": {"ref":"NEW.event"},
+                    "branches": [{"when":{"literal":"completed"},"then":{"ref":"keys_ref"}}],
+                    "otherwise": {"ref":"register_ref"}
+                  }
+                }
+              ],
+              "from": {"ref":"clearance_context"},
+              "where": ["and",["=",{"ref":"case_id"},{"ref":"NEW.case_id"}],["=",{"ref":"revision"},{"ref":"NEW.revision"}]]
+            }
+          }
+        ]
+      },
+      {
+        "trigger": "enquiry_notice",
+        "timing": "after",
+        "event": "insert",
+        "on": "delivery_receipt",
+        "actions": [
+          {
+            "insert": "matter_notice",
+            "replace": true,
+            "rows": {
+              "select": [
+                {"value":{"ref":"tenant"}},
+                {"value":{"ref":"case_id"}},
+                {"value":{"ref":"revision"}},
+                {
+                  "value": {
+                    "branches": [
+                      {
+                        "when": {
+                          "exists": {
+                            "select": [{"value":1}],
+                            "from": {"ref":"clearance_context","alias":"c"},
+                            "where": ["and",["=",{"ref":"c.case_id"},{"ref":"p.case_id"}],["=",{"ref":"c.revision"},{"ref":"p.revision"}]]
+                          }
+                        },
+                        "then": {"literal":"Both signed revisions delivered. The seller’s conveyancer can answer the evidence enquiry."}
+                      }
+                    ],
+                    "otherwise": {"literal":"Evidence enquiry open. Waiting for both signed revisions and delivery receipts."}
+                  }
+                }
+              ],
+              "from": {"ref":"clearance_plan","alias":"p"},
+              "where": ["in",{"ref":"NEW.task"},[{"ref":"p.docx"},{"ref":"p.pmd"}]]
+            }
+          }
+        ]
+      },
+      {
+        "trigger": "decision_notice",
+        "timing": "after",
+        "event": "insert",
+        "on": "clearance_decision",
+        "actions": [
+          {
+            "insert": "matter_notice",
+            "replace": true,
+            "values": [
+              [
+                {"ref":"NEW.tenant"},
+                {"ref":"NEW.case_id"},
+                {"ref":"NEW.revision"},
+                {
+                  "match": {"ref":"NEW.event"},
+                  "branches": [
+                    {"when":{"literal":"respond"},"then":{"literal":"Evidence received. The buyer’s conveyancer will review the response."}},
+                    {
+                      "when": {"literal":"clear"},
+                      "then": {"literal":"Evidence approved. The proposed dates conflict. Both parties must agree to a replacement date."}
+                    },
+                    {"when":{"literal":"funds"},"then":{"literal":"Simulated funds confirmed. Awaiting completion."}},
+                    {
+                      "when": {"literal":"consent"},
+                      "then": {
+                        "branches": [
+                          {
+                            "when": [
+                              "=",
+                              {
+                                "group": {
+                                  "select": [{"value":{"fn":"count","args":[{"all":true}]}}],
+                                  "from": {"ref":"clearance_decision"},
+                                  "where": [
+                                    "and",
+                                    ["and",["=",{"ref":"case_id"},{"ref":"NEW.case_id"}],["=",{"ref":"revision"},{"ref":"NEW.revision"}]],
+                                    ["=",{"ref":"event"},{"literal":"consent"}]
+                                  ]
+                                }
+                              },
+                              2
+                            ],
+                            "then": {"literal":"Both parties authorised exchange. Awaiting the buyer’s conveyancer."}
+                          }
+                        ],
+                        "otherwise": {"literal":"One party has agreed. Waiting for the second authorisation."}
+                      }
+                    }
+                  ]
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "trigger": "milestone_notice",
+        "timing": "after",
+        "event": "insert",
+        "on": "completion_event",
+        "when": ["in",{"ref":"NEW.event"},[{"literal":"exchanged"},{"literal":"completed"},{"literal":"keys_released"},{"literal":"registered"}]],
+        "actions": [
+          {
+            "insert": "matter_notice",
+            "replace": true,
+            "rows": {
+              "select": [
+                {"value":{"ref":"tenant"}},
+                {"value":{"ref":"case_id"}},
+                {"value":{"ref":"revision"}},
+                {
+                  "value": {
+                    "match": {"ref":"NEW.event"},
+                    "branches": [
+                      {"when":{"literal":"exchanged"},"then":{"literal":"Contracts exchanged. Awaiting simulated funds and completion day."}},
+                      {"when":{"literal":"completed"},"then":{"literal":"Sale completed. The estate agent can release the keys."}},
+                      {"when":{"literal":"keys_released"},"then":{"literal":"Keys released. Awaiting simulated registration."}}
+                    ],
+                    "otherwise": {"literal":"Simulated registration has been recorded."}
+                  }
+                }
+              ],
+              "from": {"ref":"clearance_plan"},
+              "where": ["and",["=",{"ref":"case_id"},{"ref":"NEW.case_id"}],["=",{"ref":"revision"},{"ref":"NEW.revision"}]]
+            }
+          }
+        ]
+      },
+      {"transaction":"commit"}
+    ]
+  }
+}

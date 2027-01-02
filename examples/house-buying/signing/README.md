@@ -1,6 +1,6 @@
 # Two-party tracked document review
 
-Install assignments.sql in the case coordinator after membership.sql.
+Install the assignments migration in the case coordinator after the portfolio membership migration.
 The operator provisions an immutable assignment for the original and
 reviewed DOCX or PMD hashes at the accepted offer revision. The signers need
 current matter assignments. A pending offer, exchange, withdrawal,
@@ -35,7 +35,7 @@ route and artifact_upload.revision.record to revision_record. Keep
 both out of public aliases. Bind artifact_read to the separate verified
 publication directory with the original files. Configure revision.mirrors for separate read-only signer mounts and seed only the originals there. The normal
 PMD submission routes remain separate. See the
-[test profile](../../../sdk/tests/fixtures/house-review/bindings.json).
+[workspace binding declarations](../../../sdk/tests/fixtures/house-review/bindings.json).
 Only the author can import the reviewed file. Neither party can read a
 reviewed file until the import is recorded. Neither can use these routes
 once their part of the task has ended.

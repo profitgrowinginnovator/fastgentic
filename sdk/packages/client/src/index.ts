@@ -646,6 +646,53 @@ export class FastgenticClient {
       expires: result.expires_unix_ms,
     };
   }
+  /** Installed synthetic sessions accept only controls for the current revision. */
+  async rehearsal(
+    request: {
+      op: "join" | "start" | "interactive" | "pause" | "resume" | "choose";
+      revision?: number;
+      choice?: number;
+    },
+    signal?: AbortSignal,
+  ) {
+    const v = await this.postJson("rehearsal", request, signal);
+    if (
+      !record(v) ||
+      !Number.isSafeInteger(v.revision) ||
+      !Number.isSafeInteger(v.index) ||
+      Number(v.revision) < 0 ||
+      Number(v.index) < 0 ||
+      Number(v.index) > 64 ||
+      typeof v.phase !== "string" ||
+      ![
+        "ready",
+        "starting",
+        "active",
+        "held",
+        "complete",
+        "paused",
+        "resuming",
+        "pausing",
+        "stopped",
+      ].includes(v.phase) ||
+      typeof v.interactive !== "boolean" ||
+      typeof v.busy !== "boolean" ||
+      !Array.isArray(v.history) ||
+      !v.history.every((t) => typeof t === "string") ||
+      (v.hold !== null && typeof v.hold !== "string")
+    )
+      throw new FastgenticError("Invalid rehearsal receipt");
+    return {
+      revision: Number(v.revision),
+      index: Number(v.index),
+      phase: v.phase,
+      interactive: v.interactive,
+      busy: v.busy,
+      history: v.history as string[],
+      hold: v.hold ?? undefined,
+    };
+  }
+
   async identity(signal?: AbortSignal): Promise<string> {
     const reply = await this.postJson("whoami", {}, signal);
     if (

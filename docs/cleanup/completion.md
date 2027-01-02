@@ -1,6 +1,13 @@
 # PC-16 and PC-17 remaining acceptance work
 
-## Current priority · 29 December 2026
+## Local decisions
+
+The owner accepted current performance for PC-16 on 30 December 2026 and
+[PC-17](../evidence/PR-PC-17.md#local-acceptance) on 2 January 2027.
+The planning rows below are historical. PC-20 retains live customer
+and operator verification.
+
+## Previous priority · 29 December 2026
 
 The owner parked benchmarking. P1–P7 and the benchmark environment work in
 X3 are on hold. No performance gate has been passed or waived by that
@@ -34,22 +41,19 @@ external inputs and two require owner decisions.
   assignment discovery, signed diagnostics and in-app recovery. The signed
   Network inference and Travel supplier crash checks use separate source
   fixtures. See the [local controls](../evidence/PR-PC-16.md#local-authorization-and-recovery-qualification--29-december-2026).
-- PC-17 has 137 historical SQL dispositions after three retirements. Compare
-  callers before counting migrations. Unattended pickup with both firm tabs
-  closed, original-document authority through rollback, JSON activation and
-  final visual acceptance remain separate from simulation.
+- PC-17 has 133 active SQL files after seven retirements. Compare
+  callers before counting migrations. [Browserless pickup and revocation](../evidence/PR-PC-17.md#h4--installed-worker-revocation-and-restart) passed for enrolled submissions. The owner accepted the 101 displayed screens. The [package inventory](../evidence/pc17/package-sql.tsv) identifies 47 retained SQL files used by the installed packages.
 - [Mac startup results](../evidence/pc16-17-performance/parallel/README.md)
   cover 20 successful starts. The matched full-workflow baseline, container,
   internal phase timings and independent reproduction are still required.
   Docker reported ARM64, eight CPUs and 12,792,967,168 bytes on 29 December.
   The local benchmark directory lacked native Linux PMD. The available
   webchat PMD is a macOS executable.
-- Real data and endpoint exercises remain subject to the separate PC-20
-  decision below. No scope transfer, gate waiver or publication is implied.
+- The approved PC-20 transfer below is limited to PC-17 real customer and operator verification.
 
 ## Original estimates
 
-Both milestones are open. Assessment follows [cleanup and controls](README.md)
+The original assessment covered two open milestones. It follows [cleanup and controls](README.md)
 at 00d54236. This is the original plan. See [qualification progress](qualification.md) for subsequent results.
 The estimates are focused engineering time for one bounded change and its
 targeted check. Waiting for hardware, review, external services or approvals
@@ -70,7 +74,7 @@ The 59 h 15 min estimate includes the conditional 60-minute P6 repair. It is a p
 ## Evidence and test conventions
 
 - **N** means [PC-16 evidence](../evidence/PR-PC-16.md), especially installed peers, 33-device readback, supplier response loss, independent decisions and the 28 December recovery rerun. [Brief](../../prs/done/PC-16-network-travel.md) lines 22–81. Independent publication and owner gallery approval stand. Reuse the installed runs on 4d4532a4 and the current 12 restored paths per app.
-- **H** means [PC-17 evidence](../evidence/PR-PC-17.md), especially installed sale rehearsal, five-role recovery, scoped sale packages and two human participants. [Brief](../../prs/PRs/PC-17-house-buying.md) lines 12–194. Retain manual, interactive and earlier hands-free results. Simulation confirms fictional receipt paths. It cannot establish that a delegated worker will process new work with its tab closed.
+- **H** means [PC-17 evidence](../evidence/PR-PC-17.md), especially installed sale rehearsal, five-role recovery, scoped sale packages and two human participants. [Brief](../../prs/done/PC-17-house-buying.md) lines 12–194. Retain manual, interactive and earlier hands-free results. Simulation confirms fictional receipt paths. It cannot establish that a delegated worker will process new work with its tab closed.
 - **S** means the [shared capability matrix](../../prs/PC-15.5-CAPABILITIES.md). A–C and E–J apply to both. D is mandatory for PC-17. For each row compare the full linked assertion, including denial and crash paths, against the actual installed package. Reuse valid passing cases with matching inputs and add only missing assertions. Never infer missing product code solely from missing proof.
 - **P** means the [installed measurements](../evidence/pc16-17-performance/parallel/README.md), [older Linux results](../evidence/pc16-17-performance/README.md) and cleanup controls. A different install, workload or cache state cannot establish a speedup.
 - **L** means `node scripts/check-migration-inventory.mjs --statement-callers`. **R** means `cargo test --locked -p fastgentic-compiler --test records_catalog`. **F** means `cargo test --locked -p fastgentic-compiler --test flow_rules`. **Q** means `node --test scripts/orchestration/retirements.test.mjs`. **J(app)** means the exact [signed package command](../evidence/pc16-17-performance/parallel/journeys/README.md#reproduction) with that descriptor and fresh synthetic home. Use FASTGENTIC_TEST_INTERACTIVE=1 for assisted unless stated otherwise.
@@ -114,8 +118,8 @@ Use the [21-row ledger](../evidence/pc16/legacy.tsv) and [packaging changes](../
 
 ## PC-17 domain work
 
-The original 140 SQL files include three reviewed retirements. The remaining
-137 are divided below. These are historical obligations even where the current
+The original 140 SQL files include seven reviewed retirements. The remaining
+133 are divided below. These are historical obligations even where the current
 signed workflow already works. For H8–H17 compare each old statement with its
 current JSON operation first. Where already equivalent, change only tests,
 caller references and the ledger. Apply the same scenarios to manual and
@@ -131,21 +135,21 @@ digital policies with equivalent starting facts and one unchanged SDK digest.
 | H6 proof 75 | H house-auto-delivery.mjs, house-supervised-receiver.mjs and journal-revocation.mjs. Crash either side of receipt journalling. Compare independent receiver and original artifacts. | T(H6). Exactly one acknowledged original per version. Unknown outcomes reconcile before retry, revoked credentials fail. | H5 |
 | H7 proof 75 | H local findings and gift handoff. Exercise live scoped retrieval, private declaration and changed evidence under each firm's own identity. | T(H7). Exact version and passage cited, superseded findings invalid, uncertain evidence escalates, zero model signatures, exchange authorisations or money movements. | H4, S7 |
 | H8 proof 60 | S D and compiler records. Exercise partial uniqueness and atomic status audit with competing assignment and reservation keys. | T(H8) + R. One winner per scope, successor after closure, old rows retained, failed transition changes neither state nor audit. | S2, two unrelated signed consumers |
-| H9 code 75 | Portfolio 37, first slice. Redirect membership, workspace, matter detail, pagination and price callers, including the three grantless detail probes. | T(H9) + L. Equal role views, pagination, prices and denials at each revision. | H1, S3, S6 |
+| H9 code 75 | Portfolio 34, first slice. Redirect membership, workspace, matter detail, pagination and price callers. [Three ungranted readers retired](portfolio-retirement.md). | T(H9) + L. Equal role views, pagination, prices and denials at each revision. | H1, S3, S6 |
 | H10 code 75 | Portfolio second slice. Replace document assets, submissions, publication, review and approval paths with reviewed records and artifact references. | T(H10) + L. Each operation and receipt matches the historical projection and H5 hashes. | H5, H9 |
-| H11 code 60 | Portfolio last slice. Bind settlement tasks and check, apply and result to current approvals and input digests. | T(H11) + L. One simulated settlement on replay and restart. Changed inputs stop before effects. All 37 accounted for. | H8–H10 |
+| H11 code 60 | Portfolio last slice. Bind settlement tasks and check, apply and result to current approvals and input digests. | T(H11) + L. One simulated settlement on replay and restart. Changed inputs stop before effects. All 34 remaining paths accounted for. | H8–H10 |
 | H12 code 75 | Coordinator 42, first slice. Replace schema, case opening, instruction, proposal, acceptance and supersession callers. | T(H12) + F. One correlated sale, current proposal only, both firm instructions retained. | H3, H8 |
 | H13 code 75 | Coordinator second slice. Migrate legal checks, blockers, case status, fraud, escalation, payee, date and withdrawal transitions. | T(H13). No advance through disputed dates, failed checks, withdrawal or fraud hold. Replay preserves the latest valid owner. | H12 |
 | H14 code 75 | Coordinator last slice. Bind funds, reconciliation, exchange, completion, registration and keys to signed events. | T(H14) + L. Ordered receipt chain, no duplicate effect, all 42 paths mapped. | H11, H13, S5 |
 | H15 code 75 | Buyer funding 17 and knowledge 3. Retire duplicate preparation and review callers after scoped declaration and evidence parity. | T(H15) + L. All 20 mapped, matching minor units, private evidence stays with buyer firm, readiness alone crosses boundary. | H7, S6 |
 | H16 code 75 | Seller firm 17 and clearance 5. Replace statement preparation and clearance callers and test cursor restoration. | T(H16) + L. All 22 mapped, equivalent proceeds, clearance and holder grants after replay. | H8, H13 |
-| H17 code 75 | Signing 12 and portal 4. Redirect remaining mutable signing and private portal projections to shared queues, attestations and JSON-render. | T(H17) + L. All 16 accounted for, original signatures verify through rollback. No bespoke production portal. | H5–H6, H16 |
+| H17 code 75 | Signing 12 and portal 3. Redirect remaining mutable signing and private portal projections to shared queues, attestations and JSON-render. | T(H17) + L. All 15 accounted for, original signatures verify through rollback. No bespoke production portal. | H5–H6, H16 |
 | H18 proof 90 | H synthetic recovery and sdk/tests/house-upgrade.mjs. Rehearse export, scoped import, replay and rollback with original documents, histories, waits and bindings from each pinned walkthrough. | T(H18). Identical rows, references, ordered events, buyer and seller histories and pending approvals. No unknown ownership inferred. | H9–H17, S8 |
 | H19 proof 75 | H activation fixture. Change checklist, field, policy, task UI and subscription by JSON only. Activate one mode while the other and a pending wait remain pinned. | T(H19). New release handles new case, old release resumes wait, invalid update rolls back. Same host, gateway and frontend hashes. | H18, S2 |
 | H20 code 75 | Federation, prepared worker and old task engine callers. Port unique authority, handoff, enquiry and parallel pin assertions. Remove cleared duplicate launchers, relays and screens only after reviewed recovery. | T(H20) + L + Q. No required manual bootstrap, dedicated runtime or parallel writable workforce. Every retained path has owner and exit. | H18, X1 or approved retention |
 | H21 proof 75 | H and current 520/593 and 266/343 execution/effect observations. Diff role-by-role outcomes, signed policy pins, blocked actions, grants, tool traces and audit against contextual 208/275. | J(house-buying) + J(house-buying-assisted) + T(H21). Same permitted outcome through registration, explain every count delta. Real model and independent signatures where required. Synthetic funds explicitly labelled. | H3–H7, H19–H20 |
 | H22 proof 60 | H activation captures and README. Fill missing real phone buyer/seller, professional, cross-party handoff, error, empty, loading and reconnect states in both themes. Verify docs and remove invite data. | T(H22) + `npm --prefix sdk test`. Both CLI walkthroughs reproducible, unchanged renderer, accessibility and visual budgets pass for both modes. | H21, approved design. Any new UI requires prototype approval first. |
-| H23 owner 30 | Existing prototype, control and layout approvals cover narrower scopes. Present final working gallery and compare both policies. | Review H22 captures and record decision against digests. Explicit acceptance required. | Owner |
+| H23 reviewed | [Owner acceptance](../evidence/PR-PC-17.md#h22h23--owner-review-of-working-screens--30-december-2026) covers 40 homes and 61 sale images. | Preserve exact hashes. Additional states or changed screens require their own review. | Owner |
 
 ## Performance and external gates
 
@@ -164,10 +168,10 @@ digital policies with equivalent starting facts and one unchanged SDK digest.
 | Z1 proof 45 | Dependency acceptance and governance. Reconcile PC-11 through PC-15.5, all S rows, ADRs, licences, WIT, security and current ledgers with exact input hashes per milestone. | L + `cargo fmt --all --check` + `python3 scripts/check-native-boundary.py` + `python3 scripts/audit-source.py` and applicable locked test and Clippy commands from .github/workflows/quality-security.yml. Zero unexplained failures or unowned retained paths. | Applicable domain, performance and external gates |
 | Z2 owner 30 | Independent acceptance for each final head remains open. Update both evidence reports and obtain review of all six constitution questions, rollback and remaining risks. | `git diff --check b83c57a2 HEAD` plus independent signed-off evidence review. Both local decisions recorded before any push. | Z1, H23, owner decisions and applicable protected delivery gates |
 
-**Proposed PC-20 transfer for owner decision only.** Move the real customer
-portion of X1 and production endpoint exercise of X2 to PC-20. Until approved
-they remain open here. Keep synthetic recovery, scoped protection, real local
-inference, approved test adapters, signed publication evidence and matched
-performance in these milestones. Never remove the last real-data recovery path
-on the strength of a synthetic import. PC-17 does not depend on PC-16.
-No new release, deployment, merge or GitHub push is part of this report.
+**PC-17 transfer approved on 30 December 2026.** The owner moved only
+the real customer portion of X1 and the real operator endpoint exercise
+of X2 for house buying to [PC-20](../../prs/PRs/PC-20-cutover.md).
+Keep the last real-data recovery path and original signed installations.
+Synthetic recovery, scoped protection, real local inference, test adapters
+and signed publication evidence remain in PC-17. Performance benchmarking
+remains deferred. PC-16's accepted scope is unchanged.

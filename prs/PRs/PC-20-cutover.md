@@ -23,6 +23,22 @@ Full PC-00 inventory and migration matrix, existing RD-15/16 and new gates, depe
 
 ## Acceptance criteria (all applicable mandatory)
 
+### House-buying customer and operator verification
+
+The [owner-approved transfer](../../docs/cleanup/completion.md#performance-and-external-gates)
+covers the external parts of X1 and X2 for PC-17. These checks precede
+real cutover. Approval to transfer work grants no access to customer data.
+
+- [ ] Have the data owner independently review the mapping and digest for
+  historical ownership, tenants and operator grants. Rehearse export,
+  import and rollback on private read-only source copies. Quarantine
+  ambiguous records. Verify original document hashes, pending decisions
+  and signed history before retiring any final recovery path.
+- [ ] Exercise approved endpoints with separately operated firm infrastructure,
+  protected inference and scoped credentials. Record redacted authenticated
+  traces and denial on missing or revoked permissions. Make no real transfers,
+  bookings or changes to business records.
+
 ### Mandatory private deployment exercise
 
 - [ ] Before production, the deployment operator must complete the

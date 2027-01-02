@@ -25,6 +25,10 @@ for (const { path, prior, hash } of current.compatibilityReaders) {
   assert.ok(!known.has(path) && prior !== hash, path);
   known.set(path, { path, prior, hash, kind: "embedded SQL or driver" });
 }
+for (const { path, prior, hash, kind } of current.consolidatedSql) {
+  assert.ok(!known.has(path) && prior !== hash && ["schema", "statement"].includes(kind), path);
+  known.set(path, { path, prior, hash, kind });
+}
 for (const { path, base, hash, reason } of current.packaging) {
   const prior = inventory.changed.find((entry) => entry.path === path);
   assert.ok(prior && prior.hash === base && base !== hash && reason, path);
@@ -39,8 +43,13 @@ for (const row of ledger) {
   const [path, prior, , kind] = row.split("\t");
   const removal = retired.get(path);
   if (removal) {
-    if (kind === "statement") {
+    if (kind === "statement" || kind === "schema") {
       assert.ok(path.endsWith(".sql"), path);
+      if (removal.input !== undefined) {
+        assert.equal(removal.input,known.get(path)?.hash ?? prior,path);
+        assert(removal.replacement.includes("docs/evidence/pc17/record-plans.tsv"),path);
+        known.delete(path);
+      } else assert.equal(kind,"statement");
       retiredStatements.add(path);
     } else assert.equal(kind, "embedded SQL or driver");
     assert.equal(removal.base, prior);
@@ -187,7 +196,7 @@ console.log(
 );
 
 // Match exact grants in the same authoring directory. Capability names
-// alone are ambiguous: settlement_open grants sql:settlement_check.
+// alone are ambiguous: operation names can differ from provider grants.
 const bindings = new Map();
 for (const path of tracked) {
   if (!path.startsWith("examples/house-buying/") || !path.endsWith(".json"))
@@ -204,46 +213,26 @@ for (const path of tracked) {
   }
 }
 const statements = buckets.get("PC-17").filter((p) => p.includes("/statements/"));
-const portfolio = "examples/house-buying/portfolio/";
-const probes = new Map([
-  ["matter_detail", "workspace-entry-check.mjs"],
-  ["matter_detail_sale", "settlement-check.mjs"],
-  ["matter_detail_tasks", "document-publication-check.mjs"],
-]);
-for (const [name, file] of probes) {
-  const source = read(portfolio + file);
-  assert.ok(
-    source.includes('source("./statements/' + name + '.sql")') ||
-      source.includes('query("' + name + '")'),
-    "Recheck portfolio probe " + file,
-  );
-}
 for (const path of retiredStatements) {
   assert(!bindings.has(path), "Retired statement has an active grant " + path);
 }
 assert.deepEqual(
   statements.filter((path) => !bindings.has(path)).sort(),
-  [...probes.keys()].map((name) => portfolio + "statements/" + name + ".sql").sort(),
+  [],
   "Reconcile house-buying SQL permissions and dynamic callers before retirement",
 );
 if (process.argv.includes("--statement-callers")) {
   for (const path of statements.slice().sort()) {
-    const id = path.split("/").at(-1).slice(0, -4);
-    const callers = bindings.get(path) ??
-      (probes.has(id) ? [portfolio + probes.get(id)] : ["dynamic discovery unresolved"]);
+    const callers = bindings.get(path);
     console.log(path, callers.join(","));
   }
 }
 console.log("PC-17 statements with local SQL grants", statements.filter((p) => bindings.has(p)).length);
 
 const suites = verifyRetirements(tracked, current.retired, JSON.parse(read("docs/cleanup/retirement-reviews.json")));
+suites.add("scripts/check-coordinator-recovery.mjs");
 for (const runner of suites)
-  execFileSync(process.execPath, [runner], { stdio: "inherit", timeout: 180000 });
-
-execFileSync(process.execPath, ["scripts/check-portfolio-upgrade.mjs"], {
-  stdio: "inherit",
-  timeout: 30000,
-});
+  execFileSync(process.execPath, [runner], { stdio: "inherit", timeout: runner === "scripts/check-coordinator-recovery.mjs" ? 30000 : 180000 });
 
 // Reconcile the original house ledger without maintaining a second copy.
 // Historical discovery roots are evidence, not proof of a current caller.
@@ -263,10 +252,9 @@ if (process.argv.includes("--house-dispositions")) {
     }
     assert(remaining.delete(path), path);
     const grant = bindings.get(path);
-    const probe = probes.get(path.split("/").pop().slice(0, -4));
-    const caller = grant?.join(",") ?? (probe ? portfolio + probe : discovery);
+    const caller = grant?.join(",") ?? discovery;
     assert(caller?.trim(), path);
-    rows.push([path, grant ? "grant" : probe ? "probe" : "historical-discovery", caller]);
+    rows.push([path, grant ? "grant" : "historical-discovery", caller]);
   }
   assert.equal(remaining.size, 0);
   assert.equal(rows.length, 140, "Reconcile original PC-17 transfer");

@@ -1,5 +1,10 @@
+import plans from "../../sdk/tests/house-record-plan.cjs";
+import { installTransitions } from "../../sdk/tests/record-transitions.mjs";
+import { installEvents } from "../../sdk/tests/record-events.mjs";
+import { installReceipts } from "../../sdk/tests/record-receipts.mjs";
 import {
   cpSync,
+  existsSync,
   copyFileSync,
   mkdirSync,
   mkdtempSync,
@@ -16,14 +21,13 @@ import { assets, native, read, release, write } from "../travel/runtime.mjs";
 
 // Export flattens source modules. Keep the compiler's 64 KiB per-file
 // contract and rebuild solely from exported data, including dependency pins.
-async function rebuildExport(dir) {
+async function rebuildExport(dir, derived) {
   const bytes = readFileSync(join(dir, "canonical.json"));
   const build = (source) =>
     native("fastgentic", ["build", source, "-o", "roundtrip.wasm"], {
       cwd: dir,
     });
   const limit = 65536;
-  if (bytes.length <= limit) return build("canonical.json");
 
   // Number conversion rounds signed 64-bit schema bounds. Preserve each
   // numeric token so the registered contracts and resulting WASM stay exact.
@@ -32,6 +36,15 @@ async function rebuildExport(dir) {
     (_, value, context) =>
       typeof value === "number" ? JSON.rawJSON(context.source) : value,
   );
+  // Re-derive compiler-owned contracts from the pinned definitions. Keep
+  // explicit grants and dependency pins. The caller requires byte equality
+  // with the original signed WASM before installing either profile.
+  for (const cap of Object.values(capabilities)) {
+    if (!derived.has(cap.kind)) continue;
+    delete cap.input_schema;
+    delete cap.output_schema;
+    delete cap.effects;
+  }
   const scratch = mkdtempSync(join(dir, "rebuild-"));
   try {
     const modules = [];
@@ -63,6 +76,8 @@ export async function deployFirm(
   tenant,
   identities,
   configureInfrastructure,
+  filters,
+  eventPlans = {},
 ) {
   dir = resolve(dir);
   await native("fastgentic", ["init", dir]);
@@ -79,6 +94,7 @@ export async function deployFirm(
       throw Error("Unknown fixture capability kind: " + cap.kind);
     kinds[kind].push(cap);
   }
+  const derived = new Set();
   for (const [name, items] of Object.entries(kinds)) {
     if (!items.length) continue;
     if (name === "parallel") {
@@ -87,8 +103,10 @@ export async function deployFirm(
         copyFileSync(join(built, file), join(registry, file));
     }
     const file = join(registry, name + ".extension.json");
+    const extension = read(file);
+    if (extension.derived_contracts === true) derived.add(extension.id);
     write(file, {
-      ...read(file),
+      ...extension,
       permissions: [...new Set(items.flatMap((c) => c.permissions))].sort(),
     });
   }
@@ -113,7 +131,7 @@ export async function deployFirm(
     ["export", "application.wasm", "-o", "canonical.json"],
     { cwd: dir },
   );
-  const rebuilt = await rebuildExport(dir);
+  const rebuilt = await rebuildExport(dir, derived);
   assert.equal(rebuilt.sha256, applicationBuild.sha256);
   assert.deepEqual(
     readFileSync(join(dir, "application.wasm")),
@@ -147,12 +165,23 @@ export async function deployFirm(
   }
   for (const name of ["state", "sql"])
     mkdirSync(join(dir, name), { mode: 0o700 });
-  cpSync(join(source, "statements"), join(dir, "statements"), {
-    recursive: true,
-  });
+  const staged = existsSync(join(source, "schema.sql"));
+  if (staged) cpSync(join(source,"statements"),join(dir,"statements"),{recursive:true});
+  else plans.stage(source,dir);
+  const transitionFile = join(source, "transitions.json");
+  const receiptFile = join(source, "receipts.json");
+  const declarations = filters ?? (existsSync(receiptFile) ? read(receiptFile) : {});
+  installReceipts(join(dir, "statements"), records, declarations);
+  installTransitions(
+    join(dir, "statements"),
+    records,
+    declarations,
+    existsSync(transitionFile) ? read(transitionFile) : { binding: {}, rules: {} },
+  );
+  installEvents(join(dir, "statements"), records, declarations, eventPlans);
   const db = new DatabaseSync(join(dir, "sql/business.sqlite"));
   try {
-    db.exec(readFileSync(join(source, "schema.sql"), "utf8"));
+    db.exec(readFileSync(join(staged ? source : dir, "schema.sql"), "utf8"));
   } finally {
     db.close();
   }

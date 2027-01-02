@@ -1,0 +1,16 @@
+[
+  "coordinator/schema",
+  "portfolio/membership",
+  "portfolio/workspace-entry",
+  "portfolio/documents",
+  "portfolio/document-assets",
+  "portfolio/document-reviews",
+  "portfolio/document-submissions",
+  "portfolio/document-publications",
+  "portfolio/document-approvals",
+  "portfolio/settlement-tasks",
+  "portfolio/offer-decisions",
+  "signing/assignments",
+  "signing/delivery/schema",
+  "clearance/schema"
+]

@@ -1,0 +1,14 @@
+{
+  "binding": {
+    "table": "artifact",
+    "digest": "digest",
+    "document": "document",
+    "version": "version"
+  },
+  "rules": {
+    "respond": { "from": "open", "attachment": "latest" },
+    "authorise": { "from": "answered", "attachment": "current" },
+    "reopen": { "from": "authorised", "attachment": "current" },
+    "accept": { "from": "authorised", "attachment": "current" }
+  }
+}

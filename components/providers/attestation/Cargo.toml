@@ -19,3 +19,4 @@ zeroize = "1"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wit-bindgen = "0.64"
+wasip3 = { version = "0.11", default-features = false }

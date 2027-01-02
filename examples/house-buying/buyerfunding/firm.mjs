@@ -1,6 +1,8 @@
+import plans from "../../../sdk/tests/house-record-plan.cjs";
+import { installAttestations } from "../../../sdk/tests/record-attestations.mjs";
 // Restricted buyer profile. Staff-only record routes are absent from the public CLI template.
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deployFirm, host } from "../deploy.mjs";
@@ -16,10 +18,12 @@ export async function buyerFirm(
   mkdirSync(authoring);
   const def = read(join(source, "application.json")),
     caps = def.capabilities;
-  cpSync(join(source, "schema.sql"), join(authoring, "schema.sql"));
-  cpSync(join(source, "statements"), join(authoring, "statements"), {
-    recursive: true,
-  });
+  plans.stage(source, authoring);
+  installAttestations(
+    join(authoring, "statements"),
+    caps,
+    read(join(source, "attestations.json")),
+  );
   if (extendProfile) extendProfile(authoring, def);
   write(join(authoring, "application.json"), {
     ...def,

@@ -250,6 +250,7 @@ if (config.fixture === "portfolio") {
     copy(file, join(out, "samples", basename(file)));
   if (config.simulation) {
     if (!config.automation) throw Error("Missing simulation enrollment");
+    recipe.requires_rehearsal = true;
     const simulation = json(config.simulation);
     simulation.files = {};
     for (const step of simulation.steps) {
@@ -263,7 +264,39 @@ if (config.fixture === "portfolio") {
       simulation.files[file] = readFileSync(path).toString("base64");
     }
     const settings = join(source, "workspace.json");
-    save(settings, { ...json(settings), simulation });
+    // Only the authenticated installation receives the executable instructions.
+    const profile = join(out, "templates/project/profile.json");
+    const workspace = json(settings);
+    save(profile, {
+      ...json(profile),
+      rehearsal: { ...simulation, detail: workspace.detail },
+    });
+    const display = ({ actor, title, stage, updates, decision }) => ({
+      actor,
+      title,
+      stage,
+      updates,
+      decision: decision && {
+        ...decision,
+        choices: decision.choices.map(({ label }) => ({ label })),
+      },
+    });
+    const { interactive, steps, files, ...presentation } = simulation;
+    const { prompts, order, ...ui } = interactive;
+    const directory = new Map(
+      [...steps, ...prompts].map((step) => [step.id, step]),
+    );
+    save(settings, {
+      ...workspace,
+      simulation: {
+        ...presentation,
+        steps: steps.map(display),
+        interactive: {
+          ...ui,
+          steps: order.map((id) => display(directory.get(id))),
+        },
+      },
+    });
     node("sdk/embed/build-workspace.mjs", settings, web);
     for (const file of ["app.js", "index.html"])
       copyFileSync(join(web, file), join(out, "templates/web", file));

@@ -6,11 +6,13 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { verifyReceipt } from "./house-signature-proofs.mjs";
-const [source, root, phase] = process.argv.slice(2);
+const [source, root, phase, sale] = process.argv.slice(2);
 assert(["initial", "restart", "discard"].includes(phase));
 const dir = join(root, "session/workspace/receiver");
 const read = (file) => readFileSync(join(dir, file), "utf8");
-const { listen, key, token } = JSON.parse(read("client.json"));
+const { listen, key, token } = JSON.parse(
+  sale ? readFileSync(join(source, "client.json")) : read("client.json"),
+);
 assert.match(listen, /^127\.0\.0\.1:\d{4,5}$/);
 assert.deepEqual(JSON.parse(read("../../receiver.ready")), {
   ready: true,
@@ -40,7 +42,9 @@ const vectors = invoice
 const db = invoice
   ? null
   : new DatabaseSync(
-      join(source, "session/workspace/project/sql/business.sqlite"),
+      sale
+        ? join(sale, "workspace/project/sql/business.sqlite")
+        : join(source, "session/workspace/project/sql/business.sqlite"),
       { readOnly: true },
     );
 const proof = invoice
@@ -50,7 +54,7 @@ const proof = invoice
     );
 const inbox = () => readdirSync(join(dir, "inbox")).sort();
 assert.equal(inbox().length, phase === "restart" ? 2 : 0);
-async function exchange(data, messageId) {
+async function exchange(data, messageId, denied = false) {
   const payload = JSON.stringify({
     jsonrpc: "2.0",
     id: 1,
@@ -63,13 +67,18 @@ async function exchange(data, messageId) {
         method: "POST",
         redirect: "error",
         headers: {
-          authorization: "Bearer " + token,
+          authorization: "Bearer " + (denied ? "0".repeat(64) : token),
           "a2a-version": "1.0",
           "content-type": "application/json",
         },
         body: payload,
         signal: AbortSignal.timeout(60000),
       });
+      if (denied) {
+        await result.body?.cancel();
+        assert.equal(result.status, 403);
+        return;
+      }
       assert.equal(result.status, 200);
       if (phase === "discard") {
         // Simulate a sender losing the reply after the peer has committed.
@@ -89,7 +98,10 @@ try {
     const task = a.subject.task;
     const first = proof.get(task, a.author),
       second = proof.get(task, a.peer);
-    if (!invoice) verifyReceipt(a, "peer", second, first);
+    if (!invoice) {
+      verifyReceipt(a, "author", first);
+      verifyReceipt(a, "peer", second, first);
+    }
     const envelope = {
       schema: "artifact.delivery@1",
       resource: a.subject.resource,
@@ -110,6 +122,11 @@ try {
     };
     const name = "inbox/" + digest(JSON.stringify([a.recipient, task]));
     const original = phase === "restart" ? read(name) : null;
+    const before = inbox();
+    await exchange(data, task, true);
+    assert.deepEqual(inbox(), before);
+    if (original !== null) assert.equal(read(name), original);
+    console.log(phase, a.subject.format, "foreign transport refused");
     const result = await exchange(data, task);
     if (phase === "discard") {
       assert.ok(read(name));

@@ -3,50 +3,24 @@
 This signed application reads the coordinator's existing sale and milestone
 records. It uses the shared paged-table and record-detail catalogue nodes.
 
-Apply `membership.sql` to the coordinator database before enabling the
-portfolio. Provision assignment rows from an authorised operator or
-assignment workflow using the tenant and actor IDs from authentication.
-Existing sales acquire no assignments automatically. The signed statements
-filter membership before resolving case details or applying the page limit.
-
-Install the two statements through the existing SQL provider. The list
-capability accepts a keyset cursor and returns up to 25 assigned matters.
-The detail capability accepts a case reference. Both derive tenant and actor
-from invocation context. The gateway deployment must grant the matching
-invoke and SQL scopes to each intended participant. This application
-does not grant assignment rights or change case state.
-
 ## Open in the shared webchat
 
-Use a gateway build that implements `/presentation` and the execution
-journal endpoint. The installed demo runtime predates those endpoints,
-including the installed binary labelled 0.3.1. The deployment also needs
-an execution-store component with conversation and execution journal
-support.
+Use the [signed demo instructions](../../../docs/demos/webchat.md) to
+prepare and run either mode. The shared installer generates the private
+workspace and its five participant invitations. The portfolio reads the
+current tenant and actor from invocation context before filtering records
+and applying its page limit. Only synthetic assignments ship in the demo.
+Existing records require independent ownership verification.
 
-```sh
-npm run build --prefix sdk
-node sdk/embed/build-workspace.mjs examples/house-buying/portfolio/workspace.json target/matter-workspace
-fastgentic sdk serve /path/to/prepared-profile \
-  --web-assets target/matter-workspace \
-  --token-file /path/to/private/operator-token \
-  --principal-digests /path/to/private/principal-digests.json
-```
-
-The workspace profile uses the established `workspace_deployment` mode.
-Bind the aliases `matter_portfolio.list` and `matter_portfolio.detail`
-to the corresponding signed routes. Grant `conversation:detail` to
-participant identities that may refresh a matter in its chat. The default
-gateway identity can remain unprivileged. The browser receives a
-participant invitation, exchanges it for a scoped session, and does
-not persist the invitation. Package fresh compatible releases with the
-same route aliases to keep the browser bundle unchanged.
+The following sections describe the record and permission contracts for
+operators maintaining prior deployments. The demo installer handles the
+schema and scopes for a new session.
 
 A buyer or seller can open a single property. Professional users can choose from up to 25 assigned records per page. On the overview, **Your actions** shows the signed tasks available to that participant. **Refresh case** checks for the other party’s response. Opening a task keeps the comparison and confirmation steps separate. [Follow one sale in five roles](../../../docs/demos/webchat.md#one-property-five-people).
 
 ## Published document revisions
 
-Apply `documents.sql` and `document-assets.sql` after `membership.sql`
+Apply the `documents` migration and the `document-assets` migration after the `membership` migration
 with SQLite foreign keys enabled. Provision only validated PMD revisions. The publishing operator
 retains each complete PMD externally by SHA-256 and records its reference
 and bounded body text in `matter_document`. Share a revision by granting
@@ -106,7 +80,7 @@ There is no frontend stage mapping.
 
 ## Buyer and seller entry
 
-Apply `workspace-entry.sql` after `membership.sql`, with foreign keys
+Apply the `workspace-entry` migration after the `membership` migration, with foreign keys
 enabled, before activating the current portfolio release. Provision a
 single-case entry by linking an existing assignment to a buyer or seller
 perspective. The entry controls the opening layout. The assignment and
@@ -124,7 +98,7 @@ verify the entry and case-read rules against the SQLite schema.
 
 ## Document review receipts
 
-Apply `document-reviews.sql` after the document membership and asset
+Apply the `document-reviews` migration after the document membership and asset
 migrations. Provision a task in `matter_document_review` for the owner
 of an active revision grant. The signed document result exposes task
 availability. Both workspaces use `documents.document.taskPlacement` set to
@@ -152,7 +126,7 @@ receipt has no signature or exchange authority.
 
 ## Document submissions
 
-Apply `document-submissions.sql` after `membership.sql` and before
+Apply the `document-submissions` migration after the `membership` migration and before
 activating the signed portfolio with the submission output. Link an open
 request to an existing matter assignment. The signed detail capability
 returns the first open request without a recorded submission for that
@@ -166,7 +140,7 @@ participants and signatures require their own signed workflow steps.
 
 ## Publication records
 
-Apply `document-publications.sql` after the document, asset and submission
+Apply the `document-publications` migration after the document, asset and submission
 migrations. Provision publication authority against an existing assignment.
 The private publication capability commits the revision, complete rendition
 manifest, publisher grant and receipt together. Its named write checks the
@@ -185,13 +159,12 @@ stay out of the public alias map. The workspace reads pending publication jobs f
 Provision a job for an authorised publisher and an existing submission.
 The publisher opens the task, then confirms publication through the signed
 action. Grant `deliver:confirm_publication` to the publisher. Use the
-versioned `matter_detail_tasks` named statement and scope for the new
-release, keeping the original `matter_detail` statement for older releases.
+`matter_detail_price` read grant after applying all portfolio migrations.
 The output disappears after the revision records successfully.
 
 ## Independent document approval
 
-Apply `document-approvals.sql` after the publication migration. Provision
+Apply the `document-approvals` migration after the publication migration. Provision
 a task against an exact revision grant for an assigned approver. The
 signed document result exposes whether a task is due, and the shared
 document workspace opens its signed approval view. The approval action
@@ -214,16 +187,13 @@ retrieve your own invitation from the session organiser. The gateway
 checks its digest before exchanging it for a session. Never paste an
 operator token or a signing key.
 
-This applies to a provisioned workspace. The legacy full-sale package
-cannot be substituted for this profile. It still owns the unported
-independent-firm and settlement workflows.
+Keep prior sessions with their original signed releases and operator bindings.
 
 ## Settlement decisions in 0.8.0
 
-Install `settlement-tasks.sql` after membership and the coordinator schema.
-Keep both prior detail statements for retained applications. The new
-definition uses `matter_detail_sale`. It needs the matching named read
-grant for authorised participants. Only the four flows are public
+Install the `settlement-tasks` migration after membership and the coordinator schema.
+Grant authorised participants the current `matter_detail_price` read
+after the revised offer migration. Only the four flows are public
 settlement operations. Never expose the nested record routes or SQL
 provider as SDK aliases.
 
@@ -258,10 +228,10 @@ Never run this test against live or retained customer data.
 
 ## Revised offers in 0.9.0
 
-Apply `offer-decisions.sql` in addition to the preceding migrations.
-The new detail query is `matter_detail_price`. Keep the older statements
-for pinned releases. Register the three price statements and
-`settlement_check`, `settlement_apply`, `settlement_result` with the
+Apply the `offer-decisions` migration in addition to the preceding migrations.
+The new detail query is `matter_detail_price`. Keep the original signed packages and databases
+for pinned releases. Upgrade a private copy before enabling the current reader. Register the three price statements and
+the three generated statements from `guard.json` with the
 appropriate provider and application permissions. The internal settlement
 routes keep their names. A compatible environment needs the new grants
 provisioned before activation.
@@ -287,7 +257,7 @@ The workspace also reads funding_review.funding_tasks. Provision the
 separate signed definition in ../buyerfunding/review with the same
 gateway. Bind funding_store to the buyer firm's private SQL provider
 instance, with its own data volume and only the four named statements
-in review/statements. Apply review/assignments.sql to the buyer funding
+in the review record plan. Apply its assignments migration to the buyer funding
 schema. The provider route requires the explicit invoke grant in the
 signed definition, deployment and principal scopes.
 

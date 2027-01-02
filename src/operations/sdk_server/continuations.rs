@@ -33,6 +33,46 @@ struct Evidence {
     reader: String,
     #[serde(default)]
     submission: Option<Submission>,
+    #[serde(default)]
+    passage: Option<Passage>,
+}
+
+// A policy-bound range in the already authorised, content-addressed file.
+// The worker receives only the selected UTF-8 bytes, never a path or file grant.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Passage {
+    field: String,
+    offset: usize,
+    length: usize,
+    sha256: String,
+}
+
+impl Passage {
+    fn render(&self, template: &Value, bytes: &[u8]) -> Result<Value> {
+        id(&self.field)?;
+        if !(1..=12000).contains(&self.length) {
+            return Err("invalid passage length".into());
+        }
+        let selected = self
+            .offset
+            .checked_add(self.length)
+            .and_then(|end| bytes.get(self.offset..end))
+            .ok_or("invalid passage bounds")?;
+        if hex::encode(Sha256::digest(selected)) != self.sha256 {
+            return Err("changed passage".into());
+        }
+        let text = std::str::from_utf8(selected).map_err(|_| "invalid passage encoding")?;
+        let mut input = template.clone();
+        let Some(Value::String(prefix)) = input.get_mut(&self.field) else {
+            return Err("missing passage field".into());
+        };
+        prefix.push_str(text);
+        if serde_json::to_vec(&input)?.len() > 12000 {
+            return Err("initial execution input too large".into());
+        }
+        Ok(input)
+    }
 }
 
 // A private receipt reader can query one enrolled route. The analyst
@@ -110,10 +150,10 @@ impl Submission {
         root: &Path,
         digest: &str,
         tenant: &str,
-    ) -> Result<bool> {
+    ) -> Result<Option<Vec<u8>>> {
         let path = root.join(digest);
         if !path.try_exists()? {
-            return Ok(false);
+            return Ok(None);
         }
         let bytes = verified_publication(root, digest, None).ok_or("invalid staged evidence")?;
         let result = host
@@ -128,7 +168,9 @@ impl Submission {
             )
             .await?;
         let receipt = completed_output(&result).ok_or("submission receipt unavailable")?;
-        self.accepts(&receipt, tenant, bytes.len())
+        Ok(self
+            .accepts(&receipt, tenant, bytes.len())?
+            .then_some(bytes))
     }
     fn accepts(&self, receipt: &Value, tenant: &str, size: usize) -> Result<bool> {
         if receipt == &json!({"tenant":tenant,"actor":self.identity,"byte_count":0}) {
@@ -143,14 +185,13 @@ impl Submission {
 }
 
 impl Evidence {
-    fn verify(&self, root: Option<&Path>) -> Result<()> {
+    fn verify(&self, root: Option<&Path>) -> Result<Vec<u8>> {
         verified_publication(
             root.ok_or("missing evidence store")?,
             &self.publication,
             None,
         )
-        .ok_or("missing or changed publication")?;
-        Ok(())
+        .ok_or_else(|| "missing or changed publication".into())
     }
 }
 
@@ -275,19 +316,19 @@ impl Continuations {
         }
         let mut executions = self.executions.clone();
         for start in &self.starts {
-            executions.push(self.start(host, start).await?);
+            executions.push(self.start(host, start, &start.input).await?);
         }
         Ok(executions)
     }
 
-    async fn start(&self, host: &ResidentHost, start: &Start) -> Result<String> {
+    async fn start(&self, host: &ResidentHost, start: &Start, input: &Value) -> Result<String> {
         let answer = host
             .dispatch(
                 &self.runner,
                 HostOperation::Run {
                     route: start.route.clone(),
                     contract: start.contract.clone(),
-                    input: serde_json::to_vec(&start.input)?,
+                    input: serde_json::to_vec(input)?,
                     idempotency_key: Some(start.key.clone()),
                 },
             )
@@ -567,8 +608,8 @@ impl Activated {
                 let evidence = start.evidence.as_ref().ok_or("missing evidence")?;
                 let mut execution = None::<String>;
                 loop {
-                    if let Some(submission) = &evidence.submission {
-                        if !submission
+                    let bytes = if let Some(submission) = &evidence.submission {
+                        let Some(bytes) = submission
                             .ready(
                                 host,
                                 incoming.ok_or("missing incoming store")?,
@@ -576,19 +617,20 @@ impl Activated {
                                 &self.tenant,
                             )
                             .await?
-                        {
+                        else {
                             unavailable += 1;
                             if execution.is_some() {
                                 return Err("submission no longer available".into());
                             }
                             break;
-                        }
+                        };
                         if self.generation(host).await? != Some(generation) {
                             break;
                         }
+                        bytes
                     } else {
-                        evidence.verify(publications)?;
-                    }
+                        evidence.verify(publications)?
+                    };
                     if let Some(id) = execution.as_deref() {
                         if self.jobs.advance(host, id).await? {
                             let result = self.publish(host, start, id, generation).await;
@@ -599,7 +641,16 @@ impl Activated {
                         }
                         tokio::time::sleep(Duration::from_millis(250)).await;
                     } else {
-                        execution = Some(self.jobs.start(host, start).await?);
+                        let rendered = evidence
+                            .passage
+                            .as_ref()
+                            .map(|passage| passage.render(&start.input, &bytes))
+                            .transpose()?;
+                        execution = Some(
+                            self.jobs
+                                .start(host, start, rendered.as_ref().unwrap_or(&start.input))
+                                .await?,
+                        );
                     }
                     let Some(next) = self.generation(host).await? else {
                         break;
@@ -640,6 +691,42 @@ async fn publication_saved(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn pinned_passage_is_bounded_and_preserves_the_template() {
+        let source = "private £12 unrelated";
+        let mut range = Passage {
+            field: "question".into(),
+            offset: 8,
+            length: 4,
+            sha256: hex::encode(Sha256::digest("£12".as_bytes())),
+        };
+        let template = json!({"question":"Cost: ","count":2});
+        assert_eq!(
+            range.render(&template, source.as_bytes()).unwrap(),
+            json!({"question":"Cost: £12","count":2})
+        );
+        assert_eq!(template["question"], "Cost: ");
+        assert!(range.render(&template, b"private 1234").is_err());
+        assert!(
+            range
+                .render(&json!({"question":false}), source.as_bytes())
+                .is_err()
+        );
+        assert!(
+            range
+                .render(&json!({"question":"x".repeat(11986)}), source.as_bytes())
+                .is_err()
+        );
+        range.offset = usize::MAX;
+        assert!(range.render(&template, source.as_bytes()).is_err());
+        range.offset = 9;
+        range.length = 1;
+        range.sha256 = hex::encode(Sha256::digest(&source.as_bytes()[9..10]));
+        assert!(range.render(&template, source.as_bytes()).is_err());
+        range.length = 0;
+        assert!(range.render(&template, source.as_bytes()).is_err());
+    }
+
     #[test]
     fn submission_requires_the_private_reader_and_matching_receipt() {
         let component = tempfile::NamedTempFile::new().unwrap();

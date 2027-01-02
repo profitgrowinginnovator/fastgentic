@@ -6,7 +6,7 @@
     "compatibility": "Retain historical data, released artifacts and portfolio detail readers.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "cc13083aef8c20c5edddaf48a7c9fd6e91b0baca697683da0ff4e337a5711a73"
+    "sha256": "73b6eeb2ec2004bad97bd631d3fd1d8b58de6597868867f58351bad71d9154c7"
   },
   {
     "path": "examples/house-buying/portfolio/statements/settlement_receipt.sql",
@@ -15,7 +15,7 @@
     "compatibility": "Retain historical data, released artifacts and portfolio detail readers.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "4857962a95e6fec571f83a79997ed50fe5a8c00b595dc8b30d09a9a5a95ada8e"
+    "sha256": "2a36347d035db865c5eb57e984b8e1d92fd6c2332027bd401c0169b15e3e7b7c"
   },
   {
     "path": "examples/house-buying/portfolio/statements/settlement_record.sql",
@@ -24,6 +24,1239 @@
     "compatibility": "Retain historical data, released artifacts and portfolio detail readers.",
     "suite": "house-recovery",
     "evidence": "docs/cleanup/settlement-review.md",
-    "sha256": "4ca0e27dceeefd6aab06b960b5420ce478df5d285d5b26cadb09f51110e4c807"
+    "sha256": "c1d49ba4919e6e7cb559ffd966543e9f0a7fbfe8b0e3d909e69f8c04cafc3935"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/matter_detail.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original installations and data intact. Upgrade a copy before selecting current queries.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/portfolio-retirement.md",
+    "sha256": "a436947bd7b37d624da264f23bdc9c38d9fc074607f3ce82c899acdd91ca63e8"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/matter_detail_sale.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original installations and data intact. Upgrade a copy before selecting current queries.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/portfolio-retirement.md",
+    "sha256": "75e1d4608088f4c3cfbd7e8aa52832ed78256382a6566bf31e226416ab0f3c14"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/matter_detail_tasks.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original installations and data intact. Upgrade a copy before selecting current queries.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/portfolio-retirement.md",
+    "sha256": "bc12c4e44681b924d188c592249215e546b5a603d8c630babb446f02a4ae49a9"
+  },
+  {
+    "path": "examples/house-buying/portal/exchange-set.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original installations and data intact. Upgrade a copy before selecting current queries.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/exchange-retirement.md",
+    "sha256": "c05f0ce3a3c6a74e6670f35b72def4c39fe3153f64ad4daf161b638c033ee3dc"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/create_case_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "4bf43e092031d1ade0b6ee747d91c12c9140a404f25701d0bc19f0962aa35e9e"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/reconcile_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "f9f0aa4a8a4bd6eefecae288b5334b85534b45b9c9fec29ea2c40c216d79a80c"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/report_fraud_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "90e5c9c15c2445252a53fa2d8e0b67f21ca6747b3ac203ca7835b53e82dd1db9"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/set_date_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "728e1ebc5d72d95ee5a73ee4e17d375323c60079ade77e7b048bd4eb7d153c02"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/verify_payee_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "0f78e1bf0175709360b5509d83ca44b3d15c97cd85ae37395b5d4e00c33e981f"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/complete_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "b1a425b90870a08c2555641b30b35ebeb022a51c0e5fc1a7d242c172ae82e1c8"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/confirm_funds_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "ad6874b29480e0ef5d88e404b8e7a15d65b9cd627b3069da631482909ba9ba9c"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/escalate_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "2343ab05696d087f11f7b1ede766b519118c1216f38b6011bea458fba327c6f5"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/exchange_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "2d33083bb01c493f474cbb3c1582762043b6b4ea835b29ee00d8f10bf9395c5a"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/instruct_buyer_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "d207047058ea7c8e2bf460f46779ba7c70149a0f0a9b3b132aafa26dd0f30930"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/instruct_seller_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "74293768dc1d5d4bda14fae3dcc8fff4ba6807f4cc900b80aad7b9e29343ce57"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/register_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "f6a9bd349f2b03cab848a3fcb3fc40a5e2136b7539393f74ea4033038f0fb6e0"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/release_keys_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "3b53cba24e19b9677227fffbb7a4667f4729639970f1c28409ef62078c134503"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/withdraw_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Keep original signed grants and statements in existing sessions. Derive receipts only in new fixture deployments.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-receipts.md",
+    "sha256": "3e8cf177d01d79d7a80a1a0414701243f6fac75f3017832512c82227d2d9dbac"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/accept_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic seller deployment.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-receipts.md",
+    "sha256": "69e9620037ae762f5d9f6d7084381e0610de0e250d237bf364241a3ce9c857c5"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/authorise_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic seller deployment.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-receipts.md",
+    "sha256": "e1ae0fdd026f0d5e2e7d31af47f78c8c93eee56b65227290031ffa20e1b74f29"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/document_version_projection.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic seller deployment.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-receipts.md",
+    "sha256": "2e7777dc5f6e7474030a97bb16b8a7e55db1d2a9ab9f5c8bc403067bb01031ed"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/draft_source.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic seller deployment.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-receipts.md",
+    "sha256": "94aec9c8857f3607d47ce8c9abdc5975d8acc2312b8c2b43941da318b4a95141"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/raise_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic seller deployment.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-receipts.md",
+    "sha256": "02ccff6d2123b687f6e0fe824e29f16b41107d2d9ee51fefec052cb1522d92e1"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/reopen_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic seller deployment.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-receipts.md",
+    "sha256": "d3eb6e9e5f82b2c7881d3bf9c897e638249b66b8d0fdb1290cb30ad0c6e6f428"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/respond_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic seller deployment.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-receipts.md",
+    "sha256": "2af01a7766df83cbfaedf99a2f0842e3c6f3d37839687d072c1dd5a2e3a5cf1a"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/search_source.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic seller deployment.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-receipts.md",
+    "sha256": "36943c7dfa6e8aacd27d83b7c1cec12f60b064e37251129c29e34b9aa24e3a81"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/upload_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic seller deployment.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-receipts.md",
+    "sha256": "c1ca9cd3ea1991a14752af2cd3c7bfade2d9410551f82e4790a6d35718c9a5ab"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/settlement_check.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/settlement-review.md",
+    "sha256": "058b04277deda8c0ef15ceaf9d8e2f675ecbb0e4f0e32d7f9e3fca9116a0c736"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/settlement_apply.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/settlement-review.md",
+    "sha256": "7939362d1a48fcb4e50c3855bc8146d3f1159bda66001b042558b39ee1e3eed5"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/settlement_result.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/settlement-review.md",
+    "sha256": "0b184797d4df349c173622322da1c9388b607bd0fd803da48578f6a53e0cc8a5"
+  },
+  {
+    "path": "examples/house-buying/clearance/statements/clearance_check.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/settlement-review.md",
+    "sha256": "65b3b4f61b6b376ac6982e6aeaeb00a70bf7de4208572c5b5c5b22cc393d40ef"
+  },
+  {
+    "path": "examples/house-buying/clearance/statements/clearance_apply.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/settlement-review.md",
+    "sha256": "c53d7c66a347bda3a0c3414f05daad880ecf478002b3ee0c2e731b6950472fd6"
+  },
+  {
+    "path": "examples/house-buying/clearance/statements/clearance_result.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/settlement-review.md",
+    "sha256": "812722c25cfc591328f44a881a0a6f27c806ef34156ebf657929928cdf8eb6cd"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/complete_set.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-events.md",
+    "sha256": "062ac08f8514a7fbe55c05fe6db25fb91f734fdb2c99ca31addf1e21e8abde09"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/confirm_funds_set.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-events.md",
+    "sha256": "19acd43c88969830d0d7f0e75e7d277df390dc9b350bfc945592c9033a8216e8"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/escalate_set.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-events.md",
+    "sha256": "36353e9c843569449a5bd7f98f96ccb25081b6c4254f6aaae16ee9665432ab04"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/register_set.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-events.md",
+    "sha256": "5f0cfe3ca223907e19a52275abcd1a3b11468acf3582ef6840ebb8e635c7bf36"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/release_keys_set.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-events.md",
+    "sha256": "60bb139b3438718d3bf8916e738b7ec86fe37282389df8d3284c89b2d2d75031"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/withdraw_set.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "coordinator-recovery",
+    "evidence": "docs/cleanup/coordinator-events.md",
+    "sha256": "0cdff94759ead3b51eba3ce455540d203fcef034740330d08d97ff99513d2019"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/accept_write.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-transitions.md",
+    "sha256": "56634cbe395c1ba9a5f13aad03370539cf66848f777b4e0b45eb28b1863d342c"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/authorise_write.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-transitions.md",
+    "sha256": "5bd171447df3716d96b166ed644cc5f673d2b3846779a0163be2ea9ce363f310"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/reopen_write.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-transitions.md",
+    "sha256": "51932972664a4912b67843e8f6e726d5f21ac6116638cf4da281c13cb47a11da"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/respond_write.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "seller-recovery",
+    "evidence": "docs/cleanup/seller-transitions.md",
+    "sha256": "c91674229a8ee5331f2ccf5c9c2323121f1db05c08c92c661016368dfcb7b836"
+  },
+  {
+    "path": "examples/house-buying/buyerfunding/statements/clear_finding_apply.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/funding-attestations.md",
+    "sha256": "219bc559c8072af55a92a939f89bcd765a3f29ae267cce964174e06ee07f996e"
+  },
+  {
+    "path": "examples/house-buying/buyerfunding/statements/clear_finding_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/funding-attestations.md",
+    "sha256": "85416b66a35c9b7b76ec8de11ea7ec04163e4139c544c90c9b8e33befe38f25f"
+  },
+  {
+    "path": "examples/house-buying/buyerfunding/statements/clear_gift_apply.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/funding-attestations.md",
+    "sha256": "479e4f17f136d30f10f34db3ee0a25ba3db5ac93a609f56d176cce1307feea3b"
+  },
+  {
+    "path": "examples/house-buying/buyerfunding/statements/clear_gift_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/funding-attestations.md",
+    "sha256": "5de47c764be2d0fa927928ec869e0bef818853d1fd6d150d62697863aab08d9c"
+  },
+  {
+    "path": "examples/house-buying/buyerfunding/review/assignments.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "c8591289df87519d082c9d372ccc1e7308b966e4463f205f43519423818c7734"
+  },
+  {
+    "path": "examples/house-buying/buyerfunding/review/statements/funding_open.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "2a5d9ea2b90edd7c1df261762cdf9128985de3d4cae177468ce083a99f7bcd8f"
+  },
+  {
+    "path": "examples/house-buying/buyerfunding/review/statements/funding_record.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "563095ababb64900179e2f440d83ef53845cd6fc8f694767c571d8dffcc75f6c"
+  },
+  {
+    "path": "examples/house-buying/buyerfunding/review/statements/funding_result.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "8cfff698a8bfb498d80f8ba5b125af5b4e0b0c979668d5046388e44406b52a2a"
+  },
+  {
+    "path": "examples/house-buying/buyerfunding/review/statements/funding_tasks.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "474fa127ed3891e6ebfe3c66d20b67422b9f4281ddb468c97f3f8bdeafaee061"
+  },
+  {
+    "path": "examples/house-buying/buyerfunding/schema.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "c7e9f63486c8b7bfb283a19d8255599b4ee8985b58bf2db9a9b076e8e1fb56fc"
+  },
+  {
+    "path": "examples/house-buying/buyerfunding/statements/buyer_readiness_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "bddca936b46a465cb895fe30e6eb5548a5dfbb50b351c53dce289918446685d3"
+  },
+  {
+    "path": "examples/house-buying/buyerfunding/statements/confirm_source_apply.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "83077b54c9a2e294da210ca34ec532f05a6fc9994f549fa43d2a11c9547a71d9"
+  },
+  {
+    "path": "examples/house-buying/buyerfunding/statements/confirm_source_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "a95b8a4df284d9cedafe419fb920545f3d4b1e3fdd0d7e6f21f114ffd4e79e21"
+  },
+  {
+    "path": "examples/house-buying/buyerfunding/statements/propose_offer.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "ddd2f334219428286464747c235fa3195cca839d9738369b0bfdc33eb90de3bf"
+  },
+  {
+    "path": "examples/house-buying/buyerfunding/statements/read_balance.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "fdb544a16ca138ab34dedecff32e2b2bb3c3907e483e1ad2f46c7e6f36174b62"
+  },
+  {
+    "path": "examples/house-buying/buyerfunding/statements/read_finding.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "dead1317fe475b24e2967b3b00378f012f2f75ec03638004ed8c3ae7fa651b44"
+  },
+  {
+    "path": "examples/house-buying/buyerfunding/statements/read_proposal.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "3bdf3ef920e859852bc59c70b8f03309a000d3ffdc2fda4d16459e235667d0e3"
+  },
+  {
+    "path": "examples/house-buying/clearance/schema.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "3ddaf7540ba55c2e062241acfc779b125f91e98b43bcc21e1a69ec7bd7d6dd0f"
+  },
+  {
+    "path": "examples/house-buying/clearance/statements/clearance_tasks.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "c6b63a0d85c6b6ccef652bde4f57504a13b93a3220ef26c8ec0b2b50b2c993c7"
+  },
+  {
+    "path": "examples/house-buying/coordinator/schema.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "fd7119714b1ffe717718aa32a6fc26b40edd41bdf2fdc210e7dc8197581f81e2"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/accept.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "8f7558509cfa645a0104c5ccb31fc643233e0cafff3ce4fbf94e54ef78e4eff7"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/accepted.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "bcf0d488e9e8ed5e844e4c22a31ddbd0370040e76aec5f2781897aeb16848aae"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/buyer_legal_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "87d691f09b6767d21528d56372838d6ea74a89cc169e2b2ef8a169a1b754e9f8"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/buyer_legal_set.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "9c48023e46a128f57eacc2699c005e828cff05a1d9ac0db0c50bbb9d961f9e00"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/case_blockers_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "63832b3ee7be10de533bdc0d865b4a674e9460b1d0d860cf3ea28c2f4a3975b8"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/case_status_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "5cb617f8b84e715dbb3510d33ab7cbe56b840d918bfc139d87809b9bc4a43739"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/create_case_set.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "3621f249fa78c1c146633d1b43af22e18e3e701a5f7c126058c07d16d2788831"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/date_reached_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "29d15e08df4aab1aa1994178a3956b711bf6d9de8400fc8d2c05ea62e969e453"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/date_reached_set.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "fa8779c02aa8629a39051358dca6b1ec1a4b7bec0152155fb77600294d89e049"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/exchange_set.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "70ee6027596e67e5ee79e08faaf9f8ec45b6eb47d1509f62af30bbd1afeee439"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/instruct_buyer_set.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "7e90bca23108d36dcc413e52fac4308f2d7c3721f2052db47ac64f94c37fb6ba"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/instruct_seller_set.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "93b7049ba54230da49096aa195329a11d4ffdb156648110a9e1ba8c08f227feb"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/receive_proposal.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "9b289947b6c0ac37026cedcf7ad241c47fb3238ada9822a5c274680ae65d01e9"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/reconcile_set.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "0c9440d28ce3c2fb62ece0e498ce290d0f9fadba88f27138816642a01ea10773"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/report_fraud_set.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "6d25f04782bc0723b0742a7466f1c187dc696e913af9b55aa2036f8fb426bec4"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/require_proposal.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "4b026cce24afc2ae39b66d06ff6fa05e7993b68c9c236322f8947c4181ac31a0"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/seller_legal_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "94ebf5b1fae21b2819f25a10a84b16c2208489b39bb31469fbc934a99d4c867e"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/seller_legal_set.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "c52bacd5e4c092c60a9ab4c4dec3b26ed22c9a1decd4987a3b657362ee823719"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/set_date_set.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "7dc02d073c33b85e9885962db5c904a306e0371c15538f8af27da4ccae1cf464"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/supersede.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "0ed6eb9720b9f44c83cfb2450a4432a11ac7330e96f0f4352c01ab13cd47ab28"
+  },
+  {
+    "path": "examples/house-buying/coordinator/statements/verify_payee_set.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "bb16fb2cae0e3c0cf21dc028e1f8ec41e5b5aaca0d838be348d6ce81102499d8"
+  },
+  {
+    "path": "examples/house-buying/knowledge/review/grants.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "edfcbb0b8ca21739fbb8e63066869026fab4e88c2fdb19f46774073cdab9e890"
+  },
+  {
+    "path": "examples/house-buying/knowledge/review/statements/research_access.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "fde0482971c33c057a1fc04a912827c85b4fd63342f60532510468ab1649a0aa"
+  },
+  {
+    "path": "examples/house-buying/knowledge/review/statements/research_check.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "b595d7ac0a6c066801d1cf9b56bdd939724fd83b198e5cb31f9f8aa047864933"
+  },
+  {
+    "path": "examples/house-buying/portal/assigned_case_get.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "0f50327ea0c4d091b866bd36c81001fd5a5d2bfe9e1eb96009d79bb3a6be5fb8"
+  },
+  {
+    "path": "examples/house-buying/portal/case-cursor.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "1530da21a7c202b9b4a805999c69e5f9260fe878923e9d0c0771b167f8943079"
+  },
+  {
+    "path": "examples/house-buying/portal/exchange-ready.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "989ca5ae77b446046a933c49b6deed9e129f9ada3860af505c909b22cd35a6eb"
+  },
+  {
+    "path": "examples/house-buying/portfolio/document-approvals.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "f18c4f6c8b0e883e23f4024fd43a24b06a9c585e0a6e507e30c56b79845ffeb6"
+  },
+  {
+    "path": "examples/house-buying/portfolio/document-assets.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "e90142416e210a403f523e2ed19ede34727b4edc5be13dfad67e429d072b6548"
+  },
+  {
+    "path": "examples/house-buying/portfolio/document-publications.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "00821d2e485e39583f4de8f3afe4776e077c296a14b32bfae19c9a32489f6793"
+  },
+  {
+    "path": "examples/house-buying/portfolio/document-reviews.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "4670b2c6902ff710b2e89335db2a62abeb4c6d4763ced733ba1244bbcaae902f"
+  },
+  {
+    "path": "examples/house-buying/portfolio/document-submissions.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "a481cd193826cd003e65218ca672b2325ee944a6507af41082f9d38da967d8bb"
+  },
+  {
+    "path": "examples/house-buying/portfolio/documents.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "2d9bf9aff48ab0d8889d986965e95c2d55718e8f60c909e65e840ab8cb700fc7"
+  },
+  {
+    "path": "examples/house-buying/portfolio/membership.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "63b1e1d1805e3d4fbf6ce941b6bb62769cddae1fee95ed6c8e215857f41f03ae"
+  },
+  {
+    "path": "examples/house-buying/portfolio/offer-decisions.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "c86d24f3e6532b493960b105dea434519bd4a8747bd01aede791392085b8ed8b"
+  },
+  {
+    "path": "examples/house-buying/portfolio/settlement-tasks.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "2b9899386500b8af66e63f86cd08ef0bd9b704686e56e57bb17f253e5037019a"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/document_approval_open.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "f7f6b449eff1ef4af572dd105bca88830c0c0009b04418824d8688b6a28b4a2b"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/document_approval_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "c06fc3e738ab7a94b2165ea622d1992b30d03df327b7d971cece16af52107bd2"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/document_approval_record.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "a8e08d3c0a3b4baacb64c7add8a9e119f1557541789d852e519ffac7d7a7d29b"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/document_publication_open.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "6bf190e7a95b515e5aa1c86351fd2f07be621dd2739622ba815fc8b34f5ec104"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/document_publication_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "5f186b1a0b1e27142163012237e15b25d4fe536eb9dbd1739141155a8c9dea0d"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/document_publication_record.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "46bc1f1ca053f0d7ee42b1cd84e551e6d79480de35e24177eb2875800439e033"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/document_review_open.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "33e1ef8974aff5b2ababd5eb62f1691f8e6c82833cfeda25b20bae1d3cba948c"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/document_review_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "6381a14ec16b6c2c145b5b759febb0397eb7af278f081f6887f74d0496218f4c"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/document_review_record.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "7b944997f71ba156f3e2201a27ac5c457ddb93322d59853ebb8e867290b2467f"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/document_submission_open.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "16d6ecbc25597076d615d5956c083090b3e177dabc43bc6ad97a48204c3f279f"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/document_submission_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "699a4cc05e206ab39dbe1c4ee3d5742586474eaf52231628bd420af6aa48f64b"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/document_submission_record.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "0a5cf37782cd00c68b502722feed541a94c5f3d210cc957598c76506f2d76e5c"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/matter_detail_price.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "22d3ff90c5a2dee531041e615b59ab492bdf67ef4802e1104c2a534d855f945d"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/matter_document.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "db454c1b36dc04d5d32c864929c893018801218473f5cbbbba0efaa10af68fa8"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/matter_document_asset.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "7f1e185a42e549df2c4b0f573739e43c87cfc87ee41efe15bfeee249ff7f56c3"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/matter_documents.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "3f2719318d49bc10602eae1f71cb7563dcb47232cd5ea364eff13713b9463a97"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/matter_page.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "b2dccdddc7a2393371fe16b682934fd422d66b25a44710ec6f330cb08fadea2f"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/price_open.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "9e86595c58c8acc908d4729e5da405f5f751d9f0895964f1d8345d38351362e9"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/price_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "fa4968e4cfceda803f32c217d5b6d2b960e1667b1d97afd7131b07883de19541"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/price_record.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "76ce603e63593e9fd81ec03b8cd8d676a650e22573fd3543949f5a5f48660740"
+  },
+  {
+    "path": "examples/house-buying/portfolio/statements/workspace_entry.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "88c55b2650724e2915042a5947aa41fdd737ff6f55a7da4a4ec5747aa9f7e72d"
+  },
+  {
+    "path": "examples/house-buying/portfolio/workspace-entry.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "98ee5e168d4e314d26b371a7116f99b7987dfb5bc79530d385befaca53043e77"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/schema.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "3cadffb52b27531e393732412b8f8ba49ab392b52a38948621c894c9b0612c27"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/compare_versions_projection.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "93797a5864c296f15d1899f1c15528920b32ac09ba0aca74bade05da71778a4c"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/raise_set.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "f2b320f55065cd910e41dcbd0ffb76544a9f1448f74d9063961903ce4cb85a79"
+  },
+  {
+    "path": "examples/house-buying/sellerfirm/statements/upload_write.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "910a01ec2fc9a5de44de11a5800e8eedf50953a082285372008df3780b0e9899"
+  },
+  {
+    "path": "examples/house-buying/signing/assignments.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "24e8ef613a8347564194032ab3920b833fd0a121d8f28166af04da5150136885"
+  },
+  {
+    "path": "examples/house-buying/signing/delivery/schema.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "d9d55de741b8f5a0ae2ea7f4b94f1b5bef3e46dd0629cd472161553872e4c85f"
+  },
+  {
+    "path": "examples/house-buying/signing/delivery/statements/delivery_pair.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "9199e402397c9ad19e2815e4e797fd720dd40240195320128fb9c271fc23966c"
+  },
+  {
+    "path": "examples/house-buying/signing/delivery/statements/delivery_record.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "f453ee2d3da1527e0eeb6ba107eaab333460dabf0638f7551f1b86d26e6a838e"
+  },
+  {
+    "path": "examples/house-buying/signing/delivery/statements/delivery_result.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "26d7a6e4dbaa72f8835c84ea2ac65d6aec47dd5f81b080a6dff3deaa72f3a995"
+  },
+  {
+    "path": "examples/house-buying/signing/statements/revision_open.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "044b4c2870dc74dbe2b4352671d035ed120136b9eebb75ccdf1e1dac16dad095"
+  },
+  {
+    "path": "examples/house-buying/signing/statements/revision_receipt.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "faca9b3f4df604dc6f84e0411d01ef5c4f964c23538cf9c96a68562f3bfee691"
+  },
+  {
+    "path": "examples/house-buying/signing/statements/revision_record.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "6c9d71ec142fe87d8357370e14339ae7740ea4dfb8bc07053be0dcbad78214b3"
+  },
+  {
+    "path": "examples/house-buying/signing/statements/signature_check.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "714301b054b7808a2e236e818575d3f25f9e910658125368cc07a4506a876822"
+  },
+  {
+    "path": "examples/house-buying/signing/statements/signature_record.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "e44f015252634dc3df81369c4739e4d1dfeadee1b2dac7a7b84c68169af47939"
+  },
+  {
+    "path": "examples/house-buying/signing/statements/signature_result.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "e8dcb17e07bbbe096f93d7335d876577cdaadf4cd3b6fa3e28a422c3ada2b445"
+  },
+  {
+    "path": "examples/house-buying/signing/statements/signature_tasks.sql",
+    "author": "implementation",
+    "reviewer": "/root/review",
+    "compatibility": "Preserve historical statements and receipts in existing sessions. Generate only in a fresh synthetic package.",
+    "suite": "house-recovery",
+    "evidence": "docs/cleanup/house-record-plans.md",
+    "sha256": "fea65c9290319ba0e19d82785a035a348641d412c2f0e59b5e5350ea8d67ff7b"
   }
 ]

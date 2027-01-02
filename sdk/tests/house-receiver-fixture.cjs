@@ -40,9 +40,11 @@ put(
     .generateKeyPairSync("ed25519")
     .privateKey.export({ type: "pkcs8", format: "pem" }),
 );
-const component =
-  process.cwd() +
-  "/components/providers/attestation/target/wasm32-wasip3/release/fastgentic-attestation-provider.wasm";
+const packaged = process.env.FASTGENTIC_TEST_PACKAGED_GUESTS === "1";
+const component = packaged
+  ? path.join(guests, "attestation.wasm")
+  : process.cwd() +
+    "/components/providers/attestation/target/wasm32-wasip3/release/fastgentic-attestation-provider.wasm";
 const grants = ["fs:identity", "fs:inbox", "receive:revision"];
 save("lock.json", {
   composed: c
@@ -172,16 +174,26 @@ save("protocol.json", {
 });
 const run = (cmd, args) => cp.execFileSync(cmd, args, { timeout: 180000 });
 run(compiler, ["embed-definition", dir + "/protocol.json", dir + "/data.wat"]);
-run("wasm-tools", ["parse", dir + "/data.wat", "-o", dir + "/data.wasm"]);
-run("wac", [
+const lib = path.dirname(compiler);
+run(
+  packaged
+    ? path.join(lib, "tools/wasm-tools-1.264.0-aarch64-macos/wasm-tools")
+    : "wasm-tools",
+  ["parse", dir + "/data.wat", "-o", dir + "/data.wasm"],
+);
+run(packaged ? path.join(lib, "tools/wac/bin/wac") : "wac", [
   "compose",
-  "examples/infrastructure/local.wac",
+  packaged ? path.join(lib, "local.wac") : "examples/infrastructure/local.wac",
   "--dep",
   "fastgentic:data=" + dir + "/data.wasm",
   "--dep",
-  "fastgentic:local=" + guests + "/local-infrastructure.wasm",
+  "fastgentic:local=" +
+    guests +
+    (packaged ? "/local.wasm" : "/local-infrastructure.wasm"),
   "--dep",
-  "fastgentic:sqlite=" + guests + "/sqlite-provider.wasm",
+  "fastgentic:sqlite=" +
+    guests +
+    (packaged ? "/sqlite.wasm" : "/sqlite-provider.wasm"),
   "-o",
   dir + "/protocol.wasm",
 ]);
@@ -231,7 +243,7 @@ cfg.identities.store = {
   tenant,
   scopes: ["invoke:state", ...storeGrants],
 };
-const sqlite = guests + "/sqlite-provider.wasm";
+const sqlite = guests + (packaged ? "/sqlite.wasm" : "/sqlite-provider.wasm");
 save("store-lock.json", { composed: sha(fs.readFileSync(sqlite)) });
 save("store.json", {
   identities: cfg.identities,

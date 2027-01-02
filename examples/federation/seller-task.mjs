@@ -32,8 +32,8 @@ export const taskGrants = [
   "fs:sql",
   "invoke:sql",
   "invoke:raise_enquiry",
-  "sql:raise_set",
-  "sql:raise_get",
+  "sql:plan_48b048dffe063672eef98af427b6b4b4ac4ddeb50bb657ed",
+  "sql:view_48c10daba591c475542d61c98164c3fdc28fb3f841adf345",
   "invoke:task_response",
   "sql:task_response_read",
 ].sort();

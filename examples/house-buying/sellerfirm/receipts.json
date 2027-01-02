@@ -1,0 +1,48 @@
+{
+  "respond": {
+    "constants": {
+      "status": "answered"
+    },
+    "next": "revision"
+  },
+  "authorise": {
+    "constants": {
+      "status": "authorised"
+    },
+    "next": "revision"
+  },
+  "accept": {
+    "constants": {
+      "status": "closed"
+    },
+    "next": "revision"
+  },
+  "reopen": {
+    "constants": {
+      "status": "open"
+    },
+    "next": "revision"
+  },
+  "search_source": {
+    "constants": {
+      "document": "search",
+      "version": 1
+    },
+    "next": null
+  },
+  "draft_source": {
+    "constants": {
+      "document": "draft-contract",
+      "version": 1
+    },
+    "next": null
+  },
+  "document_version": {
+    "constants": {},
+    "next": null
+  },
+  "raise_enquiry": {
+    "constants": {},
+    "next": null
+  }
+}

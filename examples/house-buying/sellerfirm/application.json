@@ -45,8 +45,8 @@
         "invoke:order_search",
         "invoke:search_source",
         "invoke:sql",
-        "sql:draft_source",
-        "sql:search_source"
+        "sql:view_73904a035c047fe0d2dfcd5076682039d508893130315586",
+        "sql:view_7df43b42b6ada2bb7f57d220ebfeb9de5a40b59f8e424994"
       ],
       "config": {
         "branches": [
@@ -58,7 +58,7 @@
               "fs:sql",
               "invoke:search_source",
               "invoke:sql",
-              "sql:search_source"
+              "sql:view_7df43b42b6ada2bb7f57d220ebfeb9de5a40b59f8e424994"
             ],
             "inputs": {
               "case_id": "case_id"
@@ -71,7 +71,7 @@
             "scopes": [
               "fs:sql",
               "invoke:sql",
-              "sql:draft_source"
+              "sql:view_73904a035c047fe0d2dfcd5076682039d508893130315586"
             ],
             "inputs": {
               "case_id": "case_id"
@@ -89,8 +89,8 @@
         "invoke:artifacts",
         "invoke:sql",
         "invoke:upload",
-        "sql:upload_receipt",
-        "sql:upload_write"
+        "sql:exact_upload",
+        "sql:plan_e5b1eaa5503a62d9e3c9e95278720b4bc8c7f5c4ad4a169c"
       ],
       "config": {
         "fields": {
@@ -154,7 +154,7 @@
         "invoke:artifacts",
         "invoke:document_version",
         "invoke:sql",
-        "sql:document_version_projection"
+        "sql:view_f48918404110c8bfee5a37c9e229c20ef4602683d794aea2"
       ],
       "config": {
         "fields": {
@@ -217,7 +217,7 @@
         "fs:sql",
         "invoke:search_source",
         "invoke:sql",
-        "sql:search_source"
+        "sql:view_7df43b42b6ada2bb7f57d220ebfeb9de5a40b59f8e424994"
       ],
       "config": {
         "fields": {

@@ -285,7 +285,20 @@ if (beforeRestart) {
       check("house-signing.mjs", evidence, "prepared", receiver, url);
       check("house-clearance.mjs", evidence, "prepared", url);
     }
+    check("house-delivery-access.mjs", "--prepared");
     check("house-sale-audit.mjs", receiver, "--prepared");
+    if (process.env.FASTGENTIC_TEST_PACKAGED_GUESTS === "1")
+      execFileSync(
+        process.execPath,
+        [
+          "sdk/tests/receiver-recovery.mjs",
+          process.env.FASTGENTIC_RETAINED_RUNTIME,
+          join(process.env.FASTGENTIC_RELEASE_LIB, "fastgentic-compiler"),
+          "target/webchat-providers",
+          session,
+        ],
+        { stdio: "inherit", timeout: 300000 },
+      );
   }
 } else if (scenario) {
   // Independent test expectations, never loaded by the webchat or gateway.

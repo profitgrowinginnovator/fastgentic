@@ -156,22 +156,18 @@ pub(crate) async fn accept(
         listener
             .set_nonblocking(true)
             .map_err(|_| ErrorCode::Unavailable)?;
+        use super::accept_window::{Poll, poll};
         let started = std::time::Instant::now();
+        let budget = std::time::Duration::from_millis(u64::from(window));
         loop {
-            if started.elapsed().as_millis() >= u128::from(window) {
-                return Ok(None);
-            }
-            match listener.accept() {
-                Ok((stream, _)) => {
-                    stream
-                        .set_nonblocking(false)
-                        .map_err(|_| ErrorCode::Unavailable)?;
-                    break stream;
+            let remaining = budget.saturating_sub(started.elapsed());
+            match poll(listener, remaining).map_err(|_| ErrorCode::Unavailable)? {
+                Poll::Connected(stream) => break stream,
+                Poll::Expired => return Ok(None),
+                Poll::Sleep(delay) => {
+                    // The polling interval is capped at 50 milliseconds.
+                    wasip3::clocks::monotonic_clock::wait_for(delay.as_nanos() as u64).await;
                 }
-                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                    wasip3::clocks::monotonic_clock::wait_for(50_000_000).await;
-                }
-                Err(_) => return Err(ErrorCode::Unavailable),
             }
         }
     } else {

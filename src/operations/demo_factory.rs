@@ -13,7 +13,11 @@ pub(super) struct Recipe {
     #[serde(default)]
     pub(super) requires_activated_continuations: bool,
     #[serde(default)]
+    pub(super) requires_evidence_passages: bool,
+    #[serde(default)]
     pub(super) requires_supervised_mcp: bool,
+    #[serde(default)]
+    pub(super) requires_rehearsal: bool,
     validity_seconds: u64,
     keys: Vec<Key>,
     secrets: Vec<String>,

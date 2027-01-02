@@ -18,53 +18,53 @@
           "invoke:detail",
           "fs:sql",
           "invoke:sql",
-          "sql:matter_page",
+          "sql:plan_64b7a17697ec6953e47b99378a593156d4ea95ff4c7ea969",
           "conversation:detail",
           "invoke:documents",
           "invoke:document",
-          "sql:matter_documents",
-          "sql:matter_document",
+          "sql:plan_75159b48ce826e3b4f61ceb77f58ab0d1a6831d3d18adfb4",
+          "sql:plan_39a688460e388a9696d5b620e86b89dd6b0218a44c830354",
           "conversation:document",
           "invoke:entry",
-          "sql:workspace_entry",
+          "sql:plan_61cd0616443676fb68018a5a6c3f8b07789380f863c33357",
           "invoke:document_asset",
-          "sql:matter_document_asset",
-          "sql:matter_detail_price",
+          "sql:plan_b362fb3d3c46f4430ba6b79ffc4642407fddda4640234e1f",
+          "sql:plan_8680471bab84c351f7df92f5a160fa4638b743f588a84f98",
           "invoke:signature_tasks",
-          "sql:signature_tasks",
+          "sql:plan_95131b5a11ffe3b37763ad58ac9b4778703ac096dcca53d2",
           "invoke:sign_revision",
           "deliver:sign",
           "invoke:signature_check",
           "invoke:signature_record",
-          "sql:signature_check",
-          "sql:signature_record",
-          "sql:signature_result",
+          "sql:plan_28d62ee83e6d60c1f3b456421669265e10a01f6c32edb356",
+          "sql:plan_5678acd9b47ca840e1fdd69aa04de3e07c8810e1eed76c61",
+          "sql:plan_bc66823b7d10055456634b0e4df85f83438ec059a52179e1",
           "invoke:author_attest",
           "fs:subjects",
           "fs:identity",
           "attest:revision",
           "invoke:revision_open",
-          "sql:revision_open",
+          "sql:plan_a0fbd7948b716b8cb09c9666a3709271aaba2febe02d7916",
           "invoke:revision_record",
-          "sql:revision_record",
-          "sql:revision_receipt",
+          "sql:plan_f56f7b6b4b17117017213e269b648fc2ec106886d9a884a7",
+          "sql:plan_0a021954afdb1a2076a0169b4731d15d764c2fd59982ec42",
           "invoke:clearance_tasks",
-          "sql:clearance_tasks",
+          "sql:plan_6c323a1b51d0f29e16660259a2808a150cec7a6f16d8f1bd",
           "invoke:clear",
           "invoke:clearance_open",
           "invoke:clearance_record",
-          "sql:clearance_check",
-          "sql:clearance_apply",
-          "sql:clearance_result",
+          "sql:guard_check_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
+          "sql:guard_apply_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
+          "sql:guard_result_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
           "deliver:confirm_clear",
           "invoke:funds",
           "deliver:confirm_funds",
           "invoke:exchange",
           "invoke:settlement_open",
           "invoke:settlement_record",
-          "sql:settlement_check",
-          "sql:settlement_apply",
-          "sql:settlement_result",
+          "sql:guard_check_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
+          "sql:guard_apply_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
+          "sql:guard_result_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
           "deliver:confirm_exchange",
           "invoke:complete",
           "deliver:confirm_complete",
@@ -80,28 +80,28 @@
           "invoke:detail",
           "fs:sql",
           "invoke:sql",
-          "sql:matter_page",
+          "sql:plan_64b7a17697ec6953e47b99378a593156d4ea95ff4c7ea969",
           "conversation:detail",
           "invoke:documents",
           "invoke:document",
-          "sql:matter_documents",
-          "sql:matter_document",
+          "sql:plan_75159b48ce826e3b4f61ceb77f58ab0d1a6831d3d18adfb4",
+          "sql:plan_39a688460e388a9696d5b620e86b89dd6b0218a44c830354",
           "conversation:document",
           "invoke:entry",
-          "sql:workspace_entry",
+          "sql:plan_61cd0616443676fb68018a5a6c3f8b07789380f863c33357",
           "invoke:document_asset",
-          "sql:matter_document_asset",
-          "sql:matter_detail_price",
+          "sql:plan_b362fb3d3c46f4430ba6b79ffc4642407fddda4640234e1f",
+          "sql:plan_8680471bab84c351f7df92f5a160fa4638b743f588a84f98",
           "invoke:signature_tasks",
-          "sql:signature_tasks",
+          "sql:plan_95131b5a11ffe3b37763ad58ac9b4778703ac096dcca53d2",
           "invoke:clearance_tasks",
-          "sql:clearance_tasks",
+          "sql:plan_6c323a1b51d0f29e16660259a2808a150cec7a6f16d8f1bd",
           "invoke:release_keys",
           "invoke:settlement_open",
           "invoke:settlement_record",
-          "sql:settlement_check",
-          "sql:settlement_apply",
-          "sql:settlement_result",
+          "sql:guard_check_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
+          "sql:guard_apply_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
+          "sql:guard_result_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
           "deliver:confirm_release_keys"
         ]
       },
@@ -120,32 +120,32 @@
           "invoke:document",
           "invoke:sql",
           "fs:sql",
-          "sql:workspace_entry",
-          "sql:matter_documents",
-          "sql:matter_document",
+          "sql:plan_61cd0616443676fb68018a5a6c3f8b07789380f863c33357",
+          "sql:plan_75159b48ce826e3b4f61ceb77f58ab0d1a6831d3d18adfb4",
+          "sql:plan_39a688460e388a9696d5b620e86b89dd6b0218a44c830354",
           "conversation:detail",
           "conversation:document",
           "invoke:document_asset",
-          "sql:matter_document_asset",
-          "sql:matter_detail_price",
+          "sql:plan_b362fb3d3c46f4430ba6b79ffc4642407fddda4640234e1f",
+          "sql:plan_8680471bab84c351f7df92f5a160fa4638b743f588a84f98",
           "invoke:signature_tasks",
-          "sql:signature_tasks",
+          "sql:plan_95131b5a11ffe3b37763ad58ac9b4778703ac096dcca53d2",
           "invoke:clearance_tasks",
-          "sql:clearance_tasks",
+          "sql:plan_6c323a1b51d0f29e16660259a2808a150cec7a6f16d8f1bd",
           "invoke:consent",
           "invoke:clearance_open",
           "invoke:clearance_record",
-          "sql:clearance_check",
-          "sql:clearance_apply",
-          "sql:clearance_result",
+          "sql:guard_check_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
+          "sql:guard_apply_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
+          "sql:guard_result_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
           "deliver:confirm_consent",
           "invoke:price_review",
           "deliver:price_decision",
           "invoke:price_open",
           "invoke:price_record",
-          "sql:price_open",
-          "sql:price_record",
-          "sql:price_receipt"
+          "sql:plan_08b3b21cfe67cae5bf4125a4fbb70310027122997898948a",
+          "sql:plan_158db42a76a417a4db6d6ac7c3c0700f6bc0f98dac89077d",
+          "sql:plan_c3b547f7881ba29afe87f0f73c061cb6a81ae92a95c58ec1"
         ]
       },
       "seller": {
@@ -158,32 +158,32 @@
           "invoke:document",
           "invoke:sql",
           "fs:sql",
-          "sql:workspace_entry",
-          "sql:matter_documents",
-          "sql:matter_document",
+          "sql:plan_61cd0616443676fb68018a5a6c3f8b07789380f863c33357",
+          "sql:plan_75159b48ce826e3b4f61ceb77f58ab0d1a6831d3d18adfb4",
+          "sql:plan_39a688460e388a9696d5b620e86b89dd6b0218a44c830354",
           "conversation:detail",
           "conversation:document",
           "invoke:document_asset",
-          "sql:matter_document_asset",
-          "sql:matter_detail_price",
+          "sql:plan_b362fb3d3c46f4430ba6b79ffc4642407fddda4640234e1f",
+          "sql:plan_8680471bab84c351f7df92f5a160fa4638b743f588a84f98",
           "invoke:signature_tasks",
-          "sql:signature_tasks",
+          "sql:plan_95131b5a11ffe3b37763ad58ac9b4778703ac096dcca53d2",
           "invoke:clearance_tasks",
-          "sql:clearance_tasks",
+          "sql:plan_6c323a1b51d0f29e16660259a2808a150cec7a6f16d8f1bd",
           "invoke:consent",
           "invoke:clearance_open",
           "invoke:clearance_record",
-          "sql:clearance_check",
-          "sql:clearance_apply",
-          "sql:clearance_result",
+          "sql:guard_check_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
+          "sql:guard_apply_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
+          "sql:guard_result_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
           "deliver:confirm_consent",
           "invoke:price_review",
           "deliver:price_decision",
           "invoke:price_open",
           "invoke:price_record",
-          "sql:price_open",
-          "sql:price_record",
-          "sql:price_receipt"
+          "sql:plan_08b3b21cfe67cae5bf4125a4fbb70310027122997898948a",
+          "sql:plan_158db42a76a417a4db6d6ac7c3c0700f6bc0f98dac89077d",
+          "sql:plan_c3b547f7881ba29afe87f0f73c061cb6a81ae92a95c58ec1"
         ]
       },
       "seller_conveyancer": {
@@ -194,49 +194,49 @@
           "invoke:detail",
           "fs:sql",
           "invoke:sql",
-          "sql:matter_page",
+          "sql:plan_64b7a17697ec6953e47b99378a593156d4ea95ff4c7ea969",
           "conversation:detail",
           "invoke:documents",
           "invoke:document",
-          "sql:matter_documents",
-          "sql:matter_document",
+          "sql:plan_75159b48ce826e3b4f61ceb77f58ab0d1a6831d3d18adfb4",
+          "sql:plan_39a688460e388a9696d5b620e86b89dd6b0218a44c830354",
           "conversation:document",
           "invoke:entry",
-          "sql:workspace_entry",
+          "sql:plan_61cd0616443676fb68018a5a6c3f8b07789380f863c33357",
           "invoke:document_asset",
-          "sql:matter_document_asset",
-          "sql:matter_detail_price",
+          "sql:plan_b362fb3d3c46f4430ba6b79ffc4642407fddda4640234e1f",
+          "sql:plan_8680471bab84c351f7df92f5a160fa4638b743f588a84f98",
           "invoke:signature_tasks",
-          "sql:signature_tasks",
+          "sql:plan_95131b5a11ffe3b37763ad58ac9b4778703ac096dcca53d2",
           "invoke:countersign_revision",
           "deliver:countersign",
           "invoke:signature_check",
           "invoke:signature_record",
-          "sql:signature_check",
-          "sql:signature_record",
-          "sql:signature_result",
+          "sql:plan_28d62ee83e6d60c1f3b456421669265e10a01f6c32edb356",
+          "sql:plan_5678acd9b47ca840e1fdd69aa04de3e07c8810e1eed76c61",
+          "sql:plan_bc66823b7d10055456634b0e4df85f83438ec059a52179e1",
           "invoke:peer_attest",
           "fs:subjects",
           "fs:identity",
           "attest:revision",
           "invoke:revision_open",
-          "sql:revision_open",
+          "sql:plan_a0fbd7948b716b8cb09c9666a3709271aaba2febe02d7916",
           "invoke:delivery_pair",
-          "sql:delivery_pair",
+          "sql:plan_954c98689feb261bd6657f92062f21f066f6596a0b3ea3e3",
           "invoke:send_pair",
           "fs:dispatch",
           "send:revision",
           "invoke:delivery_record",
-          "sql:delivery_record",
-          "sql:delivery_result",
+          "sql:plan_5db5c08ea880d692d8596d7aacd1d9090d494fdcb382d1ec",
+          "sql:plan_625b349765ff425e0414f118c89ab5f0890f3913b051ff13",
           "invoke:clearance_tasks",
-          "sql:clearance_tasks",
+          "sql:plan_6c323a1b51d0f29e16660259a2808a150cec7a6f16d8f1bd",
           "invoke:respond",
           "invoke:clearance_open",
           "invoke:clearance_record",
-          "sql:clearance_check",
-          "sql:clearance_apply",
-          "sql:clearance_result",
+          "sql:guard_check_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
+          "sql:guard_apply_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
+          "sql:guard_result_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
           "deliver:confirm_respond"
         ]
       },
@@ -249,9 +249,9 @@
           "invoke:sql",
           "invoke:delivery_pair",
           "invoke:delivery_record",
-          "sql:delivery_pair",
-          "sql:delivery_record",
-          "sql:delivery_result",
+          "sql:plan_954c98689feb261bd6657f92062f21f066f6596a0b3ea3e3",
+          "sql:plan_5db5c08ea880d692d8596d7aacd1d9090d494fdcb382d1ec",
+          "sql:plan_625b349765ff425e0414f118c89ab5f0890f3913b051ff13",
           "invoke:check_receipt",
           "verify:receipt",
           "fs:enrolment"
@@ -542,32 +542,32 @@
       "contract": "local.sql@1",
       "max_grants": [
         "fs:sql",
-        "sql:clearance_apply",
-        "sql:clearance_check",
-        "sql:clearance_result",
-        "sql:clearance_tasks",
-        "sql:delivery_pair",
-        "sql:delivery_record",
-        "sql:delivery_result",
-        "sql:matter_detail_price",
-        "sql:matter_document",
-        "sql:matter_document_asset",
-        "sql:matter_documents",
-        "sql:matter_page",
-        "sql:price_open",
-        "sql:price_receipt",
-        "sql:price_record",
-        "sql:revision_open",
-        "sql:revision_receipt",
-        "sql:revision_record",
-        "sql:settlement_apply",
-        "sql:settlement_check",
-        "sql:settlement_result",
-        "sql:signature_check",
-        "sql:signature_record",
-        "sql:signature_result",
-        "sql:signature_tasks",
-        "sql:workspace_entry"
+        "sql:guard_apply_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
+        "sql:guard_check_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
+        "sql:guard_result_9da67eab689ab39a5eb013fb8321c2a84361fafe2826a6cc",
+        "sql:plan_6c323a1b51d0f29e16660259a2808a150cec7a6f16d8f1bd",
+        "sql:plan_954c98689feb261bd6657f92062f21f066f6596a0b3ea3e3",
+        "sql:plan_5db5c08ea880d692d8596d7aacd1d9090d494fdcb382d1ec",
+        "sql:plan_625b349765ff425e0414f118c89ab5f0890f3913b051ff13",
+        "sql:plan_8680471bab84c351f7df92f5a160fa4638b743f588a84f98",
+        "sql:plan_39a688460e388a9696d5b620e86b89dd6b0218a44c830354",
+        "sql:plan_b362fb3d3c46f4430ba6b79ffc4642407fddda4640234e1f",
+        "sql:plan_75159b48ce826e3b4f61ceb77f58ab0d1a6831d3d18adfb4",
+        "sql:plan_64b7a17697ec6953e47b99378a593156d4ea95ff4c7ea969",
+        "sql:plan_08b3b21cfe67cae5bf4125a4fbb70310027122997898948a",
+        "sql:plan_c3b547f7881ba29afe87f0f73c061cb6a81ae92a95c58ec1",
+        "sql:plan_158db42a76a417a4db6d6ac7c3c0700f6bc0f98dac89077d",
+        "sql:plan_a0fbd7948b716b8cb09c9666a3709271aaba2febe02d7916",
+        "sql:plan_0a021954afdb1a2076a0169b4731d15d764c2fd59982ec42",
+        "sql:plan_f56f7b6b4b17117017213e269b648fc2ec106886d9a884a7",
+        "sql:guard_apply_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
+        "sql:guard_check_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
+        "sql:guard_result_424c45c0618aa6b5f03791b66e6062d70e4becf8a80f365b",
+        "sql:plan_28d62ee83e6d60c1f3b456421669265e10a01f6c32edb356",
+        "sql:plan_5678acd9b47ca840e1fdd69aa04de3e07c8810e1eed76c61",
+        "sql:plan_bc66823b7d10055456634b0e4df85f83438ec059a52179e1",
+        "sql:plan_95131b5a11ffe3b37763ad58ac9b4778703ac096dcca53d2",
+        "sql:plan_61cd0616443676fb68018a5a6c3f8b07789380f863c33357"
       ]
     },
     "state": {
@@ -606,116 +606,83 @@
       ]
     }
   },
-  "profile": {
+  "browser": {
     "actor": "gateway",
-    "workspace_deployment": "deployment.json",
-    "public": {
-      "matter_portfolio.list": [
-        "list",
-        "matter_portfolio.list@1"
-      ],
-      "matter_portfolio.detail": [
-        "detail",
-        "matter_portfolio.detail@1"
-      ],
-      "matter_portfolio.documents": [
-        "documents",
-        "matter_portfolio.documents@1"
-      ],
-      "matter_portfolio.document": [
-        "document",
-        "matter_portfolio.document@1"
-      ],
-      "matter_portfolio.entry": [
-        "entry",
-        "matter_portfolio.entry@1"
-      ],
-      "document_signing.signature_tasks": [
-        "signature_tasks",
-        "document_signing.signature_tasks@1"
-      ],
-      "document_signing.sign_revision": [
-        "sign_revision",
-        "document_signing.sign_revision@1"
-      ],
-      "document_signing.countersign_revision": [
-        "countersign_revision",
-        "document_signing.countersign_revision@1"
-      ],
-      "receipt_delivery.delivery_pair": [
-        "delivery_pair",
-        "receipt_delivery.delivery_pair@1",
-        "invoke:accept_delivery"
-      ],
-      "receipt_delivery.accept_delivery": [
-        "accept_delivery",
-        "receipt_delivery.accept_delivery@1"
-      ],
-      "sale_clearance.clearance_tasks": [
-        "clearance_tasks",
-        "sale_clearance.clearance_tasks@1"
-      ],
-      "sale_clearance.respond": [
-        "respond",
-        "sale_clearance.respond@1"
-      ],
-      "sale_clearance.clear": [
-        "clear",
-        "sale_clearance.clear@1"
-      ],
-      "sale_clearance.consent": [
-        "consent",
-        "sale_clearance.consent@1"
-      ],
-      "sale_clearance.funds": [
-        "funds",
-        "sale_clearance.funds@1"
-      ],
-      "matter_portfolio.exchange": [
-        "exchange",
-        "matter_portfolio.exchange@1"
-      ],
-      "matter_portfolio.complete": [
-        "complete",
-        "matter_portfolio.complete@1"
-      ],
-      "matter_portfolio.release_keys": [
-        "release_keys",
-        "matter_portfolio.release_keys@1"
-      ],
-      "matter_portfolio.register": [
-        "register",
-        "matter_portfolio.register@1"
-      ],
-      "matter_portfolio.price_review": [
-        "price_review",
-        "matter_portfolio.price_review@1"
-      ]
-    },
-    "artifact_read": {
+    "expose": [
+      {
+        "name": "matter_portfolio.list"
+      },
+      {
+        "name": "matter_portfolio.detail"
+      },
+      {
+        "name": "matter_portfolio.documents"
+      },
+      {
+        "name": "matter_portfolio.document"
+      },
+      {
+        "name": "matter_portfolio.entry"
+      },
+      {
+        "name": "document_signing.signature_tasks"
+      },
+      {
+        "name": "document_signing.sign_revision"
+      },
+      {
+        "name": "document_signing.countersign_revision"
+      },
+      {
+        "name": "receipt_delivery.delivery_pair",
+        "require": "invoke:accept_delivery"
+      },
+      {
+        "name": "receipt_delivery.accept_delivery"
+      },
+      {
+        "name": "sale_clearance.clearance_tasks"
+      },
+      {
+        "name": "sale_clearance.respond"
+      },
+      {
+        "name": "sale_clearance.clear"
+      },
+      {
+        "name": "sale_clearance.consent"
+      },
+      {
+        "name": "sale_clearance.funds"
+      },
+      {
+        "name": "matter_portfolio.exchange"
+      },
+      {
+        "name": "matter_portfolio.complete"
+      },
+      {
+        "name": "matter_portfolio.release_keys"
+      },
+      {
+        "name": "matter_portfolio.register"
+      },
+      {
+        "name": "matter_portfolio.price_review"
+      }
+    ],
+    "documents": {
       "directory": "publications",
-      "route": [
-        "document_asset",
-        "matter_portfolio.document_asset@1"
-      ]
-    },
-    "artifact_upload": {
-      "directory": "incoming",
-      "validator": "{{assets}}/bin/pmd",
+      "read": "matter_portfolio.document_asset",
+      "incoming": "incoming",
       "validator_sha256": "b3dfed3f12e0156746f98cec27f0784f813aefe8f0abfe2862c13ca89ce023dd",
+      "mirrors": [
+        "subjects",
+        "peer-subjects"
+      ],
       "revision": {
-        "mirrors": [
-          "subjects",
-          "peer-subjects"
-        ],
-        "authorize": [
-          "revision_open",
-          "document_signing.revision_open@1"
-        ],
-        "record": [
-          "revision_record",
-          "document_signing.revision_record@1"
-        ]
+        "authorize": "document_signing.revision_open",
+        "record": "document_signing.revision_record"
       }
     }
   }

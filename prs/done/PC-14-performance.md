@@ -9,7 +9,7 @@
 ## Scope decision · 22 December 2026
 
 The owner transferred the integrated browser and container comparison
-to [PC-17](../PRs/PC-17-house-buying.md#mandatory-integrated-performance-qualification).
+to [PC-17](../done/PC-17-house-buying.md#mandatory-integrated-performance-qualification).
 The integrated targets remain mandatory there. The remaining local checks
 and all local timing thresholds remain here. The original requirements
 below are retained for traceability.

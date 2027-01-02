@@ -1,3 +1,4 @@
+import plans from "../../sdk/tests/house-record-plan.cjs";
 // Qualify an intake with a durable link to the buyer's original proposal execution.
 import assert from "node:assert/strict";
 import { cpSync, mkdirSync, mkdtempSync } from "node:fs";
@@ -25,12 +26,8 @@ const stage = mkdtempSync(join(work, "profile-"));
 const source = fileURLToPath(
   new URL("../house-buying/coordinator/", import.meta.url),
 );
-for (const file of [
-  "schema.sql",
-  "records.json",
-  "application.json",
-  "statements",
-])
+plans.stage(source,stage);
+  for (const file of ["records.json","application.json"])
   cpSync(join(source, file), join(stage, file), { recursive: true });
 const records = read(join(stage, "records.json"));
 installLinkedProposal(stage, records);

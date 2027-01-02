@@ -1,0 +1,32 @@
+{
+  "offer": {
+    "case_id": "CASE-01",
+    "revision": 2,
+    "price_pence": 62500000,
+    "status": "proposed"
+  },
+  "tenant": "local",
+  "author": "buyer_conveyancer",
+  "peer": "seller_conveyancer",
+  "recipient": "coordinator",
+  "purpose": "Contract review",
+  "documents": [
+    {
+      "task": "docx-review-001",
+      "format": "docx",
+      "source": "buyerlegal"
+    },
+    {
+      "task": "pmd-review-001",
+      "format": "pmd",
+      "source": "signing"
+    }
+  ],
+  "participants": [
+    "buyer",
+    "seller",
+    "buyer_conveyancer",
+    "seller_conveyancer",
+    "estate_agent"
+  ]
+}

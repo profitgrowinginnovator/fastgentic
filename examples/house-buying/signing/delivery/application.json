@@ -12,7 +12,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:delivery_pair"
+        "sql:plan_954c98689feb261bd6657f92062f21f066f6596a0b3ea3e3"
       ],
       "config": {
         "schema_version": 1,
@@ -51,7 +51,7 @@
         },
         "statements": [
           {
-            "id": "delivery_pair",
+            "id": "plan_954c98689feb261bd6657f92062f21f066f6596a0b3ea3e3",
             "mode": "read",
             "entity": "handoff",
             "parameters": [
@@ -87,8 +87,8 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:delivery_record",
-        "sql:delivery_result"
+        "sql:plan_5db5c08ea880d692d8596d7aacd1d9090d494fdcb382d1ec",
+        "sql:plan_625b349765ff425e0414f118c89ab5f0890f3913b051ff13"
       ],
       "config": {
         "schema_version": 1,
@@ -127,7 +127,7 @@
         },
         "statements": [
           {
-            "id": "delivery_record",
+            "id": "plan_5db5c08ea880d692d8596d7aacd1d9090d494fdcb382d1ec",
             "mode": "write",
             "entity": "handoff",
             "parameters": [
@@ -167,7 +167,7 @@
             "columns": []
           },
           {
-            "id": "delivery_result",
+            "id": "plan_625b349765ff425e0414f118c89ab5f0890f3913b051ff13",
             "mode": "read",
             "entity": "handoff",
             "parameters": [],
@@ -185,9 +185,9 @@
         "invoke:sql",
         "invoke:delivery_pair",
         "invoke:delivery_record",
-        "sql:delivery_pair",
-        "sql:delivery_record",
-        "sql:delivery_result",
+        "sql:plan_954c98689feb261bd6657f92062f21f066f6596a0b3ea3e3",
+        "sql:plan_5db5c08ea880d692d8596d7aacd1d9090d494fdcb382d1ec",
+        "sql:plan_625b349765ff425e0414f118c89ab5f0890f3913b051ff13",
         "invoke:check_receipt",
         "verify:receipt",
         "fs:enrolment"

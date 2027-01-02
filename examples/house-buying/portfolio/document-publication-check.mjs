@@ -1,23 +1,26 @@
+import plans from "../../../sdk/tests/house-record-plan.cjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
-const source = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const current = process.argv.includes("--current-detail");
+const source = (name) => name.endsWith(".json")
+  ? readFileSync(new URL(name, import.meta.url), "utf8")
+  : plans.lookup(new URL("./", import.meta.url),name);
 const db = new DatabaseSync(":memory:");
 try {
   db.exec("PRAGMA foreign_keys=ON");
   for (const path of [
-    "../coordinator/schema.sql",
-    "./membership.sql",
-    "./workspace-entry.sql",
-    "./documents.sql",
-    "./document-assets.sql",
-    "./document-reviews.sql",
-    "./document-submissions.sql",
-    "./document-publications.sql",
-    "./document-approvals.sql",
-    ...(current ? ["./settlement-tasks.sql", "./offer-decisions.sql"] : []),
+    "../coordinator/schema",
+    "./membership",
+    "./workspace-entry",
+    "./documents",
+    "./document-assets",
+    "./document-reviews",
+    "./document-submissions",
+    "./document-publications",
+    "./document-approvals",
+    "./settlement-tasks",
+    "./offer-decisions",
   ]) db.exec(source(path));
 
   db.exec(`
@@ -30,7 +33,7 @@ try {
   const digest = "a".repeat(64);
   db.prepare("INSERT INTO matter_document_submission VALUES ('local','sender','case','request',?,1000)").run(digest);
 
-  const openPublication = db.prepare(source("./statements/document_publication_open.sql"));
+  const openPublication = db.prepare(source("./statements/document_publication_open"));
   const submission = ["case", "sender", "request", digest];
   assert.equal(openPublication.get("local", "publisher", ...submission).byte_count, 1000);
   assert.equal(openPublication.get("local", "sender", ...submission).byte_count, 0);
@@ -40,7 +43,7 @@ try {
     "INSERT INTO matter_publication_job VALUES ('local','publisher','case','sender','request',?,'contract',1,'Title')",
   ).run(digest);
   const overview = db.prepare(
-    current ? source("./statements/matter_detail_price.sql") : source("./statements/matter_detail_tasks.sql"),
+    source("./statements/matter_detail_price"),
   );
   assert.equal(JSON.parse(overview.get("local", "publisher", "case").publication_task).pmd_sha256, digest);
   assert.equal(overview.get("local", "sender", "case").publication_task, "");
@@ -54,8 +57,8 @@ try {
     rendition("page", 1, "d", 4000),
   ];
   const key = ["local", "publisher", "sender", "case", "request", "contract", 1, digest];
-  const write = db.prepare(source("./statements/document_publication_record.sql"));
-  const receipt = db.prepare(source("./statements/document_publication_receipt.sql"));
+  const write = db.prepare(source("./statements/document_publication_record"));
+  const receipt = db.prepare(source("./statements/document_publication_receipt"));
   const count = (table) => db.prepare(`SELECT count(*) AS count FROM ${table}`).get().count;
   assert.throws(() => write.run("other", ...key.slice(1), "Title", "Body", JSON.stringify(assets)), /authority/);
   for (const bad of [
@@ -89,10 +92,10 @@ try {
     INSERT INTO matter_document_approval (tenant,actor,case_id,document_id,revision)
     SELECT tenant,actor,case_id,document_id,revision FROM matter_document_grant;
   `);
-  const openDocument = db.prepare(source("./statements/matter_document.sql"));
-  const openApproval = db.prepare(source("./statements/document_approval_open.sql"));
-  const recordApproval = db.prepare(source("./statements/document_approval_record.sql"));
-  const approvalReceipt = db.prepare(source("./statements/document_approval_receipt.sql"));
+  const openDocument = db.prepare(source("./statements/matter_document"));
+  const openApproval = db.prepare(source("./statements/document_approval_open"));
+  const recordApproval = db.prepare(source("./statements/document_approval_record"));
+  const approvalReceipt = db.prepare(source("./statements/document_approval_receipt"));
   for (const actor of ["publisher", "sender"]) {
     const input = ["local", actor, "case", "contract", 1];
     assert.equal(openApproval.get(...input).eligible, 0);

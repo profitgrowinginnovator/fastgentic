@@ -1,0 +1,142 @@
+[
+  {
+    "file": "buyer-1440-light.png",
+    "overflow": 0,
+    "violations": [],
+    "axe": "4.10.3",
+    "sha256": "ce4555be1911fa00670c37ca3e38ea99f840d14efd6505c77b285279045615b4"
+  },
+  {
+    "file": "buyer-1440-dark.png",
+    "overflow": 0,
+    "violations": [],
+    "axe": "4.10.3",
+    "sha256": "0803aa706c7ed21d17bdfd45caf695e1a67d9959994a61be4ea12bfd9a59a370"
+  },
+  {
+    "file": "buyer-390-light.png",
+    "overflow": 0,
+    "violations": [],
+    "axe": "4.10.3",
+    "sha256": "b405e568854d166c215bcbda086f5cd3cc159e82df68f86a486030920f190e1a"
+  },
+  {
+    "file": "buyer-390-dark.png",
+    "overflow": 0,
+    "violations": [],
+    "axe": "4.10.3",
+    "sha256": "87f7ad8dad82d11bd6bd220f00a9a9554a5f176237dbafc045729048de3f97de"
+  },
+  {
+    "file": "seller-1440-light.png",
+    "overflow": 0,
+    "violations": [],
+    "axe": "4.10.3",
+    "sha256": "093cf5c80ec1ffebd0e711646923b8a3b01ad31898f84c820eb8b2c79d9282ea"
+  },
+  {
+    "file": "seller-1440-dark.png",
+    "overflow": 0,
+    "violations": [],
+    "axe": "4.10.3",
+    "sha256": "9177cc810de317c245a7e3afa02e276d10fd6a086735f212a1675ceced944a49"
+  },
+  {
+    "file": "seller-390-light.png",
+    "overflow": 0,
+    "violations": [],
+    "axe": "4.10.3",
+    "sha256": "834c916f24834fdea01a1f772770ac683bf77c09eccff218da850f0bc0d7df16"
+  },
+  {
+    "file": "seller-390-dark.png",
+    "overflow": 0,
+    "violations": [],
+    "axe": "4.10.3",
+    "sha256": "af068e7bf8251ea7c031aa291c79abcfc21ab46470c5712dbe84912fcfda8bb8"
+  },
+  {
+    "file": "estate_agent-1440-light.png",
+    "overflow": 0,
+    "violations": [],
+    "axe": "4.10.3",
+    "sha256": "a7c20fdd08092e55fb0cf885fe1e3ca51b0b9f89c36de1158708c44a4405cae5"
+  },
+  {
+    "file": "estate_agent-1440-dark.png",
+    "overflow": 0,
+    "violations": [],
+    "axe": "4.10.3",
+    "sha256": "1f5b57669ad253cd283fc535f7c39adbb91b9f0c3579c2fffee45abf868d2a13"
+  },
+  {
+    "file": "estate_agent-390-light.png",
+    "overflow": 0,
+    "violations": [],
+    "axe": "4.10.3",
+    "sha256": "be0e74ac79fbd958a65ee539b602db00b76534dcd0a14b1b77b1174aedea0b55"
+  },
+  {
+    "file": "estate_agent-390-dark.png",
+    "overflow": 0,
+    "violations": [],
+    "axe": "4.10.3",
+    "sha256": "2f0db64be8e60c4c574c2c7586998430422b222fc3ae1591016862304234d0f4"
+  },
+  {
+    "file": "buyer_conveyancer-1440-light.png",
+    "overflow": 0,
+    "violations": [],
+    "axe": "4.10.3",
+    "sha256": "1f20815d59542b999d6c23334cbaaa2c67f4c5c1d8e11fc33f131b263ce7f066"
+  },
+  {
+    "file": "buyer_conveyancer-1440-dark.png",
+    "overflow": 0,
+    "violations": [],
+    "axe": "4.10.3",
+    "sha256": "31a63a7905e36719d0022c26dd504c5faef4e2dff4547b9bfe60c48a185e40ef"
+  },
+  {
+    "file": "buyer_conveyancer-390-light.png",
+    "overflow": 0,
+    "violations": [],
+    "axe": "4.10.3",
+    "sha256": "84fa01afe5444cb215bb978d5e0550ecc7f24ddd05a12a53fd469607739fe193"
+  },
+  {
+    "file": "buyer_conveyancer-390-dark.png",
+    "overflow": 0,
+    "violations": [],
+    "axe": "4.10.3",
+    "sha256": "29db49412cc6e3a45f850bb226320fdc6785e5a23d0115ef42b6c01e2634cb7e"
+  },
+  {
+    "file": "seller_conveyancer-1440-light.png",
+    "overflow": 0,
+    "violations": [],
+    "axe": "4.10.3",
+    "sha256": "11b9eaab3ad107514dd0c8655f9194d12f1e804872cf9216a0093f6387436897"
+  },
+  {
+    "file": "seller_conveyancer-1440-dark.png",
+    "overflow": 0,
+    "violations": [],
+    "axe": "4.10.3",
+    "sha256": "ebc0ee4c1cd372c93db5b657a9168626eda238fe6fc093f6f8ec3bf9b1179679"
+  },
+  {
+    "file": "seller_conveyancer-390-light.png",
+    "overflow": 0,
+    "violations": [],
+    "axe": "4.10.3",
+    "sha256": "d22b0ec963adf2102b988e8a0f22dbfda9b2130bd974fad413c90153153b4e84"
+  },
+  {
+    "file": "seller_conveyancer-390-dark.png",
+    "overflow": 0,
+    "violations": [],
+    "axe": "4.10.3",
+    "sha256": "8bd9f2cf2559f6ac992d109166d54c71e6cc2e6e89a148203437e6cd2130e401"
+  }
+]

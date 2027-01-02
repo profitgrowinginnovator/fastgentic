@@ -1,3 +1,4 @@
+import { verifyRejectedDelivery } from "../../../sdk/tests/rejected-delivery.mjs";
 import { generateKeyPairSync } from "node:crypto";
 import { request, deliver } from "./inbox.mjs";
 import assert from "node:assert/strict";
@@ -155,7 +156,9 @@ try {
         "surrey-search-001",
         { choice: "available" },
       ];
-      await assert.rejects(host(dir, "deliver", "seller", ...args), /denied/i);
+      await verifyRejectedDelivery(dir, tenant, result, () =>
+        host(dir, "deliver", "seller", ...args),
+      );
       await host(dir, "deliver", "searches", ...args);
       console.log(
         "Search simulator delivered report to suspended order",

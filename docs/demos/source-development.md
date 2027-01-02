@@ -27,25 +27,17 @@ export FASTGENTIC_QUALIFICATION_MANIFEST="$PWD/target/house-buying-runtime/runti
 export PATH="$PWD/target/house-buying-runtime/bin:$PATH"
 ```
 
-Start the **full website in manual mode**:
+For a new manual or assisted sale, follow the [signed demo instructions](getting-started.md).
+The historical launcher supports only recovery and the full synthetic compatibility check.
+
+To exercise the old browser journey, use a fresh private directory. The
+test runs headlessly and exits after the journey.
 
 ```sh
-node examples/house-buying/start.mjs target/my-house
+node examples/house-buying/start.mjs target/my-house-autoplay --autoplay --headless --exit-after-autoplay
 ```
 
-Keep that terminal running and open the printed **Sale and dates** URL in your browser. Choose a perspective and enter its credential from `target/my-house/sale/credentials/ROLE` (`buyer`, `seller`, `buyer_firm`, `seller_firm` or `estate_agent`). Use separate browser profiles for independent participants. Navigate to **Funding and gifts**, **Contract review**, **Seller enquiries**, **Estate portfolio** or **Cited advice** using that workspace's own issued credential. Perspective selection grants no permission. The launcher carries already-approved messages between firms; people still make their own decisions and sign instructions. [Manual role and signing walkthrough](../../examples/house-buying/README.md)
-
-To watch the **complete browser journey** with explicitly labelled synthetic participants, start a different fresh session:
-
-```sh
-node examples/house-buying/start.mjs target/my-house-autoplay --autoplay
-```
-
-Chromium performs real authenticated website actions, actual local inference and independent document approval. The journey exercises buyer and seller service restarts, a fraud hold and recovery before registration. Pause/resume or take over using the website header; add `--pause-at-review` to stop before the first legal review. The terminal prints the independently authenticated **Operator explorer** URL and its separate credential file when serving begins. Inspect actual executions, signed definitions and owned-process restart controls there.
-
-Cold source preparation and the exhaustive journey take time: the qualified full run took about **50 minutes including preparation**, while a prepared five-to-eight-minute presenter walkthrough is a separate experience. `--tour --headless` is only a short accepted-offer introduction, not the complete transaction. Use a new directory for every new visitor; existing sessions are never overwritten.
-
-Stop with **Ctrl-C** to close owned services and keep the durable case. Resume in the same configured terminal with:
+To reopen an existing historical session, use its own directory.
 
 ```sh
 node examples/house-buying/start.mjs target/my-house --resume

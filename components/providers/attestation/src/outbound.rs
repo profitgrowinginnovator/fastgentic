@@ -63,8 +63,29 @@ fn response(bytes: &[u8]) -> Option<String> {
     Some(part.get("data")?.to_string())
 }
 
+// A supervised receiver briefly releases the port between listen windows.
+// Only a refused handshake can be repeated. No request byte has been sent.
+async fn connect<T, F, W, Pending>(mut open: F, mut wait: W) -> Option<T>
+where
+    F: FnMut() -> std::io::Result<T>,
+    W: FnMut(u64) -> Pending,
+    Pending: std::future::Future<Output = ()>,
+{
+    // Allow one supervised window for the next listener to bind under load.
+    for delay_ms in [25, 50, 100, 200, 400, 800, 1500] {
+        match open() {
+            Ok(socket) => return Some(socket),
+            Err(err) if err.kind() == std::io::ErrorKind::ConnectionRefused => {
+                wait(delay_ms * 1_000_000).await;
+            }
+            Err(_) => return None,
+        }
+    }
+    open().ok()
+}
+
 #[cfg(target_arch = "wasm32")]
-pub(super) fn send(addr: SocketAddr, token: &str, body: &str) -> Option<String> {
+pub(super) async fn send(addr: SocketAddr, token: &str, body: &str) -> Option<String> {
     if !addr.ip().is_loopback()
         || addr.port() == 0
         || token.len() != 64
@@ -73,7 +94,11 @@ pub(super) fn send(addr: SocketAddr, token: &str, body: &str) -> Option<String> 
     {
         return None;
     }
-    let mut socket = TcpStream::connect(addr).ok()?;
+    let mut socket = connect(
+        || TcpStream::connect(addr),
+        wasip3::clocks::monotonic_clock::wait_for,
+    )
+    .await?;
     write!(socket,"POST /rpc HTTP/1.1\r\nHost: {addr}\r\nAuthorization: Bearer {token}\r\nA2A-Version: 1.0\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",body.len()).ok()?;
     let mut bytes = Vec::new();
     socket.take(12289).read_to_end(&mut bytes).ok()?;
@@ -104,5 +129,49 @@ fn rejects_ambiguous_or_unmatched_reply() {
         reply.replace("\"id\":1", "\"id\":2"),
     ] {
         assert!(response(bad.as_bytes()).is_none());
+    }
+}
+
+#[test]
+fn only_refused_handshakes_wait_and_attempts_are_bounded() {
+    use std::io::ErrorKind::{ConnectionRefused, ConnectionReset, PermissionDenied, TimedOut};
+    use std::task::{Context, Poll, Waker};
+
+    for (failure, succeeds_at, limit, expected) in [
+        (ConnectionRefused, 1, 1, Some(1)),
+        (ConnectionRefused, 3, 3, Some(3)),
+        (ConnectionRefused, 8, 8, Some(8)),
+        (ConnectionRefused, 9, 8, None),
+        (ConnectionReset, 2, 1, None),
+        (TimedOut, 2, 1, None),
+        (PermissionDenied, 2, 1, None),
+    ] {
+        let mut attempts = 0;
+        let mut delays = Vec::new();
+        let result = {
+            let mut future = std::pin::pin!(connect(
+                || {
+                    attempts += 1;
+                    if attempts == succeeds_at {
+                        Ok(attempts)
+                    } else {
+                        Err(failure.into())
+                    }
+                },
+                |ns| {
+                    delays.push(ns);
+                    std::future::ready(())
+                },
+            ));
+            future
+                .as_mut()
+                .poll(&mut Context::from_waker(Waker::noop()))
+        };
+        assert_eq!(result, Poll::Ready(expected));
+        assert_eq!(attempts, limit);
+        assert_eq!(
+            delays,
+            [25, 50, 100, 200, 400, 800, 1500].map(|ms| ms * 1_000_000)[..limit - 1]
+        );
     }
 }

@@ -13,7 +13,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:signature_tasks"
+        "sql:plan_95131b5a11ffe3b37763ad58ac9b4778703ac096dcca53d2"
       ],
       "config": {
         "schema_version": 1,
@@ -59,7 +59,7 @@
         },
         "statements": [
           {
-            "id": "signature_tasks",
+            "id": "plan_95131b5a11ffe3b37763ad58ac9b4778703ac096dcca53d2",
             "entity": "assignment",
             "mode": "read",
             "parameters": [
@@ -91,7 +91,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:signature_check"
+        "sql:plan_28d62ee83e6d60c1f3b456421669265e10a01f6c32edb356"
       ],
       "config": {
         "schema_version": 1,
@@ -136,7 +136,7 @@
         },
         "statements": [
           {
-            "id": "signature_check",
+            "id": "plan_28d62ee83e6d60c1f3b456421669265e10a01f6c32edb356",
             "entity": "assignment",
             "mode": "read",
             "parameters": [
@@ -180,8 +180,8 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:signature_record",
-        "sql:signature_result"
+        "sql:plan_5678acd9b47ca840e1fdd69aa04de3e07c8810e1eed76c61",
+        "sql:plan_bc66823b7d10055456634b0e4df85f83438ec059a52179e1"
       ],
       "config": {
         "schema_version": 1,
@@ -230,7 +230,7 @@
         },
         "statements": [
           {
-            "id": "signature_record",
+            "id": "plan_5678acd9b47ca840e1fdd69aa04de3e07c8810e1eed76c61",
             "entity": "assignment",
             "mode": "write",
             "parameters": [
@@ -274,7 +274,7 @@
             "columns": []
           },
           {
-            "id": "signature_result",
+            "id": "plan_bc66823b7d10055456634b0e4df85f83438ec059a52179e1",
             "entity": "assignment",
             "mode": "read",
             "parameters": [
@@ -303,9 +303,9 @@
         "invoke:sql",
         "invoke:signature_check",
         "invoke:signature_record",
-        "sql:signature_check",
-        "sql:signature_record",
-        "sql:signature_result",
+        "sql:plan_28d62ee83e6d60c1f3b456421669265e10a01f6c32edb356",
+        "sql:plan_5678acd9b47ca840e1fdd69aa04de3e07c8810e1eed76c61",
+        "sql:plan_bc66823b7d10055456634b0e4df85f83438ec059a52179e1",
         "invoke:author_attest",
         "fs:subjects",
         "fs:identity",
@@ -462,21 +462,21 @@
         "invoke:sql",
         "invoke:signature_check",
         "invoke:signature_record",
-        "sql:signature_check",
-        "sql:signature_record",
-        "sql:signature_result",
+        "sql:plan_28d62ee83e6d60c1f3b456421669265e10a01f6c32edb356",
+        "sql:plan_5678acd9b47ca840e1fdd69aa04de3e07c8810e1eed76c61",
+        "sql:plan_bc66823b7d10055456634b0e4df85f83438ec059a52179e1",
         "invoke:peer_attest",
         "fs:subjects",
         "fs:identity",
         "attest:revision",
         "invoke:delivery_pair",
-        "sql:delivery_pair",
+        "sql:plan_954c98689feb261bd6657f92062f21f066f6596a0b3ea3e3",
         "invoke:send_pair",
         "fs:dispatch",
         "send:revision",
         "invoke:delivery_record",
-        "sql:delivery_record",
-        "sql:delivery_result"
+        "sql:plan_5db5c08ea880d692d8596d7aacd1d9090d494fdcb382d1ec",
+        "sql:plan_625b349765ff425e0414f118c89ab5f0890f3913b051ff13"
       ],
       "config": {
         "fields": {
@@ -677,9 +677,20 @@
                         "output": {
                           "recorded": "delivered"
                         }
+                      },
+                      {
+                        "op": "branch",
+                        "field": "delivered",
+                        "equals": true,
+                        "yes": [],
+                        "no": [
+                          {"op": "reject"}
+                        ]
                       }
                     ],
-                    "no": []
+                    "no": [
+                      {"op": "reject"}
+                    ]
                   }
                 ],
                 "no": []
@@ -699,7 +710,7 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:revision_open"
+        "sql:plan_a0fbd7948b716b8cb09c9666a3709271aaba2febe02d7916"
       ],
       "config": {
         "schema_version": 1,
@@ -744,7 +755,7 @@
         },
         "statements": [
           {
-            "id": "revision_open",
+            "id": "plan_a0fbd7948b716b8cb09c9666a3709271aaba2febe02d7916",
             "mode": "read",
             "entity": "assignment",
             "parameters": [
@@ -783,8 +794,8 @@
       "permissions": [
         "fs:sql",
         "invoke:sql",
-        "sql:revision_record",
-        "sql:revision_receipt"
+        "sql:plan_f56f7b6b4b17117017213e269b648fc2ec106886d9a884a7",
+        "sql:plan_0a021954afdb1a2076a0169b4731d15d764c2fd59982ec42"
       ],
       "config": {
         "schema_version": 1,
@@ -820,7 +831,7 @@
         },
         "statements": [
           {
-            "id": "revision_record",
+            "id": "plan_f56f7b6b4b17117017213e269b648fc2ec106886d9a884a7",
             "mode": "write",
             "entity": "assignment",
             "parameters": [
@@ -852,7 +863,7 @@
             "columns": []
           },
           {
-            "id": "revision_receipt",
+            "id": "plan_0a021954afdb1a2076a0169b4731d15d764c2fd59982ec42",
             "mode": "read",
             "entity": "assignment",
             "parameters": [

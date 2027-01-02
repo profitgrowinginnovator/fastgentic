@@ -21,7 +21,11 @@ const check = (rows, files = tracked) =>
   verifyRetirements(files, retired, rows);
 
 test("independent proof binds the replacement, recovery suite and compatibility decision", () => {
-  assert.equal(check(reviews).size, 1);
+  assert.deepEqual(check(reviews), new Set([
+    "scripts/check-house-migration.mjs",
+    "scripts/check-coordinator-recovery.mjs",
+    "scripts/check-seller-recovery.mjs",
+  ]));
   const [first, ...rest] = reviews;
   assert.throws(() => check(rest), /Missing independent/);
   assert.throws(() => check([...reviews, first]), /Duplicate/);

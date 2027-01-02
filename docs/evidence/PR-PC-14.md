@@ -773,7 +773,7 @@ release, merge, migration or deployment authority.
 ## Local qualification after PC-13 acceptance
 
 On 22 December 2026 the owner assigned the integrated cold browser and
-container runs to [PC-17](../../prs/PRs/PC-17-house-buying.md#mandatory-integrated-performance-qualification).
+container runs to [PC-17](../../prs/done/PC-17-house-buying.md#mandatory-integrated-performance-qualification).
 They remain mandatory with the original 30-second and conditional fivefold
 thresholds. The [PC-13 acceptance](PR-PC-13.md#local-and-installer-acceptance)
 is incorporated as `ed7fd03` on top of its earlier recovery changes.

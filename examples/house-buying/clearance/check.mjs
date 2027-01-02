@@ -1,10 +1,15 @@
+import plans from "../../../sdk/tests/house-record-plan.cjs";
 // Only this in-memory SQL test substitutes dummy proof and acknowledgment rows.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import guard from "../../../sdk/tests/house-guard.cjs";
+const operations = guard(JSON.parse(readFileSync(new URL("guard.json", import.meta.url), "utf8")));
+const decision = (step) => db.prepare(operations.find((op) => op.step === step).text);
 const db = new DatabaseSync(":memory:");
-const sql = (name) =>
-  readFileSync(new URL(name + ".sql", import.meta.url), "utf8");
+const sql = (name) => name.endsWith(".json")
+  ? readFileSync(new URL(name, import.meta.url), "utf8")
+  : plans.lookup(new URL("./", import.meta.url),name);
 for (const name of [
   "../coordinator/schema",
   "../portfolio/membership",
@@ -38,7 +43,7 @@ for (const format of ["docx", "pmd"]) {
       digest(),
     );
 }
-db.exec(sql("../../../sdk/tests/fixtures/house-review/plan"));
+db.exec(readFileSync(new URL("../../../sdk/tests/fixtures/house-review/plan.sql",import.meta.url),"utf8"));
 const rows = (name) => db.prepare("SELECT * FROM " + name).all();
 const submit = (table, r) =>
   db
@@ -72,7 +77,7 @@ function decide(actor, event, table = "clearance") {
       ["apply"],
       ["result", "recorded"],
     ]) {
-      const stmt = db.prepare(sql("statements/clearance_" + name));
+      const stmt = decision(name);
       if (field) assert.equal(stmt.get(args)[field], 1);
       else assert.equal(stmt.run(args).changes, 1);
     }

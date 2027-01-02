@@ -38,20 +38,18 @@ export async function startShowcase(
     models = true,
     autoplay = false,
     headless = false,
-    tour = false,
     exitAfterAutoplay = false,
   } = {},
 ) {
   // Preserve retained sessions and the automated compatibility journey.
   // Never provision a new manual portal or leave a test portal running.
-  if (!resume && !((autoplay || tour) && headless && exitAfterAutoplay))
+  if (!resume && !(autoplay && headless && exitAfterAutoplay))
     throw Error(
       "The legacy portal is retired for new sessions. Use the signed webchat in examples/house-buying/portfolio/README.md. Existing sessions require --resume.",
     );
   process.umask(0o077);
-  autoplay ||= tour;
   if (exitAfterAutoplay && !autoplay)
-    throw Error("--exit-after-autoplay requires --autoplay or --tour");
+    throw Error("--exit-after-autoplay requires --autoplay");
   if (Number(process.versions.node.split(".")[0]) < 24)
     throw Error("Node 24 or later is required");
   if (resume && autoplay)
@@ -144,7 +142,7 @@ export async function startShowcase(
       source: "synthetic-participants",
       paused: false,
       pause_before: [],
-      deadline: Date.now() + (tour ? 900000 : 3600000),
+      deadline: Date.now() + 3600000,
     });
     const bin = (process.env.PATH ?? "")
       .split(delimiter)
@@ -155,19 +153,13 @@ export async function startShowcase(
       const child = await owned.launch(
         process.execPath,
         [
-          join(
-            repo,
-            tour
-              ? "examples/house-buying/portal/workbench-browser-check.mjs"
-              : "examples/federation/visitor-check.mjs",
-          ),
+          join(repo, "examples/federation/visitor-check.mjs"),
           root,
           resolve(bin),
-          ...(tour ? ["--tour"] : []),
         ],
         {
           stdio: "inherit",
-          timeout: tour ? 900000 : 3600000,
+          timeout: 3600000,
           env: {
             ...process.env,
             FASTGENTIC_AUTOPLAY_CONTROL: control,
@@ -181,7 +173,7 @@ export async function startShowcase(
         ...read(marker),
         autoplay: {
           source: "synthetic-participants",
-          mode: tour ? "short-introduction" : "complete-flagship",
+          mode: "complete-flagship",
           exit: code,
           signal,
           completed: code === 0,
@@ -282,20 +274,18 @@ if (
           "--without-models",
           "--autoplay",
           "--headless",
-          "--tour",
           "--exit-after-autoplay",
         ].includes(f),
     )
   )
     throw Error(
-      "Usage: node examples/house-buying/start.mjs EXISTING_DIRECTORY --resume [--without-models] or NEW_DIRECTORY (--autoplay|--tour) --headless --exit-after-autoplay",
+      "Usage: node examples/house-buying/start.mjs EXISTING_DIRECTORY --resume [--without-models] or NEW_DIRECTORY --autoplay --headless --exit-after-autoplay",
     );
   await startShowcase(directory, {
     resume: flags.includes("--resume"),
     models: !flags.includes("--without-models"),
     autoplay: flags.includes("--autoplay"),
     headless: flags.includes("--headless"),
-    tour: flags.includes("--tour"),
     exitAfterAutoplay: flags.includes("--exit-after-autoplay"),
   });
 }

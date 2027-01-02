@@ -122,6 +122,13 @@ mod tests {
             list("docs/prototypes/pc15/onboarding.json\0"),
             ["review-desk"]
         );
+        for input in [
+            "examples/house-buying/coordinator/record-plan.json\0",
+            "sdk/tests/fixtures/house-review/proposal.json\0",
+            "sdk/tests/fixtures/house-review/enrolment.json\0",
+        ] {
+            assert_eq!(list(input), ["house-buying", "house-buying-assisted"]);
+        }
         assert_eq!(
             list("examples/house-buying/signing/application.json\0"),
             ["house-buying", "house-buying-assisted"]

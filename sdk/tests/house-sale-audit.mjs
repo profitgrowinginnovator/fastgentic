@@ -1,10 +1,11 @@
-// Run after stopping the gateway. This audit has no write access.
+// Synthetic sale only. Read-only source handles, private disposable backups.
 import { createHash } from "node:crypto";
-import { DatabaseSync } from "node:sqlite";
-import { readFileSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { backup, DatabaseSync } from "node:sqlite";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import assert from "node:assert/strict";
-import { verifyDelivery } from "./house-auto-delivery.mjs";
+import { verifyExecutedPassage, verifyDelivery, verifySaleIntakes } from "./house-auto-delivery.mjs";
 import { verifyReceipt } from "./house-signature-proofs.mjs";
 const [root, remote, variant] = process.argv.slice(2);
 const prepared = variant === "--prepared";
@@ -173,6 +174,7 @@ if (prepared) {
   assert.equal(redemption + proceeds, price);
   const profile = JSON.parse(readFileSync(join(project, "profile.json")));
   if (profile.public["matter_portfolio.buyer_findings"]) {
+    const executions = new DatabaseSync(join(project, "state/executions.sqlite"), { readOnly: true });
     const work = new DatabaseSync(join(project, "workforce/workforce.db"), {
       readOnly: true,
     });
@@ -182,23 +184,29 @@ if (prepared) {
           "SELECT actor,digest,json_extract(reply,'$.execution') AS execution FROM review_receipt WHERE tenant='local' AND request_id LIKE 'finding:%'",
         )
         .all();
-      assert.equal(receipts.length, 6);
-      assert.equal(new Set(receipts.map((r) => r.execution)).size, 6);
+      verifySaleIntakes(executions, receipts);
       for (const { runner, starts } of profile.continuations.activated) {
         const side = runner === "buyer_service" ? "buyer" : "seller";
         assert.equal(runner, side + "_service");
         const reader = side + "_conveyancer";
-        for (const { key, evidence } of starts) {
-          assert.equal(evidence.reader, reader);
+        assert.equal(starts.length, 3);
+        for (const start of starts) {
+          const { key, evidence } = start;
+          assert.match(evidence.publication, /^[0-9a-f]{64}$/);
           const binding = createHash("sha256")
             .update(JSON.stringify(["local", runner, reader, key]))
             .digest("hex");
-          assert.equal(
-            receipts.filter(
-              (r) => r.actor === runner && r.digest === binding && r.execution,
-            ).length,
-            1,
+          const matches = receipts.filter(
+            (r) => r.actor === runner && r.digest === binding && r.execution,
           );
+          assert.equal(matches.length, 1);
+          receipts.splice(receipts.indexOf(matches[0]), 1);
+          const row = executions.prepare(
+            "SELECT record FROM executions WHERE tenant='local' AND id=? AND status='Completed'",
+          ).get(matches[0].execution);
+          assert.ok(row, "missing completed finding");
+          const record = JSON.parse(row.record);
+          verifyExecutedPassage(project, start, side, record);
           if (evidence.submission) {
             const submission = db
               .prepare(
@@ -231,13 +239,31 @@ if (prepared) {
           }
         }
       }
+      assert.equal(receipts.length, 0);
       console.log(
-        "Validated six private findings, exact document revisions and the synthetic gifted contribution",
+        "Validated six private findings and their executed passages, exact document revisions and the synthetic gifted contribution",
       );
     } finally {
+      executions.close();
       work.close();
     }
   }
+}
+if (prepared) {
+  await verifyBackup(db, [
+    "signature_receipt", "delivery_receipt", "matter_decision",
+    "clearance_decision", "matter_offer_decision", "case_event",
+  ], (restored) => {
+    const signatures = restored.prepare("SELECT proof,digest FROM signature_receipt WHERE task=? AND actor=?");
+    for (const a of assignments) {
+      const peer = signatures.get(a.subject.task, a.peer);
+      const author = signatures.get(a.subject.task, a.author);
+      verifyReceipt(a, "peer", peer, author);
+      const other = assignments.find((item) => item.subject.task !== a.subject.task);
+      verifyRejectedProofs(a, peer, author, signatures.get(other.subject.task, other.author));
+      verifyDelivery(remote, a, restored, receiverKey);
+    }
+  });
 }
 db.close();
 console.log(
@@ -261,6 +287,38 @@ try {
       GROUP BY e.tenant,e.id
     `).all();
     verifySaleRoles(roles);
+    if (process.env.FASTGENTIC_TEST_INTERACTIVE === "1" &&
+        JSON.parse(readFileSync(join(project, "profile.json"))).public["matter_portfolio.buyer_findings"]) {
+      // These human choices complete without calling a provider. Total
+      // receipt counts alone cannot detect an omitted or repeated choice.
+      for (const [route, owner] of Object.entries({
+        funding_instruction: "buyer",
+        fixture_instruction: "seller",
+        fixture_reply: "buyer",
+        fixture_revision: "seller",
+      })) {
+        assert.deepEqual(roles.filter(row => row.route === route)
+          .map(row => [row.actor, row.status, row.effects]),
+          [[owner, "Completed", 0]], route);
+      }
+      console.log("Verified all four client instructions without provider effects");
+    }
+    // Synthetic evidence only. Compare completed work by route without
+    // emitting execution IDs, inputs, credentials or document contents.
+    const summary = new Map();
+    for (const { route, effects, receipts } of roles) {
+      assert.match(route, /^[a-z][a-z0-9_]*$/);
+      assert.equal(effects, receipts);
+      const counts = summary.get(route) ?? { executions: 0, receipts: 0 };
+      counts.executions++;
+      counts.receipts += receipts;
+      summary.set(route, counts);
+    }
+    for (const route of [...summary.keys()].sort()) {
+      const { executions, receipts } = summary.get(route);
+      console.log("Sale route", route, executions, receipts);
+    }
+    await verifyBackup(journal, ["executions", "effects", "events", "outbox", "timers"]);
     console.log("Verified the five participants and exactly one execution per assigned decision");
   }
   for (const [table, field, value] of [
@@ -309,4 +367,66 @@ function verifySaleRoles(rows) {
     }
     assert.deepEqual(actual.map(row => row.actor).sort(), actors, route);
   }
+}
+
+// Each store has its own read snapshot. No cross-store atomicity is implied.
+async function verifyBackup(source, tables, check) {
+  const dir = mkdtempSync(join(tmpdir(), "sale-restore-"));
+  const path = join(dir, "snapshot.sqlite");
+  try {
+    source.exec("BEGIN");
+    try {
+      await backup(source, path);
+      const restored = new DatabaseSync(path, { readOnly: true });
+      try {
+        assert.equal(restored.prepare("PRAGMA integrity_check").get().integrity_check, "ok");
+        assert.deepEqual(restored.prepare("PRAGMA foreign_key_check").all(), []);
+        for (const table of tables) {
+          const fingerprint = (store) => {
+            const hash = createHash("sha256");
+            const statement = store.prepare("SELECT * FROM " + table + " ORDER BY rowid");
+            statement.setReadBigInts(true);
+            for (const row of statement.iterate())
+              hash.update(JSON.stringify(row, (_, value) => typeof value === "bigint" ? { integer: String(value) } : value) + "\n");
+            return hash.digest("hex");
+          };
+          assert.ok(fingerprint(source) === fingerprint(restored), table);
+        }
+        check?.(restored);
+        console.log("Verified reopened sale snapshot", tables.join(", "));
+      } finally {
+        restored.close();
+      }
+    } finally {
+      source.exec("ROLLBACK");
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// Mutate only in-memory copies. A valid proof for a different document
+// must not satisfy this countersignature, even if both firms are the same.
+function verifyRejectedProofs(assignment, peer, author, otherApproval) {
+  assert.notEqual(author.digest, otherApproval.digest);
+  const reject = (subject, approval, countersignature) =>
+    assert.throws(
+      () => verifyReceipt(subject, "peer", countersignature, approval),
+      { code: "ERR_ASSERTION" },
+    );
+  reject(assignment, otherApproval, peer);
+  reject(assignment, author, author);
+  reject({ ...assignment, tenant: assignment.tenant + "-other" }, author, peer);
+  reject({ ...assignment, peer: assignment.author }, author, peer);
+  for (const revision of ["original", "reviewed"]) {
+    const subject = { ...assignment.subject, [revision]: "0".repeat(64) };
+    reject({ ...assignment, subject }, author, peer);
+  }
+  // The outer checksum alone is insufficient. Change the signed content
+  // while retaining the original signature and recompute that checksum.
+  const envelope = JSON.parse(peer.proof);
+  const proof = JSON.stringify({ ...envelope, document: envelope.document + " " });
+  const digest = createHash("sha256").update(proof).digest("hex");
+  reject(assignment, author, { proof, digest });
+  console.log("Rejected seven substituted proofs or bindings", assignment.subject.format);
 }

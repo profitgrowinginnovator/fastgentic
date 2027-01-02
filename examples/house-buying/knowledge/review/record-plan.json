@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "operations": {
+    "research_access": {
+      "select": [
+        {"value":["is not",{"ref":"g.actor"},null],"as":"eligible"},
+        {
+          "value": {
+            "branches": [{"when":["is",{"ref":"g.actor"},null],"then":{"literal":""}}],
+            "otherwise": {
+              "fn": "json_object",
+              "args": [
+                {"literal":"case_id"},
+                {"ref":"g.case_id"},
+                {"literal":"revision"},
+                {"ref":"g.revision"},
+                {"literal":"question"},
+                {"literal":"What evidence should we request about the extension and the restrictive covenant?"}
+              ]
+            }
+          },
+          "as": "research_task"
+        },
+        {"value":{"fn":"coalesce","args":[{"ref":"g.revision"},0]},"as":"current_revision"}
+      ],
+      "from": {"rows":{"select":[{"value":1}]}},
+      "joins": [
+        {
+          "kind": "left",
+          "source": {
+            "rows": {
+              "select": [{"value":{"ref":"r.*"}}],
+              "from": {"ref":"research_grant","alias":"r"},
+              "joins": [
+                {"kind":"inner","source":{"ref":"matter_assignment"},"using":["tenant","actor","case_id"]},
+                {"kind":"inner","source":{"ref":"active_deal"},"using":["case_id","revision"]}
+              ],
+              "where": [
+                "and",
+                [
+                  "between",
+                  {
+                    "group": {
+                      "select": [{"value":{"fn":"count","args":[{"all":true}]}}],
+                      "from": {"ref":"research_source","alias":"s"},
+                      "where": [
+                        "and",
+                        [
+                          "and",
+                          ["and",["=",{"ref":"s.tenant"},{"ref":"r.tenant"}],["=",{"ref":"s.actor"},{"ref":"r.actor"}]],
+                          ["=",{"ref":"s.case_id"},{"ref":"r.case_id"}]
+                        ],
+                        ["=",{"ref":"s.revision"},{"ref":"r.revision"}]
+                      ]
+                    }
+                  },
+                  1,
+                  4
+                ],
+                {
+                  "not": {
+                    "exists": {
+                      "select": [{"value":1}],
+                      "from": {"ref":"completion_event","alias":"e"},
+                      "where": ["and",["=",{"ref":"e.case_id"},{"ref":"r.case_id"}],["in",{"ref":"e.event"},[{"literal":"exchanged"},{"literal":"withdrawn"}]]]
+                    }
+                  }
+                }
+              ]
+            },
+            "alias": "g"
+          },
+          "on": ["and",["and",["=",{"ref":"g.tenant"},{"param":1}],["=",{"ref":"g.actor"},{"param":2}]],["=",{"ref":"g.case_id"},{"param":3}]]
+        }
+      ]
+    },
+    "research_check": {
+      "select": [
+        {"value":["between",{"fn":"count","args":[{"all":true}]},1,4],"as":"eligible"},
+        {
+          "value": {
+            "branches": [
+              {
+                "when": ["between",{"fn":"count","args":[{"all":true}]},1,4],
+                "then": {
+                  "fn": "json_group_object",
+                  "args": [{"ref":"s.name"},{"fn":"json_object","args":[{"literal":"version"},{"ref":"s.version"},{"literal":"sha256"},{"ref":"s.sha256"}]}]
+                }
+              }
+            ],
+            "otherwise": {"literal":"{}"}
+          },
+          "as": "sources"
+        }
+      ],
+      "from": {"ref":"research_source","alias":"s"},
+      "joins": [
+        {"kind":"inner","source":{"ref":"research_grant","alias":"r"},"using":["tenant","actor","case_id","revision"]},
+        {"kind":"inner","source":{"ref":"matter_assignment"},"using":["tenant","actor","case_id"]},
+        {"kind":"inner","source":{"ref":"active_deal"},"using":["case_id","revision"]}
+      ],
+      "where": [
+        "and",
+        [
+          "and",
+          ["and",["and",["=",{"ref":"s.tenant"},{"param":1}],["=",{"ref":"s.actor"},{"param":2}]],["=",{"ref":"s.case_id"},{"param":3}]],
+          ["=",{"ref":"s.revision"},{"param":4}]
+        ],
+        {
+          "not": {
+            "exists": {
+              "select": [{"value":1}],
+              "from": {"ref":"completion_event","alias":"e"},
+              "where": ["and",["=",{"ref":"e.case_id"},{"ref":"s.case_id"}],["in",{"ref":"e.event"},[{"literal":"exchanged"},{"literal":"withdrawn"}]]]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "migrations": {
+    "grants": [
+      {
+        "ifMissing": true,
+        "table": "research_grant",
+        "fields": [
+          {"name":"tenant","type":"TEXT","rules":[{"required":true}]},
+          {"name":"actor","type":"TEXT","rules":[{"required":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"revision","type":"INTEGER","rules":[{"required":true}]},
+          {"primary":["tenant","actor","case_id"]},
+          {"foreign":["tenant","actor","case_id"],"references":"matter_assignment","fields":["tenant","actor","case_id"],"cascade":true},
+          {"foreign":["case_id","revision"],"references":"offer","fields":["case_id","revision"]}
+        ],
+        "strict": true
+      },
+      {
+        "ifMissing": true,
+        "table": "research_source",
+        "fields": [
+          {"name":"tenant","type":"TEXT","rules":[{"required":true}]},
+          {"name":"actor","type":"TEXT","rules":[{"required":true}]},
+          {"name":"case_id","type":"TEXT","rules":[{"required":true}]},
+          {"name":"revision","type":"INTEGER","rules":[{"required":true}]},
+          {"name":"name","type":"TEXT","rules":[{"required":true},{"check":["between",{"fn":"length","args":[{"ref":"name"}]},1,80]}]},
+          {"name":"version","type":"INTEGER","rules":[{"required":true},{"check":[">",{"ref":"version"},0]}]},
+          {
+            "name": "sha256",
+            "type": "TEXT",
+            "rules": [
+              {"required":true},
+              {"check":["and",["=",{"fn":"length","args":[{"ref":"sha256"}]},64],["not glob",{"ref":"sha256"},{"literal":"*[^0-9a-f]*"}]]}
+            ]
+          },
+          {"primary":["tenant","actor","case_id","revision","name"]},
+          {"foreign":["tenant","actor","case_id"],"references":"research_grant","fields":["tenant","actor","case_id"],"cascade":true}
+        ],
+        "strict": true
+      }
+    ]
+  }
+}
