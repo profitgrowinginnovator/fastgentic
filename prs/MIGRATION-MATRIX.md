@@ -191,3 +191,12 @@ Explorer is outside this catalogue. Keep legacy releases and compatibility
 fixtures available. Delivery checks do not retire the 21 Network and Travel
 SQL files or the 140 house-buying SQL files. PC-16 and PC-17 own those
 migrations and the corresponding recovery checks.
+
+### House-buying recovery decision, 2 January 2027
+
+The [installed sale checks](../docs/evidence/PR-PC-17.md#local-acceptance-of-delivery-and-retained-sales)
+supersede the prepared buyer funding requirement for local synthetic sales.
+Both packages use the shared provider and record plans. All 140 transferred
+SQL sources are retired. Keep released artifacts and recovery readers
+for the owner-assigned PC-20 customer and operator checks. The synthetic
+ownership mapping has no authority over live data.

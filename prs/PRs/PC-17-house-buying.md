@@ -24,8 +24,8 @@ records the local cutover. The shared factory derives the profile from
 declared exports and permissions. Signed workflows and record plans own
 case decisions. The gateway coordinates the fictional clients and the
 webchat submits the assigned human choices. Both modes passed the sale
-and recovery checks. Keep the intermittent post-signature delivery risk
-visible in final qualification. Historical recovery sources remain isolated.
+and recovery checks. [Delivery and recovery checks](../../docs/evidence/PR-PC-17.md#local-acceptance-of-delivery-and-retained-sales)
+cover missing acknowledgments, review races and retained signatures. Historical recovery sources remain isolated.
 
 ## Mandatory integrated performance qualification
 
@@ -66,12 +66,12 @@ from PC-15 with their embedded, dynamic, installer, federation and
 packaging callers, wherever located. Use the [baseline ledger](../../docs/evidence/pc07/legacy.tsv)
 and [migration matrix](../MIGRATION-MATRIX.md). These checks block acceptance.
 
-- [ ] Trace every caller and newly discovered path. Replace bespoke queries
+- [x] Trace every caller and newly discovered path. Replace bespoke queries
   and schemas with shared record plans or reusable capabilities. Record
   evidence and disposition by file. Prove scoped cross-principal access, conditional uniqueness, partial unique indexes and atomic status audit for both operating modes.
-- [ ] Verify tenant isolation, explicit historical ownership and grants.
+- [x] Verify tenant isolation, explicit historical ownership and grants.
   Denied or conflicting writes must leave records and events unchanged.
-- [ ] Rehearse backup, read-only export, scoped import, replay and rollback.
+- [x] Rehearse backup, read-only export, scoped import, replay and rollback.
   Compare rows, references and event history, verify pinned sessions resume
   and retain signed releases and operator bindings. Retire old paths only
   after independently reviewed behavior, data and recovery parity.
@@ -191,15 +191,17 @@ examples/house-buying, RD-14, existing signed P3 records, settlement, review/sig
 
 - [ ] Replay the same cases in both modes on one unchanged frontend digest. Compare decisions, blocked actions, recovery and receipts. Record actual actor, tool and inference evidence for digital work and independent human authority for protected actions. Verify desktop and mobile, light and dark, accessibility, visual regression and final owner review.
 
-- [ ] Prove shared work from installed five-role clients with simultaneous claims, interrupted review, stale originals, countersigning and cross-firm attestations for DOCX and PMD. Verify old signed approvals through restart and rollback before retiring the superseded engine branches and screens. A text projection alone is insufficient.
+- [x] Prove shared work from installed five-role clients with simultaneous claims, interrupted review, stale originals, countersigning and cross-firm attestations for DOCX and PMD. Verify old signed approvals through restart and rollback before retiring the superseded engine branches and screens. A text projection alone is insufficient.
 
 - [ ] From clean candidate install, run uninterrupted multi-role home purchase/sale rehearsal through shared CLI/browser: offer, checks/research, funding, human decisions and signatures, settlement, and receipts, covering all prior integrated gates. No manual DB/SQL, code patch, fake model or action receipt; external funding/settlement simulation is explicitly labelled.
 - [ ] Verify actual retrieval from exact authorised document version, funding stage integrated in entire run, distinct actor approval/signature, settlement decision tied to valid inputs, and no duplicate settlement on replay/restart. Cross-organisation unauthorized access denied.
 - [ ] Record role-by-role browser evidence and full event/audit trace; compare previously recorded 208 executions/275 effects as contextual baseline, not arbitrary required exact count. Report differences with reason.
-- [ ] Change a document checklist, record field, policy, task UI and event subscription in JSON and demonstrate new signed deployment while in-flight waits retain old digest. Evaluate and benchmark full workflow.
+- [x] Demonstrate a signed JSON-only deployment while in-flight waits retain their original digest. Both versions resumed across activation and rollback.
+- [ ] Complete the wider document checklist and business record schema exercise and integrated workflow benchmarks. The upgrade fixture changes a confirmation policy, workflow field, task UI and subscription.
 
 - [ ] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
-- [ ] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
+- [x] Independent implementation review and acceptance ledger for [local delivery, recovery, signing and upgrades](../../docs/evidence/PR-PC-17.md#local-acceptance-of-delivery-and-retained-sales). Dependency and migration ledgers updated. No external publication.
+- [ ] Review the final milestone head after the other acceptance gates close.
 
 ## Migration and retirement
 

@@ -2510,3 +2510,147 @@ in 689.71 seconds. The gateway stopped at the mismatch and the same
 unanswered review survived restart. No client approval was replayed.
 The timings above are end-to-end test durations. The performance gate,
 real operator verification and hosted release checks are outside this run.
+
+## Local acceptance of delivery and retained sales
+
+2 January 2027, macOS arm64, Node 24.18.0, Rust 1.97.0, Chrome and
+the installed 0.5.7 candidate. Implementation through `45038d5c`.
+The tests use disposable sales, test signatures, synthetic organisations
+and local publication. The protected GitHub workflow was not run.
+
+### Countersigning
+
+The previous flow treated an unconfirmed send or a failed receipt write
+as completion. That allowed a client to advance to a task whose evidence
+did not exist. The signed definition now requires both confirmation and
+a committed receipt for enrolled dispatch. Explicit offline outbox mode
+still stores signatures without sending. A refused connection can wait
+up to 3.075 seconds across seven backoffs before the final attempt.
+There is no resend after a write, reset, timeout or ambiguous response.
+Reconcile the signed journal and receiver inbox before intervening on a
+rejection. Never re-sign to recover an acknowledgment. The historical
+failures lacked traces to identify which network operation failed.
+
+The attestation provider built with the H6 nightly and linker adapter
+has SHA-256 `75a3aba9700915d7a657d8087a3535fe06229275b402206cf77918334f36a24f`.
+Three provider tests passed, including refusal through the seventh delay
+and exhaustion. Six delivery tests passed, including the condition on
+both receipt checks. Independent review of `9e27b569` approved refreshing
+the eight affected retirement hashes. Both packages again accounted for
+140 retirements. The inventory reported zero active PC-17 SQL files.
+
+### Upgrade, claims and recovery
+
+The first attempt correctly withheld signing before the revised offer
+was accepted. The revised test opens four waits in each installation.
+It accepts the offer through authorised decisions before opening the
+signing actions. Reopening the two sessions after rollback uses a
+separate read-only proof check that never submits an approval.
+
+The installed upgrade test passed in 1195.01 seconds. All eight
+executions retained their original application hash. Eight pairs of
+concurrent submissions produced one winner each. The other participant,
+the racing loser and stale actions were rejected. Only the revised
+application required the extra price checklist confirmation, persisted
+the checked choice in the workflow and subscribed to price_check.
+Replay of that confirmation was rejected for both buyer and seller.
+The host, web assets and service definitions remained unchanged.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Original portfolio | `617877b7185078f5b07746305b3875bc188f11952975569dafe4df4095b2afa3` |
+| Revised portfolio | `ee7d1747d1a20617c96eb5e37ce32c13774a2a55999820743894f20c68b0e999` |
+| Shared app.js in both releases and assisted mode | `2a229c5d0eef78c7675ba52235dda609a49fc0bed21b1ff1bd58f80b48b8e9e5` |
+
+Both sessions verified five participant homes and independent author
+and peer signatures on the original and reviewed DOCX and PMD bytes.
+The observer interrupted and reconnected eight journal subscriptions
+during review. The independent verifier rejected substituted originals.
+Each receiver acknowledgment bound the exact two proofs. Four stopped
+database reimports covered pending and signed states. Each compared
+logical exports, row IDs and sequence counters, restored the previous
+database and repeated the cutover. Both installations reopened with
+unchanged proof digests and verified receiver acknowledgments.
+No external customer ownership was inferred.
+
+Use the H6 provider build and the installed client build procedure above
+with fresh package directories. Use absolute paths for the retained
+runtime, Chrome, compiler library and package variables.
+
+```sh
+cargo test --locked --offline --manifest-path components/providers/attestation/Cargo.toml
+node --test sdk/tests/house-auto-delivery.test.mjs
+node scripts/check-migration-inventory.mjs --house-dispositions --statement-callers
+node sdk/tests/house-package-audit.mjs "$MANUAL_PACKAGE" "$ASSISTED_PACKAGE"
+node sdk/tests/house-upgrade-fixture.mjs "$scratch/upgrade"
+export FASTGENTIC_NEXT_PACKAGE="$scratch/upgrade/app"
+export FASTGENTIC_DESCRIPTOR="$PWD/examples/house-buying/demo.json"
+export FASTGENTIC_PACKAGE="$MANUAL_PACKAGE" FASTGENTIC_LOCAL_BROWSER=1
+export FASTGENTIC_TEST_SIGNED_UPGRADE=1 FASTGENTIC_TEST_PRICE_CHECK=1 FASTGENTIC_TEST_SALE_REIMPORT=1
+cargo test --locked --offline --bin fastgentic concurrent_portable_upgrade_and_pinned_rollback -- --ignored --nocapture
+```
+
+### Migration and isolation
+
+Ten SQLite and portfolio cases passed in 2337.85 seconds using the H8
+provider. The filters selected the seven portfolio cases and three
+SQLite cases. The other 18 cases, including PostgreSQL, were outside
+this run. These covered conditional uniqueness, cross-principal grants,
+revoked reviews, scoped historical pages and documents, pending proposals,
+transfer, reservation history, migration recovery and single settlement.
+The retirement suite also exercised coordinator holds, funding, stale
+tasks, seller rollback and the audited settlement transitions.
+
+```sh
+cargo test --locked --offline -p fastgentic-compiler --test records_catalog -- --ignored --nocapture --test-threads=1 portfolio:: sqlite_migration_recovery case_membership_and_active_uniqueness sqlite_reservation_and_history --skip postgres
+```
+
+The recorded runs invoked the compiled Cargo test binaries directly
+with those filters. The migration scope covers local synthetic assignments
+and the installed paths. Retain the historical readers, operator bindings
+and signed artifacts for the real-data checks assigned to PC-20.
+
+### Assisted delivery and review
+
+At `775f5c87` the standard automatic-tab test verified all five sign-ins
+before and after gateway restart. The hands-free sale passed pause,
+resume, both countersignatures and the evidence response through simulated
+registration in 367.95 seconds with 264 completed executions and 349 effect
+receipts. The separate interactive run using five invitations passed in
+389.10 seconds with 168 completed executions and 245 effect receipts.
+It retained the buyer and seller decisions and required no conveyancer
+clicks. The invitation run omits automatic tab redemption, so the read
+and effect totals from these scenarios are not equivalent workloads.
+Both verified independent acknowledgments for both document formats,
+the reopened sale snapshot, one execution per assigned decision, local
+Gemma findings and the offline package cache.
+
+In a fresh shell use the installed client settings above, the signed
+assisted package and the selected local Ollama objects. The test binary
+is the one built by cargo test --bin fastgentic --no-run.
+
+```sh
+export FASTGENTIC_DESCRIPTOR="$PWD/examples/house-buying-assisted/demo.json"
+export FASTGENTIC_PACKAGE="$ASSISTED_PACKAGE" FASTGENTIC_LOCAL_BROWSER=1 FASTGENTIC_COMPLETE_SALE=1
+export FASTGENTIC_TEST_SETTINGS FASTGENTIC_TEST_OBJECTS
+FASTGENTIC_TEST_INTERACTIVE=0 FASTGENTIC_TEST_SIMULATION_PAUSE=1 "$BIN057" prepare_built_portable_package --ignored --nocapture
+FASTGENTIC_TEST_INTERACTIVE=1 "$BIN057" installed_assisted_sale_by_invitation --ignored --nocapture
+"$BIN057" --test-threads=1
+cargo fmt --all --check
+cargo clippy --locked --offline -j1 --bin fastgentic --tests -- -D warnings
+cargo clippy --locked --offline -j1 --tests --manifest-path components/providers/attestation/Cargo.toml -- -D warnings
+```
+
+Earlier attempts failed before signing. Automatic login encountered
+401 and 429 responses, one Ollama version probe failed and an invitation
+test used Node 20 without node:sqlite. Fresh installations with Node 24
+and Ollama 0.40.26 passed. No credential deadline or permission changed.
+These results do not establish automatic login reliability under load.
+The default CLI suite passed 97 tests with seven ignored. Formatting
+and both Clippy runs passed. No performance acceptance is inferred.
+
+Independent review by `/root/review` found no blockers for signing,
+recovery and upgrade at implementation head `775f5c87`. The reviewer
+checked the retained-sale and migration logs. This decision applies to
+the local scope only. Hosted delivery, performance and production
+cutover have separate gates.

@@ -62,3 +62,8 @@ includes the live evidence review and satisfies the knowledge prerequisite for P
 [PC-15 local acceptance](../docs/evidence/PR-PC-15.md#local-acceptance) satisfies the prerequisite for PC-15.5. [PC-15.5 local acceptance](../docs/evidence/PR-PC-15.5.md#local-acceptance) satisfies the common delivery prerequisite for PC-16 through PC-19.
 
 [PC-16 local acceptance](../docs/evidence/PR-PC-16.md#local-acceptance) satisfies the Network and Travel prerequisite for PC-20. Real-data and operator checks remain required before cutover.
+
+[PC-17 local recovery evidence](../docs/evidence/PR-PC-17.md#local-acceptance-of-delivery-and-retained-sales)
+covers the installed signing, isolation, migration and JSON upgrade checks.
+The integrated performance gate remains separate. PC-20 retains the real
+customer and independent operator checks.
