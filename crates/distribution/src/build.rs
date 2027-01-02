@@ -327,35 +327,7 @@ fn assemble(
     }
     build::starter_templates(&lib, Path::new("examples"))?;
     build::record_templates(&lib, Path::new("examples"))?;
-    {
-        let source = Path::new("examples/house-buying/buyerfunding");
-        let out = lib
-            .join("examples")
-            .join(source.file_name().ok_or("missing example name")?);
-        for entry in fs::read_dir(source)? {
-            let entry = entry?;
-            if entry.path().extension().is_some_and(|s| s == "json") {
-                copy(entry.path(), out.join(entry.file_name()))?;
-            }
-        }
-        copy(source.join("statements"), out.join("statements"))?;
-        copy(lib.join("registry"), out.join("registry"))?;
-        let reg = out.join("registry/sor.extension.json");
-        let mut data = read(&reg)?;
-        let mut grants = vec![String::from("invoke:sql"), String::from("fs:sql")];
-        let mut names = BTreeSet::new();
-        for e in fs::read_dir(out.join("statements"))? {
-            let p = e?.path();
-            if p.extension().is_some_and(|s| s == "sql") {
-                names.insert(format!("sql:{}", p.file_stem().unwrap().to_string_lossy()));
-            }
-        }
-        grants.extend(names);
-        data["permissions"] = json!(grants);
-        write(reg, &data)?;
-        rusqlite::Connection::open(out.join("seed.sqlite"))?
-            .execute_batch(&fs::read_to_string(source.join("schema.sql"))?)?;
-    }
+    package_planned_template(&lib, Path::new("examples/house-buying/buyerfunding"))?;
     copy("LICENSE", release.join("LICENSE"))?;
     notices(&release.join("notices"), target)?;
     let seed_notices = base
@@ -780,5 +752,85 @@ fn starter_omits_legacy_setup() -> Result<()> {
         read(dir.path().join("examples/invoice/example.json"))?["statement_source"],
         "bindings-v1"
     );
+    Ok(())
+}
+
+pub(super) fn package_planned_template(lib: &Path, source: &Path) -> Result<()> {
+    let dest = lib
+        .join("examples")
+        .join(source.file_name().ok_or("missing template name")?);
+    let registry = lib.join("registry");
+    let generated = tempfile::tempdir()?;
+    let author = source
+        .ancestors()
+        .nth(3)
+        .ok_or("missing source root")?
+        .join("scripts/pr13/stage-record-template.mjs");
+    run(Command::new("node")
+        .arg(author)
+        .arg(source)
+        .arg(generated.path()))?;
+    fs::create_dir_all(&dest)?;
+    for entry in fs::read_dir(source)? {
+        let source = entry?.path();
+        if source
+            .extension()
+            .is_some_and(|extension| extension == "json")
+        {
+            copy(
+                &source,
+                dest.join(source.file_name().ok_or("invalid template name")?),
+            )?;
+        }
+    }
+    copy(generated.path().join("statements"), dest.join("statements"))?;
+    copy(registry, dest.join("registry"))?;
+    let registration = dest.join("registry/sor.extension.json");
+    let mut manifest = read(&registration)?;
+    let mut names = BTreeSet::new();
+    for entry in fs::read_dir(dest.join("statements"))? {
+        let path = entry?.path();
+        if path.extension().is_some_and(|extension| extension == "sql") {
+            names.insert(format!(
+                "sql:{}",
+                path.file_stem()
+                    .ok_or("invalid statement")?
+                    .to_string_lossy()
+            ));
+        }
+    }
+    let mut grants = vec!["invoke:sql".to_owned(), "fs:sql".to_owned()];
+    grants.extend(names);
+    manifest["permissions"] = json!(grants);
+    write(registration, &manifest)?;
+    rusqlite::Connection::open(dest.join("seed.sqlite"))?
+        .execute_batch(&fs::read_to_string(generated.path().join("schema.sql"))?)?;
+    Ok(())
+}
+
+#[test]
+fn planned_template_uses_current_record_and_attestation_grants() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let lib = dir.path();
+    fs::create_dir(lib.join("registry"))?;
+    write(
+        lib.join("registry/sor.extension.json"),
+        &json!({"permissions":[]}),
+    )?;
+    let source =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/house-buying/buyerfunding");
+    package_planned_template(lib, &source)?;
+    let out = lib.join("examples/buyerfunding");
+    let permissions = read(out.join("registry/sor.extension.json"))?;
+    assert_eq!(permissions["permissions"].as_array().unwrap().len(), 13);
+    let seed = rusqlite::Connection::open_with_flags(
+        out.join("seed.sqlite"),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )?;
+    assert_eq!(
+        seed.query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0))?,
+        "ok"
+    );
+    assert!(!out.join("schema.sql").exists());
     Ok(())
 }
