@@ -845,7 +845,7 @@ mod tests {
             serde_json::from_str(include_str!("../../../scripts/demos/webchat-browser.json"))
                 .unwrap();
         let pickup = stage == "pickup";
-        let upgrading = matches!(stage, "start" | "resume");
+        let upgrading = matches!(stage, "start" | "resume" | "proofs");
         let sale_upgrade = upgrading && install.manifest.id == "house-buying";
         let service_upgrade = upgrading && install.manifest.id == "house-buying-assisted";
         let workspace = pickup
@@ -874,7 +874,7 @@ mod tests {
         // The installed factory binds listener grants to the original
         // addresses. As in demo run, resume must reclaim those exact ports.
         for service in &install.manifest.services {
-            let requested = if stage == "resume" {
+            let requested = if matches!(stage, "resume" | "proofs") {
                 session.ports[&service.id]
             } else {
                 0
@@ -885,7 +885,7 @@ mod tests {
                 .insert(service.id.clone(), listener.local_addr().unwrap().port());
             reserved.push((listener, lease));
         }
-        if stage != "resume" {
+        if !matches!(stage, "resume" | "proofs") {
             atomic(
                 &dir.join("session.json"),
                 &serde_json::to_vec(&session).unwrap(),
@@ -994,6 +994,10 @@ mod tests {
         } else if restart {
             browser.env("FASTGENTIC_ACTIVATION_STAGE", "resume");
         }
+        if stage == "proofs" {
+            assert!(sale_upgrade);
+            browser.env("FASTGENTIC_VERIFY_RETAINED_PROOFS", "1");
+        }
         if workspace {
             browser
                 .arg(client)
@@ -1022,7 +1026,10 @@ mod tests {
         assert!(status.success());
         #[cfg(unix)]
         if (sale_upgrade || service_upgrade)
-            && stage == "start"
+            && (stage == "start"
+                || (sale_upgrade
+                    && stage == "resume"
+                    && std::env::var("FASTGENTIC_TEST_SIGNED_UPGRADE").as_deref() == Ok("1")))
             && std::env::var_os("FASTGENTIC_TEST_SALE_REIMPORT").is_some()
         {
             reimport_test_sale(&dir.join("workspace/project/sql"));
@@ -1599,6 +1606,12 @@ mod tests {
         assert_eq!(fs::read_to_string(&pointer).unwrap(), version);
         assert_eq!(fs::read_to_string(demo.join("sequence")).unwrap(), "2");
         retained_case(&demo, &second_session.id, &key, "resume").await;
+        if std::env::var("FASTGENTIC_TEST_SIGNED_UPGRADE").as_deref() == Ok("1") {
+            assert_eq!(install.manifest.id, "house-buying");
+            for sale in [&first_session, &second_session] {
+                retained_case(&demo, &sale.id, &key, "proofs").await;
+            }
+        }
         assert_eq!(fs::read_to_string(&pointer).unwrap(), version);
         resume(&second_session, &revised);
         resume(&first_session, &original);

@@ -26,19 +26,8 @@ const start = process.env.FASTGENTIC_BEFORE_RESTART === "1";
 // recovery verify retained proofs offline, never replay either action.
 const signed = process.env.FASTGENTIC_TEST_SIGNED_UPGRADE === "1";
 const receiver = join(session, "workspace/receiver");
-if (signed && start)
-  execFileSync(
-    process.execPath,
-    [
-      fileURLToPath(new URL("./house-signing.mjs", import.meta.url)),
-      session,
-      join(session, "signed-review"),
-      "prepared",
-      receiver,
-      endpoint,
-    ],
-    { stdio: "inherit", timeout: 360000 },
-  );
+const rechecking = process.env.FASTGENTIC_VERIFY_RETAINED_PROOFS === "1";
+if (rechecking) assert(signed && !start);
 const checkpoint = "browser-checkpoint.json";
 const prior = start ? [] : JSON.parse(read(checkpoint));
 const decline = process.env.FASTGENTIC_TEST_DECLINE === "1";
@@ -70,121 +59,149 @@ async function advance(client, state) {
     state = await client.resume(state.execution, undefined, state.revision);
   return state;
 }
-for (const [index, [actor, peer, document_id]] of reviews.entries()) {
-  const invitation = read("credentials/website/" + actor);
-  const client = new FastgenticClient({
-    endpoint,
-    allowLocalHttp: true,
-    getAccessToken: async () => {
-      const response = await fetch(endpoint + "/local-access-token", {
-        method: "POST",
-        redirect: "error",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + invitation,
-        },
-        body: "{}",
-        signal: AbortSignal.timeout(30000),
-      });
-      assert.equal(response.status, 200);
-      return (await response.json()).access_token;
-    },
-  });
-  let id;
-  if (start) {
-    const result = await advance(
-      client,
-      await client.invoke({
-        application: "matter_portfolio",
-        capability: document_id ? "review" : "price_review",
-        input: document_id
-          ? { case_id: "CASE-01", document_id, revision: 1 }
-          : { case_id: "CASE-01", revision: 2, price_pence: 62500000 },
-      }),
-    );
-    assert.equal(result.status, "waiting");
-    id = result.execution;
-  } else id = prior[index][1];
-  let view = await client.presentation(id);
-  const check = !document_id && view.applicationDigest === revisedDigest;
-  assert.deepEqual(
-    view.actions.map((a) => a.label).sort(),
-    document_id
-      ? ["Record document review"]
-      : check
-        ? ["Confirm price details"]
-        : ["Accept revised offer", "Decline revised offer"],
-  );
-  assert.match(view.applicationDigest, /^[0-9a-f]{64}$/);
-  const other = read("credentials/website/" + peer);
-  await verifyPrivateOffer(endpoint, invitation, other, id);
-  if (!start) await verifyJournalRevocation(endpoint, invitation, other, id);
-  if (start) prior.push([actor, id, view.applicationDigest]);
-  else {
-    assert.equal(view.applicationDigest, prior[index][2]);
-    // A synthetic race between two independently authorised requests.
-    // Never retry if the result of either submission is unknown.
-    const action = (label) =>
-      client.performPresentationAction(
-        id,
-        view.actions.find((entry) => entry.label === label).reference,
-      );
-    if (check) {
-      const initial = view.actions[0].reference;
-      const decision = await advance(
+if (!rechecking) {
+  for (const [index, [actor, peer, document_id]] of reviews.entries()) {
+    const invitation = read("credentials/website/" + actor);
+    const client = new FastgenticClient({
+      endpoint,
+      allowLocalHttp: true,
+      getAccessToken: async () => {
+        const response = await fetch(endpoint + "/local-access-token", {
+          method: "POST",
+          redirect: "error",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + invitation,
+          },
+          body: "{}",
+          signal: AbortSignal.timeout(30000),
+        });
+        assert.equal(response.status, 200);
+        return (await response.json()).access_token;
+      },
+    });
+    let id;
+    if (start) {
+      const result = await advance(
         client,
-        await action("Confirm price details"),
+        await client.invoke({
+          application: "matter_portfolio",
+          capability: document_id ? "review" : "price_review",
+          input: document_id
+            ? { case_id: "CASE-01", document_id, revision: 1 }
+            : { case_id: "CASE-01", revision: 2, price_pence: 62500000 },
+        }),
       );
-      assert.equal(decision.status, "waiting");
-      assert.equal(decision.execution, id);
-      view = await client.presentation(id);
-      assert.equal(view.applicationDigest, revisedDigest);
-      assert.deepEqual(view.actions.map((a) => a.label).sort(), [
-        "Accept revised offer",
-        "Decline revised offer",
-      ]);
-      await assert.rejects(
-        () => client.performPresentationAction(id, initial),
-        (error) => error instanceof FastgenticError && error.status === 422,
+      assert.equal(result.status, "waiting");
+      id = result.execution;
+    } else id = prior[index][1];
+    let view = await client.presentation(id);
+    const check = !document_id && view.applicationDigest === revisedDigest;
+    assert.deepEqual(
+      view.actions.map((a) => a.label).sort(),
+      document_id
+        ? ["Record document review"]
+        : check
+          ? ["Confirm price details"]
+          : ["Accept revised offer", "Decline revised offer"],
+    );
+    assert.match(view.applicationDigest, /^[0-9a-f]{64}$/);
+    const other = read("credentials/website/" + peer);
+    await verifyPrivateOffer(endpoint, invitation, other, id);
+    if (!start) await verifyJournalRevocation(endpoint, invitation, other, id);
+    if (start) prior.push([actor, id, view.applicationDigest]);
+    else {
+      assert.equal(view.applicationDigest, prior[index][2]);
+      // A synthetic race between two independently authorised requests.
+      // Never retry if the result of either submission is unknown.
+      const action = (label) =>
+        client.performPresentationAction(
+          id,
+          view.actions.find((entry) => entry.label === label).reference,
+        );
+      if (check) {
+        const initial = view.actions[0].reference;
+        const decision = await advance(
+          client,
+          await action("Confirm price details"),
+        );
+        assert.equal(decision.status, "waiting");
+        assert.equal(decision.execution, id);
+        view = await client.presentation(id);
+        assert.equal(view.applicationDigest, revisedDigest);
+        assert.deepEqual(view.actions.map((a) => a.label).sort(), [
+          "Accept revised offer",
+          "Decline revised offer",
+        ]);
+        await assert.rejects(
+          () => client.performPresentationAction(id, initial),
+          (error) => error instanceof FastgenticError && error.status === 422,
+        );
+        console.log(
+          "Verified additional price check and rejected replay",
+          actor,
+        );
+      }
+      const rejecting = decline && actor === "seller";
+      const claim = () =>
+        action(
+          document_id
+            ? "Record document review"
+            : rejecting
+              ? "Decline revised offer"
+              : "Accept revised offer",
+        );
+      const attempts = await Promise.allSettled([claim(), claim()]);
+      const winners = attempts.filter(
+        (result) => result.status === "fulfilled",
       );
-      console.log("Verified additional price check and rejected replay", actor);
+      const rejected = attempts.filter(
+        (result) => result.status === "rejected",
+      );
+      assert.equal(winners.length, 1);
+      assert.equal(rejected.length, 1);
+      const stale = (error) =>
+        error instanceof FastgenticError && error.status === 422;
+      assert.ok(
+        stale(rejected[0].reason),
+        "unexpected loser status " + rejected[0].reason.status,
+      );
+      const completed = await advance(client, winners[0].value);
+      assert.equal(completed.execution, id);
+      assert.equal(completed.status, "completed");
+      await assert.rejects(claim, stale);
+      if (!document_id)
+        await assert.rejects(
+          () =>
+            action(
+              rejecting ? "Accept revised offer" : "Decline revised offer",
+            ),
+          stale,
+        );
+      console.log(
+        "Rejected unassigned participant, concurrent loser and stale approval",
+        actor,
+      );
     }
-    const rejecting = decline && actor === "seller";
-    const claim = () =>
-      action(
-        document_id
-          ? "Record document review"
-          : rejecting
-            ? "Decline revised offer"
-            : "Accept revised offer",
-      );
-    const attempts = await Promise.allSettled([claim(), claim()]);
-    const winners = attempts.filter((result) => result.status === "fulfilled");
-    const rejected = attempts.filter((result) => result.status === "rejected");
-    assert.equal(winners.length, 1);
-    assert.equal(rejected.length, 1);
-    const stale = (error) =>
-      error instanceof FastgenticError && error.status === 422;
-    assert.ok(
-      stale(rejected[0].reason),
-      "unexpected loser status " + rejected[0].reason.status,
-    );
-    const completed = await advance(client, winners[0].value);
-    assert.equal(completed.execution, id);
-    assert.equal(completed.status, "completed");
-    await assert.rejects(claim, stale);
-    if (!document_id)
-      await assert.rejects(
-        () =>
-          action(rejecting ? "Accept revised offer" : "Decline revised offer"),
-        stale,
-      );
-    console.log(
-      "Rejected unassigned participant, concurrent loser and stale approval",
-      actor,
-    );
   }
 }
+if (signed && !start && !rechecking)
+  execFileSync(
+    process.execPath,
+    [
+      fileURLToPath(new URL("./house-signing.mjs", import.meta.url)),
+      session,
+      join(session, "signed-review"),
+      "prepared",
+      receiver,
+      endpoint,
+    ],
+    {
+      stdio: "inherit",
+      timeout: 360000,
+      env: { ...process.env, TEST_JOURNAL_DISCONNECT: "1" },
+    },
+  );
 assert.equal(new Set(prior.map(([, id]) => id)).size, reviews.length);
 const db = new DatabaseSync(
   join(session, "workspace/project/sql/business.sqlite"),
@@ -282,7 +299,7 @@ try {
   console.log(
     "Verified signature subjects, digest pins and original deadlines",
   );
-  if (signed) {
+  if (signed && !start) {
     const signers = JSON.parse(read("workspace/project/public-signers.json"));
     assert.deepEqual(
       signers.map((a) => a.subject.format),
@@ -310,7 +327,7 @@ try {
       return [author.digest, peer.digest];
     });
     const pin = JSON.stringify(proofs);
-    if (start)
+    if (!rechecking)
       writeFileSync(join(session, "proof-pin"), pin, {
         flag: "wx",
         mode: 0o600,
